@@ -1,0 +1,7 @@
+{
+  "target": "buf_on_data",
+  "member": "on_data",
+  "used": "len",
+  "limit": "max_size",
+  "resize": "kl_realloc"
+}

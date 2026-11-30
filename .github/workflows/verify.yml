@@ -1,0 +1,49 @@
+name: verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCRUST_FRONTEND=OFF -DCRUST_SANITIZE=ON -DCMAKE_CXX_COMPILER=clang++
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install qualified LLVM
+        run: |
+          prefix="$RUNNER_TEMP/llvm"
+          archive=LLVM-22.1.8-Linux-X64.tar.xz
+          curl --fail --location --retry 3 "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384  $RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir -p "$prefix"
+          tar -xf "$RUNNER_TEMP/$archive" --strip-components=1 -C "$prefix"
+          test "$("$prefix/bin/llvm-config" --version)" = 22.1.8
+          cmake -S . -B build -DCMAKE_PREFIX_PATH="$prefix" -DCMAKE_CXX_COMPILER="$prefix/bin/clang++" -DCRUST_SANITIZE=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+  formal:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Lean model and compare sequential fixtures
+        run: |
+          curl --fail --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          lean="$RUNNER_TEMP/lean-4.19.0-linux/bin/lean"
+          "$lean" formal/lean/Ownership.lean
+          "$lean" formal/lean/Construction.lean
+          "$lean" formal/lean/Interface.lean
+          "$lean" formal/lean/Package.lean
+          "$lean" formal/lean/Mutation.lean
+          cmake -S . -B build -DCRUST_FRONTEND=OFF
+          cmake --build build --target crust-ir package_trace package_seal_trace mutation_trace
+          python3 tests/differential/compare.py "$lean" build/src/kernel/crust-ir
+          python3 tests/differential/construction.py "$lean" build/src/kernel/crust-ir
+          python3 tests/differential/package.py "$lean" build/src/package/package_trace --depth 5
+          python3 tests/differential/package_seal.py "$lean" build/src/package/package_seal_trace
+          python3 tests/differential/mutation.py "$lean" build/src/package/mutation_trace

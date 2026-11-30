@@ -1,0 +1,65 @@
+# Sequential kernel v1
+
+A program has fixed, whole local slots of owner or loan kind. Every slot starts empty. A concrete state maps occupied owner slots injectively to fresh resource identities, and occupied loan slots to a live identity and shared/exclusive mode. Empty represents the absence of a usable permission, including before initialization and after consumption. Bits in C storage can persist after permission loss. Only validated lowering may treat a C operation as an IR instruction.
+
+| Instruction | Required state | Effect |
+|---|---|---|
+| alloc a | empty owner a | Bind a fresh live resource. A trusted frontend effect must establish freshness and successful creation. |
+| move a b | occupied owner a without loans, empty owner b | Transfer its identity to b and clear a. |
+| destroy a | occupied owner a without loans | End this identity's lifetime and clear a. |
+| shared a b | occupied owner a without an exclusive loan, empty loan b | Bind a shared loan on that identity to b. |
+| exclusive a b | occupied owner a without any loan, empty loan b | Bind an exclusive loan to b. |
+| end a | occupied loan a | Remove precisely this loan. Every subsequent use requires a new permission. |
+| read a | occupied slot, and if an owner, no exclusive loan | Preserve state. |
+| write a | occupied exclusive loan or occupied owner without loans | Preserve state. |
+
+Execution enters block zero. Each block sequences all its instructions. Each outgoing edge is a possible successor, irrespective of past branch choices. Zero successors means an obligatory normal return with all slots empty. The IR can express repeated allocation, transfer and release in loops. All operations, even unreachable ones, receive schema validation. Branch predicates, pointer projections, borrowed returns and external loans have no IR encoding.
+
+The abstract state at a block entry is a set of complete valuations, ordered by inclusion with union as join. Bottom is empty. Each live resource is represented by its current owner slot under a bijective renaming of live concrete identities. Loan targets name that canonical owner. Destroyed identities can be forgotten because no remaining reference can observe them. Moving an owner renames its represented resource and requires there be no loan to update. Even two live allocations at the same loop site have distinct canonical identities if held in separate owner slots. Aliasing through storage outside this representation invalidates the abstraction. Proving its absence or rejecting the C operation is a frontend obligation.
+
+The worklist processes each new (block, valuation) pair once. For O owners and L loan slots, each block has at most 2^O × (1 + 2O)^L valuations, including impossible ones. Exceeding the implementation budget gives unsupported. Convergence does not imply program termination. Leak checking applies only at normal returns. A violation is witnessed by a path in the IR, which can include infeasible source branches. Diagnostic lines refer to the failing instruction when supplied. Diagnostics include the shortest discovered block-entry path to the failed obligation. Source-level permission histories and refinement proofs are pending.
+
+Under the whole-slot model, successful instructions preserve injectivity by fresh allocation and destructive transfer. Loan creation checks compatibility and never creates an owner. The last owner can disappear only at destruction, when all loans are absent. These are design arguments pending machine-checked correspondence.
+
+The standalone `crust-ir` executable reads the canonical listing from stdin. Status codes are 0 (verified), 1 (obligation failed) and 2 (unsupported or malformed). Slot names in dumps are numeric so alpha-renaming source locals preserves the listing. The reader limits a line to 4 KiB and the non-newline content to 1 MiB. The kernel accepts at most 128 slots, 8192 blocks and 8192 visited block-state pairs.
+
+Build the optional parser and kernel fuzz target with a Clang distribution that supplies libFuzzer:
+
+```sh
+clang++ -std=c++17 -O1 -g -fsanitize=fuzzer,address,undefined -Isrc/kernel \
+  src/kernel/kernel.cpp src/kernel/reader.cpp tests/kernel/fuzz_reader.cpp -o /tmp/crust-fuzz
+/tmp/crust-fuzz -runs=5000 /tmp/crust-ir-seeds
+```
+
+Supply a seed directory containing canonical IR listings. The harness round-trips parsed programs and checks that the verdict and serialization are stable. This oracle detects parser and serialization inconsistencies. A common semantic error in both evaluations can pass.
+
+## Region extension
+
+A region slot owns a lifetime-bearing resource. A child slot holds the sole direct access capability to a distinct fresh object allocated by that region. Child places support shared and exclusive loans by the ordinary object rules. Region handles provide no direct read or write authority to child payloads.
+
+* alloc on an empty region creates a fresh arena. region_alloc r c requires a live region and an empty child slot, and binds a fresh object with parent r. Creation is total in this IR.
+* move between region slots transfers the arena and relabels all child parent links. Loans continue to name their original child.
+* reset r requires that no child of r has a live loan and clears every child binding belonging to r. destroy r performs the same invalidation and consumes the region owner. Other regions and their children retain their permissions.
+* Child places cannot be moved or individually destroyed under this profile. A later allocation may reuse an invalidated child place. Clearing all old capabilities before reuse implements observationally fresh generations without an unbounded generation counter. This requires complete tracking of child references and forbids escape.
+
+The finite state argument extends by multiplying the original bound by at most 2^R × (1+R)^C for R region slots and C child slots, and replacing O with O+C in the loan-target factor. The implementation discards the transfer state on any failing guard. The Lean generation lemma addresses generation invalidation only. The region transfer, loan and reuse rules require a separate correspondence argument.
+
+## Nullable owner creation
+
+The guarded terminator `try_alloc a @line yes no` accepts an owner slot with no current permission, including a known-null pointer. It explores both normal outcomes. The success edge binds a fresh uniquely owned resource. The failure edge stores a known-null initialized pointer with no resource or outstanding obligation. Both edges may name the same successor: disjunctive state union preserves the distinct valuations. The abstract owner component now has three values (unavailable, owned, known null); replace the old 2^O factor by 3^O.
+
+The terminator `present a @line yes no` accepts only an initialized owner pointer. A live owner takes the first edge, a known-null pointer takes the second. An uninitialized, moved or destroyed owner rejects the test. On null, reads, writes, moves out, loans and destruction fail. Moving into a null owner and reinitializing it with total or nullable creation are permitted. Return permits null because that path has no resource to discharge. Region and child creation remain total. The concrete soundness assumption for nullable creation is a binary contract: success guarantees freshness and exclusivity, failure returns exactly null and creates no caller obligation.
+
+## Allocator identity
+
+An allocator slot names an immutable allocator parameter. The caller and allocation contract must supply a valid allocator whose identity and dispatch behavior remain stable until release. The IR never binds, transfers or destroys the allocator parameter. It uses the parameter index as a symbolic name. Distinct parameters may alias at runtime. A universal judgment requires valid cleanup also for executions where their values differ, so matching requires the same parameter.
+
+The guarded terminator `try_alloc_with owner allocator @line success failure` has the nullable creation rule with an additional postcondition. Success records the supplied allocator on the newly owned resource, and failure records only null. A move transfers the allocator requirement together with ownership. `destroy_with owner allocator @line` requires the recorded allocator, a live owner and no outstanding loans. Generic destruction requires generic allocation. Either direction of mismatch rejects with CR006. The allocator provenance participates in the complete state used by joins, so two live values in the same slot from different allocators remain distinguishable. With P allocator parameters the owner component has at most P+3 values, and the finite state bound replaces 3^O by (P+3)^O. These rules have kernel regression coverage. The Lean model and C++ correspondence proof do not yet cover allocator provenance.
+
+## Owning interface results
+
+An optional program header `interface_result Wrapper base View` describes the enclosing struct tag, projected member name and result struct tag within one translation unit. The frontend must check that every nonnull return selects this exact first member of this exact enclosing definition. The ownership kernel trusts this structural typing from lowering.
+
+Every reachable normal exit of such a program must end in exactly one result operation. `export a @line` transfers a live generic owner to the result. `export_with a domain @line` transfers a live owner with its allocating domain. The transfer revokes the local permission, keeps the enclosing resource live and passes its future release obligation together with the projected interface. The operation requires all loans on the owner to have ended. All nonnull result sites must name a single compatible allocator contract. An `export_null @line` returns no capability and cannot discharge a live owner. All other local obligations must still be empty at return. A void program cannot export a result. Exports outside the final instruction of a terminal block fail schema validation.
+
+The abstract transfer drops the binding from local state only at the outgoing function boundary. The result instruction, header and allocator parameter preserve the caller-visible transfer in serialized IR. These are typed effects, not a caller import rule, layout proof or guarantee that unverified code will discharge the exported obligation. Multiple layouts behind one result signature and export of a parent with an installed owned field require a stronger result summary.

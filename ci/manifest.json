@@ -1,0 +1,113 @@
+{
+  "configuration": "Clang 22.1.8 embedded C11 driver, host target, bundled crust.h",
+  "units": {
+    "examples/transfer.c": {
+      "functions": {
+        "consume_packet": [
+          "verified_with_trust",
+          [
+            "packet_drop=crust.trust.destroy void (struct Packet *)",
+            "packet_inspect=crust.trust.inspect void (struct Packet *)",
+            "packet_new=crust.trust.create struct Packet *(void)"
+          ]
+        ]
+      },
+      "declarations": [
+        "packet_drop=crust.trust.destroy void (struct Packet *)",
+        "packet_inspect=crust.trust.inspect void (struct Packet *)",
+        "packet_new=crust.trust.create struct Packet *(void)"
+      ],
+      "headers": {},
+      "returns": {}
+    },
+    "examples/partial_cleanup.c": {
+      "functions": {
+        "reader_lifecycle": [
+          "verified_with_trust",
+          [
+            "free_buffer=crust.trust.alloc.destroy void (struct Allocator *, struct Buffer *)",
+            "free_reader=crust.field.shallow_release",
+            "free_reader=crust.trust.alloc.destroy void (struct Allocator *, struct Reader *)",
+            "new_buffer=crust.trust.alloc.try_create struct Buffer *(struct Allocator *)",
+            "new_reader=crust.field.fresh_empty",
+            "new_reader=crust.trust.alloc.try_create struct Reader *(struct Allocator *)",
+            "reader_lifecycle.a=crust.allocator.valid_stable struct Allocator *",
+            "reader_lifecycle.buffers=crust.allocator.valid_stable struct Allocator *"
+          ]
+        ]
+      },
+      "declarations": [
+        "free_buffer=crust.trust.alloc.destroy void (struct Allocator *, struct Buffer *)",
+        "free_reader=crust.trust.alloc.destroy void (struct Allocator *, struct Reader *)",
+        "new_buffer=crust.trust.alloc.try_create struct Buffer *(struct Allocator *)",
+        "new_reader=crust.trust.alloc.try_create struct Reader *(struct Allocator *)"
+      ],
+      "headers": {},
+      "returns": {}
+    },
+    "tests/frontend/deep.c": {
+      "functions": {
+        "release": [
+          "verified_with_trust",
+          [
+            "buffer_new=crust.trust.alloc.try_create struct Buffer *(struct Alloc *)",
+            "deep_drop=crust.field.consume_child_first data",
+            "deep_drop=crust.trust.alloc.deep_destroy void (struct Alloc *, struct Alloc *, struct Reader *)",
+            "reader_drop=crust.field.shallow_release",
+            "reader_drop=crust.trust.alloc.destroy void (struct Alloc *, struct Reader *)",
+            "reader_new=crust.field.fresh_empty",
+            "reader_new=crust.trust.alloc.try_create struct Reader *(struct Alloc *)",
+            "release.inner=crust.allocator.valid_stable struct Alloc *",
+            "release.outer=crust.allocator.valid_stable struct Alloc *"
+          ]
+        ]
+      },
+      "declarations": [
+        "buffer_drop=crust.trust.alloc.destroy void (struct Alloc *, struct Buffer *)",
+        "buffer_new=crust.trust.alloc.try_create struct Buffer *(struct Alloc *)",
+        "deep_drop=crust.trust.alloc.deep_destroy void (struct Alloc *, struct Alloc *, struct Reader *)",
+        "reader_drop=crust.trust.alloc.destroy void (struct Alloc *, struct Reader *)",
+        "reader_new=crust.trust.alloc.try_create struct Reader *(struct Alloc *)"
+      ],
+      "headers": {},
+      "returns": {}
+    },
+    "tests/frontend/interface_return.c": {
+      "functions": {
+        "new_interface": [
+          "verified_with_trust",
+          [
+            "create=crust.trust.alloc.try_create struct Wrapper *(struct Allocator *)",
+            "new_interface.a=crust.allocator.valid_stable struct Allocator *"
+          ]
+        ]
+      },
+      "declarations": [
+        "create=crust.trust.alloc.try_create struct Wrapper *(struct Allocator *)"
+      ],
+      "headers": {},
+      "returns": {
+        "new_interface": {
+          "allocator": {
+            "index": 0,
+            "kind": "parameter",
+            "lifetime": "stable_through_final_release",
+            "name": "a",
+            "type": "struct Allocator *"
+          },
+          "interface_struct": "Interface",
+          "kind": "owning_first_member",
+          "member": "base",
+          "nonnull_obligation": "release_enclosing_resource_once",
+          "nullable": true,
+          "origin_struct": "Wrapper"
+        }
+      }
+    }
+  },
+  "required_profile": [
+    "crust-c11-v2",
+    "22.1.8"
+  ],
+  "annotation_header_sha256": "f579c77e94868ca4f4b039db680d6d0ba7a548909f67a4a2c3297a7690e6bc21"
+}

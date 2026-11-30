@@ -1,0 +1,7 @@
+#!@Python3_EXECUTABLE@ -I
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, r"@CMAKE_CURRENT_SOURCE_DIR@")
+from run import main
+raise SystemExit(main(r"@LLVM_TOOLS_BINARY_DIR@/clang", r"@CMAKE_BINARY_DIR@/src/package/crust-package-check",
+                      r"@CMAKE_CURRENT_BINARY_DIR@/@CMAKE_SHARED_MODULE_PREFIX@crust-production-audit@CMAKE_SHARED_MODULE_SUFFIX@"))

@@ -1,0 +1,17 @@
+{
+  "factory": "kl_http_body_reader_buffer",
+  "destructor": "buf_destroy",
+  "interface": "KlHttpBodyReader",
+  "concrete": "KlHttpBufReader",
+  "projection": "base",
+  "destructor_member": "destroy",
+  "allocator_type": "KlAllocator",
+  "allocator_parameter": "alloc",
+  "allocator_field": "alloc",
+  "child": "data",
+  "child_size": "cap",
+  "allocator_validation": "kl_allocator_ops_valid",
+  "required_allocator_ops": ["malloc","realloc","free"],
+  "allocate": "kl_malloc",
+  "release": "kl_free"
+}
