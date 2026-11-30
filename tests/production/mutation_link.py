@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     reader = tmp/"http_body_reader_buffer.c"
     client = tmp/"client.c"
     source = factory_file.read_text().replace('"../../allocator_validate.h"','"allocator_validate.h"')
-    caller = client_file.read_text()
+    caller = client_file.read_text().replace("    KlHttpBodyReader *reader =", "    if (!(size_t)limit) return;\n    KlHttpBodyReader *reader =")
     checks = [
         ("compatible method replaced", source.replace(
             "static void buf_on_complete", "static int other(KlHttpBodyReader *self, const char *data, size_t len) { return 0; }\nstatic void buf_on_complete"
@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ("unguarded client", source, caller.replace("if (!(size_t)limit) return;", ""), "positive limit"),
         ("guard checks unrelated argument",source,caller.replace("(size_t)limit","(size_t)(void *)request"),"plain binding"),
         ("span exceeds object",source,caller.replace('"x", 1','"x", 3'),"literal span"),
-        ("shared view",source,caller.replace('reader->on_data(reader, "x"', 'const KlHttpBodyReader *view = reader; reader->on_data(reader, "x"').replace('reader->destroy(reader);','(void)view; reader->destroy(reader);'),"unborrowed"),
+        ("shared view",source,caller.replace('reader->on_data(reader, "x"', 'const KlHttpBodyReader *early = reader; reader->on_data(reader, "x"').replace('KlHttpBodyReader *last =','(void)early; KlHttpBodyReader *last ='),"unborrowed"),
         ("uninitialized prefix",source.replace("br->len = 0;","br->len = 1;"),caller,"empty initialized prefix"),
         ("unbounded initial capacity",source.replace("init_cap = max_size;","init_cap = 2048;"),caller,"bound constructed"),
         ("destructor depends on old length",source.replace("if (br->data)","if (br->len > 0) return;\n    if (br->data)"),caller,"discharge complete"),

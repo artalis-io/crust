@@ -40,3 +40,13 @@ Nullable owner creation is implemented with two correlated successor states. Nul
 | Production source admission | selected native C11 configuration | frozen header namespace and original-type audit | source mutations and preprocessing parity | outside calculus | partial AST event multiset validation | no whole-link or cross-platform proof |
 
 See [production qualification](m8.md) for the exact verification boundary and reproducible command.
+
+## M9 mutable lifecycle
+
+| Guarantee | Specified | Implemented | Tested | Formally established in abstract model | Implementation correspondence | Known limits |
+|---|---|---|---|---|---|---|
+| Exclusive open and valid close on either result | yes | production method and public client | actual Keel, conflicting loan, failure with changed state | public validity across sequences | bounded intermediate-state agreement | synchronous normal exits |
+| Generation, provenance and extent after replacement | yes | path-sensitive replacement and offset validation | same-address, relocation, stale base and stale interior | preservation on failure and invalidation on success | concrete hook behavior trusted | positive extent, disjoint input |
+| Public length bound across calls | yes | factory, method and client checks | repeated calls, move, overflow and incorrect replay | composition of entry and exit inequalities | independently replayed client bounds | static literal spans in C client |
+| Updated package discharge | yes | parametric destructor replay | old-size and incomplete cleanup mutations | exact child and parent release ledger | native receipt for ordinary destructor operands | post-mutation lowering correspondence open |
+| Multi-field nullable destruction | conditional precondition | generic field and helper interpreter | 32 multipart inventories and source mutations | open | open | establishing entry invariant throughout parser remains open |

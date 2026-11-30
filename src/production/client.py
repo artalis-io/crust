@@ -24,11 +24,12 @@ class State:
     owners: dict = field(default_factory=dict)
     loans: dict = field(default_factory=dict)
     positive: set = field(default_factory=set)
+    length_bounds: dict = field(default_factory=dict)
     returned: bool = False
     trace: list = field(default_factory=list)
 
     def clone(self):
-        return State(self.owners.copy(), self.loans.copy(), self.positive.copy(), self.returned, self.trace.copy())
+        return State(self.owners.copy(), self.loans.copy(), self.positive.copy(), self.length_bounds.copy(), self.returned, self.trace.copy())
 
 
 class Client:
@@ -178,7 +179,7 @@ class Client:
                 match = re.fullmatch(r"char *\[(\d+)\]",typ(span))
                 require(span["kind"] == "StringLiteral" and match and count["kind"] == "IntegerLiteral" and
                         int(count["value"]) <= int(match[1]), "input must be a bounded static literal span")
-                return ("mutate",owner,param,factory)
+                return ("mutate",owner,param,factory,int(count["value"]))
             require(len(parts) == 2, "unsupported package dispatch")
             member = unwrap(parts[0])
             require(member["kind"] == "MemberExpr" and member.get("isArrow"), "unverified callback")
@@ -219,12 +220,19 @@ class Client:
                 result.append(failure)
                 s.positive.add(ins[1])
             elif op == "mutate":
-                _,src,param,factory = ins
-                require(self.providers[factory]["mutable_method"]["precondition"] == "unrestricted" or
+                _,src,param,factory,count = ins
+                method = self.providers[factory]["mutable_method"]
+                require(method["precondition"] != "positive-limit" or
                         param in s.positive, "mutable method requires a proven positive limit")
                 oblige(s.owners.get(src) == "live" and src not in s.loans.values(),
                        "exclusive mutable access requires a live unborrowed owner")
-                self.record(s,"exclusive",self.owner_ids[src])
+                if method["precondition"] == "representable-append":
+                    bound = s.length_bounds[src] + count
+                    require(bound < 1 << method["size_bits"], "public append budget may exceed size_t")
+                    s.length_bounds[src] = bound
+                    self.record(s,"append",self.owner_ids[src],count,bound)
+                else:
+                    self.record(s,"exclusive",self.owner_ids[src])
             elif op == "return":
                 s.returned = True
             elif op == "acquire":
@@ -232,6 +240,9 @@ class Client:
                 failure.owners[ins[1]] = "null"
                 self.record(failure,"null",ins[2],self.owner_ids[ins[1]])
                 result.append(failure)
+                method = self.providers[ins[2]].get("mutable_method",{})
+                if "initial_length_bound" in method:
+                    s.length_bounds[ins[1]] = method["initial_length_bound"]
                 s.owners[ins[1]] = "live"
                 self.record(s,"live",ins[2],self.owner_ids[ins[1]])
             elif op in {"move","borrow","consume"}:
@@ -245,6 +256,8 @@ class Client:
                     s.owners[src] = "dead"
                     if op == "move":
                         s.owners[ins[2]] = "live"
+                        if src in s.length_bounds:
+                            s.length_bounds[ins[2]] = s.length_bounds.pop(src)
                         self.record(s,"move",self.owner_ids[src],self.owner_ids[ins[2]])
                     else:
                         self.record(s,"consume",self.owner_ids[src])
@@ -265,6 +278,11 @@ class Client:
         oblige(all(not s.loans and "live" not in s.owners.values() for s in states),
                 "client exit leaves package or loan obligations")
         instructions = [f"client {next(iter(ifaces))} {len(self.types)} {len(self.loan_ids)}"]
+        widths = {self.providers[f]["mutable_method"]["size_bits"] for f in self.used
+                  if self.providers[f].get("mutable_method",{}).get("precondition") == "representable-append"}
+        if widths:
+            require(len(widths) == 1, "client uses incompatible size widths")
+            instructions[0] += " " + str(widths.pop())
         for state in states:
             instructions += ["path", *state.trace, "return"]
         instructions.append("complete")

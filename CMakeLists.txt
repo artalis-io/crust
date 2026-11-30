@@ -33,6 +33,7 @@ endif()
 set(CRUST_KEEL_SOURCE "" CACHE PATH "Optional Keel checkout for the native lifecycle test")
 if(BUILD_TESTING AND CRUST_KEEL_SOURCE)
   add_executable(keel_reader_lifecycle tests/keel/reader_lifecycle.c
+    tests/production/mutable_client.c
     ${CRUST_KEEL_SOURCE}/src/allocator.c
     ${CRUST_KEEL_SOURCE}/src/protocols/http/http_body_reader_buffer.c)
   target_compile_features(keel_reader_lifecycle PRIVATE c_std_11)

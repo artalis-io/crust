@@ -42,7 +42,7 @@ def analyze(config, clang, kernel, audit):
             method = json.loads(data,object_pairs_hook=unique)
             if (not isinstance(method,dict) or set(method) != {"target","member","used","limit","resize"}
                 or not all(isinstance(v,str) and re.fullmatch(r"[A-Za-z_]\w*",v) for v in method.values())
-                or config.method[1] not in {"unrestricted","positive-limit"}):
+                or config.method[1] not in {"unrestricted","positive-limit","representable-append"}):
                 raise ValueError("invalid mutable method specification or precondition")
         contracts, reports = {}, []
         wrappers = {}
@@ -70,6 +70,7 @@ def analyze(config, clang, kernel, audit):
                                      "dependencies":wrapper_deps,
                                      "effects":verify_allocator(wrapper_ast,overlay,method["resize"] if method else None)}
             report = verify(ast,overlay,method)
+            report["release_operand_audit"] = tx.validate_release_effects(path,ast,overlay,report)
             method_contract = {}
             if method:
                 from method import check_method
@@ -80,7 +81,10 @@ def analyze(config, clang, kernel, audit):
                 if len(evidence_args) != 1:
                     raise ValueError("no uniform public limit argument")
                 method_contract = {"mutable_method":{"member":method["member"],"limit_argument":evidence_args.pop(),
-                                    "precondition":config.method[1],"permission":"exclusive"}}
+                                    "precondition":config.method[1],"permission":"exclusive",
+                                    "size_bits":tx.size_width(), **({"initial_length_bound":0,
+                                    "length_bound_on_either_return":"entry_bound + input_count"}
+                                    if config.method[1] == "representable-append" else {})}}
                 report["method_proof"] = method_proof
                 report["method_overlay_sha256"] = sha(data)
                 report["post_method_destructor_witnesses"] = len(report["post_method_checks"])
@@ -139,7 +143,7 @@ def main(clang,kernel,audit):
     parser.add_argument("--system",action="append",default=[],help="native system header search directory")
     parser.add_argument("--allocator-source",help="verify exact forwarding by linked sized allocator wrappers")
     parser.add_argument("--method",nargs=2,metavar=("OVERLAY","PRECONDITION"),
-                        help="verify exclusive mutation using unrestricted or positive-limit admission")
+                        help="verify exclusive mutation using unrestricted, positive-limit or representable-append admission")
     config=parser.parse_args()
     try:
         report=analyze(config,clang,kernel,audit)

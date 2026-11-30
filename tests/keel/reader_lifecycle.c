@@ -5,8 +5,10 @@
 #include <stdint.h>
 #include <string.h>
 
+void feed_reader(KlAllocator *, const KlHttpRequest *, void *);
+
 typedef struct {
-    int fail_on, attempts, frees, resize_attempts, fail_resize;
+    int fail_on, attempts, frees, resize_attempts, fail_resize, inplace;
     void *live[2];
     size_t sizes[2];
 } Trace;
@@ -17,7 +19,7 @@ static void *allocate(void *ctx, size_t size) {
     assert(slot < 2);
     if (t->attempts == t->fail_on) return NULL;
     t->sizes[slot] = size;
-    t->live[slot] = malloc(size);
+    t->live[slot] = malloc(slot == 1 && t->inplace && size <= 2048 ? 2048 : size);
     assert(t->live[slot]);
     return t->live[slot];
 }
@@ -26,7 +28,15 @@ static void *resize(void *ctx, void *ptr, size_t old, size_t size) {
     Trace *t = ctx;
     assert(ptr == t->live[1] && old == t->sizes[1] && size > old);
     ++t->resize_attempts;
-    if (t->fail_resize) return NULL;
+    if (t->fail_resize) {
+        --t->fail_resize;
+        return NULL;
+    }
+    if (t->inplace) {
+        assert(size <= 2048);
+        t->sizes[1] = size;
+        return ptr;
+    }
     /* Force relocation to exercise recovery through the updated child. */
     void *replacement = malloc(size);
     assert(replacement);
@@ -82,5 +92,15 @@ int main(void) {
     assert(trace.resize_attempts == 2 && reader->len == 1025);
     base->destroy(base);
     assert(trace.frees == 2 && !trace.live[0] && !trace.live[1]);
+    /* Execute the very same public client that was checked statically. */
+    for (int inplace = 0; inplace <= 1; ++inplace) {
+        for (int fail_first = 0; fail_first <= 1; ++fail_first) {
+            Trace trial = {.fail_resize = fail_first, .inplace = inplace};
+            KlAllocator hooks = {allocate, resize, release, &trial};
+            feed_reader(&hooks, NULL, NULL);
+            assert(trial.resize_attempts == 1 + fail_first);
+            assert(trial.frees == 2 && !trial.live[0] && !trial.live[1]);
+        }
+    }
     return 0;
 }

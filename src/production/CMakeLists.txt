@@ -69,11 +69,21 @@ if(BUILD_TESTING AND CRUST_KEEL_SOURCE AND APPLE)
     --provider "${CRUST_KEEL_SOURCE}/src/protocols/http/http_body_reader_buffer.c" "${CMAKE_CURRENT_SOURCE_DIR}/keel.json"
     --client "${PROJECT_SOURCE_DIR}/tests/production/mutable_client.c" feed_reader
     --allocator-source "${CRUST_KEEL_SOURCE}/src/allocator.c"
-    --method "${CMAKE_CURRENT_SOURCE_DIR}/keel-mutation.json" positive-limit
+    --method "${CMAKE_CURRENT_SOURCE_DIR}/keel-mutation.json" representable-append
     -I "${CRUST_KEEL_SOURCE}/include" --headers "${CRUST_KEEL_SOURCE}/src" ${system_args})
 endif()
 if(BUILD_TESTING AND CRUST_KEEL_SOURCE AND APPLE)
   add_test(NAME keel-mutation-link-boundaries COMMAND ${Python3_EXECUTABLE} -B
     ${PROJECT_SOURCE_DIR}/tests/production/mutation_link.py "${CMAKE_CURRENT_BINARY_DIR}/crust-production"
     ${CRUST_KEEL_SOURCE} ${system_includes})
+endif()
+if(BUILD_TESTING AND CRUST_KEEL_SOURCE)
+  add_test(NAME production-release-operands COMMAND ${Python3_EXECUTABLE} -B
+    ${PROJECT_SOURCE_DIR}/tests/production/operand_validation.py ${LLVM_TOOLS_BINARY_DIR}/clang
+    $<TARGET_FILE:crust-production-audit> ${CRUST_KEEL_SOURCE} ${system_includes})
+endif()
+if(BUILD_TESTING AND CRUST_KEEL_SOURCE)
+  add_test(NAME production-nullable-field-destruction COMMAND ${Python3_EXECUTABLE} -B
+    ${PROJECT_SOURCE_DIR}/tests/production/multipart_cases.py ${LLVM_TOOLS_BINARY_DIR}/clang
+    $<TARGET_FILE:crust-production-audit> ${CRUST_KEEL_SOURCE} ${system_includes})
 endif()

@@ -42,3 +42,5 @@ For a full machine-readable inventory, run `build/src/frontend/crust coverage ex
 The [compositional ownership pilot](docs/compositional-pilot.md) traces allocation failure and interface destruction in Keel. Its [checked construction example](examples/partial_cleanup.c) and [native Keel test](tests/keel/reader_lifecycle.c) exercise different obligations.
 
 The [M8 production qualification](docs/m8.md) gives the command to statically check Keel's unmodified buffer-reader constructor, allocator wrappers and destructor with a separate opaque client. The JSON certificate enumerates its remaining assumptions.
+
+[M9 streaming qualification](docs/m9.md) covers repeated public calls to the real buffer reader and conditional destruction of Keel's multipart reader.

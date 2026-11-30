@@ -2,6 +2,8 @@
 #include "package.hpp"
 
 #include <charconv>
+#include <cstdint>
+#include <limits>
 #include <sstream>
 
 namespace crust::package {
@@ -40,18 +42,41 @@ std::string addFactory(Registry& reg, const std::string& factory, std::istream& 
     return reg.admit(factory,witness,asLayout(installed),asLayout(recovered),observed);
 }
 
-std::string transition(Client& c, const Registry& reg, const Words& w) {
+bool extent(const std::string& word, uint64_t& result) {
+    const auto end = word.data() + word.size();
+    const auto parsed = std::from_chars(word.data(), end, result);
+    return parsed.ec == std::errc() && parsed.ptr == end;
+}
+
+std::string transition(Client& c, const Registry& reg, const Words& w,
+                       std::vector<uint64_t>& bounds, uint64_t maximum) {
     unsigned a=0, b=0;
     if (is(w,"live",2) || is(w,"null",2)) {
-        if (number(w[2],a)) return c.acquire(reg,w[1],a,w[0]=="live");
+        if (number(w[2],a)) {
+            auto err = c.acquire(reg,w[1],a,w[0]=="live");
+            if (err.empty()) bounds[a] = 0;
+            return err;
+        }
     } else if (w.size()>=2 && number(w[1],a)) {
+        if (is(w,"append",3) && maximum && c.canMutate(a)) {
+            uint64_t count, expected;
+            if (!extent(w[2],count) || !extent(w[3],expected) ||
+                count > maximum - bounds[a] || bounds[a] + count != expected)
+                return "public method byte bound disagrees with lowering";
+            bounds[a] = expected;
+            return {};
+        }
         if (is(w,"exclusive",1) && c.canMutate(a)) return {};
         if (is(w,"present",1) && c.owns(a)) return {};
         if (is(w,"absent",1) && c.isNull(a)) return {};
         if (is(w,"end",1)) return c.end(a);
         if (is(w,"consume",1)) return c.consume(a);
         if (w.size()==3 && number(w[2],b)) {
-            if (w[0]=="move") return c.move(a,b);
+            if (w[0]=="move") {
+                auto err = c.move(a,b);
+                if (err.empty()) bounds[b] = bounds[a];
+                return err;
+            }
             if (w[0]=="borrow") return c.borrow(a,b);
         }
     }
@@ -81,18 +106,25 @@ std::string checkLinkedClient(std::istream& input) {
         if (auto err=addFactory(reg,w[1],input); !err.empty()) return err;
         w=next(input);
     }
-    if (!witnesses || !is(w,"client",3) || !number(w[2],owners) || !number(w[3],loans))
+    if (!witnesses || (!is(w,"client",3) && !is(w,"client",4)) || !number(w[2],owners) || !number(w[3],loans))
         return "invalid linked client schema";
+    uint64_t maximum = 0;
+    if (w.size() == 5) {
+        if (w[4] == "32") maximum = std::numeric_limits<uint32_t>::max();
+        else if (w[4] == "64") maximum = std::numeric_limits<uint64_t>::max();
+        else return "unsupported byte-bound width";
+    }
     const std::string iface = w[1];
     w=next(input);
     while (is(w,"path",0)) {
         if (++paths>256) return "client path budget exceeded";
         Client c(iface,owners,loans);
+        std::vector<uint64_t> bounds(owners);
         while (!is(w=next(input),"return",0)) {
             if (w.size()<2) return "missing post-state on client instruction";
             auto expected=w.back();
             w.pop_back();
-            if (auto err=transition(c,reg,w); !err.empty()) return err;
+            if (auto err=transition(c,reg,w,bounds,maximum); !err.empty()) return err;
             if (expected != snapshot(c,owners,loans)) return "abstract client transition disagrees with lowering";
         }
         if (!c.complete()) return "normal return leaves a live capability";

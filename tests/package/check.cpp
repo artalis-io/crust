@@ -81,6 +81,16 @@ int main() {
     DENY(checkPath("null create_I 0 N-/-\npresent 0 N-/-\n"));
     DENY(checkPath("live create_I 0 L-/-\nconsume 0 --/-\nconsume 0 --/-\n"));
     DENY(checkPath("live create_I 0 L-/-\n"));
+    auto budget = witness;
+    budget.replace(budget.find("client I 2 1"), 12, "client I 2 1 32");
+    auto replayBudget = [&](const std::string& last) {
+        std::istringstream in(budget + "live create_I 0 L-/-\nappend 0 4294967294 4294967294 L-/-\n"
+                              "move 0 1 -L/-\n" + last + "consume 1 --/-\nreturn\ncomplete\n");
+        return checkLinkedClient(in);
+    };
+    ALLOW(replayBudget("append 1 1 4294967295 -L/-\n"));
+    DENY(replayBudget("append 1 1 1 -L/-\n"));
+    DENY(replayBudget("append 1 2 4294967296 -L/-\n"));
     Client bad("other",1,1);
     DENY(bad.acquire(registry,"factory1",0));
 }

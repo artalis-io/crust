@@ -115,7 +115,7 @@ class Method:
                 "resize declaration requires linked sized primitive")
         self.self_id,self.data_id,self.count_id = [p["id"] for p in parameters(self.fn)]
         self.pre = precondition
-        require(precondition in ("unrestricted","positive-limit"), "unknown mutable entry contract")
+        require(precondition in ("unrestricted","positive-limit","representable-append"), "unknown mutable entry contract")
         self.exits = []
         self.visits = 0
 
@@ -209,7 +209,7 @@ class Method:
         if k in ("MemberExpr","DeclRefExpr"):
             value = s.place[self.slot(n,s)]
             require(value is not None, "uninitialized method place")
-            require(not isinstance(value,tuple) or value[0] != "base" or value[1]==s.base,
+            require(not isinstance(value,tuple) or value[0] not in {"base","offset"} or value[1]==s.base,
                     "read of an invalidated child capability")
             return value
         if k=="UnaryOperator" and n["opcode"]=="-" and typ(n)=="int" and one(n)["kind"]=="IntegerLiteral":
@@ -316,6 +316,8 @@ class Method:
             s.entails(obligation,"package extent or initialized prefix on method exit")
         for bounded in s.assume(LIMIT-ONE):
             bounded.entails(LIMIT-c,"positive configured limit bounds capacity")
+        if self.pre == "representable-append":
+            s.entails(USED + COUNT - u, "public byte budget on return")
         if ret==ZERO:
             require(s.copied,"success requires appending the input")
             s.entails(u-USED-COUNT,"successful final length")
@@ -383,9 +385,11 @@ class Method:
                self.child:("base","entry-child")}
         facts=[USED,CAP-ONE,CAP-USED,LIMIT,COUNT]
         facts+=[self.maximum-v for v in (USED,CAP,LIMIT,COUNT)]
+        if self.pre == "representable-append":
+            facts.append(self.maximum - USED - COUNT)
         bounded=Opening(facts+[LIMIT-ONE,LIMIT-CAP],place.copy())
         states=[bounded]
-        if self.pre=="unrestricted":
+        if self.pre != "positive-limit":
             states.append(Opening(facts+[ZERO-LIMIT],place.copy()))
         for s in states:
             require(not self.stmt(body(self.fn),s),"method exits without closing invariant")

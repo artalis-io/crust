@@ -42,3 +42,5 @@ The next dependency for Keel is a record layout that can carry both an owning bu
 ## M8
 
 See [M8 production qualification](m8.md), [the implementation and correspondence limits](production-interpreter.md), [the formal evidence ledger](../formal/lean/PACKAGE.md) and [the updated guarantee matrix](guarantees.md).
+
+See [M9](m9.md) for the mutable buffer-reader judgment, multipart evaluation and outstanding correspondence work.

@@ -47,7 +47,19 @@ def main():
     limit="if (br->max_size > 0 && len > br->max_size - br->len)"
     copy="memcpy(br->data + br->len, data, len);"
     replace="kl_realloc(br->alloc, br->data, br->cap, new_cap)"
+    repeated = """br->cap = new_cap;
+        new_data = br->data + br->len;
+        char *second = kl_realloc(br->alloc, br->data, br->cap, br->cap);
+        if (!second) return -1;
+        br->data = second;
+        LAST;
+"""
     cases=[
+        ("prefix budget with either configured limit",grow,grow,"representable-append",None),
+        ("overwrite an invalidated interior without reading it","br->cap = new_cap;",
+         repeated.replace("LAST","new_data = second"),"positive-limit",None),
+        ("read an invalidated interior after second replacement","br->cap = new_cap;",
+         repeated.replace("LAST","second = new_data"),"positive-limit","invalidated child"),
         ("original limited",limit,limit,"positive-limit",None),
         ("original unlimited",limit,limit,"unrestricted","nonwrapping size"),
         ("guarded unlimited",limit,"if (len > SIZE_MAX - br->len) return -1;\n    "+limit,"unrestricted",None),
