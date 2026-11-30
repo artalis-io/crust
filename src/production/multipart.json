@@ -1,0 +1,18 @@
+{
+  "destructor": "mp_destroy",
+  "clear_helpers": ["mp_free_str"],
+  "interface": "KlHttpBodyReader",
+  "concrete": "KlHttpMultipartReader",
+  "projection": "base",
+  "allocator_type": "KlAllocator",
+  "allocator_field": "alloc",
+  "release": "kl_free",
+  "nonowning_fields": ["input"],
+  "slots": [
+    {"owner":"cur_name", "size":"cur_name_len", "add":1},
+    {"owner":"cur_filename", "size":"cur_filename_len", "add":1},
+    {"owner":"cur_ctype", "size":"cur_ctype_len", "add":1},
+    {"owner":"input_buf", "size":"input_cap", "add":0},
+    {"owner":"hdr", "size":"hdr_cap", "add":0}
+  ]
+}
