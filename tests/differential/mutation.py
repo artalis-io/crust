@@ -6,7 +6,7 @@ import sys
 import tempfile
 
 alphabet = {
-    "open": ".enter", "lend": ".lend", "end": ".endLoan", "ok": ".close true",
+    "c2": ".capacity 2", "f7,3,3": ".replace 7 3 3 false", "open": ".enter", "lend": ".lend", "end": ".endLoan", "ok": ".close true",
     "err": ".close false", "install": ".install", "c3": ".capacity 3", "u5": ".used 5",
     "u2": ".used 2", "r7,2,3": ".replace 7 2 3 true", "f7,2,3": ".replace 7 2 3 false",
     "r6,2,3": ".replace 6 2 3 true", "r7,1,3": ".replace 7 1 3 true",
@@ -50,6 +50,11 @@ for replacement, capacity, used in [("r7,2,3", "c3", "u2"), ("r7,2,5", "c5", "u5
                 traces.append(prefix + updates + (end,))
 traces.extend([("open","r7,2,3","install","c3","u2","err","lend","end","open","ok"),
                ("open","f7,2,3","u2","err","open","ok")])
+for first,second in product(("r7,2,3","f7,2,3"),repeat=2):
+    succeeded = first.startswith("r")
+    next_op = second.replace(",2,",",3,") if succeeded else second
+    traces.append(("open",first,"install","c3" if succeeded else "c2","err",
+                   "open",next_op,"install","c3" if succeeded or second.startswith("r") else "c2","ok"))
 input_text = "".join(" ".join(t) + "\n" for t in traces)
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / "MutationTrace.lean"
@@ -67,6 +72,7 @@ if len(reference) != len(traces) or len(implementation) != len(traces):
 for trace, wanted, actual in zip(traces, reference, implementation):
     if wanted != actual:
         raise AssertionError((trace,wanted,actual))
-assert reference[-2].endswith("0,7,1,1,3,3,2,4")
-assert reference[-1].endswith("0,7,0,0,2,2,2,4")
+assert reference[-6].endswith("0,7,1,1,3,3,2,4")
+assert reference[-5].endswith("0,7,0,0,2,2,2,4")
+assert all("reject" not in row for row in reference[-4:])
 print(f"{len(traces)} mutation traces agreed, {sum(r.endswith('reject') for r in reference)} rejected")

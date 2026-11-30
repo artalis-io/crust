@@ -108,4 +108,57 @@ theorem observable_execution (hs : Observable s) (h : execute s ops = some t) :
     | none => simp [hh] at h
     | some next => exact ih (observable_step hs hh) (by simpa [hh] using h)
 
+-- A client tracks cumulative input as a public upper bound. A method must
+-- establish its own exit relation for either result before using this rule.
+theorem append_budget_preserved {used next bound count max : Nat}
+    (entry : used ≤ bound) (exitBound : next ≤ used + count)
+    (fits : bound + count ≤ max) :
+    used + count ≤ max ∧ next ≤ bound + count := by omega
+
+inductive Base where
+  | parent
+  | child (generation : Nat)
+  deriving DecidableEq
+
+structure Release where
+  base : Base
+  allocator : Nat
+  bytes : Nat
+  deriving DecidableEq
+
+def obligations (p : Payload) (parentBytes : Nat) : List Release :=
+  [⟨.child p.generation, p.allocator, p.extent⟩, ⟨.parent, p.allocator, parentBytes⟩]
+
+-- Each observed effect removes just the matching live allocation. Destruction
+-- succeeds only after removing the complete child-before-parent ledger.
+def retire : List Release → List Release → Option (List Release)
+  | ledger, [] => some ledger
+  | [], _ :: _ => none
+  | head :: tail, effect :: effects =>
+    if head = effect then retire tail effects else none
+
+def destroy (s : State) (parentBytes : Nat) (effects : List Release) : Bool :=
+  decide (s.mode = .sealed ∧ Valid s.p) &&
+    decide (retire (obligations s.p parentBytes) effects = some [])
+
+theorem retire_iff (ledger effects : List Release) :
+    retire ledger effects = some [] ↔ ledger = effects := by
+  induction effects generalizing ledger with
+  | nil => simp [retire]
+  | cons e es ih =>
+    cases ledger with
+    | nil => simp [retire]
+    | cons h t =>
+      by_cases eq : h = e <;> simp [retire, eq, ih]
+
+theorem complete_updated_discharge (s : State) (n : Nat) (effects : List Release) :
+    destroy s n effects = true ↔
+      s.mode = .sealed ∧ Valid s.p ∧ effects = obligations s.p n := by
+  simp only [destroy, Bool.and_eq_true, decide_eq_true_eq, retire_iff]
+  constructor
+  · rintro ⟨⟨sealed, valid⟩, exactEffects⟩
+    exact ⟨sealed, valid, exactEffects.symm⟩
+  · rintro ⟨sealed, valid, exactEffects⟩
+    exact ⟨⟨sealed, valid⟩, exactEffects.symm⟩
+
 end CRust.Mutation
