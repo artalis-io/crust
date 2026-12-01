@@ -51,3 +51,7 @@ if(BUILD_TESTING)
     ${PROJECT_SOURCE_DIR}/tests/frontend/interface_return.py $<TARGET_FILE:crust>
     ${PROJECT_SOURCE_DIR}/tests/frontend/interface_return.c)
 endif()
+if(BUILD_TESTING)
+  add_test(NAME standalone-consumption-contracts COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/frontend/standalone/qualify.py $<TARGET_FILE:crust>)
+endif()

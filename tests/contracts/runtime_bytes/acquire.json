@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "primitives": {
+    "allocate_bytes": {"effect": "allocate_nullable", "family": "heap", "size_policy": "positive"},
+    "release_bytes": {"effect": "release", "family": "heap"}
+  },
+  "resources": {
+    "storage": {
+      "record": "record",
+      "family": "heap",
+      "fields": {
+        "capacity": {"kind": "size"},
+        "length": {"kind": "scalar"},
+        "data": {"kind": "owned_array", "element": "byte", "count": "capacity", "initialized_through": "length"}
+      }
+    }
+  },
+  "functions": {
+    "record_new": {"effect": "construct", "resource": "storage", "parameters": ["size"],
+                   "remaining_bytes": [{"allocation": "data", "offset": "length", "minimum": 0}]},
+    "record_drop": {"effect": "consume", "resource": "storage", "evidence": "definition"},
+    "acquire_and_drop": {"effect": "client", "parameters": ["size"]}
+  }
+}

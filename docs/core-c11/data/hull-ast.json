@@ -1,0 +1,1017 @@
+{
+  "HL_ENABLE_WASM": {
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.h:36"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:19",
+        "src/hull/runtime/lua/mod_buffer.c:26",
+        "src/hull/runtime/lua/mod_buffer.c:45"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 3
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.h:104",
+        "src/hull/runtime/lua/mod_buffer.h:138"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 2
+    },
+    "arithmetic": {
+      "details": {
+        "-": 4
+      },
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:32",
+        "src/hull/runtime/lua/mod_buffer.c:34",
+        "src/hull/runtime/lua/mod_buffer.h:26"
+      ],
+      "files": 2,
+      "functions": 2,
+      "sites": 4
+    },
+    "assignment": {
+      "details": {
+        "=": 11
+      },
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:33",
+        "src/hull/runtime/lua/mod_buffer.c:35",
+        "src/hull/runtime/lua/mod_buffer.c:36"
+      ],
+      "files": 2,
+      "functions": 3,
+      "sites": 11
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:16",
+        "src/hull/runtime/lua/mod_buffer.c:23",
+        "src/hull/runtime/lua/mod_buffer.c:30"
+      ],
+      "files": 2,
+      "functions": 6,
+      "sites": 6
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:50",
+        "src/hull/runtime/lua/mod_buffer.c:50",
+        "src/hull/runtime/lua/mod_buffer.c:51"
+      ],
+      "files": 2,
+      "functions": 2,
+      "sites": 12
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:19",
+        "src/hull/runtime/lua/mod_buffer.c:26",
+        "src/hull/runtime/lua/mod_buffer.c:32"
+      ],
+      "files": 2,
+      "functions": 5,
+      "sites": 15
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.h:36",
+        "src/hull/runtime/lua/mod_buffer.h:36"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 2
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:20",
+        "src/hull/runtime/lua/mod_buffer.c:27"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 2
+    },
+    "integer_conversion": {
+      "details": {
+        "int -> long long": 1,
+        "int -> unsigned char": 1,
+        "int -> unsigned long": 2
+      },
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:20",
+        "src/hull/runtime/lua/mod_buffer.c:27",
+        "src/hull/runtime/lua/mod_buffer.c:32"
+      ],
+      "files": 2,
+      "functions": 4,
+      "sites": 4
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:20",
+        "src/hull/runtime/lua/mod_buffer.c:32",
+        "src/hull/runtime/lua/mod_buffer.c:32"
+      ],
+      "files": 2,
+      "functions": 0,
+      "sites": 11
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:33",
+        "src/hull/runtime/lua/mod_buffer.c:35",
+        "src/hull/runtime/lua/mod_buffer.c:36"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 17
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.h:36"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:19",
+        "src/hull/runtime/lua/mod_buffer.c:26",
+        "src/hull/runtime/lua/mod_buffer.c:33"
+      ],
+      "files": 2,
+      "functions": 6,
+      "sites": 9
+    },
+    "pointer_decl": {
+      "details": {
+        "function": 2,
+        "object_or_void": 63
+      },
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:16",
+        "src/hull/runtime/lua/mod_buffer.c:18",
+        "src/hull/runtime/lua/mod_buffer.c:19"
+      ],
+      "files": 2,
+      "functions": 6,
+      "sites": 65
+    },
+    "scalar_decl": {
+      "details": {
+        "int": 12,
+        "unsigned long": 4,
+        "unsigned long long": 2,
+        "unsigned short": 1
+      },
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:16",
+        "src/hull/runtime/lua/mod_buffer.c:23",
+        "src/hull/runtime/lua/mod_buffer.c:41"
+      ],
+      "files": 2,
+      "functions": 4,
+      "sites": 19
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.c:50",
+        "src/hull/runtime/lua/mod_buffer.c:50",
+        "src/hull/runtime/lua/mod_buffer.c:58"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 5
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.h:103",
+        "src/hull/runtime/lua/mod_buffer.h:123"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 2
+    },
+    "volatile_write": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/mod_buffer.h:36"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    }
+  },
+  "native-survey": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:152",
+        "src/hull/agent/capabilities.c:228",
+        "src/hull/agent/capabilities.c:88"
+      ],
+      "files": 215,
+      "functions": 1301,
+      "sites": 5646
+    },
+    "AtomicExpr": {
+      "details": {},
+      "examples": [
+        "src/hull/async/poll.c:783",
+        "src/hull/async/poll.c:788",
+        "src/hull/async/poll.c:793"
+      ],
+      "files": 20,
+      "functions": 83,
+      "sites": 141
+    },
+    "CompoundLiteralExpr": {
+      "details": {},
+      "examples": [
+        "src/hull/app_context.c:613",
+        "src/hull/async/poll.c:381",
+        "src/hull/async/poll.c:483"
+      ],
+      "files": 50,
+      "functions": 347,
+      "sites": 1097
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:154",
+        "src/hull/agent/capabilities.c:176",
+        "src/hull/agent/capabilities.c:212"
+      ],
+      "files": 230,
+      "functions": 1275,
+      "sites": 2737
+    },
+    "DesignatedInitExpr": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:257",
+        "src/hull/agent/endpoint.c:137",
+        "src/hull/agent/endpoint.c:137"
+      ],
+      "files": 98,
+      "functions": 409,
+      "sites": 2298
+    },
+    "DoStmt": {
+      "details": {},
+      "examples": [
+        "src/hull/ca_trust.c:103",
+        "src/hull/ca_trust.c:108",
+        "src/hull/ca_trust.c:122"
+      ],
+      "files": 35,
+      "functions": 75,
+      "sites": 304
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:218",
+        "src/hull/agent/capabilities.c:241",
+        "src/hull/agent/compute.c:102"
+      ],
+      "files": 189,
+      "functions": 800,
+      "sites": 1266
+    },
+    "GotoStmt": {
+      "details": {},
+      "examples": [
+        "src/hull/async/poll.c:830",
+        "src/hull/async/poll.c:832",
+        "src/hull/async/poll.c:835"
+      ],
+      "files": 34,
+      "functions": 72,
+      "sites": 589
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:202",
+        "src/hull/agent/capabilities.c:206",
+        "src/hull/agent/capabilities.c:257"
+      ],
+      "files": 183,
+      "functions": 658,
+      "sites": 2494
+    },
+    "LabelStmt": {
+      "details": {},
+      "examples": [
+        "src/hull/async/poll.c:844",
+        "src/hull/cap/db_live_files.c:52",
+        "src/hull/cap/exec_broker.c:1368"
+      ],
+      "files": 34,
+      "functions": 72,
+      "sites": 77
+    },
+    "SwitchStmt": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/probe.c:53",
+        "src/hull/cap/crypto.c:1176",
+        "src/hull/cap/crypto.c:1720"
+      ],
+      "files": 52,
+      "functions": 86,
+      "sites": 89
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:151",
+        "src/hull/agent/capabilities.c:80",
+        "src/hull/agent/compute.c:137"
+      ],
+      "files": 120,
+      "functions": 280,
+      "sites": 367
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:159",
+        "src/hull/agent/capabilities.c:203",
+        "src/hull/agent/capabilities.c:207"
+      ],
+      "files": 237,
+      "functions": 1687,
+      "sites": 6870
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "src/hull/app_context.c:129",
+        "src/hull/app_context.c:137",
+        "src/hull/app_context.c:75"
+      ],
+      "files": 50,
+      "functions": 0,
+      "sites": 129
+    },
+    "arithmetic": {
+      "details": {
+        "%": 40,
+        "*": 728,
+        "+": 2375,
+        "-": 1914,
+        "/": 328
+      },
+      "examples": [
+        "src/hull/agent/capabilities.c:126",
+        "src/hull/agent/capabilities.c:126",
+        "src/hull/agent/capabilities.c:127"
+      ],
+      "files": 224,
+      "functions": 1380,
+      "sites": 5385
+    },
+    "assignment": {
+      "details": {
+        "&=": 11,
+        "*=": 28,
+        "+=": 404,
+        "-=": 69,
+        "/=": 1,
+        "<<=": 1,
+        "=": 10148,
+        ">>=": 3,
+        "^=": 8,
+        "|=": 85
+      },
+      "examples": [
+        "src/hull/agent/capabilities.c:105",
+        "src/hull/agent/capabilities.c:151",
+        "src/hull/agent/capabilities.c:256"
+      ],
+      "files": 244,
+      "functions": 2156,
+      "sites": 10758
+    },
+    "atomic_type": {
+      "details": {},
+      "examples": [
+        "src/hull/async/keel.c:59",
+        "src/hull/cacert.c:96",
+        "src/hull/cap/blob.c:205"
+      ],
+      "files": 11,
+      "functions": 0,
+      "sites": 13
+    },
+    "attribute": {
+      "details": {
+        "format": 7,
+        "target": 1,
+        "unused": 1,
+        "weak": 45
+      },
+      "examples": [
+        "src/hull/app_runner.c:43",
+        "src/hull/app_runner.c:46",
+        "src/hull/app_runner.c:49"
+      ],
+      "files": 22,
+      "functions": 54,
+      "sites": 54
+    },
+    "bitwise": {
+      "details": {
+        "&": 472,
+        "<<": 652,
+        ">>": 151,
+        "^": 39,
+        "|": 563
+      },
+      "examples": [
+        "src/hull/agent/capabilities.c:160",
+        "src/hull/agent/capabilities.c:163",
+        "src/hull/agent/helpers.c:46"
+      ],
+      "files": 129,
+      "functions": 515,
+      "sites": 1877
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:107",
+        "src/hull/agent/capabilities.c:109",
+        "src/hull/agent/capabilities.c:115"
+      ],
+      "files": 223,
+      "functions": 1371,
+      "sites": 6178
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:80",
+        "src/hull/agent/capabilities.c:87",
+        "src/hull/agent/compute.c:59"
+      ],
+      "files": 106,
+      "functions": 330,
+      "sites": 610
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:123",
+        "src/hull/agent/capabilities.c:131",
+        "src/hull/agent/capabilities.c:144"
+      ],
+      "files": 306,
+      "functions": 4549,
+      "sites": 4549
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/compute.c:234",
+        "src/hull/agent/compute.c:40",
+        "src/hull/agent/compute.c:50"
+      ],
+      "files": 196,
+      "functions": 925,
+      "sites": 2542
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:100",
+        "src/hull/agent/capabilities.c:102",
+        "src/hull/agent/capabilities.c:102"
+      ],
+      "files": 289,
+      "functions": 3892,
+      "sites": 33989
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:218",
+        "src/hull/agent/capabilities.c:241",
+        "src/hull/agent/capabilities.c:244"
+      ],
+      "files": 205,
+      "functions": 962,
+      "sites": 2136
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:203",
+        "src/hull/agent/endpoint.c:142",
+        "src/hull/agent/endpoint.c:152"
+      ],
+      "files": 83,
+      "functions": 340,
+      "sites": 512
+    },
+    "integer_conversion": {
+      "details": {
+        "HlBlobStoreCleanupStrategy -> unsigned int": 2,
+        "HlCryptoAsymAlg -> unsigned int": 17,
+        "HlCryptoHmacAlg -> unsigned int": 3,
+        "HlFsEntryKind -> unsigned int": 11,
+        "HlFsNodeType -> unsigned int": 3,
+        "HlFsOpenMode -> unsigned int": 18,
+        "HlFsSymlink -> unsigned int": 2,
+        "HlFsTerminalKind -> unsigned int": 2,
+        "HlGpuTexFormat -> int": 2,
+        "HlGpuTexFormat -> unsigned int": 1,
+        "HlImageFormat -> int": 1,
+        "HlImageFormat -> unsigned int": 7,
+        "HlMultipartResumeReason -> unsigned int": 2,
+        "HlObjArch -> unsigned int": 7,
+        "HlObjFormat -> unsigned int": 2,
+        "HlRsState -> unsigned int": 23,
+        "HlRsWrite -> int": 10,
+        "HlRunKind -> int": 1,
+        "HlRunKind -> unsigned int": 3,
+        "HlRuntimeKind -> unsigned int": 4,
+        "HlSbomFormat -> int": 1,
+        "HlSbomFormat -> unsigned int": 1,
+        "HlSbomTier -> unsigned int": 5,
+        "HlSmtpAsyncDisposition -> unsigned int": 2,
+        "HlSmtpSchedule -> unsigned int": 1,
+        "HlSmtpSubmitDisposition -> unsigned int": 1,
+        "HlSqlTxnKind -> unsigned int": 2,
+        "HlToolSource -> unsigned int": 2,
+        "HlTuiEventKind -> unsigned int": 3,
+        "HlTuiParserState -> unsigned int": 5,
+        "HlValueType -> unsigned int": 5,
+        "JsWireKind -> unsigned int": 3,
+        "KlConnectResult -> unsigned int": 7,
+        "KlError -> int": 1,
+        "KlError -> unsigned int": 2,
+        "KlEventMask -> unsigned int": 7,
+        "KlHttpBodyMode -> unsigned int": 6,
+        "KlHttpMultipartErrorCode -> int": 3,
+        "KlHttpMultipartEvent -> int": 3,
+        "KlHttpMultipartEvent -> unsigned int": 7,
+        "KlHttpStreamStatus -> unsigned int": 1,
+        "KlIoStatus -> unsigned int": 9,
+        "KlStreamWriteStatus -> unsigned int": 2,
+        "KlTlsResult -> unsigned int": 9,
+        "LuaWireKind -> unsigned int": 3,
+        "MpMode -> unsigned int": 1,
+        "PlatformEmbed -> unsigned int": 8,
+        "SbomFlavor -> unsigned int": 5,
+        "ShJsonStatus -> unsigned int": 11,
+        "ShJsonType -> unsigned int": 28,
+        "_Bool -> int": 13,
+        "char -> int": 1444,
+        "char -> unsigned char": 84,
+        "char -> unsigned int": 1,
+        "double -> int": 9,
+        "double -> long long": 26,
+        "double -> unsigned int": 5,
+        "double -> unsigned long": 4,
+        "enum HlKvCasResult -> int": 4,
+        "enum HlKvCasResult -> long long": 1,
+        "enum HlMyResult -> int": 2,
+        "enum HlNetReach -> unsigned int": 1,
+        "enum HlPgResult -> int": 4,
+        "enum HlPgSslDecision -> int": 2,
+        "enum HlPgSslMode -> unsigned int": 2,
+        "enum HlRespResult -> int": 3,
+        "enum HlRespType -> unsigned int": 25,
+        "enum HlSshAuth -> unsigned int": 5,
+        "enum JSPromiseStateEnum -> int": 4,
+        "enum JSPromiseStateEnum -> unsigned int": 29,
+        "int -> HlBlobStoreCleanupStrategy": 7,
+        "int -> HlCryptoAsymAlg": 8,
+        "int -> HlCryptoHmacAlg": 2,
+        "int -> HlFsEntryKind": 7,
+        "int -> HlFsNodeType": 4,
+        "int -> HlFsOpenMode": 19,
+        "int -> HlFsSymlink": 9,
+        "int -> HlFsTerminalKind": 4,
+        "int -> HlGpuTexFormat": 13,
+        "int -> HlImageFormat": 13,
+        "int -> HlMultipartResumeReason": 7,
+        "int -> HlRsState": 9,
+        "int -> HlRsWrite": 12,
+        "int -> HlRunKind": 35,
+        "int -> HlRuntimeKind": 2,
+        "int -> HlSbomFormat": 3,
+        "int -> HlSbomTier": 1,
+        "int -> HlSmtpAsyncDisposition": 3,
+        "int -> HlSmtpSchedule": 8,
+        "int -> HlSmtpState": 1,
+        "int -> HlSmtpSubmitDisposition": 3,
+        "int -> HlToolSource": 4,
+        "int -> HlTuiEventKind": 10,
+        "int -> HlTuiParserState": 17,
+        "int -> HlValueType": 24,
+        "int -> JsWireKind": 6,
+        "int -> KlConnectResult": 4,
+        "int -> KlError": 4,
+        "int -> KlEventMask": 22,
+        "int -> KlIoStatus": 11,
+        "int -> LuaWireKind": 6,
+        "int -> MpMode": 5,
+        "int -> PlatformEmbed": 3,
+        "int -> SbomFlavor": 4,
+        "int -> _Bool": 100,
+        "int -> char": 589,
+        "int -> clockid_t": 14,
+        "int -> double": 66,
+        "int -> enum HlKvCasResult": 20,
+        "int -> enum HlMyResult": 5,
+        "int -> enum HlMyValKind": 12,
+        "int -> enum HlNetReach": 9,
+        "int -> enum HlPgResult": 6,
+        "int -> enum HlPgSslDecision": 8,
+        "int -> enum HlPgSslMode": 1,
+        "int -> enum HlRespResult": 40,
+        "int -> enum HlRespType": 12,
+        "int -> enum HlSshAuth": 14,
+        "int -> enum JSCFunctionEnum": 22,
+        "int -> enum JSPromiseStateEnum": 5,
+        "int -> enum JSTypedArrayEnum": 2,
+        "int -> long": 639,
+        "int -> long long": 1755,
+        "int -> short": 119,
+        "int -> signed char": 1,
+        "int -> unsigned char": 727,
+        "int -> unsigned int": 2425,
+        "int -> unsigned long": 5366,
+        "int -> unsigned long long": 639,
+        "int -> unsigned short": 157,
+        "long -> int": 47,
+        "long -> long long": 25,
+        "long -> unsigned int": 1,
+        "long -> unsigned long": 274,
+        "long -> unsigned long long": 18,
+        "long -> unsigned short": 1,
+        "long long -> double": 14,
+        "long long -> int": 72,
+        "long long -> long": 3,
+        "long long -> unsigned char": 2,
+        "long long -> unsigned int": 37,
+        "long long -> unsigned long": 122,
+        "long long -> unsigned long long": 92,
+        "long long -> unsigned short": 3,
+        "short -> int": 23,
+        "short -> long long": 1,
+        "short -> unsigned short": 1,
+        "signed char -> int": 2,
+        "signed char -> long long": 1,
+        "unsigned char -> char": 26,
+        "unsigned char -> enum JSCFunctionEnum": 1,
+        "unsigned char -> int": 780,
+        "unsigned char -> long long": 2,
+        "unsigned char -> signed char": 1,
+        "unsigned char -> unsigned int": 100,
+        "unsigned char -> unsigned long": 6,
+        "unsigned char -> unsigned long long": 5,
+        "unsigned char -> unsigned short": 4,
+        "unsigned int -> HlFsOpenMode": 4,
+        "unsigned int -> HlRunKind": 2,
+        "unsigned int -> char": 29,
+        "unsigned int -> double": 6,
+        "unsigned int -> int": 69,
+        "unsigned int -> long": 11,
+        "unsigned int -> long long": 77,
+        "unsigned int -> unsigned char": 65,
+        "unsigned int -> unsigned long": 317,
+        "unsigned int -> unsigned long long": 1290,
+        "unsigned int -> unsigned short": 7,
+        "unsigned long -> double": 6,
+        "unsigned long -> int": 167,
+        "unsigned long -> long": 20,
+        "unsigned long -> long long": 43,
+        "unsigned long -> unsigned char": 11,
+        "unsigned long -> unsigned int": 43,
+        "unsigned long -> unsigned long long": 213,
+        "unsigned long -> unsigned short": 5,
+        "unsigned long long -> double": 6,
+        "unsigned long long -> int": 28,
+        "unsigned long long -> long": 4,
+        "unsigned long long -> long long": 88,
+        "unsigned long long -> unsigned char": 16,
+        "unsigned long long -> unsigned int": 27,
+        "unsigned long long -> unsigned long": 75,
+        "unsigned long long -> unsigned short": 3,
+        "unsigned short -> int": 238,
+        "unsigned short -> long long": 4,
+        "unsigned short -> short": 2,
+        "unsigned short -> unsigned char": 6,
+        "unsigned short -> unsigned int": 27,
+        "unsigned short -> unsigned long": 17,
+        "unsigned short -> unsigned long long": 2
+      },
+      "examples": [
+        "src/hull/agent/capabilities.c:102",
+        "src/hull/agent/capabilities.c:104",
+        "src/hull/agent/capabilities.c:105"
+      ],
+      "files": 262,
+      "functions": 2668,
+      "sites": 19568
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:102",
+        "src/hull/agent/capabilities.c:106",
+        "src/hull/agent/capabilities.c:147"
+      ],
+      "files": 274,
+      "functions": 0,
+      "sites": 23038
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:152",
+        "src/hull/agent/capabilities.c:154",
+        "src/hull/agent/capabilities.c:160"
+      ],
+      "files": 253,
+      "functions": 2538,
+      "sites": 22915
+    },
+    "nested_assignment": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/context.c:119",
+        "src/hull/agent/context.c:119",
+        "src/hull/app_context.c:912"
+      ],
+      "files": 21,
+      "functions": 47,
+      "sites": 73
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:102",
+        "src/hull/agent/capabilities.c:104",
+        "src/hull/agent/capabilities.c:105"
+      ],
+      "files": 259,
+      "functions": 2789,
+      "sites": 14728
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:126",
+        "src/hull/agent/capabilities.c:127",
+        "src/hull/agent/capabilities.c:218"
+      ],
+      "files": 149,
+      "functions": 496,
+      "sites": 1181
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:107",
+        "src/hull/agent/capabilities.c:109",
+        "src/hull/agent/capabilities.c:115"
+      ],
+      "files": 247,
+      "functions": 2194,
+      "sites": 5982
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 4569,
+        "function": 182,
+        "object_or_void": 8672
+      },
+      "examples": [
+        "src/hull/agent/capabilities.c:100",
+        "src/hull/agent/capabilities.c:107",
+        "src/hull/agent/capabilities.c:123"
+      ],
+      "files": 320,
+      "functions": 4184,
+      "sites": 13423
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 51,
+        "PointerToIntegral": 43
+      },
+      "examples": [
+        "src/hull/cacert.c:135",
+        "src/hull/cacert.c:135",
+        "src/hull/cacert.c:138"
+      ],
+      "files": 30,
+      "functions": 57,
+      "sites": 94
+    },
+    "scalar_decl": {
+      "details": {
+        "HlBlobStoreCleanupStrategy": 1,
+        "HlCryptoAsymAlg": 14,
+        "HlCryptoHmacAlg": 4,
+        "HlFsEntryKind": 1,
+        "HlFsNodeType": 3,
+        "HlFsOpenMode": 9,
+        "HlFsSymlink": 8,
+        "HlFsTerminalKind": 1,
+        "HlGpuTexFormat": 5,
+        "HlImageFormat": 9,
+        "HlMultipartResumeReason": 4,
+        "HlRsWrite": 8,
+        "HlRunKind": 4,
+        "HlSbomFormat": 2,
+        "HlSbomTier": 1,
+        "HlSmtpSchedule": 2,
+        "HlToolSource": 2,
+        "HlTuiParserState": 1,
+        "JsWireKind": 2,
+        "KlConnectResult": 5,
+        "KlError": 3,
+        "KlEventMask": 16,
+        "KlHttpMultipartEvent": 6,
+        "KlHttpStreamStatus": 1,
+        "KlIoStatus": 2,
+        "KlStreamWriteStatus": 1,
+        "KlTlsResult": 3,
+        "LuaWireKind": 2,
+        "MpMode": 2,
+        "PlatformEmbed": 5,
+        "SbomFlavor": 2,
+        "ShJsonStatus": 1,
+        "ShJsonType": 2,
+        "_Bool": 1,
+        "char": 92,
+        "const char": 8,
+        "const int": 10,
+        "const unsigned char": 1,
+        "const unsigned int": 3,
+        "const unsigned long": 4,
+        "const unsigned long long": 1,
+        "double": 41,
+        "enum HlKvCasResult": 4,
+        "enum HlMyResult": 1,
+        "enum HlNetReach": 1,
+        "enum HlPgResult": 2,
+        "enum HlPgSslDecision": 1,
+        "enum HlPgSslMode": 1,
+        "enum HlRespResult": 2,
+        "enum HlSshAuth": 3,
+        "enum JSPromiseStateEnum": 4,
+        "float": 1,
+        "int": 5089,
+        "long": 247,
+        "long long": 336,
+        "short": 9,
+        "unsigned char": 148,
+        "unsigned int": 614,
+        "unsigned long": 3344,
+        "unsigned long long": 540,
+        "unsigned short": 100,
+        "volatile int": 10,
+        "volatile unsigned char": 3
+      },
+      "examples": [
+        "src/hull/agent/capabilities.c:103",
+        "src/hull/agent/capabilities.c:109",
+        "src/hull/agent/capabilities.c:113"
+      ],
+      "files": 287,
+      "functions": 2857,
+      "sites": 10753
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:126",
+        "src/hull/agent/capabilities.c:127",
+        "src/hull/agent/capabilities.c:133"
+      ],
+      "files": 253,
+      "functions": 2024,
+      "sites": 6797
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "src/hull/agent/capabilities.c:41",
+        "src/hull/agent/capabilities.c:69",
+        "src/hull/agent/compute.c:125"
+      ],
+      "files": 131,
+      "functions": 11,
+      "sites": 292
+    },
+    "thread_local": {
+      "details": {},
+      "examples": [
+        "src/hull/cap/audit.c:33",
+        "src/hull/cap/fs_resolve.c:40",
+        "src/hull/cap/image_stb.c:32"
+      ],
+      "files": 4,
+      "functions": 0,
+      "sites": 7
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "src/hull/runtime/lua/budget.c:299"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 1
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "src/hull/app_context.c:1014",
+        "src/hull/app_context.c:1034",
+        "src/hull/app_context.c:1036"
+      ],
+      "files": 58,
+      "functions": 141,
+      "sites": 468
+    },
+    "variadic": {
+      "details": {},
+      "examples": [
+        "src/hull/cap/exec.c:114",
+        "src/hull/cap/exec_broker.c:296",
+        "src/hull/cap/exec_broker.c:310"
+      ],
+      "files": 7,
+      "functions": 8,
+      "sites": 8
+    },
+    "vector_type": {
+      "details": {},
+      "examples": [
+        "src/hull/cap/crypto.c:152",
+        "src/hull/cap/crypto.c:152",
+        "src/hull/cap/crypto.c:153"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 26
+    },
+    "volatile_read": {
+      "details": {},
+      "examples": [
+        "src/hull/cap/crypto.c:1269",
+        "src/hull/cap/tui.c:1010",
+        "src/hull/cap/tui.c:1014"
+      ],
+      "files": 8,
+      "functions": 17,
+      "sites": 30
+    },
+    "volatile_write": {
+      "details": {},
+      "examples": [
+        "src/hull/cap/crypto.c:1266",
+        "src/hull/cap/crypto.c:32",
+        "src/hull/cap/crypto_key.c:23"
+      ],
+      "files": 18,
+      "functions": 35,
+      "sites": 45
+    }
+  }
+}

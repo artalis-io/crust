@@ -1,0 +1,140 @@
+{
+  "clang": "Homebrew clang version 22.1.8\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /opt/homebrew/Cellar/llvm/22.1.8/bin\nConfiguration file: /opt/homebrew/Cellar/llvm/22.1.8/etc/clang/arm64-apple-darwin25.cfg\n",
+  "projects": {
+    "bitnet.c": {
+      "head": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "origin": "https://github.com/artalis-io/bitnet.c.git",
+      "profiles": {
+        "BN_FORCE_SCALAR": [
+          1,
+          1
+        ],
+        "native-survey": [
+          153,
+          212
+        ],
+        "x86-avx2-darwin": [
+          41,
+          41
+        ]
+      },
+      "source_roles": {
+        "production": 413,
+        "qualification": 46
+      },
+      "submodules": [],
+      "tracked_changes": [
+        " M bench/bench_kernels.c",
+        " M src/gpu_metal.m",
+        " M src/transformer/prefill.c",
+        " M src/transformer/prefill_policy.c",
+        " M test/test_metal_f32.c",
+        " M test/test_transformer.c"
+      ]
+    },
+    "hull": {
+      "head": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "origin": "https://github.com/artalis-io/hull.git",
+      "profiles": {
+        "HL_ENABLE_WASM": [
+          1,
+          1
+        ],
+        "native-survey": [
+          356,
+          359
+        ]
+      },
+      "source_roles": {
+        "demonstration/reference": 29,
+        "production": 622,
+        "qualification": 293,
+        "tooling/distribution": 5,
+        "vendored": 442
+      },
+      "submodules": [
+        " bedc7c63b9cb8f41ef56271981c33661e6aff804 vendor/keel (v3.6.0)",
+        " c3a78cd159e59c86ac4543308bd676ff78d30a93 vendor/wamr (WAMR-2.4.1-218-gc3a78cd1)"
+      ],
+      "tracked_changes": []
+    },
+    "inkleberry": {
+      "head": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "origin": "https://github.com/artalis-io/inkleberry.git",
+      "profiles": {
+        "native-survey": [
+          35,
+          35
+        ]
+      },
+      "source_roles": {
+        "demonstration/reference": 9,
+        "generated ABI": 1,
+        "production": 77,
+        "qualification": 81,
+        "tooling/distribution": 2,
+        "upstream-derived accelerator": 10,
+        "vendored": 413
+      },
+      "submodules": [],
+      "tracked_changes": [
+        " M README.md",
+        " M config/package.json"
+      ]
+    },
+    "keel": {
+      "head": "10fad338355998829987d9dd51244799fd4ef087",
+      "origin": "https://github.com/artalis-io/keel.git",
+      "profiles": {
+        "mingw-x64": [
+          1,
+          1
+        ],
+        "native-survey": [
+          96,
+          129
+        ]
+      },
+      "source_roles": {
+        "demonstration/reference": 31,
+        "production": 293,
+        "qualification": 254,
+        "tooling/distribution": 5,
+        "vendored": 5
+      },
+      "submodules": [],
+      "tracked_changes": []
+    },
+    "otto": {
+      "head": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "origin": "https://github.com/artalis-io/otto",
+      "profiles": {
+        "SG_HAS_THREADS": [
+          22,
+          22
+        ],
+        "mingw-x64": [
+          2,
+          2
+        ],
+        "native-survey": [
+          236,
+          238
+        ]
+      },
+      "source_roles": {
+        "demonstration/reference": 5,
+        "generated data": 2,
+        "production": 435,
+        "qualification": 203,
+        "tooling/distribution": 13,
+        "vendored": 18
+      },
+      "submodules": [
+        "-5916635132e69423cc6c1f8735f7ce29d4485b80 vendor/keel"
+      ],
+      "tracked_changes": []
+    }
+  },
+  "sdk": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+}

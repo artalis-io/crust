@@ -1,0 +1,61 @@
+{
+  "version": 4,
+  "primitives": {
+    "allocate_bytes": {
+      "effect": "allocate_nullable",
+      "family": "heap"
+    },
+    "release_bytes": {
+      "effect": "release",
+      "family": "heap"
+    },
+    "resize_bytes": {
+      "effect": "resize_nullable_positive",
+      "family": "heap",
+      "on_live_failure": "preserve"
+    }
+  },
+  "resources": {
+    "packet_resource": {
+      "record": "packet",
+      "family": "heap",
+      "fields": {
+        "capacity": {
+          "kind": "size"
+        },
+        "data": {
+          "kind": "owned_bytes",
+          "count": "capacity",
+          "extent": 4,
+          "initialized_prefix": 2,
+          "initialized_through": "length"
+        },
+        "length": {
+          "kind": "scalar",
+          "equals": 1
+        }
+      }
+    }
+  },
+  "functions": {
+    "packet_new": {
+      "effect": "construct",
+      "resource": "packet_resource",
+      "parameters": []
+    },
+    "packet_bytes": {
+      "effect": "borrow_bytes",
+      "resource": "packet_resource",
+      "field": "data"
+    },
+    "packet_drop": {
+      "effect": "consume",
+      "resource": "packet_resource",
+      "evidence": "definition"
+    },
+    "run": {
+      "effect": "client",
+      "parameters": []
+    }
+  }
+}

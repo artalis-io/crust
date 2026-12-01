@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import tempfile
 
@@ -13,11 +12,189 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def dependency_paths(text):
+    """Parse Clang's single -MT unit Make rule. Quotes are filename bytes."""
+    words = []
+    word = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        i += 1
+        if c == "\\":
+            if i == len(text) or text[i] not in " #\n":
+                raise ValueError("unsupported dependency-file escape")
+            c = text[i]
+            i += 1
+            if c != "\n":
+                word.append(c)
+                continue
+        elif c == "$":
+            if i == len(text) or text[i] != "$":
+                raise ValueError("unsupported dependency-file variable")
+            i += 1
+            word.append("$")
+            continue
+        if c in " \t\n":
+            if word:
+                words.append("".join(word))
+                word = []
+        else:
+            word.append(c)
+    if word:
+        words.append("".join(word))
+    if len(words) < 2 or words[0] != "unit:":
+        raise ValueError("missing frozen translation dependencies")
+    return [os.path.normpath(path) for path in words[1:]]
+
+
+def configuration_flags(defines, target, flags, native_target):
+    """Only options with modeled effects may enter the pinned driver profile."""
+    if target is not None and target != native_target:
+        raise ValueError("only the pinned driver's native target is admitted")
+    selected = list(flags)
+    if len(selected) > 1 or any(x not in ("-fsigned-char", "-funsigned-char") for x in selected):
+        raise ValueError("unsupported or conflicting compilation flags")
+    options = ["--target=" + native_target] if target is not None else []
+    names = set()
+    for definition in defines:
+        sdk_feature = definition == "_DARWIN_C_SOURCE" and "-apple-" in native_target
+        if not sdk_feature and (not isinstance(definition, str) or not re.fullmatch(
+                r"[A-Za-z][A-Za-z0-9_]*(?:=(?:0|[1-9][0-9]{0,8}))?", definition)):
+            raise ValueError("expected an application macro with an optional decimal value")
+        name = definition.partition("=")[0]
+        if name.startswith(("CR_", "CRUST_")) or name in names:
+            raise ValueError("reserved or repeated configuration macro: " + name)
+        names.add(name)
+        options.append("-D" + definition)
+    return [*options, *selected]
+
+
+def validate_assignment_layouts(ast, layouts, selected):
+    """Check assignment-local declaration and converted operand bindings in a TU dump."""
+    expected = {fn.get("name") for fn in ast.get("inner", [])
+                if fn.get("kind") == "FunctionDecl" and fn.get("name") in selected
+                and any(node.get("kind") == "CompoundStmt" for node in fn.get("inner", []))}
+    if set(layouts) != expected:
+        raise ValueError("missing or unexpected assignment layout partition")
+    records = {}
+    struct_fields = set()
+    assignments = {}
+
+    def visit(node, function=None):
+        kind = node.get("kind")
+        children = node.get("inner", [])
+        if kind == "FunctionDecl":
+            function = node.get("name")
+        if kind == "RecordDecl" and node.get("completeDefinition"):
+            records[node["id"]] = [child.get("id") for child in children if child.get("kind") == "FieldDecl"]
+            if node.get("tagUsed") == "struct":
+                struct_fields.update(child["id"] for child in children if child.get("kind") == "FieldDecl"
+                                     and not child.get("isBitfield"))
+        if kind == "BinaryOperator" and node.get("opcode") == "=" and function in selected:
+            assignments[(function, node["id"])] = children
+        for child in children:
+            visit(child, function)
+    visit(ast)
+    def plain_int(node):
+        ty = node.get("type", {})
+        return ty.get("desugaredQualType", ty.get("qualType")) == "int"
+
+    for (function, site), operands in assignments.items():
+        if len(operands) != 2:
+            raise ValueError("invalid assignment operands")
+        dst, rhs = operands
+        if (dst.get("kind") == "MemberExpr" and dst.get("isArrow")
+                and dst.get("referencedMemberDecl") in struct_fields and plain_int(dst) and plain_int(rhs)
+                and layouts[function].get(site, {}).get("kind") != "member_assignment"):
+            raise ValueError("missing member assignment operands")
+    for function, facts in layouts.items():
+        for site, fact in facts.items():
+            if fact.get("kind") != "member_assignment":
+                continue
+            operands = assignments.get((function, site), [])
+            fields = records.get(fact["parent"], [])
+            ordinal = fact["ordinal"]
+            if len(operands) != 2 or not (0 <= ordinal < len(fields)):
+                raise ValueError("unbound member assignment")
+            dst, rhs = operands
+            base = dst.get("inner", [])
+            member_layout = facts.get(dst.get("id"), {})
+            if (fact["field"] not in struct_fields or not plain_int(dst) or not plain_int(rhs)
+                    or dst.get("kind") != "MemberExpr" or not dst.get("isArrow") or len(base) != 1
+                    or (dst["id"], base[0]["id"], rhs["id"]) !=
+                       (fact["destination"], fact["base"], fact["operand"])
+                    or dst.get("referencedMemberDecl") != fields[ordinal]
+                    or fields[ordinal] != fact["field"]
+                    or member_layout != {key: fact[key] for key in ("parent", "field", "bit_offset")}):
+                raise ValueError("member assignment operand or layout mismatch")
+
+
+def validate_store_abi(ast, facts, layouts, int_bits, int_align_bits):
+    """Match assignment widths and offsets to a separate configured layout dump.
+
+    The initial typed-store profile only links unambiguous named file-scope
+    structs. Other C declarations can still be parsed by ordinary admission.
+    """
+    names = {node["id"]: node.get("name") for node in ast.get("inner", [])
+             if node.get("kind") == "RecordDecl" and node.get("tagUsed") == "struct"}
+    for rows in facts.values():
+        for fact in rows.values():
+            if fact.get("kind") != "member_assignment":
+                continue
+            candidates = layouts.get("struct " + (names.get(fact["parent"]) or ""), [])
+            if len(candidates) != 1:
+                raise ValueError("ambiguous or unavailable typed store record layout")
+            size, alignment, offsets = candidates[0]
+            ordinal = fact["ordinal"]
+            if not (0 <= ordinal < len(offsets)) or (
+                    size, alignment, offsets[ordinal], int_bits, int_align_bits) != (
+                    fact["record_bits"], fact["record_align_bits"], fact["bit_offset"],
+                    fact["width_bits"], fact["align_bits"]):
+                raise ValueError("typed store target layout mismatch")
+
+
+def checked_store_ranges(assignments):
+    """Subobject intervals for the narrow naturally aligned integer-store profile.
+
+    Inputs have already passed declaration, conversion and independent target
+    layout comparison. This stage establishes the spatial premises shared by
+    repeated assignments. Allocation extent and allocator alignment are dynamic.
+    """
+    by_record = {}
+    ranges = []
+    for site, fact in assignments:
+        offset, width = fact["bit_offset"], fact["width_bits"]
+        required, size, alignment = fact["align_bits"], fact["record_bits"], fact["record_align_bits"]
+        if (min(width, required, size, alignment) <= 0 or offset < 0 or offset > size
+                or width > size - offset or offset % required or alignment % required):
+            raise ValueError("integer subobject outside ordinary aligned record storage")
+        record_size, record_alignment, members = by_record.setdefault(fact["parent"], (size, alignment, {}))
+        if (record_size, record_alignment) != (size, alignment):
+            raise ValueError("inconsistent layout for the same record declaration")
+        interval = (offset, width, required, fact["ordinal"])
+        previous = members.setdefault(fact["field"], interval)
+        if previous != interval:
+            raise ValueError("inconsistent range for the same member declaration")
+        for declaration, (start, length, _, ordinal) in members.items():
+            if declaration == fact["field"]:
+                continue
+            if ordinal == fact["ordinal"]:
+                raise ValueError("ambiguous ordinal within a record declaration")
+            if offset < start + length and start < offset + width:
+                raise ValueError("distinct integer subobjects have overlapping storage")
+        ranges.append({"tu_assignment": site, "tu_base": fact["base"], "tu_destination": fact["destination"],
+                       "tu_converted_rhs": fact["operand"], "tu_record_decl": fact["parent"], "tu_member_decl": fact["field"],
+                       "member_ordinal": fact["ordinal"], "offset_bits": offset, "width_bits": width,
+                       "record_bits": size, "required_record_alignment_bits": alignment,
+                       "required_member_alignment_bits": required})
+    return ranges
+
+
 class Translation:
     """Both provider and consumer use the same frozen header bytes and driver."""
     plugin_action = "crust-admission-audit"
 
-    def __init__(self, clang, sources, includes, headers, systems):
+    def __init__(self, clang, sources, includes, headers, systems, *, defines=(), target=None, flags=(), scoped_admission=False):
         self.clang = Path(clang).resolve(strict=True)
         self.temp = tempfile.TemporaryDirectory()
         self.work = Path(self.temp.name)
@@ -28,10 +205,16 @@ class Translation:
         version = query("--version").splitlines()[0]
         if not re.search(r"\bclang version 22\.1\.8\b", version):
             raise ValueError("production admission requires Clang 22.1.8")
+        native_target = query("-print-effective-triple")
+        configured = configuration_flags(defines, target, flags, native_target)
+        if scoped_admission:
+            configured.append("-Wno-gnu-zero-variadic-macro-arguments")
+        self.scoped_admission = scoped_admission
         roots = lambda values: [Path(v).resolve(strict=True) for v in values]
         self.sources = roots(sources)
         self.includes = roots(includes)
         self.systems = roots([Path(query("-print-resource-dir")) / "include", *systems])
+        self.direct_returns = {}
         self.audit_events = {}
         self.operand_coverage = {}
         self.window_ops = {}
@@ -61,12 +244,12 @@ class Translation:
         self.overlay = self.work / "vfs.json"
         self.overlay.write_text(json.dumps({"version":0,"use-external-names":False,
                                             "redirecting-with":"redirect-only","roots":files}))
-        self.profile = {"clang":version, "target":query("-print-effective-triple"),
+        self.profile = {"clang":version, "target":native_target,
                         "driver_sha256":sha(self.clang.read_bytes()),
                         "namespace_sha256":sha(json.dumps(sorted(self.files.items())).encode()),
                         "include_dirs":list(map(str,self.includes)), "system_dirs":list(map(str,self.systems)),
                         "flags":["--no-default-config", "-std=c11","-nostdinc","-fno-modules",
-                                 "-pedantic-errors","-Werror"], "environment":"fixed native C11"}
+                                 "-pedantic-errors","-Werror", *configured], "environment":"fixed native C11"}
 
     def integer_profile(self):
         if self._integer_profile is None:
@@ -105,6 +288,8 @@ class Translation:
         return profile[profile["size_type"]][1].bit_length()
 
     def snapshot(self, path):
+        if any(c in str(path) for c in "\\\t\r\n"):
+            raise ValueError("ambiguous dependency filename in translation snapshot")
         if str(path) in self.files:
             return
         if len(self.files) >= 16384 or self.total > 256 * 1024**2 or path.stat().st_size > 8 * 1024**2:
@@ -129,7 +314,57 @@ class Translation:
                 args.extend([flag,str(directory)])
         return args
 
-    def parse(self, source, audit=None, selected=(), *, literal_array_bounds=False, layout_operands=False, resource_operands=False):
+    def record_layouts(self, source=None):
+        args = [*self.compile_args(), "-Xclang", "-fdump-record-layouts-complete",
+                "-Xclang", "-fdump-record-layouts-simple", "-fsyntax-only", str(Path(source).resolve()) if source else "-"]
+        probe = b"struct crust_int_alignment_probe { char value[_Alignof(int)]; char end; };"
+        with tempfile.TemporaryFile() as output:
+            run = subprocess.run(args, cwd=self.work, env=self.env, stdout=output,
+                                 stderr=subprocess.PIPE, input=None if source else probe, timeout=30)
+            if run.returncode or output.tell() > 16 * 1024**2:
+                raise ValueError("configured record layout dump unavailable")
+            output.seek(0)
+            dump = output.read().decode()
+        layouts = {}
+        for match in re.finditer(r"Type: ([^\n]+)\n\s*Layout: <ASTRecordLayout\s+"
+                                 r"Size:(\d+)\s+DataSize:\d+\s+Alignment:(\d+)\s+"
+                                 r"FieldOffsets: \[([0-9, ]*)\]>", dump):
+            tag, size, alignment, fields = match.groups()
+            offsets = [int(value) for value in fields.split(",") if value.strip()]
+            layouts.setdefault(tag, []).append((int(size), int(alignment), offsets))
+        return layouts
+
+    def checked_store_layouts(self, source, ast, selected):
+        facts = self.layouts[str(Path(source).resolve())]
+        validate_assignment_layouts(ast, facts, selected)
+        profile = self.integer_profile()
+        bits = profile["int"][1].bit_length() + 1
+        probe = self.record_layouts().get("struct crust_int_alignment_probe", [])
+        if len(probe) != 1 or len(probe[0][2]) != 2 or probe[0][2][0] != 0:
+            raise ValueError("configured int alignment unavailable")
+        validate_store_abi(ast, facts, self.record_layouts(source), bits, probe[0][2][1])
+        return facts
+
+    def check_production_tokens(self, source):
+        # The configured external contract route accepts only TUs whose
+        # executable and declaration tokens are unchanged by analysis mode.
+        digests = []
+        for flags in ([], ["-DCRUST_ANALYSIS=1"]):
+            with tempfile.TemporaryFile() as output:
+                run = subprocess.run([*self.compile_args(), *flags, "-E", "-P", source],
+                                     cwd=self.work, env=self.env, stdout=output,
+                                     stderr=subprocess.PIPE, timeout=30)
+                if run.returncode:
+                    raise ValueError("frozen preprocessing failed: " + run.stderr.decode(errors="replace")[:2048])
+                if output.tell() > 96 * 1024**2:
+                    raise ValueError("could not compare frozen production and analysis preprocessing")
+                output.seek(0)
+                digests.append(hashlib.file_digest(output, "sha256").hexdigest())
+        if digests[0] != digests[1]:
+            raise ValueError("analysis preprocessing changes tokens; use the restricted inline route")
+        return digests[0]
+
+    def parse(self, source, audit=None, selected=(), *, literal_array_bounds=False, layout_operands=False, resource_operands=False, function_contracts=None):
         source = Path(source).resolve(strict=True)
         if source not in self.sources:
             raise ValueError("source outside frozen translation")
@@ -138,18 +373,39 @@ class Translation:
         args.extend(["-MD","-MF",str(deps),"-MT","unit","-Xclang","-ast-dump=json",str(source)])
         receipt = self.work / "syntax-receipt.json"
         receipt.unlink(missing_ok=True)
+        extra = []
+        if self.scoped_admission and audit is None:
+            raise ValueError("scoped preprocessing requires configured body audit")
+        if function_contracts is not None:
+            contract_file = self.work / "function-contracts.json"
+            contract_file.write_bytes(function_contracts)
+            extra = ["--lower=" + str(contract_file)]
+        if self.scoped_admission:
+            extra.append("--scoped-admission")
         if audit is not None:
             if not selected or not all(re.fullmatch(r"[A-Za-z_]\w*",name) for name in selected):
                 raise ValueError("invalid syntax audit roles")
             args.extend(["-Xclang","-load","-Xclang",str(Path(audit).resolve(strict=True)),
                          "-Xclang","-add-plugin","-Xclang",self.plugin_action])
-            for value in [str(receipt), *sorted(set(selected)), *(["--literal-array-bounds"] if literal_array_bounds else []),
+            for value in [str(receipt), *sorted(set(selected)), *extra, *(["--literal-array-bounds"] if literal_array_bounds else []),
                           *(["--layout-operands"] if layout_operands else []),
                           *(["--resource-operands"] if resource_operands else [])]:
                 args.extend(["-Xclang","-plugin-arg-"+self.plugin_action,"-Xclang",value])
         with tempfile.TemporaryFile() as output:
             run = subprocess.run(args, cwd=self.work, env=self.env, stdout=output,
                                  stderr=subprocess.PIPE, timeout=30)
+            if (self.scoped_admission and run.returncode == 1 and
+                    b"enumerator value which exceeds the range of 'int'" in run.stderr):
+                # Retry the unchanged frozen TU; this plugin option remaps only
+                # Clang's exact wide-enumerator diagnostic. It independently
+                # rejects each non-int enumerator without an isolation proof,
+                # including declarations in SDK headers during the retry.
+                output.seek(0)
+                output.truncate()
+                receipt.unlink(missing_ok=True)
+                option = ["-Xclang", "-plugin-arg-" + self.plugin_action, "-Xclang", "--unused-enum-retry"]
+                run = subprocess.run([*args, *option], cwd=self.work, env=self.env, stdout=output,
+                                     stderr=subprocess.PIPE, timeout=30)
             if run.returncode:
                 raise ValueError("Clang rejected production TU: " + run.stderr.decode(errors="replace")[:2048])
             if output.tell() > 96 * 1024**2:
@@ -158,12 +414,16 @@ class Translation:
             ast = json.load(output)
         if audit is not None:
             record = json.loads(receipt.read_bytes())
+            self.bound_inspections = record.get("bound_inspections", {})
+            self.lowered = record.get("lowered", {})
+            self.direct_returns[str(source)] = record.get("direct_returns", {})
             if resource_operands:
                 self.scalar_constants[str(source)] = {fn: {key: int(value) for key, value in constants.items()}
                                                       for fn, constants in record["scalar_constants"].items()}
                 self.size_operands[str(source)] = record["sizes"]
                 self.branch_operands[str(source)] = record["branches"]
             if layout_operands:
+                validate_assignment_layouts(ast, record["layouts"], selected)
                 self.layouts[str(source)] = record["layouts"]
             reviewed = record["events"]
             self.window_ops[str(source)] = record["window_ops"]
@@ -193,11 +453,10 @@ class Translation:
             if not expected or {k:sorted(v) for k,v in reviewed.items()} != expected:
                 raise ValueError("native AST event inventory disagrees with serialized input")
             self.audit_events[str(source)] = {name:len(events) for name,events in expected.items()}
-        depwords = shlex.split(deps.read_text().replace("\\\n"," "))
-        depwords[1:] = [os.path.normpath(word) for word in depwords[1:]]
-        if depwords[0] != "unit:" or any(p not in self.files for p in depwords[1:]):
+        paths = dependency_paths(deps.read_text())
+        if str(source) not in paths or any(p not in self.files for p in paths):
             raise ValueError("compiler dependency outside frozen snapshot")
-        return ast, {p:self.files[p] for p in sorted(set(depwords[1:]))}
+        return ast, {p:self.files[p] for p in sorted(set(paths))}
 
     def check_operands(self, ast, operands):
         return validate_operands(ast, operands)

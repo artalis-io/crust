@@ -1,0 +1,584 @@
+{
+  "freeze": "a0c775eafbcb701b506b2c9ff04f894ad123d3a60528b224bfc3276ff812fc98",
+  "groups": {
+    "corpus": {
+      "count": 17,
+      "configured_audit": 15,
+      "whole_function_funnel": {
+        "native_compilation": 17,
+        "header_preprocessing": 7,
+        "declaration_abi": 4,
+        "contract_admission": 4,
+        "typed_cfg": 3,
+        "source_correspondence": 3,
+        "ownership_analysis": 3,
+        "arithmetic_analysis": 3,
+        "independent_witness": 3,
+        "final_whole_function": 3
+      },
+      "rows": [
+        {
+          "function": "array_list_new2",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission",
+            "typed_cfg",
+            "source_correspondence",
+            "ownership_analysis",
+            "arithmetic_analysis",
+            "independent_witness",
+            "final_whole_function"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "verified_with_trust",
+          "legacy_result": "verified_with_trust",
+          "scope": "accepted",
+          "trust": {
+            "destructor": {},
+            "environment": [
+              "synchronous no-escape normal returns, no concurrent interference",
+              "linked implementations match checked external declarations",
+              "fresh aligned allocation of requested extent under each primitive's declared size policy",
+              "same-family release discharges exactly one live allocation",
+              "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+            ],
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap",
+                "size_policy": "zero_allowed"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            }
+          },
+          "diagnostic": "restricted public package assumptions"
+        },
+        {
+          "function": "array_list_shrink",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission",
+            "typed_cfg",
+            "source_correspondence",
+            "ownership_analysis",
+            "arithmetic_analysis",
+            "independent_witness",
+            "final_whole_function"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "verified_with_trust",
+          "legacy_result": "verified_with_trust",
+          "scope": "accepted",
+          "trust": {
+            "destructor": {},
+            "environment": [
+              "synchronous no-escape normal returns, no concurrent interference",
+              "linked implementations match checked external declarations",
+              "fresh aligned allocation of requested extent under each primitive's declared size policy",
+              "same-family release discharges exactly one live allocation",
+              "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+            ],
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap",
+                "size_policy": "zero_allowed"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            }
+          },
+          "diagnostic": "restricted public package assumptions"
+        },
+        {
+          "function": "array_list_free",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission",
+            "typed_cfg",
+            "source_correspondence",
+            "ownership_analysis",
+            "arithmetic_analysis",
+            "independent_witness",
+            "final_whole_function"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "verified_with_trust",
+          "legacy_result": "verified_with_trust",
+          "scope": "accepted",
+          "trust": {
+            "destructor": {},
+            "environment": [
+              "synchronous no-escape normal returns, no concurrent interference",
+              "linked implementations match checked external declarations",
+              "fresh aligned allocation of requested extent under each primitive's declared size policy",
+              "same-family release discharges exactly one live allocation",
+              "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+            ],
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap",
+                "size_policy": "zero_allowed"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            }
+          },
+          "diagnostic": "restricted public package assumptions"
+        },
+        {
+          "function": "ks_str",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "conditional_call_site",
+          "legacy_result": "conditional_call_site",
+          "scope": "accepted",
+          "trust": {
+            "applied_primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "entry": "exclusive fully initialized heap record, distinct compatible live child allocation for every field",
+            "environment": "no allocator reentry, escape, asynchronous access or concurrent interference; positive-size replacement failure preserves the original and success preserves the retained byte prefix",
+            "family": "heap",
+            "fields": {
+              "l": {
+                "entry": 1,
+                "kind": "scalar"
+              },
+              "m": {
+                "entry": 8,
+                "kind": "size"
+              },
+              "s": {
+                "count": "m",
+                "initialized_prefix": 1,
+                "kind": "owned_bytes"
+              }
+            }
+          },
+          "diagnostic": "call-site specialization for the declared acquired inventory and named initialized prefixes"
+        },
+        {
+          "function": "kputc",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent witness",
+          "trust": [],
+          "diagnostic": "assignment used as an expression is unsupported"
+        },
+        {
+          "function": "Curl_get_line",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent witness",
+          "trust": [],
+          "diagnostic": "missing function definition or primitive contract: __builtin_object_size"
+        },
+        {
+          "function": "kl_http_body_reader_buffer",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent witness",
+          "trust": [],
+          "diagnostic": "expected matching resource record"
+        },
+        {
+          "function": "kl_realloc",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing directive"
+        },
+        {
+          "function": "buf_on_data",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing directive"
+        },
+        {
+          "function": "buf_destroy",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing directive"
+        },
+        {
+          "function": "hl_arena_rewind",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: expected a lowercase sibling header basename"
+        },
+        {
+          "function": "lua_get_buffer",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "mp_park_and_yield",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "stbi_load_from_memory",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "stbi_image_free",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "mz_zip_reader_extract_to_heap",
+          "configured_audit": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "mz_zip_reader_end",
+          "configured_audit": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        }
+      ]
+    },
+    "holdout_next": {
+      "count": 6,
+      "configured_audit": 5,
+      "whole_function_funnel": {
+        "native_compilation": 6,
+        "header_preprocessing": 1,
+        "declaration_abi": 1,
+        "contract_admission": 1,
+        "typed_cfg": 1,
+        "source_correspondence": 1,
+        "ownership_analysis": 1,
+        "arithmetic_analysis": 0,
+        "independent_witness": 1,
+        "final_whole_function": 1
+      },
+      "rows": [
+        {
+          "function": "stdlib_malloc",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing directive"
+        },
+        {
+          "function": "stdlib_free",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission",
+            "typed_cfg",
+            "source_correspondence",
+            "ownership_analysis",
+            "independent_witness",
+            "final_whole_function"
+          ],
+          "configured_consumption_path": "bound_lowered_checked_and_replayed",
+          "result": "verified_with_trust",
+          "legacy_result": "unsupported",
+          "scope": [
+            "distinct live unborrowed default-family allocation bases without children",
+            "each named shared argument supplies a distinct live readable shared permission for the entire call",
+            "other pointer inputs are valid and independent of consumed allocations"
+          ],
+          "trust": [
+            "free=crust.trust.destroy void (void *)"
+          ],
+          "diagnostic": null
+        },
+        {
+          "function": "hl_arena_mark",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: expected a lowercase sibling header basename"
+        },
+        {
+          "function": "hl_arena_memdup",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: expected a lowercase sibling header basename"
+        },
+        {
+          "function": "stbi_info_from_memory",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "mz_free",
+          "configured_audit": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        }
+      ]
+    },
+    "f1_holdout": {
+      "count": 6,
+      "configured_audit": 6,
+      "whole_function_funnel": {
+        "native_compilation": 6,
+        "header_preprocessing": 0,
+        "declaration_abi": 0,
+        "contract_admission": 0,
+        "typed_cfg": 0,
+        "source_correspondence": 0,
+        "ownership_analysis": 0,
+        "arithmetic_analysis": 0,
+        "independent_witness": 0,
+        "final_whole_function": 0
+      },
+      "rows": [
+        {
+          "function": "log_set_level",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "log_level_string",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "log_add_callback",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "sh_json_string_len",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "sh_json_as_string",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        },
+        {
+          "function": "sh_json_array_get",
+          "configured_audit": "source_audited",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "configured_consumption_path": "no_applicable_standalone_contract_attempted",
+          "result": "unsupported",
+          "legacy_result": "unsupported",
+          "scope": "no independent ownership witness",
+          "trust": [],
+          "diagnostic": "CR901: unsupported preprocessing or implementation extension"
+        }
+      ]
+    }
+  }
+}

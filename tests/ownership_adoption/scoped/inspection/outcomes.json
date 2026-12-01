@@ -1,0 +1,137 @@
+[
+  {
+    "project": "keel",
+    "source": "src/protocols/http/http_client_pool.c",
+    "function": "kl_http_client_pool_idle_count",
+    "config": "bc3f7246ecb008",
+    "revision": "10fad338355998829987d9dd51244799fd4ef087",
+    "source_sha256": "9b43cd2553498b485ce64c71c00985cb16366cfe4b7f18cf241ab0bf469dc2ed",
+    "contract": {
+      "function": "kl_http_client_pool_idle_count",
+      "linkage": "external",
+      "effect": "inspect_shared",
+      "evidence": "definition",
+      "parameter": {
+        "source": 0,
+        "member": "active",
+        "on_null": 0
+      }
+    },
+    "exit_code": 2,
+    "result": {
+      "bound_inspection": {
+        "ir": "crust-ir 1\nnullable_shared 0 0 0 2 int 32 96 0\nslot 0 loan\nblock 0\n  present 0 @471 2 1\nblock 1\n  return_int 0\nblock 2\n  edges 3\nblock 3\n  read_field 0 0 2 int 32 96 @473\n  return_value 3 0\nblock 4\n  edges 3\nblock 5\n  return\n",
+        "member": "active",
+        "offset_bits": 96,
+        "on_null": 0,
+        "ordinal": 2,
+        "source": 0,
+        "type": "int",
+        "width_bits": 32
+      },
+      "contract_binding": "bound",
+      "lowering": "cfg_constructed",
+      "ownership": "not_run",
+      "reason": "independent CFG replay for nullable shared entry and scalar return is unavailable",
+      "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+      "status": "unsupported",
+      "witness": "not_run"
+    }
+  },
+  {
+    "project": "hull",
+    "source": "src/hull/cap/smtp_transport.c",
+    "function": "hl_smtp_transport_dop_expired",
+    "config": "966ba3d4b0fb9e",
+    "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+    "source_sha256": "5461ca6ad1ef71c5caf439c84a7fa482164b0be5d6fcbc3d1f59521ba170359d",
+    "contract": {
+      "function": "hl_smtp_transport_dop_expired",
+      "linkage": "external",
+      "effect": "inspect_shared",
+      "evidence": "definition",
+      "parameter": {
+        "source": 0,
+        "member": "dop_expired",
+        "on_null": 0
+      }
+    },
+    "exit_code": 2,
+    "result": {
+      "status": "unsupported",
+      "reason": "expected an application macro with an optional decimal value"
+    }
+  },
+  {
+    "project": "bitnet.c",
+    "source": "src/moe_cache.c",
+    "function": "bn_moe_cache_capacity_internal",
+    "config": "d0b96c94afc971",
+    "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+    "source_sha256": "efafd810d01dbfa9eb48512c6196fab14f869c20d0b8a22d331fcc777e48ea86",
+    "contract": {
+      "function": "bn_moe_cache_capacity_internal",
+      "linkage": "external",
+      "effect": "inspect_shared",
+      "evidence": "definition",
+      "parameter": {
+        "source": 0,
+        "member": "n_slots",
+        "on_null": 0
+      }
+    },
+    "exit_code": 2,
+    "result": {
+      "status": "unsupported",
+      "reason": "unsupported or conflicting compilation flags"
+    }
+  },
+  {
+    "project": "inkleberry",
+    "source": "src/inkling.c",
+    "function": "ifn_inkling_checkpoint_count",
+    "config": "e3310a241536c7",
+    "revision": "8a3306597aff4e0f1bd2d0ae3e9e9549f072eab8",
+    "source_sha256": "a6bf543d8d07d5ba33e858f0446ebb857484a8efc98130785234febe713250ea",
+    "contract": {
+      "function": "ifn_inkling_checkpoint_count",
+      "linkage": "external",
+      "effect": "inspect_shared",
+      "evidence": "definition",
+      "parameter": {
+        "source": 0,
+        "member": "count",
+        "on_null": 0
+      }
+    },
+    "exit_code": 2,
+    "result": {
+      "status": "unsupported",
+      "reason": "expected an application macro with an optional decimal value"
+    }
+  },
+  {
+    "project": "otto",
+    "source": "shared/src/sh_worker_pool.c",
+    "function": "sh_worker_pool_size",
+    "config": "0732b3d7491939",
+    "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+    "source_sha256": "e8c430609ae36050bfeeb90847b016e774ff4ecbc69138c19a5cffde3a00fe55",
+    "contract": {
+      "function": "sh_worker_pool_size",
+      "linkage": "external",
+      "effect": "inspect_shared",
+      "evidence": "definition",
+      "parameter": {
+        "source": 0,
+        "member": "num_workers",
+        "on_null": 0
+      }
+    },
+    "exit_code": 2,
+    "result": {
+      "status": "unsupported",
+      "reason": "Clang rejected production TU: /Users/mark/artalis.io/src/otto/shared/src/sh_worker_pool.c:174:5: error: CR851: unsupported scalar result place or load\n  174 | int sh_worker_pool_size(const ShWorkerPool *pool)\n      |     ^\n1 error generated.\n"
+    }
+  }
+]

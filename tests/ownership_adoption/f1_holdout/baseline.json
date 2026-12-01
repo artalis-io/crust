@@ -1,0 +1,127 @@
+{
+  "compiler_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+  "engine_sha256": "cb72c659997f851a727fb0b05f4cc9ab2f8eb8692e459afd843533cdc6e6e060",
+  "rows": [
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 2,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "log_set_level",
+      "native": "compiled_object",
+      "native_ms": 53,
+      "project": "log.c",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 234
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 1,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "log_level_string",
+      "native": "compiled_object",
+      "native_ms": 57,
+      "project": "log.c",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 226
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 11,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "log_add_callback",
+      "native": "compiled_object",
+      "native_ms": 55,
+      "project": "log.c",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 221
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 10,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "sh_json_string_len",
+      "native": "compiled_object",
+      "native_ms": 71,
+      "project": "sh_json",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 225
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 10,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "sh_json_as_string",
+      "native": "compiled_object",
+      "native_ms": 70,
+      "project": "sh_json",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 221
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 16,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "sh_json_array_get",
+      "native": "compiled_object",
+      "native_ms": 72,
+      "project": "sh_json",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 227
+    }
+  ],
+  "selection_sha256": "302bd56b3d8c295dbe6411316c82218797a3d29569b5ad3373146f35dd736247"
+}

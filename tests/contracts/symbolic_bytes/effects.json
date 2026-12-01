@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "primitives": {
+    "acquire_bytes": {
+      "effect": "allocate_nullable",
+      "family": "heap",
+      "size_policy": "positive"
+    },
+    "release_bytes": {
+      "effect": "release",
+      "family": "heap"
+    }
+  },
+  "resources": {
+    "storage": {
+      "record": "collection",
+      "family": "heap",
+      "fields": {
+        "elements": {
+          "kind": "owned_array",
+          "count": "count",
+          "element": "byte",
+          "initialized_through": "length"
+        },
+        "count": {
+          "kind": "size"
+        },
+        "length": {
+          "kind": "scalar"
+        }
+      }
+    }
+  },
+  "functions": {
+    "make_collection": {
+      "effect": "construct",
+      "resource": "storage",
+      "parameters": [
+        "size",
+        "size"
+      ]
+    },
+    "keep_collection": {
+      "effect": "mutate",
+      "resource": "storage",
+      "parameters": [
+        "package",
+        "size"
+      ]
+    },
+    "drop_collection": {
+      "effect": "consume",
+      "resource": "storage",
+      "evidence": "definition"
+    },
+    "use_collection": {
+      "effect": "client",
+      "parameters": [
+        "size",
+        "size"
+      ]
+    }
+  }
+}

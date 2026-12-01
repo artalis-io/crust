@@ -4,7 +4,7 @@ from collections import defaultdict
 from schema import need
 
 
-def constructor_origins(functions, entry, effects):
+def constructor_origins(functions, entry, effects, byte_fields):
     """Record the defining C expression at scalar reads in an inlined acyclic invocation."""
     nodes = {}
     origins = defaultdict(set)
@@ -55,6 +55,12 @@ def constructor_origins(functions, entry, effects):
         if kind == "BinaryOperator" and node.get("opcode") == "=":
             left,right=children
             state=visit(fn,right,state,aliases,stack)
+            if left["kind"] == "ArraySubscriptExpr":
+                base = place(left["inner"][0],aliases)
+                if base and base[0] == "field" and base[-1] in byte_fields:
+                    # An admitted byte write can update the owned child only.
+                    # Its index still reads source bindings in the current state.
+                    return visit(fn,left,state,aliases,stack)
             key=place(left,aliases)
             if key:
                 if key[0]=="binding":

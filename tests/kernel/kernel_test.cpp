@@ -30,7 +30,43 @@ void expect(std::string code, std::vector<Block> blocks, bool interfaceResult = 
     std::exit(1);
   }
 }
+static void canonicalBoundary() {
+  const std::string text =
+      "crust-ir 1\nnullable_shared 0 0 0 1 int 32 32 0\nslot 0 loan\n"
+      "block 0\n  present 0 @1 1 2\nblock 1\n  read_field 0 0 1 int 32 32 @2\n"
+      "  return_value 1 0\nblock 2\n  return_int 0\n";
+  Program p;
+  std::istringstream input(text);
+  if (!parse(input,p).code.empty() || dump(p) != text || verify(p).code != "CR902")
+    std::exit(3);
+  auto reject = [](const Program& bad) {
+    std::string witness;
+    if (!dump(bad).empty() || verifyOwnership(bad).code != "CR900" ||
+        verifyWithWitness(bad,witness).code != "CR900" || !witness.empty())
+      std::exit(4);
+  };
+  auto bad = p;
+  bad.blocks[1].instructions[0].op = Op::Destroy;
+  reject(bad);
+  bad = p;
+  bad.blocks[0].scalarReturn = std::int64_t{0};
+  reject(bad);
+  bad = p;
+  bad.blocks[1].instructions[0].projection.reset();
+  reject(bad);
+  bad = p;
+  bad.blocks[2].scalarReturn = DefinitionSite{2,0}; // Definition from the other branch.
+  reject(bad);
+  bad = p;
+  bad.blocks[2].scalarReturn = std::int64_t{1} << 36;
+  reject(bad);
+  bad = p;
+  bad.blocks[0].positiveRequest = true;
+  reject(bad);
+}
+
 int main() {
+  canonicalBoundary();
   Instruction alloc{Op::Alloc, 0}, move{Op::Move, 0, 1}, drop{Op::Destroy, 0},
       dropY{Op::Destroy, 1};
   Instruction s{Op::Shared, 0, 2}, t{Op::Shared, 0, 3}, ex{Op::Exclusive, 0, 2};

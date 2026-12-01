@@ -64,3 +64,11 @@ The [ownership type-system design](docs/ownership-type-system.md), [annotation a
 [Verified initialization from an empty inventory](docs/verified-initialization.md) follows a nullable C constructor through its first public borrowed read.
 
 The [arithmetic audit and proof boundaries](docs/arithmetic.md) describe how the general verifier checks extents and byte windows on its admitted C11 targets.
+
+The [conditional allocation contract](docs/conditional-allocation.md) covers positive-size null-input creation and live-input replacement with preserving or consuming failure.
+
+G4 constructor graphs can capture a runtime allocation request, check byte accesses against that child, and export a relationship between a separate metadata field and its initialized prefix. The opaque runtime-view and resizing lifecycle remains open. [Resource operand inventory](docs/symbolic-resource-operands.md) · [Earlier exact-value profile](docs/symbolic-storage.md)
+
+The [G4 architecture assessment](docs/g4-generality-assessment.md) ranks changes by their measured effect on source admission. The [seventeen-function funnel](docs/adoption-funnel.md) separates whole definitions from client-only proofs.
+
+The public source linker checks conditional shared borrowing against a verified getter definition. The shared CFG separately checks indexed access through a captured non-singleton slice. [Public borrowing contract and proof scope](docs/public-borrow-composition.md)

@@ -1,0 +1,9 @@
+[
+  {
+    "function": "kl_http_client_pool_idle_count",
+    "linkage": "external",
+    "effect": "inspect_shared",
+    "parameter": {"source": 0, "member": "active", "on_null": 0},
+    "evidence": "definition"
+  }
+]

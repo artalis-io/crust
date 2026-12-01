@@ -1,0 +1,78 @@
+crust-ir 1
+aggregate_result 1 0 2
+scalar_target 8 16 32 64 64 u64r4 8 twos_complement checked
+scalar_result 2 0 8
+scalar_room 2 1 4
+scalar_term 0 s32r3 lit 2
+scalar_term 1 u64r4 cast 0
+scalar_term 2 u64r4 param 0
+scalar_term 3 s32r3 lit 65536
+scalar_term 4 u64r4 cast 3
+scalar_term 5 u64r4 lit 24
+scalar_term 6 s32r3 lit 1
+scalar_term 7 u64r4 cast 6
+scalar_term 8 u64r4 add 2 7
+scalar_term 9 u64r4 lit 8
+scalar_term 10 u64r4 mul 8 9
+scalar_term 11 u64r4 mul 2 9
+slot 0 allocator
+slot 1 owner
+slot 2 owner
+block 0
+scalar_eval 1 @14
+scalar_branch lt 2 1 1 2 both
+block 1
+export_null @14
+return
+block 2
+scalar_eval 4 @15
+scalar_branch gt 2 4 3 4 both
+block 3
+export_null @15
+return
+block 4
+try_alloc_with 1 0 5 positive @16 5 5
+block 5
+present 1 @17 6 6
+block 6
+present 1 @17 7 8
+block 7
+scalar_eval 7 @18
+scalar_eval 8 @18
+present 1 @19 9 9
+block 8
+export_null @17
+return
+block 9
+read 1 @19
+scalar_eval 10 @19
+try_alloc_with 2 0 10 positive @19 10 10
+block 10
+present 1 @20 11 11
+block 11
+read 1 @20
+present 2 @20 12 12
+block 12
+present 2 @20 13 14
+block 13
+present 1 @24 16 16
+block 14
+present 1 @21 15 15
+block 15
+destroy_with 1 0 @21
+export_null @22
+return
+block 16
+read 1 @24
+write 1 @24
+scalar_store 0 8 @24
+present 1 @26 17 17
+block 17
+read 1 @26
+scalar_eval 11 @26
+write 1 @26
+scalar_store 1 11 @26
+present 1 @27 18 18
+block 18
+export_aggregate 1 @27
+return

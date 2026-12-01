@@ -1,0 +1,73 @@
+{
+  "model_sha256": "0ee9fd59ff2e1bc3cab71fa67ca0da948cb985f9387c9b086067606e5e1b74dd",
+  "proofs": {
+    "client": {
+      "cfg_sha256": "9db2b3f3fa94ce3c078a4e697113f957ed9398dc9fd4b22d89e1e2bba13621eb",
+      "ownership": "accepted",
+      "whole_cfg_arithmetic": "unsupported"
+    },
+    "constructor": {
+      "cfg_sha256": "26061abeca98284423dbad2af07a3396aa95764a72b9f060f166ac363c857e93",
+      "ownership": "accepted",
+      "whole_cfg_arithmetic": "checked"
+    },
+    "consume": {
+      "cfg_sha256": "40fed550b89ca1f23e9f996fbc27ea675531bd14043dab284453f6a6616a019f",
+      "ownership": "accepted",
+      "whole_cfg_arithmetic": "checked"
+    }
+  },
+  "public_contract": {
+    "constructor": {
+      "cfg_sha256": "26061abeca98284423dbad2af07a3396aa95764a72b9f060f166ac363c857e93",
+      "evidence": "verified_definition",
+      "initialized_prefix_on_success": {
+        "data": "length"
+      },
+      "name": "record_new",
+      "post": "null_or_one_sealed_owner",
+      "remaining_bytes_on_success": [
+        {
+          "allocation": "data",
+          "minimum": 0,
+          "offset": "length"
+        }
+      ]
+    },
+    "consumer": {
+      "definition_visible": true,
+      "effect": "discharge_sealed_owner",
+      "evidence": "verified_definition",
+      "name": "record_drop"
+    },
+    "exclusive_methods": [],
+    "handle": "struct record *",
+    "resource": "storage"
+  },
+  "scope": "record_new, record_drop and acquire_and_drop only",
+  "source_sha256": {
+    "acquire_client.c": "07e4e6e7b04b4fda4ee44d9e7053bc5e9ada9e57784a121f549937bb380f8d45",
+    "provider.c": "a429b06b0e371783e0ec7e9db1c4fa77c26985deaaff5ed5ec387c86ea1f8e6c"
+  },
+  "status": "verified_with_trust",
+  "trusted": {
+    "destructor": {},
+    "environment": [
+      "synchronous no-escape normal returns, no concurrent interference",
+      "linked implementations match checked external declarations",
+      "fresh aligned allocation of requested extent under each primitive's declared size policy",
+      "same-family release discharges exactly one live allocation"
+    ],
+    "primitives": {
+      "allocate_bytes": {
+        "effect": "allocate_nullable",
+        "family": "heap",
+        "size_policy": "positive"
+      },
+      "release_bytes": {
+        "effect": "release",
+        "family": "heap"
+      }
+    }
+  }
+}

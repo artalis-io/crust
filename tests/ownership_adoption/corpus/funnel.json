@@ -1,0 +1,1207 @@
+{
+  "baseline_receipt_sha256": "b3c26753a4ed3b856c586ecca03eb4e23e84a388a6b13f4bd01f7da2a9aca12d",
+  "frozen_engine": "1de856cfe66139353e0cac5435093ee318252dacb4aa091f34bb916031876fde",
+  "cohort_sha256": "090602ed7a8affdb79bdaf4cb28b5cb9b06e21565c6b228d85933a9c19d66d1e",
+  "native_compiler": "Homebrew clang version 22.1.8",
+  "target": "arm64-apple-darwin25.6.0",
+  "whole_definition": [
+    {
+      "stage": "native_compilation",
+      "count": 17,
+      "out_of": 17,
+      "percent": 100.0
+    },
+    {
+      "stage": "header_preprocessing",
+      "count": 7,
+      "out_of": 17,
+      "percent": 41.2
+    },
+    {
+      "stage": "declaration_abi",
+      "count": 4,
+      "out_of": 17,
+      "percent": 23.5
+    },
+    {
+      "stage": "contract_admission",
+      "count": 4,
+      "out_of": 17,
+      "percent": 23.5
+    },
+    {
+      "stage": "typed_cfg",
+      "count": 3,
+      "out_of": 17,
+      "percent": 17.6
+    },
+    {
+      "stage": "source_correspondence",
+      "count": 3,
+      "out_of": 17,
+      "percent": 17.6
+    },
+    {
+      "stage": "ownership_analysis",
+      "count": 3,
+      "out_of": 17,
+      "percent": 17.6
+    },
+    {
+      "stage": "arithmetic_analysis",
+      "count": 3,
+      "out_of": 17,
+      "percent": 17.6
+    },
+    {
+      "stage": "independent_witness",
+      "count": 3,
+      "out_of": 17,
+      "percent": 17.6
+    },
+    {
+      "stage": "final_whole_function",
+      "count": 3,
+      "out_of": 17,
+      "percent": 17.6
+    }
+  ],
+  "linked_attempt": [
+    {
+      "stage": "native_compilation",
+      "count": 17,
+      "out_of": 17,
+      "percent": 100.0
+    },
+    {
+      "stage": "header_preprocessing",
+      "count": 7,
+      "out_of": 17,
+      "percent": 41.2
+    },
+    {
+      "stage": "declaration_abi",
+      "count": 5,
+      "out_of": 17,
+      "percent": 29.4
+    },
+    {
+      "stage": "contract_admission",
+      "count": 5,
+      "out_of": 17,
+      "percent": 29.4
+    },
+    {
+      "stage": "typed_cfg",
+      "count": 4,
+      "out_of": 17,
+      "percent": 23.5
+    },
+    {
+      "stage": "source_correspondence",
+      "count": 4,
+      "out_of": 17,
+      "percent": 23.5
+    },
+    {
+      "stage": "ownership_analysis",
+      "count": 4,
+      "out_of": 17,
+      "percent": 23.5
+    },
+    {
+      "stage": "arithmetic_analysis",
+      "count": 4,
+      "out_of": 17,
+      "percent": 23.5
+    },
+    {
+      "stage": "independent_witness",
+      "count": 4,
+      "out_of": 17,
+      "percent": 23.5
+    },
+    {
+      "stage": "final_whole_function",
+      "count": 3,
+      "out_of": 17,
+      "percent": 17.6
+    }
+  ],
+  "observations": [
+    {
+      "project": "json-c",
+      "function": "array_list_new2",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "object_compilation": "passed",
+      "original_definition_line": 44,
+      "target_definition_present": true,
+      "result": "verified_with_trust",
+      "primary_diagnostic": "restricted public package assumptions",
+      "primary_class": null,
+      "first_action": null,
+      "source_observations": "Two nullable allocations, distinct owners, checked element scaling, and parent release on child failure. The success postcondition exports an empty list.",
+      "secondary_requirements": [],
+      "phase": "reached_kernel",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 33083,
+      "timing_scope": "all functions in this linked invocation",
+      "trust_inventory": {
+        "destructor": {},
+        "environment": [
+          "synchronous no-escape normal returns, no concurrent interference",
+          "linked implementations match checked external declarations",
+          "fresh aligned allocation of requested extent under each primitive's declared size policy",
+          "same-family release discharges exactly one live allocation",
+          "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+        ],
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap",
+            "size_policy": "zero_allowed"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        }
+      },
+      "proposed_contracts": {
+        "functions": {
+          "array_list_free": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "list"
+          },
+          "array_list_new2": {
+            "effect": "construct",
+            "parameters": [
+              "callback",
+              "int"
+            ],
+            "resource": "list"
+          },
+          "array_list_shrink": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "list"
+          },
+          "use_list": {
+            "effect": "client",
+            "parameters": [
+              "callback",
+              "int"
+            ]
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "list": {
+            "family": "heap",
+            "fields": {
+              "array": {
+                "count": "size",
+                "kind": "owned_array"
+              },
+              "free_fn": {
+                "from_parameter": 0,
+                "kind": "callback"
+              },
+              "length": {
+                "equals": 0,
+                "kind": "scalar"
+              },
+              "size": {
+                "kind": "size"
+              }
+            },
+            "record": "array_list"
+          }
+        },
+        "version": 2
+      },
+      "secondary_ast_probe": null,
+      "attempt_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission",
+        "typed_cfg",
+        "source_correspondence",
+        "ownership_analysis",
+        "arithmetic_analysis",
+        "independent_witness",
+        "final_whole_function"
+      ],
+      "definition_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission",
+        "typed_cfg",
+        "source_correspondence",
+        "ownership_analysis",
+        "arithmetic_analysis",
+        "independent_witness",
+        "final_whole_function"
+      ]
+    },
+    {
+      "project": "json-c",
+      "function": "array_list_shrink",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "object_compilation": "passed",
+      "original_definition_line": 106,
+      "target_definition_present": true,
+      "result": "verified_with_trust",
+      "primary_diagnostic": "restricted public package assumptions",
+      "primary_class": null,
+      "first_action": null,
+      "source_observations": "The declared invariant fixes length at zero. The growth helper and the shrink call preserve old ownership on allocation failure and install the new base and size on success.",
+      "secondary_requirements": [],
+      "phase": "reached_kernel",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 33083,
+      "timing_scope": "all functions in this linked invocation",
+      "trust_inventory": {
+        "destructor": {},
+        "environment": [
+          "synchronous no-escape normal returns, no concurrent interference",
+          "linked implementations match checked external declarations",
+          "fresh aligned allocation of requested extent under each primitive's declared size policy",
+          "same-family release discharges exactly one live allocation",
+          "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+        ],
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap",
+            "size_policy": "zero_allowed"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        }
+      },
+      "proposed_contracts": {
+        "functions": {
+          "array_list_free": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "list"
+          },
+          "array_list_new2": {
+            "effect": "construct",
+            "parameters": [
+              "callback",
+              "int"
+            ],
+            "resource": "list"
+          },
+          "array_list_shrink": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "list"
+          },
+          "use_list": {
+            "effect": "client",
+            "parameters": [
+              "callback",
+              "int"
+            ]
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "list": {
+            "family": "heap",
+            "fields": {
+              "array": {
+                "count": "size",
+                "kind": "owned_array"
+              },
+              "free_fn": {
+                "from_parameter": 0,
+                "kind": "callback"
+              },
+              "length": {
+                "equals": 0,
+                "kind": "scalar"
+              },
+              "size": {
+                "kind": "size"
+              }
+            },
+            "record": "array_list"
+          }
+        },
+        "version": 2
+      },
+      "secondary_ast_probe": null,
+      "attempt_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission",
+        "typed_cfg",
+        "source_correspondence",
+        "ownership_analysis",
+        "arithmetic_analysis",
+        "independent_witness",
+        "final_whole_function"
+      ],
+      "definition_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission",
+        "typed_cfg",
+        "source_correspondence",
+        "ownership_analysis",
+        "arithmetic_analysis",
+        "independent_witness",
+        "final_whole_function"
+      ]
+    },
+    {
+      "project": "json-c",
+      "function": "array_list_free",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "object_compilation": "passed",
+      "original_definition_line": 64,
+      "target_definition_present": true,
+      "result": "verified_with_trust",
+      "primary_diagnostic": "restricted public package assumptions",
+      "primary_class": null,
+      "first_action": null,
+      "source_observations": "Under the entry invariant length is zero. Release of child and parent is checked. Calls to the stored element destructor for populated lists remain outside this judgment.",
+      "secondary_requirements": [],
+      "phase": "reached_kernel",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 33083,
+      "timing_scope": "all functions in this linked invocation",
+      "trust_inventory": {
+        "destructor": {},
+        "environment": [
+          "synchronous no-escape normal returns, no concurrent interference",
+          "linked implementations match checked external declarations",
+          "fresh aligned allocation of requested extent under each primitive's declared size policy",
+          "same-family release discharges exactly one live allocation",
+          "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+        ],
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap",
+            "size_policy": "zero_allowed"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        }
+      },
+      "proposed_contracts": {
+        "functions": {
+          "array_list_free": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "list"
+          },
+          "array_list_new2": {
+            "effect": "construct",
+            "parameters": [
+              "callback",
+              "int"
+            ],
+            "resource": "list"
+          },
+          "array_list_shrink": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "list"
+          },
+          "use_list": {
+            "effect": "client",
+            "parameters": [
+              "callback",
+              "int"
+            ]
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "list": {
+            "family": "heap",
+            "fields": {
+              "array": {
+                "count": "size",
+                "kind": "owned_array"
+              },
+              "free_fn": {
+                "from_parameter": 0,
+                "kind": "callback"
+              },
+              "length": {
+                "equals": 0,
+                "kind": "scalar"
+              },
+              "size": {
+                "kind": "size"
+              }
+            },
+            "record": "array_list"
+          }
+        },
+        "version": 2
+      },
+      "secondary_ast_probe": null,
+      "attempt_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission",
+        "typed_cfg",
+        "source_correspondence",
+        "ownership_analysis",
+        "arithmetic_analysis",
+        "independent_witness",
+        "final_whole_function"
+      ],
+      "definition_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission",
+        "typed_cfg",
+        "source_correspondence",
+        "ownership_analysis",
+        "arithmetic_analysis",
+        "independent_witness",
+        "final_whole_function"
+      ]
+    },
+    {
+      "project": "HTSlib",
+      "function": "ks_str",
+      "source": "tests/g3/hts/upstream/kstring.h",
+      "object_compilation": "passed",
+      "original_definition_line": 180,
+      "target_definition_present": true,
+      "result": "conditional_call_site",
+      "primary_diagnostic": "call-site specialization for the declared acquired inventory and named initialized prefixes",
+      "primary_class": "contract expressiveness",
+      "first_action": "C",
+      "source_observations": "The actual body returns s->s. Its provenance and fixed initialized window come from an acquired inventory at a particular client call. A standalone symbolic borrowing contract needs to bind the returned field to the current allocation and its caller-relative lifetime.",
+      "secondary_requirements": [
+        "caller/provider range substitution (C)",
+        "access to current allocation lifetime (B)"
+      ],
+      "phase": "reached_kernel",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 13452,
+      "timing_scope": "all functions in this linked invocation",
+      "trust_inventory": {
+        "applied_primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "entry": "exclusive fully initialized heap record, distinct compatible live child allocation for every field",
+        "environment": "no allocator reentry, escape, asynchronous access or concurrent interference; positive-size replacement failure preserves the original and success preserves the retained byte prefix",
+        "family": "heap",
+        "fields": {
+          "l": {
+            "entry": 1,
+            "kind": "scalar"
+          },
+          "m": {
+            "entry": 8,
+            "kind": "size"
+          },
+          "s": {
+            "count": "m",
+            "initialized_prefix": 1,
+            "kind": "owned_bytes"
+          }
+        }
+      },
+      "proposed_contracts": {
+        "entry": "consume_string",
+        "family": "heap",
+        "fields": {
+          "l": {
+            "entry": 1,
+            "kind": "scalar"
+          },
+          "m": {
+            "entry": 8,
+            "kind": "size"
+          },
+          "s": {
+            "count": "m",
+            "initialized_prefix": 1,
+            "kind": "owned_bytes"
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "profile": "acquired_byte_views",
+        "record": "kstring_t",
+        "version": 3,
+        "views": {
+          "ks_str": {
+            "backing": "s",
+            "length": 1,
+            "offset": 0,
+            "permission": "shared"
+          }
+        }
+      },
+      "secondary_ast_probe": null,
+      "attempt_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission",
+        "typed_cfg",
+        "source_correspondence",
+        "ownership_analysis",
+        "arithmetic_analysis",
+        "independent_witness"
+      ],
+      "definition_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission"
+      ]
+    },
+    {
+      "project": "HTSlib",
+      "function": "kputc",
+      "source": "tests/g3/hts/upstream/kstring.h",
+      "object_compilation": "passed",
+      "original_definition_line": 251,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "assignment used as an expression is unsupported",
+      "primary_class": "missing source-to-CFG lowering",
+      "first_action": "B",
+      "source_observations": "The closed acquisition calls ks_initialize first. Its nested s->l = s->m = 0 stops lowering before the call to kputc executes. The real append also calls ks_resize with l+2, writes at the old l, increments it, writes the terminator and converts int to plain char. The actual closed helper chain has no sealed normal or failure exit.",
+      "secondary_requirements": [
+        "helper-call effects (B)",
+        "machine character conversion (B)",
+        "post-replacement initialized-prefix restoration (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 7640,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": {
+        "fixture": "tests/g3/hts/construction/probe_closed.py",
+        "sha256": "9cba2af20785062f4d15db4fe903e1fbdfaa555e0b02e3a3f58eb7fcfc6ec956"
+      },
+      "secondary_ast_probe": null,
+      "attempt_completed_stages": [
+        "native_compilation",
+        "header_preprocessing",
+        "declaration_abi",
+        "contract_admission"
+      ],
+      "definition_completed_stages": [
+        "native_compilation",
+        "header_preprocessing"
+      ]
+    },
+    {
+      "project": "curl",
+      "function": "Curl_get_line",
+      "source": "lib/curl_get_line.c",
+      "object_compilation": "passed",
+      "original_definition_line": 39,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "missing function definition or primitive contract: __builtin_object_size",
+      "primary_class": "missing source-to-CFG lowering",
+      "first_action": "B",
+      "source_observations": "The acquired-view driver encounters __builtin_object_size during reference closure before ByteABI. This compiler intrinsic is treated as an unresolved function. Its target semantics and relevant argument evaluation must be modeled or refused. fgets input-span effects, strlen's terminated-prefix premise, repeated loop accumulation and error exits have separate obligations.",
+      "secondary_requirements": [
+        "guarded input and string-library effects (C)",
+        "loop invariant for accumulated initialized storage (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 6911,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": {
+        "entry": "Curl_get_line",
+        "family": "heap",
+        "fields": {
+          "allc": {
+            "entry": 32,
+            "kind": "size"
+          },
+          "bufr": {
+            "count": "allc",
+            "initialized_prefix": 31,
+            "kind": "owned_bytes"
+          },
+          "leng": {
+            "entry": 30,
+            "kind": "scalar"
+          },
+          "toobig": {
+            "entry": 128,
+            "kind": "scalar"
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "profile": "acquired_byte_views",
+        "record": "dynbuf",
+        "version": 3,
+        "views": {
+          "curlx_dyn_ptr": {
+            "backing": "bufr",
+            "length": 1,
+            "offset": 0,
+            "permission": "shared"
+          }
+        }
+      },
+      "secondary_ast_probe": null,
+      "attempt_completed_stages": [
+        "native_compilation",
+        "header_preprocessing"
+      ],
+      "definition_completed_stages": [
+        "native_compilation",
+        "header_preprocessing"
+      ]
+    },
+    {
+      "project": "Keel",
+      "function": "kl_http_body_reader_buffer",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "object_compilation": "passed",
+      "original_definition_line": 55,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "expected matching resource record",
+      "primary_class": "declaration or ABI restrictions",
+      "first_action": "B",
+      "source_observations": "The overlay names an anonymous struct through its typedef. ABI lookup requires the spelling of a complete struct tag. Independently the attempted array contract omits allocator instance/context, sized releases, callback installation and the embedded handle. The void-pointer-to-size_t conversion of user_data depends on the target.",
+      "secondary_requirements": [
+        "multiargument allocator and interface contracts (C)",
+        "dispatch compatibility across callback fields (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 8017,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": {
+        "functions": {
+          "buf_destroy": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "pkg"
+          },
+          "buf_on_data": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "pkg"
+          },
+          "kl_http_body_reader_buffer": {
+            "effect": "construct",
+            "parameters": [],
+            "resource": "pkg"
+          },
+          "probe": {
+            "effect": "client",
+            "parameters": []
+          }
+        },
+        "primitives": {
+          "kl_free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "kl_malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "kl_realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "pkg": {
+            "family": "heap",
+            "fields": {
+              "base": {
+                "kind": "first_member",
+                "record": "KlHttpBodyReader"
+              },
+              "cap": {
+                "kind": "size"
+              },
+              "data": {
+                "count": "cap",
+                "kind": "owned_array"
+              }
+            },
+            "record": "KlHttpBufReader"
+          }
+        },
+        "version": 2
+      },
+      "secondary_ast_probe": null,
+      "attempt_completed_stages": [
+        "native_compilation",
+        "header_preprocessing"
+      ],
+      "definition_completed_stages": [
+        "native_compilation",
+        "header_preprocessing"
+      ]
+    },
+    {
+      "project": "Keel",
+      "function": "kl_realloc",
+      "source": "src/allocator.c",
+      "object_compilation": "passed",
+      "original_definition_line": 22,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing directive",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "The body delegates to a->realloc(a->ctx,ptr,old_size,new_size). It requires a declaration-bound indirect target or an inventoried primitive contract on the allocator instance, sizes and conditional failure policy.",
+      "secondary_requirements": [
+        "allocator-instance callback effect (C)",
+        "target/instance lifetime and compatibility (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 1354,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 4,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "Keel",
+      "function": "buf_on_data",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "object_compilation": "passed",
+      "original_definition_line": 8,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing directive",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "Recover the enclosing owner, compare max_size/len/cap, conditionally grow through an allocator instance, copy an external span and update len. Without a positive configured limit, the len+input calculation needs a separate bound. No numerical violation was demonstrated by the trial.",
+      "secondary_requirements": [
+        "size arithmetic on unbounded input (C)",
+        "copying initialized input to a grown allocation (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 659,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 59,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "Keel",
+      "function": "buf_destroy",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "object_compilation": "passed",
+      "original_definition_line": 45,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing directive",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "Free nullable data with cap then the enclosing allocation with its own size and allocator. Count, release, projection and conditional operations exist separately. The production record also contains dispatch pointers and an allocator instance.",
+      "secondary_requirements": [
+        "declaration-bound embedded base recovery (B)",
+        "sized release with allocator-instance identity (C)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 500,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 8,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "Hull",
+      "function": "hl_arena_rewind",
+      "source": "src/hull/utils/alloc.c",
+      "object_compilation": "passed",
+      "original_definition_line": 184,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: expected a lowercase sibling header basename",
+      "primary_class": "header admission",
+      "first_action": "D",
+      "source_observations": "A null guard and mark <= used guard a metadata assignment. Full region semantics also need selective invalidation of suffix views. A raw numeric mark carries no arena identity.",
+      "secondary_requirements": [
+        "load and update scalar metadata (B)",
+        "invalidate only views of rewound suffix (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 698,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 8,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "Hull",
+      "function": "lua_get_buffer",
+      "source": "src/hull/runtime/lua/mod_buffer.c",
+      "object_compilation": "passed",
+      "original_definition_line": 41,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing or implementation extension",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "Success writes out->data and out->len from a selected live Lua value. Mapped buffers need an open-state obligation; image buffers use pixel storage. Failure leaves no new pair. Output-place disjointness and external backing lifetimes need contracts.",
+      "secondary_requirements": [
+        "result-dependent output parameters (C)",
+        "lifetime selected from distinct foreign backing objects (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 361,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 39,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "Hull",
+      "function": "mp_park_and_yield",
+      "source": "src/hull/runtime/lua/mod_request.c",
+      "object_compilation": "passed",
+      "original_definition_line": 256,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing or implementation extension",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "Prechecks may raise Lua errors. A continuation is allocated, destroyed on registration error, or retained by a callback which may resume synchronously. Await and lua_yieldk cross a suspension boundary. Header handling cannot establish retirement.",
+      "secondary_requirements": [
+        "nonlocal and asynchronous effects (A)",
+        "callback retention, reentrancy and retirement (A)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 355,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 37,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "stb_image",
+      "function": "stbi_load_from_memory",
+      "source": "vendor/stb/stb_image.h",
+      "object_compilation": "passed",
+      "original_definition_line": 1429,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing or implementation extension",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "The stack decoder context borrows buffer/len. The helper returns separately owned decoded pixels and writes scalar dimensions/channel counts. Conditional writes, span lifetime and effects across decoder helpers need contracts.",
+      "secondary_requirements": [
+        "inline or import helper effects (B/C)",
+        "separate input span, owned result and scalar outputs (C)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 473,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 5,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "stb_image",
+      "function": "stbi_image_free",
+      "source": "vendor/stb/stb_image.h",
+      "object_compilation": "passed",
+      "original_definition_line": 1101,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing or implementation extension",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "Expands STBI_FREE(base) to free on this frozen configuration. Releasing a scalar allocation is already a kernel operation. The general package contract forces a record provider and the declaration frontend rejects the TU. Alternative macro configurations need separate verification.",
+      "secondary_requirements": [
+        "standalone scalar-owner function contract (C)",
+        "bind configured macro expansion to release (B)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 307,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "events": 1,
+        "status": "operands_audited"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "miniz",
+      "function": "mz_zip_reader_extract_to_heap",
+      "source": "vendor/miniz/miniz.c",
+      "object_compilation": "passed",
+      "original_definition_line": 4653,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing or implementation extension",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "Optional output size is zeroed, an input-dependent count is converted to size_t, and matching allocator callbacks acquire/release a raw base. Extraction failure cleans up. Body-level obligations include factored allocator provenance, conditional span initialization and output effects.",
+      "secondary_requirements": [
+        "large-TU extraction budget (E)",
+        "conditional output and allocator-callback effects (A/C)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 332,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "reason": "AST exceeds admission budget",
+        "status": "unsupported"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    },
+    {
+      "project": "miniz",
+      "function": "mz_zip_reader_end",
+      "source": "vendor/miniz/miniz.c",
+      "object_compilation": "passed",
+      "original_definition_line": 3951,
+      "target_definition_present": true,
+      "result": "unsupported",
+      "primary_diagnostic": "CR901: unsupported preprocessing or implementation extension",
+      "primary_class": "preprocessor admission",
+      "first_action": "D",
+      "source_observations": "The public body forwards to mz_zip_reader_end_internal. That helper guards state/callbacks/mode, clears three child arrays, conditionally closes a file, frees internal state and sets invalid mode. Reader shutdown includes a possible close error and externally held caller storage.",
+      "secondary_requirements": [
+        "large-TU extraction budget (E)",
+        "mode-dependent cleanup and external file lifetime (A/C)"
+      ],
+      "phase": "before_kernel",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 304,
+      "timing_scope": "one invocation or named probe",
+      "trust_inventory": [],
+      "proposed_contracts": [],
+      "secondary_ast_probe": {
+        "reason": "AST exceeds admission budget",
+        "status": "unsupported"
+      },
+      "attempt_completed_stages": [
+        "native_compilation"
+      ],
+      "definition_completed_stages": [
+        "native_compilation"
+      ]
+    }
+  ]
+}

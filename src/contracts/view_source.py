@@ -21,7 +21,7 @@ class ByteABI(ABI):
         keys(overlay, "version profile record entry family fields views primitives")
         need(overlay["version"] == 3 and overlay["profile"] == "acquired_byte_views",
              "unsupported byte-view profile")
-        spec = self.spec = SimpleNamespace(version=3, record=ident(overlay["record"]), family=ident(overlay["family"]),
+        spec = self.spec = SimpleNamespace(version=3, return_rooms=(), record=ident(overlay["record"]), family=ident(overlay["family"]),
             roles={"consume": ident(overlay["entry"])}, fields=dict(items(overlay["fields"])),
             primitives=dict(items(overlay["primitives"])), interface=None)
         self.views = dict(items(overlay["views"]))
@@ -367,7 +367,7 @@ def check(args,overlay):
     sources_at_entry=implementation_hashes()
     source,client=args.source.resolve(strict=True),args.client.resolve(strict=True)
     need(args.audit is not None, "native operand/declarator audit required")
-    tx=Translation(args.clang,[source,client],args.include,[],args.system)
+    tx=Translation(args.clang,[source,client],args.include,[],args.system, defines=getattr(args,"define",()), target=getattr(args,"target",None), flags=getattr(args,"cflag",()))
     try:
         # A header's private definitions have internal linkage in the client's
         # translation unit. Inspect that actual definition and preprocessing.

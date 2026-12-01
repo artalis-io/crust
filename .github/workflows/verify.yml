@@ -51,8 +51,11 @@ jobs:
           python3 tests/differential/resource_cfg.py "$lean" build/src/kernel/crust-ir
           python3 tests/differential/reborrows.py --lean "$lean" --kernel build/src/kernel/crust-ir
           python3 tests/differential/initialization.py --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/kernel/conditional.py --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/differential/conditional_resize_review.py --lean "$lean" --kernel build/src/kernel/crust-ir
           python3 tests/differential/scalar_graph_review.py --graph tests/g2/cfg/mutate.ir --kernel build/src/kernel/crust-ir --lean "$lean"
           python3 tests/differential/consumer_completeness.py --provider-graph tests/g2/cfg/construct.ir --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/differential/symbolic_room.py --lean "$lean" --kernel build/src/kernel/crust-ir
           python3 tests/differential/bound_extents.py --lean "$lean" --kernel build/src/kernel/crust-ir
           python3 tests/differential/c_integer_arithmetic.py --lean "$lean"
           python3 tests/differential/arithmetic_entry_environments.py --lean "$lean"

@@ -4,7 +4,7 @@ from collections import defaultdict
 from schema import need
 
 
-def check_schedule(rows, numeric_nodes, comparisons, byte_operands):
+def check_schedule(rows, numeric_nodes, comparisons, byte_operands, byte_accesses):
     # A source occurrence, unlike an interned scalar value, must appear once per
     # dynamic evaluation. The IR subset admits only pure operand expressions.
     # C imposes child-before-parent order but generally permits either sibling first.
@@ -39,6 +39,9 @@ def check_schedule(rows, numeric_nodes, comparisons, byte_operands):
     for location, operand in byte_operands.items():
         dependencies.update(add_consumer((*location, "request"), [operand]))
 
+    for location, (op, _, index, stored) in byte_accesses.items():
+        dependencies.update(add_consumer((*location,op), [index,*stored]))
+
     blocks = defaultdict(list)
     for row in rows:
         blocks[row["block"]].append(row)
@@ -63,8 +66,9 @@ def check_schedule(rows, numeric_nodes, comparisons, byte_operands):
                     need(event not in pending and dependencies[event] <= pending,
                          "duplicate or out-of-order operand evaluation")
                     pending = pending | {event}
-            elif op == "scalar_branch" or op in ("try_alloc_with", "try_replace"):
-                consumer = (*key, words[1] if op == "scalar_branch" else "request")
+            elif op in ("scalar_branch","try_alloc_with","try_replace","scalar_byte_read","scalar_byte_write"):
+                site_kind = {"scalar_branch":words[1], "try_alloc_with":"request", "try_replace":"request"}.get(op,op)
+                consumer = (*key,site_kind)
                 if consumer in requirements:
                     need(requirements[consumer] <= pending, "missing operand evaluation on incoming path")
                     pending = pending - requirements[consumer]

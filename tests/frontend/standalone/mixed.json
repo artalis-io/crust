@@ -1,0 +1,4 @@
+[
+  {"function":"release_pair","linkage":"external","effect":"consume","parameter":{"consume":[1,3],"shared":[2]},"evidence":"definition"},
+  {"function":"leaf","linkage":"external","effect":"consume","parameter":{"consume":[2,3],"shared":[1]},"evidence":"assumed"}
+]

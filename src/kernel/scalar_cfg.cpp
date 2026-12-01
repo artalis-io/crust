@@ -109,7 +109,13 @@ bool scalarDeclaration(Program &p, const std::vector<std::string> &w) {
     g.terms.push_back(std::move(n));
     return true;
   }
-  if (w[0] == "scalar_result" || w[0] == "scalar_value") {
+  if (w[0] == "scalar_initialized") {
+    return p.aggregate && p.aggregate->mode == PackageMode::Construct && w.size() == 3 &&
+           decimal(w[1], i) && decimal(w[2], v) && v < 128 && g.resultCounts.count(i) &&
+           g.resultCounts.at(i).second == 1 && g.resultInitialized.size() < 128 &&
+           g.resultInitialized.emplace(i, v).second;
+  }
+  if (w[0] == "scalar_room" || w[0] == "scalar_result" || w[0] == "scalar_value") {
     if (!p.aggregate || p.aggregate->mode != PackageMode::Construct ||
         w.size() != 4 || !decimal(w[1], i) || i >= 128)
       return false;
@@ -120,9 +126,13 @@ bool scalarDeclaration(Program &p, const std::vector<std::string> &w) {
     }
     unsigned bytes;
     const auto& children = p.aggregate->fields;
-    return std::find(children.begin(),children.end(),i) != children.end() &&
-           decimal(w[2],v) && v < 128 && decimal(w[3],bytes) && bytes > 0 &&
-           g.resultCounts.emplace(i, std::make_pair(v,bytes)).second;
+    if (std::find(children.begin(), children.end(), i) == children.end() ||
+        !decimal(w[2], v) || v >= 128 || !decimal(w[3], bytes))
+      return false;
+    if (w[0] == "scalar_room")
+      return g.resultCounts.count(i) && bytes <= (1U << 20) && g.resultRooms.size() < 128 &&
+             g.resultRooms.emplace(std::make_pair(i, v), bytes).second;
+    return bytes > 0 && g.resultCounts.emplace(i, std::make_pair(v, bytes)).second;
   }
   if (w.size() != 3 || !decimal(w[1], i) || !decimal(w[2], v) || i >= 128)
     return false;
@@ -149,6 +159,9 @@ Result checkScalarBindings(const Program &p) {
     return {};
   }
   const auto &g = *p.scalars;
+  for (const auto &literalExtent : p.literals)
+    if (g.extentTerms.count(literalExtent.symbol))
+      return {"CR900", "extent token has both literal and typed scalar definitions"};
   const auto size = typeOf(g, g.sizeType);
   if (!size || size->sign || (size->width != 32 && size->width != 64) ||
       (p.sizeBits && p.sizeBits != size->width) || g.terms.size() > 4096 ||
@@ -163,6 +176,17 @@ Result checkScalarBindings(const Program &p) {
   for (const auto &[slot, width] : g.fields)
     if (slot >= p.slots.size() || p.slots[slot].kind != Kind::Extent || !width)
       return bad();
+  for (const auto& [places, bytes] : g.resultRooms) {
+    const auto field = g.resultValues.find(places.second);
+    if (!g.resultCounts.count(places.first) ||
+        (field != g.resultValues.end() && field->second.first != g.sizeType))
+      return bad();
+  }
+  for (const auto& claim : g.resultInitialized) {
+    const auto field = g.resultValues.find(claim.second);
+    if (field != g.resultValues.end() && field->second.first != g.sizeType)
+      return bad();
+  }
   std::map<unsigned, std::string> inputTypes, invariantValues;
   for (std::size_t id = 0; id < g.terms.size(); ++id) {
     const auto &n = g.terms[id];
@@ -242,6 +266,10 @@ void writeScalarDeclarations(std::ostream &out, const ScalarGraph &g) {
     out << "scalar_result " << child << ' ' << field.first << ' ' << field.second << '\n';
   for (const auto& [field, value] : g.resultValues)
     out << "scalar_value " << field << ' ' << value.first << ' ' << value.second << '\n';
+  for (const auto& [places, bytes] : g.resultRooms)
+    out << "scalar_room " << places.first << ' ' << places.second << ' ' << bytes << '\n';
+  for (const auto& [child, field] : g.resultInitialized)
+    out << "scalar_initialized " << child << ' ' << field << '\n';
   for (unsigned i = 0; i < g.terms.size(); ++i) {
     const auto &t = g.terms[i];
     out << "scalar_term " << i << ' ' << t.type << ' ' << t.operation;

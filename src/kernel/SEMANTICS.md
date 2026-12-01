@@ -85,3 +85,35 @@ An aggregate contract may carry one `first_member Origin Field Interface 0` clau
 `prefix_result D K N` may occur once per owned result place D in an `aggregate_result` schema. At every successful export the live owned place must actually hold an allocation of extent token K and an initialized prefix of at least N bytes. N must fit within the positive literal value of K. These claims supply no entry facts. Failure branches must still close all ownership obligations. Successor states are compared with their complete prefix inventories, so a conditional write does not establish a fact on a path that skipped it. The canonical witness cell for a tracked live allocation is `aA:K:N`. Representation validity of user-defined data and logical contents require additional evidence. Replacement of a tracked initialized allocation currently fails closed.
 
 A constructor may declare `extent_relation FIELD META K` for a field with matching `prefix_result FIELD K N`. Its metadata place begins uninitialized. A source store to the field holding the child capacity emits `extent_set K META`, requiring an exclusively accessible live root. Export checks both the metadata equality and the allocation/prefix facts. Moving or destroying a constructor root forgets its metadata, preventing a later allocation in that place from inheriting an old scalar value. A headerless composed graph admits a literal-symbol assignment to an extent slot without making claims about C object layout. Its separate constructor graph establishes the relationship to the actual field.
+
+## Conditional byte allocation
+
+`set_null S @L` writes an initialized null pointer into an empty or already-null owner place. It cannot discard an allocation. Field access requires a live, exclusively available parent. A never-written or moved-out slot must be initialized before it can serve as nullable input.
+
+`try_resize S T A K POLICY @L yes no` requires distinct owner slots, a vacant local result T, allocator A, and a positive target-representable literal byte count K. It admits an initialized null S or an exclusively available byte allocation with known extent, initialization prefix and allocator A. An aggregate root and a result stored directly in an aggregate field are excluded. Both outcomes are checked, including when yes and no name the same block.
+
+| Input | Success | Failure with `preserve` | Failure with `consume` |
+|---|---|---|---|
+| Null | T owns a fresh base of K bytes, initialized prefix 0; S stays null | S and T are null | S and T are null |
+| Live | T owns a fresh base of K bytes, prefix min(old prefix,K); S loses permission | S retains its exact allocation, prefix and parked descriptors; T is null | S loses permission and its parked descriptors; T is null |
+
+Active loans prevent the call. Success on live input retires all parked descriptors of that lifetime, including when the allocator returns the same machine address. Byte facts follow the result on a subsequent move. Witness states use the existing allocator/extent/initialized-prefix encoding. A CFG author or trusted primitive contract selects the failure policy; an implementation using a different policy requires a distinct contract or verified wrapper. The literal rule does not admit a zero-size request or an unknown extent.
+
+## Metadata on constructor paths
+
+An independent metadata place uses the existing extent-token store. Moving or destroying the enclosing resource discards its field facts. The constructor declares an exact scalar result or relates it to the established prefix of a named child. Each returning path closes those obligations separately. Reading scalar fields requires access to the live root, including in the scalar arithmetic profile. Bounds and ownership remain separate. The wire forms, capture semantics and current source subset are specified in [G4 resource metadata](../../docs/symbolic-storage.md).
+
+In the symbolic constructor CFG, `scalar_slice child loan offset length @line`
+creates a shared loan on a live byte-storage child. Offset and length identify
+immutable typed `size_t` terms. The independent checker proves that length is
+positive and fits in both the remaining allocation and the remaining initialized
+prefix at this instruction. It resolves both limits from the same live child.
+The native ownership transition excludes conflicting writes, moves and destruction
+until `end loan`. The operation `scalar_slice_read child loan offset length index @line` accesses
+one initialized byte at backing offset `offset + index`. A readable loan slot
+has one child/offset/length descriptor at every definition. The checker
+requires that loan to be active, checks the entire captured interval against
+the live child and proves `0 <= index < length`. The two offsets have different
+units of reference. The mathematical sum is below the allocation extent by
+these bounds. Untyped reads through the loan remain unsupported. This is a private CFG operation with whole-child shared permission.
+Separate-client export and simultaneous range-sensitive exclusive loans remain open.

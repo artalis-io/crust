@@ -1,0 +1,548 @@
+{
+  "native-survey": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:137",
+        "cli/generate.c:137",
+        "cli/generate.c:149"
+      ],
+      "files": 31,
+      "functions": 170,
+      "sites": 943
+    },
+    "AtomicExpr": {
+      "details": {},
+      "examples": [
+        "src/engine_runtime.c:111",
+        "src/engine_runtime.c:115",
+        "src/engine_runtime.c:140"
+      ],
+      "files": 8,
+      "functions": 56,
+      "sites": 135
+    },
+    "CompoundLiteralExpr": {
+      "details": {},
+      "examples": [
+        "src/engine_bind.c:216",
+        "src/engine_bind.c:219",
+        "src/engine_bind.c:221"
+      ],
+      "files": 18,
+      "functions": 40,
+      "sites": 61
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:149",
+        "cli/generate.c:173",
+        "cli/generate.c:175"
+      ],
+      "files": 32,
+      "functions": 154,
+      "sites": 512
+    },
+    "DesignatedInitExpr": {
+      "details": {},
+      "examples": [
+        "src/serving/http/server.c:1354",
+        "src/serving/http/server.c:1355",
+        "src/serving/http/server.c:1356"
+      ],
+      "files": 2,
+      "functions": 2,
+      "sites": 23
+    },
+    "DoStmt": {
+      "details": {},
+      "examples": [
+        "src/engine_bind.c:101",
+        "src/engine_bind.c:103",
+        "src/engine_bind.c:106"
+      ],
+      "files": 14,
+      "functions": 24,
+      "sites": 209
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:12",
+        "cli/main.c:107",
+        "cli/main.c:80"
+      ],
+      "files": 28,
+      "functions": 109,
+      "sites": 199
+    },
+    "GotoStmt": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:152",
+        "cli/generate.c:155",
+        "cli/generate.c:158"
+      ],
+      "files": 6,
+      "functions": 7,
+      "sites": 77
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:202",
+        "cli/generate.c:212",
+        "cli/generate.c:44"
+      ],
+      "files": 31,
+      "functions": 105,
+      "sites": 263
+    },
+    "LabelStmt": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:218",
+        "src/inkling.c:273",
+        "src/serving/http/server.c:277"
+      ],
+      "files": 6,
+      "functions": 7,
+      "sites": 8
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:50",
+        "cli/generate.c:79",
+        "src/chat.c:11"
+      ],
+      "files": 14,
+      "functions": 31,
+      "sites": 49
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:105",
+        "cli/generate.c:150",
+        "cli/generate.c:153"
+      ],
+      "files": 32,
+      "functions": 208,
+      "sites": 927
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "src/engine_internal.h:20",
+        "src/engine_internal.h:21",
+        "src/engine_internal.h:22"
+      ],
+      "files": 13,
+      "functions": 0,
+      "sites": 69
+    },
+    "arithmetic": {
+      "details": {
+        "%": 19,
+        "*": 308,
+        "+": 286,
+        "-": 208,
+        "/": 60
+      },
+      "examples": [
+        "cli/generate.c:160",
+        "cli/generate.c:161",
+        "cli/generate.c:80"
+      ],
+      "files": 34,
+      "functions": 164,
+      "sites": 881
+    },
+    "assignment": {
+      "details": {
+        "&=": 9,
+        "*=": 2,
+        "+=": 76,
+        "-=": 5,
+        "=": 1482,
+        ">>=": 1,
+        "^=": 1,
+        "|=": 13
+      },
+      "examples": [
+        "cli/generate.c:100",
+        "cli/generate.c:102",
+        "cli/generate.c:110"
+      ],
+      "files": 34,
+      "functions": 261,
+      "sites": 1589
+    },
+    "atomic_type": {
+      "details": {},
+      "examples": [
+        "src/engine_internal.h:63",
+        "src/infer_internal.h:23",
+        "src/infer_internal.h:63"
+      ],
+      "files": 4,
+      "functions": 0,
+      "sites": 19
+    },
+    "attribute": {
+      "details": {
+        "format": 1
+      },
+      "examples": [
+        "src/serving/http/server.c:174"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "bitwise": {
+      "details": {
+        "&": 74,
+        "<<": 32,
+        ">>": 19,
+        "^": 19,
+        "|": 33
+      },
+      "examples": [
+        "src/engine_runtime.c:449",
+        "src/engine_runtime.c:466",
+        "src/foundation.c:80"
+      ],
+      "files": 18,
+      "functions": 55,
+      "sites": 177
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:107",
+        "cli/generate.c:111",
+        "cli/generate.c:115"
+      ],
+      "files": 26,
+      "functions": 135,
+      "sites": 686
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "src/engine_prefill.c:166",
+        "src/engine_prefill.c:227",
+        "src/engine_prefix.c:57"
+      ],
+      "files": 18,
+      "functions": 52,
+      "sites": 107
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:24",
+        "cli/generate.c:32",
+        "cli/generate.c:9"
+      ],
+      "files": 35,
+      "functions": 462,
+      "sites": 462
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:10",
+        "cli/generate.c:12",
+        "cli/generate.c:13"
+      ],
+      "files": 27,
+      "functions": 117,
+      "sites": 364
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:105",
+        "cli/generate.c:107",
+        "cli/generate.c:111"
+      ],
+      "files": 33,
+      "functions": 354,
+      "sites": 3133
+    },
+    "flexible_array": {
+      "details": {},
+      "examples": [
+        "src/serving/http/server.c:17",
+        "src/serving/tools/inkling.c:40"
+      ],
+      "files": 2,
+      "functions": 0,
+      "sites": 2
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:12",
+        "cli/generate.c:51",
+        "cli/generate.c:77"
+      ],
+      "files": 28,
+      "functions": 144,
+      "sites": 324
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "src/engine_adaptive.c:115",
+        "src/engine_adaptive.c:83",
+        "src/engine_adaptive.c:87"
+      ],
+      "files": 17,
+      "functions": 97,
+      "sites": 193
+    },
+    "integer_conversion": {
+      "details": {
+        "KlHttpStreamStatus -> unsigned int": 4,
+        "_Bool -> int": 236,
+        "_Bool -> unsigned int": 1,
+        "char -> int": 33,
+        "char -> unsigned char": 8,
+        "int -> KlEventMask": 1,
+        "int -> KlHttpSuspendHangup": 1,
+        "int -> _Bool": 513,
+        "int -> char": 22,
+        "int -> clockid_t": 1,
+        "int -> double": 7,
+        "int -> float": 25,
+        "int -> long": 4,
+        "int -> long long": 15,
+        "int -> unsigned char": 89,
+        "int -> unsigned int": 2399,
+        "int -> unsigned long": 775,
+        "int -> unsigned long long": 161,
+        "int -> unsigned short": 5,
+        "long -> unsigned int": 1,
+        "long -> unsigned long": 3,
+        "long -> unsigned long long": 5,
+        "long long -> unsigned long": 3,
+        "long long -> unsigned long long": 4,
+        "unsigned char -> char": 3,
+        "unsigned char -> int": 132,
+        "unsigned char -> unsigned int": 15,
+        "unsigned char -> unsigned long long": 3,
+        "unsigned int -> int": 26,
+        "unsigned int -> long long": 1,
+        "unsigned int -> unsigned char": 19,
+        "unsigned int -> unsigned long": 147,
+        "unsigned int -> unsigned long long": 31,
+        "unsigned int -> unsigned short": 1,
+        "unsigned long -> int": 8,
+        "unsigned long -> unsigned char": 1,
+        "unsigned long -> unsigned int": 41,
+        "unsigned long -> unsigned long long": 80,
+        "unsigned long -> unsigned short": 1,
+        "unsigned long long -> double": 3,
+        "unsigned long long -> int": 2,
+        "unsigned long long -> unsigned char": 1,
+        "unsigned long long -> unsigned int": 5,
+        "unsigned long long -> unsigned long": 54,
+        "unsigned short -> int": 10,
+        "unsigned short -> unsigned int": 1,
+        "unsigned short -> unsigned long": 1
+      },
+      "examples": [
+        "cli/generate.c:108",
+        "cli/generate.c:110",
+        "cli/generate.c:112"
+      ],
+      "files": 34,
+      "functions": 385,
+      "sites": 4902
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:140",
+        "cli/generate.c:141",
+        "cli/generate.c:142"
+      ],
+      "files": 46,
+      "functions": 0,
+      "sites": 3209
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:100",
+        "cli/generate.c:102",
+        "cli/generate.c:114"
+      ],
+      "files": 32,
+      "functions": 346,
+      "sites": 5857
+    },
+    "nested_assignment": {
+      "details": {},
+      "examples": [
+        "src/engine_layout.c:23",
+        "src/engine_runtime.c:326",
+        "src/engine_runtime.c:78"
+      ],
+      "files": 10,
+      "functions": 16,
+      "sites": 25
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:108",
+        "cli/generate.c:112",
+        "cli/generate.c:116"
+      ],
+      "files": 35,
+      "functions": 300,
+      "sites": 2073
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:12",
+        "src/chat.c:36",
+        "src/chat.c:82"
+      ],
+      "files": 25,
+      "functions": 69,
+      "sites": 126
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:149",
+        "cli/generate.c:159",
+        "cli/generate.c:160"
+      ],
+      "files": 31,
+      "functions": 201,
+      "sites": 800
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 476,
+        "function": 33,
+        "object_or_void": 1247
+      },
+      "examples": [
+        "cli/generate.c:12",
+        "cli/generate.c:140",
+        "cli/generate.c:141"
+      ],
+      "files": 49,
+      "functions": 429,
+      "sites": 1756
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 1
+      },
+      "examples": [
+        "src/host_posix.c:35"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "scalar_decl": {
+      "details": {
+        "KlEventMask": 1,
+        "KlHttpStreamStatus": 1,
+        "_Bool": 122,
+        "const unsigned long": 2,
+        "double": 4,
+        "float": 9,
+        "int": 162,
+        "long": 2,
+        "long double": 1,
+        "long long": 2,
+        "unsigned char": 14,
+        "unsigned int": 586,
+        "unsigned long": 508,
+        "unsigned long long": 112,
+        "unsigned short": 3
+      },
+      "examples": [
+        "cli/generate.c:145",
+        "cli/generate.c:148",
+        "cli/generate.c:148"
+      ],
+      "files": 50,
+      "functions": 337,
+      "sites": 1529
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "cli/generate.c:13",
+        "cli/generate.c:133",
+        "cli/generate.c:133"
+      ],
+      "files": 35,
+      "functions": 255,
+      "sites": 1476
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "src/chat.c:22",
+        "src/checked_cuda.h:9",
+        "src/engine_control.h:9"
+      ],
+      "files": 26,
+      "functions": 5,
+      "sites": 51
+    },
+    "thread_local": {
+      "details": {},
+      "examples": [
+        "src/foundation.c:6",
+        "src/foundation.c:7"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 2
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "src/infer.c:9"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 1
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "src/infer.c:33",
+        "src/infer.c:42"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 2
+    },
+    "variadic": {
+      "details": {},
+      "examples": [
+        "src/serving/http/server.c:174"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    }
+  }
+}

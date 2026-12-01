@@ -16,6 +16,11 @@ bool number(std::string_view word, UInt &value) {
   auto result = std::from_chars(word.data(), end, value);
   return result.ec == std::errc{} && result.ptr == end;
 }
+bool projection(const std::vector<std::string>& words, size_t start, IntProjection& f) {
+  return number(words[start], f.record) && number(words[start+1], f.member) &&
+         words[start+2] == "int" && number(words[start+3], f.bits) &&
+         (f.bits == 16 || f.bits == 32 || f.bits == 64) && number(words[start+4], f.bitOffset);
+}
 } // namespace
 Result parse(std::istream &stream, Program &output) {
   Program parsed;
@@ -48,7 +53,33 @@ Result parse(std::istream &stream, Program &output) {
       continue;
     }
     unsigned index = 0;
-    if (w[0] == "scalar_target" || w[0] == "scalar_term" || w[0] == "scalar_field" || w[0] == "scalar_extent" || w[0] == "scalar_result" || w[0] == "scalar_value") {
+    if (w[0] == "scalar_function") {
+      if (w.size() != 3 || w[1] != "int" || parsed.sharedInput || parsed.scalarSignatureBits ||
+          !parsed.slots.empty() || !parsed.blocks.empty() || !number(w[2],parsed.scalarSignatureBits) ||
+          !parsed.scalarSignatureBits) return bad();
+    } else if (w[0] == "integer_record") {
+      IntegerRecordLayout layout{};
+      if (!parsed.scalarSignatureBits || parsed.integerRecord || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          w.size() < 6 || w.size() > 133 || !number(w[1],layout.record) || !number(w[2],layout.bytes) ||
+          !number(w[3],layout.alignment) || !number(w[4],layout.intAlignment)) return bad();
+      for (size_t j = 5; j < w.size(); ++j) {
+        unsigned offset;
+        if (!number(w[j],offset)) return bad();
+        layout.offsets.push_back(offset);
+      }
+      parsed.integerRecord = std::move(layout);
+    } else if (w[0] == "allocator_alignment") {
+      unsigned allocator, alignment;
+      if (!parsed.integerRecord || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1],allocator) || !number(w[2],alignment) || !alignment ||
+          !parsed.allocatorAlignments.emplace(allocator,alignment).second) return bad();
+    } else if (w[0] == "nullable_shared") {
+      NullableSharedInput input{};
+      if (w.size() != 9 || parsed.sharedInput || parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          !number(w[1],input.parameter) || !number(w[2],input.slot) ||
+          !projection(w,3,input.resultField) || !number(w[8],input.onNull)) return bad();
+      parsed.sharedInput = input;
+    } else if (w[0] == "scalar_target" || w[0] == "scalar_term" || w[0] == "scalar_field" || w[0] == "scalar_extent" || w[0] == "scalar_initialized" || w[0] == "scalar_room" || w[0] == "scalar_result" || w[0] == "scalar_value") {
       if (!scalarDeclaration(parsed, w)) return bad();
     } else if (w[0] == "size_bits" || w[0] == "extent_literal" || w[0] == "view_range") {
       if (!parsed.slots.empty() || !parsed.blocks.empty()) return bad();
@@ -68,6 +99,30 @@ Result parse(std::istream &stream, Program &output) {
         range.exclusive = w[4] == "exclusive";
         parsed.ranges.push_back(range);
       }
+    } else if (w[0] == "initialized_through") {
+      InitializedThrough claim{};
+      if (!parsed.aggregate || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1], claim.owner) || !number(w[2], claim.metadata) ||
+          parsed.initializedThrough.size() >= 128) return bad();
+      parsed.initializedThrough.push_back(claim);
+    } else if (w[0] == "resize_size") {
+      ResizeSize request{};
+      if (!parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1], request.block) || !number(w[2], request.metadata) ||
+          parsed.resizeSizes.size() >= 128) return bad();
+      parsed.resizeSizes.push_back(request);
+    } else if (w[0] == "view_index") {
+      ViewIndex binding{};
+      if (!parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1], binding.view) || !number(w[2], binding.metadata) ||
+          parsed.indices.size() >= 128) return bad();
+      parsed.indices.push_back(binding);
+    } else if (w[0] == "metadata_result") {
+      MetadataResult claim{};
+      if (!parsed.aggregate || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1], claim.slot) || !number(w[2], claim.symbol) ||
+          parsed.metadataResults.size() >= 128) return bad();
+      parsed.metadataResults.push_back(claim);
     } else if (w[0] == "prefix_result") {
       PrefixResult claim{};
       if (!parsed.aggregate || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 4 ||
@@ -124,6 +179,54 @@ Result parse(std::istream &stream, Program &output) {
       terminated = false;
     } else if (terminated) {
       return bad();
+    } else if (w[0] == "define_int") {
+      Instruction i{Op::DefineInt,0};
+      std::int64_t value;
+      if (w.size() != 3 || !number(w[1],value) || w[2].front() != '@' ||
+          !number(std::string_view(w[2]).substr(1),i.line)) return bad();
+      i.literal = value;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "destroy_sized_value") {
+      Instruction i{Op::DestroySizedValue,0};
+      DefinitionSite site{};
+      if (w.size() != 6 || !number(w[1],i.a) || !number(w[2],i.b) ||
+          !number(w[3],site.block) || !number(w[4],site.instruction) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.value = site;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "store_member" || w[0] == "load_member") {
+      const bool store = w[0] == "store_member";
+      Instruction i{store ? Op::StoreMember : Op::LoadMember,0};
+      IntProjection field{};
+      if (w.size() != (store ? 10u : 8u) || !number(w[1],i.a) || !projection(w,2,field) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.projection = field;
+      if (store) {
+        DefinitionSite rhs{};
+        if (!number(w[7],rhs.block) || !number(w[8],rhs.instruction)) return bad();
+        i.value = rhs;
+      }
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "read_field") {
+      Instruction i{Op::ReadField,0};
+      IntProjection f{};
+      if (w.size() != 8 || !number(w[1],i.a) || !projection(w,2,f) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.projection = f;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "return_value" || w[0] == "return_int") {
+      auto& block = parsed.blocks.back();
+      if (w[0] == "return_value") {
+        unsigned pc, definition;
+        if (w.size() != 3 || !number(w[1],pc) || pc >= parsed.blocks.size() ||
+            !number(w[2],definition)) return bad();
+        block.scalarReturn = DefinitionSite{pc,definition};
+      } else {
+        std::int64_t literal;
+        if (w.size() != 2 || !number(w[1],literal)) return bad();
+        block.scalarReturn = literal;
+      }
+      terminated = true;
     } else if (w[0] == "unreachable") {
       if (!parsed.scalars || w.size()!=1 || !parsed.blocks.back().instructions.empty()) return bad();
       parsed.blocks.back().unreachable=true;
@@ -137,6 +240,18 @@ Result parse(std::istream &stream, Program &output) {
       if (b.mask != "false") block.successors.push_back(b.yes);
       if (b.mask != "true") block.successors.push_back(b.no);
       block.scalarBranch = std::move(b);
+      terminated = true;
+    } else if (w[0] == "try_resize") {
+      auto& block = parsed.blocks.back();
+      unsigned yes, no;
+      if (w.size() != 9 || !number(w[1], block.slot) || !number(w[2], block.destination) ||
+          !number(w[3], block.allocator) || !number(w[4], block.extent) ||
+          (w[5] != "preserve" && w[5] != "consume") || w[6].front() != '@' ||
+          !number(std::string_view(w[6]).substr(1), block.line) || !number(w[7],yes) || !number(w[8],no))
+        return bad();
+      block.guard = Guard::Resize;
+      block.resizeFailure = w[5] == "preserve" ? ResizeFailure::Preserve : ResizeFailure::Consume;
+      block.successors = {yes,no};
       terminated = true;
     } else if (w[0] == "try_replace") {
       auto& block = parsed.blocks.back();
@@ -154,8 +269,8 @@ Result parse(std::istream &stream, Program &output) {
       block.guard = Guard::Replace;
       block.successors = {yes, no};
       terminated = true;
-    } else if (w[0] == "init_bytes" || w[0] == "scalar_eval") {
-      Instruction i{w[0] == "init_bytes" ? Op::InitBytes : Op::ScalarEval, 0};
+    } else if (w[0] == "init_bytes" || w[0] == "scalar_eval" || w[0] == "set_null") {
+      Instruction i{w[0] == "init_bytes" ? Op::InitBytes : w[0] == "set_null" ? Op::SetNull : Op::ScalarEval, 0};
       if (w.size() != 3 || !number(w[1], i.a) || w[2].front() != '@' ||
           !number(std::string_view(w[2]).substr(1), i.line)) return bad();
       parsed.blocks.back().instructions.push_back(i);
@@ -164,6 +279,19 @@ Result parse(std::istream &stream, Program &output) {
       if (w.size() != (i.op == Op::ViewBind ? 4u : 3u) || !number(w[1], i.a) ||
           (i.op == Op::ViewBind && !number(w[2], i.b)) || w.back().front() != '@' ||
           !number(std::string_view(w.back()).substr(1), i.line)) return bad();
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "scalar_slice" || w[0] == "scalar_slice_read") {
+      const bool read = w[0] == "scalar_slice_read";
+      Instruction i{read ? Op::ScalarSliceRead : Op::ScalarSlice, 0};
+      if (w.size() != (read ? 7u : 6u) || !number(w[1], i.a) || !number(w[2], i.b) ||
+          !number(w[3], i.endTerm) || !number(w[4], i.lengthTerm) ||
+          (read && !number(w[5], i.indexTerm)) || w.back().front() != '@' || !number(std::string_view(w.back()).substr(1), i.line)) return bad();
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "scalar_byte_read" || w[0] == "scalar_byte_write") {
+      Instruction i{w[0] == "scalar_byte_read" ? Op::ScalarByteRead : Op::ScalarByteWrite, 0};
+      if (w.size() != 5 || !number(w[1], i.a) || !number(w[2], i.b) ||
+          !number(w[3], i.endTerm) || w[4].front() != '@' ||
+          !number(std::string_view(w[4]).substr(1), i.line)) return bad();
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "extent_set" || w[0] == "scalar_store" || w[0] == "scalar_load") {
       Instruction i{w[0] == "extent_set" ? Op::ExtentSet : w[0] == "scalar_store" ? Op::ScalarStore : Op::ScalarLoad, 0};
@@ -232,6 +360,7 @@ Result parse(std::istream &stream, Program &output) {
   }
   if (stream.bad() || !terminated || parsed.blocks.empty())
     return bad();
+  if (auto form = checkInstructionForms(parsed); !form.code.empty()) return form;
   output = std::move(parsed);
   return {};
 }

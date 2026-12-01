@@ -1,0 +1,25 @@
+{
+  "manifest_sha256": "c81ba61ee860e9bb6d0b3aacc8d11133016afde084d953ab733a53d1eda7c46a",
+  "revision": "10fad338355998829987d9dd51244799fd4ef087",
+  "candidate_sha256": "4bab766971d59f9a2e9ad5bfdd36a93030c89e55999c2d812056333ce5ffdb7f",
+  "compiler_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+  "categories": {
+    "passed": 93,
+    "parameter declarator": 2,
+    "configured C dialect": 3,
+    "array declarator": 2
+  },
+  "baseline_candidate_sha256": "99cbbf8ffe1df3c4bd7d3049125c2fadc123aef3e7cd80e9372db3d59c96a782",
+  "unchanged_admission_rows": 100,
+  "cohort_size": 100,
+  "baseline_rows": "../keel100/results.json",
+  "inspection_receipt": "lifetime-probes.json",
+  "inspection_overlay_attempts": 1,
+  "bound": 1,
+  "lowered": 1,
+  "source_validated": 1,
+  "verified_providers": 1,
+  "independent_provider_replays": 1,
+  "verified_separate_c_callers": 0,
+  "caller_blocker": "Typed subobject initialization from the allocating caller has no checked stored-value operand."
+}

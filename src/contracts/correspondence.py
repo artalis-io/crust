@@ -2,17 +2,21 @@
 import re
 from collections import Counter, defaultdict
 
+from abi import CHARACTER_TYPES
 from schema import need
 from continuation import mandatory_calls
 from reaching import constructor_origins
 from evaluation import check_schedule
 
 
-def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
+def check(graph, rows, ast, selected, call_effects, constructor_metadata=None, *, plain_char_unsigned=False):
     expected = {}
     observed = {}
     comparisons = defaultdict(list)
     byte_operands = {}
+    byte_accesses = {}
+    observed_accesses = set()
+    child_places = {}
     create_policies = {}
     bound_defs = {}
     checked_field_writes = set()
@@ -26,13 +30,14 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
     observed_result_stores=set()
     result_loads={}
     observed_result_loads=set()
-    result_fields={int(w[2]) if w[0]=="scalar_result" else int(w[1])
-                   for line in graph.splitlines() if (w:=line.split())[0] in ("scalar_result","scalar_value")}
+    result_fields={int(w[2]) if w[0] in ("scalar_result","scalar_room","scalar_initialized") else int(w[1])
+                   for line in graph.splitlines() if (w:=line.split())[0] in ("scalar_result","scalar_value","scalar_room","scalar_initialized")}
     creation_graph = any(line.startswith("aggregate_result ") for line in graph.splitlines())
     native_sizes = {}
     for desc in call_effects.values():
         if desc[0]=="try_alloc_with" and len(desc)==6:
             native_sizes=desc[2]
+            child_places.update(desc[4])
     numeric_nodes = {}
     observed_evals = set()
     observed_comparisons = set()
@@ -60,7 +65,7 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
         name=" ".join(v for v in parts if v not in ("const","volatile","restrict","signed","unsigned"))
         ranks={"char":1,"short":2,"int":3,"long":4,"long long":5}
         rank=ranks.get(name)
-        return ("u" if "unsigned" in parts else "s")+profile[rank]+"r"+str(rank) if rank else None
+        return ("u" if "unsigned" in parts or name == "char" and "signed" not in parts and plain_char_unsigned else "s")+profile[rank]+"r"+str(rank) if rank else None
     checked = Counter()
     extent_writes = {}
     observed_extent_writes = set()
@@ -72,6 +77,20 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
     def site(fn,node):
         loc=node["range"]["begin"]
         return fn,loc.get("expansionLoc",loc)["offset"]
+
+    resize_fields = {}
+    for desc in call_effects.values():
+        if desc[0] == "try_resize":
+            resize_fields.update(desc[2])
+    null_writes = {}
+    observed_null_writes = set()
+
+    def literal_null(node):
+        while node["kind"] in ("ParenExpr","ImplicitCastExpr","CStyleCastExpr"):
+            if node["kind"] != "ParenExpr" and node.get("castKind") not in ("NullToPointer","BitCast"):
+                return False
+            node, = node["inner"]
+        return node["kind"] == "IntegerLiteral" and node.get("value") == "0"
 
     def pointer_operand(node):
         while node.get("kind") in ("ImplicitCastExpr","CStyleCastExpr","ParenExpr"):
@@ -230,6 +249,22 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
                         rhs=rhs["inner"][0]
                     if rhs["kind"]=="CallExpr":
                         alloc_targets[(name,rhs["id"])]=lhs
+            if profile and creation_graph and children:
+                lhs = children[0]
+                is_write = node["kind"] == "BinaryOperator" and node.get("opcode") == "="
+                is_read = node["kind"] == "ImplicitCastExpr" and node.get("castKind") == "LValueToRValue"
+                if (is_read or is_write) and lhs["kind"] == "ArraySubscriptExpr":
+                    base,index = lhs["inner"]
+                    member = pointer_operand(base)
+                    owner = child_places.get(member.get("referencedMemberDecl"))
+                    need(member["kind"] == "MemberExpr" and owner is not None and
+                         lhs["type"]["qualType"] in CHARACTER_TYPES and
+                         base["type"]["qualType"] == lhs["type"]["qualType"]+" *",
+                         "symbolic byte source lacks direct character owner")
+                    key = site(name,lhs)
+                    need(key not in byte_accesses, "ambiguous symbolic byte access site")
+                    op = "scalar_byte_write" if is_write else "scalar_byte_read"
+                    byte_accesses[key] = (op,owner,index,children[1:] if is_write else [])
             cmp = {"<":"lt","<=":"le",">":"gt",">=":"ge","==":"eq","!=":"ne"}.get(node.get("opcode"))
             scalar_operands = all("*" not in child.get("type",{}).get("desugaredQualType",
                                   child.get("type",{}).get("qualType","")) for child in children)
@@ -252,10 +287,21 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
                 field=left.get("referencedMemberDecl")
                 if field:
                     assigned_fields.add(field)
+                if field in resize_fields and literal_null(children[1]):
+                    null_writes[site(name,left)] = resize_fields[field]
                 if field in metadata:
                     key=site(name,left)
                     need(key not in extent_writes,"ambiguous metadata write")
                     extent_writes[key]=metadata[field]
+            if node.get("kind") == "UnaryOperator" and node.get("opcode") == "++" and node.get("isPostfix"):
+                left, = children
+                while left["kind"] == "ParenExpr":
+                    left, = left["inner"]
+                field = left.get("referencedMemberDecl")
+                if field in metadata:
+                    key = site(name,left)
+                    need(key not in extent_writes,"ambiguous metadata increment")
+                    extent_writes[key] = metadata[field]
             if node.get("kind") != "CallExpr":
                 continue
             target = children[0]
@@ -271,6 +317,14 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
             key=site(name,node)
             need(key not in expected, "colliding source call sites")
             effect=call_effects[declaration["name"]]
+            if effect[0]=="try_resize":
+                need(len(children)==3, "conditional allocation ABI mismatch")
+                base = None if literal_null(children[1]) else pointer_operand(children[1]).get("referencedMemberDecl")
+                if base is None:
+                    need(literal_null(children[1]), "unbound conditional allocation input")
+                else:
+                    need(base in effect[2], "resize input differs from declared ownership field")
+                effect = ("try_resize",effect[1],effect[2].get(base),effect[3])
             if effect[0]=="try_replace":
                 need(len(effect)==4 and len(children)==3,"replacement outside a checked open aggregate")
                 byte_operands[key]=children[2]
@@ -311,7 +365,7 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
                 functions[decl["name"]]=([x for x in decl["inner"] if x["kind"]=="ParmVarDecl"],body)
         roots=functions.keys()-helper_calls
         need(len(roots)==1,"ambiguous constructor call graph")
-        bound_defs=constructor_origins(functions,next(iter(roots)),call_effects)
+        bound_defs=constructor_origins(functions,next(iter(roots)),call_effects,child_places)
     local_writes=defaultdict(set)
     blocks = defaultdict(list)
     previous_sites = {}
@@ -354,6 +408,27 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
             need(key in byte_operands and len(words)==9,"missing replacement byte operand")
             source_term(key[0],byte_operands[key],int(words[5]),changed)
             checked["replacement_requests"]+=1
+        if words[0] in ("scalar_byte_read","scalar_byte_write"):
+            need(key in byte_accesses and len(words)==5 and row["kind"] == "ArraySubscriptExpr",
+                 "symbolic byte effect lacks corresponding source access")
+            op,owner,index,_ = byte_accesses[key]
+            offset,end = map(int,words[2:4])
+            need(op == words[0] and owner == int(words[1]), "symbolic byte owner or access differs from source")
+            index_id = offset
+            if scalar_type(index) != profile[6]:
+                cast = terms.get(offset, [])
+                need(index["kind"] == "IntegerLiteral" and len(cast) == 3 and
+                     cast[:2] == [profile[6], "cast"] and
+                     0 <= int(index["value"]) < 1 << int(profile[6].split("r")[0][1:]),
+                     "incorrect value-preserving byte index conversion")
+                index_id = int(cast[2])
+            source_term(key[0],index,index_id,changed)
+            endpoint = terms.get(end,[])
+            need(len(endpoint) == 4 and endpoint[:3] == [profile[6],"add",str(offset)] and
+                 terms.get(int(endpoint[3])) == [profile[6],"lit","1"],
+                 "symbolic byte endpoint differs from one-byte source access")
+            observed_accesses.add(key)
+            checked["bound_symbolic_byte_accesses"] += 1
         if words[0] in ("scalar_store","scalar_load"):
             store=words[0]=="scalar_store"
             access="write" if store else "read"
@@ -372,6 +447,31 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
             need(row["kind"]=="MemberExpr" and extent_writes.get(key)==int(words[2]),
                  "source metadata write differs from CFG place")
             observed_extent_writes.add(key)
+        if words[0] == "set_null":
+            slot = int(words[1])
+            if row["kind"] == "MemberExpr":
+                need(null_writes.get(key) == slot, "null assignment differs from owned field")
+                observed_null_writes.add(key)
+            else:
+                descriptor = expected.get(key)
+                need(row["kind"] == "CallExpr" and descriptor and descriptor[0] == "try_resize" and
+                     descriptor[2] is None and slot not in resize_fields.values() and
+                     aggregate and slot != int(aggregate[1]), "unjustified synthetic null input")
+        if words[0] == "try_resize":
+            descriptor = expected.get(key)
+            need(row["kind"] == "CallExpr" and descriptor and descriptor[0] == "try_resize",
+                 "conditional allocation has no corresponding source call")
+            _,family,base,policy = descriptor
+            old = int(words[1])
+            if base is None:
+                sequence = blocks[block]
+                need(len(sequence) >= 2 and sequence[-2][:2] == ["set_null",str(old)] and
+                     previous_site == key, "missing explicit null allocation input")
+            else:
+                need(old == base, "conditional allocation input substitution")
+            need(int(words[3]) == family and words[5] == policy,
+                 "conditional allocation differs from allocator or failure contract")
+            observed[key] = descriptor
         if words[0] in {"try_alloc_sized","try_alloc_with", "destroy_with","try_replace","exclusive"}:
             operand = {"try_replace":3,"exclusive":1}.get(words[0],2)
             effect = ("try_alloc_with" if words[0]=="try_alloc_sized" else words[0], int(words[operand]))
@@ -380,6 +480,8 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
             need(row["kind"] == "CallExpr" and expected.get(key) == effect,
                  "source call differs from lowered operation or allocator")
             observed[key] = effect
+    need(observed_null_writes == set(null_writes), "omitted owned-field null initialization")
+    need(observed_accesses == byte_accesses.keys(), "omitted symbolic byte access")
     need(observed_result_loads==result_loads.keys(),"missing result field load")
     need(observed_result_stores==result_stores.keys(),"missing result field value store")
     need(checked_field_writes==required_field_writes,"missing scalar constructor field write")
@@ -402,7 +504,7 @@ def check(graph, rows, ast, selected, call_effects, constructor_metadata=None):
     need(dict(blocks) == serialized, "serialized CFG differs from source effect trace")
     if profile:
         checked.update(mandatory_calls(ast,selected,call_effects,graph,rows))
-        checked.update(check_schedule(rows, numeric_nodes, comparisons, byte_operands))
+        checked.update(check_schedule(rows, numeric_nodes, comparisons, byte_operands, byte_accesses))
     return {"typed_source_operands":dict(checked),"checked_replacement_bases":sum(effect[0]=="try_replace" for effect in observed.values()),
             "checked_metadata_destinations":len(observed_extent_writes),"checked_distinct_call_sites":len(expected), "checked_block_sequences":len(blocks),
             "scope":"syntactic call-site coverage, operation, allocator family, replacement base and metadata destination, trace-to-CFG sequences"}
@@ -435,13 +537,16 @@ def check_literal_extents(graph, rows, ast, function, constants):
                 value = constants.get(rhs["id"])
                 field_values[field].add(value)
                 stores[offset(lhs)] = value
-        elif node.get("kind") == "CallExpr" and len(children) == 2:
-            calls[offset(node)] = children[1]
+        elif node.get("kind") == "CallExpr" and len(children) in (2,3):
+            calls[offset(node)] = children[-1]
+    request_slots = {int(w[1]) for line in graph.splitlines() if (w := line.split())[0] == "resize_size"}
     matched, other = 0, 0
     for row in rows:
         words = row["effect"].split()
-        if words[0] not in ("extent_set", "try_alloc_sized"):
+        if words[0] not in ("extent_set", "try_alloc_sized", "try_resize"):
             continue
+        if words[0] == "try_resize" and row["block"] in request_slots:
+            continue  # The independent metadata-flow pass checks the reaching request operand.
         value = None
         site = row["source_offset"]
         if row["function"] == function and words[0] == "extent_set":
@@ -456,9 +561,10 @@ def check_literal_extents(graph, rows, ast, function, constants):
             if value is None and len(candidates) == 1:
                 value, = candidates
         if value is None:
+            need(words[0] != "try_resize", "unvalidated resize extent operand")
             other += 1
             continue
-        token = int(words[1 if words[0] == "extent_set" else 3])
+        token = int(words[{"extent_set":1, "try_alloc_sized":3, "try_resize":4}[words[0]]])
         need(header.get(token) == value, "extent token differs from native integer value")
         matched += 1
     return {"checked": matched, "outside_native_constant_check": other}
@@ -468,7 +574,7 @@ def check_pruned_edges(graph, conditions, proofs):
     single = {}
     blocks = {}
     incoming = {0}  # Entry is reachable even without a predecessor.
-    guarded = {"present", "try_alloc", "try_alloc_with", "try_alloc_sized", "try_replace"}
+    guarded = {"present", "try_alloc", "try_alloc_with", "try_alloc_sized", "try_replace", "try_resize"}
     for line in graph.splitlines():
         words = line.split()
         if words[0] == "block":

@@ -1,0 +1,2482 @@
+{
+  "seed": "CRust:F1:core-c11:keel-only:100:v1",
+  "quotas": {
+    "ownership_transfer": 10,
+    "conditional_cleanup": 18,
+    "borrowing": 18,
+    "allocation": 18,
+    "destruction": 18,
+    "field_access": 18
+  },
+  "frames": {
+    "keel": {
+      "eligible_definitions": 1504,
+      "candidate_signals": {
+        "allocation": 82,
+        "destruction": 284,
+        "conditional_cleanup": 248,
+        "field_access": 1087,
+        "borrowing": 450,
+        "ownership_transfer": 10
+      }
+    }
+  },
+  "cases": [
+    {
+      "project": "keel",
+      "source": "src/protocols/dns/dns_resolver.c",
+      "function": "kl_dns_resolver_create_sp",
+      "line": 1799,
+      "end_line": 1802,
+      "source_sha256": "e39eabe6a258a378d664d4b1c051355910db121b3a1f20a65fb2c314b059d876",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "ownership_transfer": "constructor with allocating call and candidate result publication"
+      },
+      "config": "86858b2a117bd7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/dns",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/dns/dns_resolver.c",
+      "function": "dns_resolver_create",
+      "line": 1716,
+      "end_line": 1793,
+      "source_sha256": "e39eabe6a258a378d664d4b1c051355910db121b3a1f20a65fb2c314b059d876",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "86858b2a117bd7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/dns",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http2/http2_client.c",
+      "function": "h2c_stream_create",
+      "line": 124,
+      "end_line": 145,
+      "source_sha256": "dad350403301d6e4ba2c3633f22379fd3f8345105623319f3e0d177e5e7b825d",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "6d4adc0bd9274e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http2",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/thread_pool.c",
+      "function": "kl_thread_pool_create",
+      "line": 131,
+      "end_line": 233,
+      "source_sha256": "6d9955899c1f9bb84fa406ba78b0055daf843c76c20fb83e5c10b0f2585c671a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_batch.c",
+      "function": "kl_datagram_batch_create",
+      "line": 56,
+      "end_line": 120,
+      "source_sha256": "14c9d088e54b68af949248933f376f9ae014c25d021d0712517ba10d8249929f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call batch_destroy",
+        "conditional_cleanup": "conditional control flow and direct call batch_destroy",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/completion_life.c",
+      "function": "kl_comp_life_create",
+      "line": 19,
+      "end_line": 35,
+      "source_sha256": "23f5b0165a5de8868701fdc1a6e729014c67904530e73ff8ebfd9321974ef588",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/dns/dns_resolver.c",
+      "function": "kl_dns_resolver_create",
+      "line": 1804,
+      "end_line": 1806,
+      "source_sha256": "e39eabe6a258a378d664d4b1c051355910db121b3a1f20a65fb2c314b059d876",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "ownership_transfer": "constructor with allocating call and candidate result publication"
+      },
+      "config": "86858b2a117bd7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/dns",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/pipe_stream.c",
+      "function": "pipe_new",
+      "line": 299,
+      "end_line": 355,
+      "source_sha256": "8831c7942869986d9ba8653b2b2bf2a3cfc4d3fe15334c3803161464cc209931",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_comp_life_release",
+        "conditional_cleanup": "conditional control flow and direct call kl_comp_life_release",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/resolver_cache.c",
+      "function": "kl_resolver_cache_create",
+      "line": 426,
+      "end_line": 469,
+      "source_sha256": "ac47ac0fc23049e56e29bddaf5bfc8da626f20dd55f2749914304cd25317e969",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http1_response_parser_llhttp.c",
+      "function": "create_parser",
+      "line": 511,
+      "end_line": 556,
+      "source_sha256": "d9e1ee9cae23e7abbb82fb361e9c2ac215896f0226572f4362809da67f203580",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/lwip/event_lwip_raw.c",
+      "function": "lwr_comp_post_dgram_send",
+      "line": 598,
+      "end_line": 612,
+      "source_sha256": "9e1d345f92edf87b9014a493cc853940bb3172062fe0ed326d59e74edd95988f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_comp_life_release",
+        "conditional_cleanup": "conditional control flow and direct call kl_comp_life_release",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "df5fd7da5f8161",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/lwip",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_pool.c",
+      "function": "pool_acquire",
+      "line": 173,
+      "end_line": 228,
+      "source_sha256": "9b43cd2553498b485ce64c71c00985cb16366cfe4b7f18cf241ab0bf469dc2ed",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call entry_close",
+        "conditional_cleanup": "conditional control flow and direct call entry_close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_close.c",
+      "function": "kl_dgram_close_hold",
+      "line": 156,
+      "end_line": 156,
+      "source_sha256": "1c6bde193f1bee2eaf95f14f0a51ed4e6550d2ae800af2ae00ee41e7670ee9f8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call close_enter",
+        "conditional_cleanup": "conditional control flow and direct call close_enter"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_common.c",
+      "function": "kl_http_client_decomp_on_complete",
+      "line": 628,
+      "end_line": 655,
+      "source_sha256": "11252c385136bb95395c3b360dac324930d6c384e7df8a6b843a1a66e53155c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_decompress_stream_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_decompress_stream_free",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_send.c",
+      "function": "kl_dgram_send_enqueue_gso",
+      "line": 363,
+      "end_line": 409,
+      "source_sha256": "d86098832c888d512f40ed09d1f31f038e816a3e853b13382a14f93d3a7dc3bd",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_dgram_slots_free_count",
+        "conditional_cleanup": "conditional control flow and direct call kl_dgram_slots_free_count",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/lwip/event_lwip_raw.c",
+      "function": "lwr_ev_close",
+      "line": 191,
+      "end_line": 201,
+      "source_sha256": "9e1d345f92edf87b9014a493cc853940bb3172062fe0ed326d59e74edd95988f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "df5fd7da5f8161",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/lwip",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_sync.c",
+      "function": "kl_http_client_request_pooled",
+      "line": 861,
+      "end_line": 1013,
+      "source_sha256": "e906d7607320d9fdf3c8f7367a3aea65a01fa1b51eefe1fd01c68646b9330f02",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_http_client_pool_release_sp",
+        "conditional_cleanup": "conditional control flow and direct call kl_http_client_pool_release_sp",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/pipe_stream.c",
+      "function": "pipe_dispatch",
+      "line": 257,
+      "end_line": 274,
+      "source_sha256": "8831c7942869986d9ba8653b2b2bf2a3cfc4d3fe15334c3803161464cc209931",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_comp_life_release",
+        "conditional_cleanup": "conditional control flow and direct call kl_comp_life_release",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_response.c",
+      "function": "kl_http_response_reset",
+      "line": 209,
+      "end_line": 242,
+      "source_sha256": "984b6969008f31a0c6246f1bc9f6cf08a0d757df3d59aad5e7c5df74735c561f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_drain_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_drain_free",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "comp_tlsq_retire",
+      "line": 314,
+      "end_line": 326,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_core.c",
+      "function": "kl_dgram_core_init",
+      "line": 63,
+      "end_line": 154,
+      "source_sha256": "54964e69009ae1632683bdd2bdc1c73c45791a28e3ceb42a68986c661be3b068",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_comp_life_release",
+        "conditional_cleanup": "conditional control flow and direct call kl_comp_life_release",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/uefi/socket_efi_udp4.c",
+      "function": "dg_configure",
+      "line": 662,
+      "end_line": 672,
+      "source_sha256": "9499612b029585288a7871fe4e3d356d4c070246a74621963105bd9bb547ca9a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_uefi_udp_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_uefi_udp_close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "431cafdbcdb8b0",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/uefi",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_body_reader_multipart.c",
+      "function": "mp_destroy",
+      "line": 466,
+      "end_line": 474,
+      "source_sha256": "f62ac028f5b3cae8835ce0b2e50bb6bc07697bfedffdfb65949181aaffdf6c9a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/async.c",
+      "function": "async_on_hangup",
+      "line": 281,
+      "end_line": 309,
+      "source_sha256": "d1491b0ef26efe0a8b799e8629511e58ac4b4e972c670daf259a5f71aefc5ef3",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call async_cancel_close",
+        "conditional_cleanup": "conditional control flow and direct call async_cancel_close",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_async.c",
+      "function": "start_connect",
+      "line": 119,
+      "end_line": 167,
+      "source_sha256": "57e16170c112ab5480ff690bd313064c9fded27e9da0fecda791bf1d48bf6335",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_sock_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_sock_close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_router.c",
+      "function": "kl_http_router_free",
+      "line": 372,
+      "end_line": 387,
+      "source_sha256": "91099756b4de4b3405f395ee4321afefad5de0d4b577f86ccdf185b5db7be3aa",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "comp_on_accept",
+      "line": 1146,
+      "end_line": 1196,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call kl_sock_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_sock_close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/listener.c",
+      "function": "kl_listener_on_accept_failed",
+      "line": 278,
+      "end_line": 290,
+      "source_sha256": "c6ceba82b0f0c87fdbae2cc86549c85b092f63c6ed5d47fdaa7904f796a7c05f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call l_release_credit",
+        "conditional_cleanup": "conditional control flow and direct call l_release_credit",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "comp_tls_queue_plaintext",
+      "line": 632,
+      "end_line": 646,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_server_plat_posix.c",
+      "function": "log_unix_node_failure",
+      "line": 202,
+      "end_line": 231,
+      "source_sha256": "a0e6491f50be4544d612e1d68059ab0f9823fab83737a8470ae1aea8a1c877ff",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_redirect.c",
+      "function": "find_location",
+      "line": 107,
+      "end_line": 114,
+      "source_sha256": "d6999edc3c86b79af7e136235d50bf7f72f63816e0d4b4be03470c9fd79ad516",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "kl_comp_post_send",
+      "line": 108,
+      "end_line": 114,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_async.c",
+      "function": "cli_on_body",
+      "line": 1166,
+      "end_line": 1180,
+      "source_sha256": "57e16170c112ab5480ff690bd313064c9fded27e9da0fecda791bf1d48bf6335",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram.c",
+      "function": "kl_datagram_close_result",
+      "line": 965,
+      "end_line": 967,
+      "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "destruction": "direct call kl_dgram_core_close_result",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/unix_socket_node_posix.c",
+      "function": "resolve_gid",
+      "line": 88,
+      "end_line": 106,
+      "source_sha256": "1b7623fe808eb9ffef412f3aa02cc91d7a29e5ad85996f89e0ec349d4e707fe3",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/sockaddr.c",
+      "function": "kl_sockaddr_port",
+      "line": 140,
+      "end_line": 142,
+      "source_sha256": "f7827b6f33ea6c2f4663b057980487cfe695d7d88f42754b810b4cb8ac8e7900",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_server.c",
+      "function": "kl_http_request_peer_sockaddr",
+      "line": 159,
+      "end_line": 166,
+      "source_sha256": "d45d7f6cccba1d3a60d654670c62fe8d44f772e68d55bca01dd738785a3036d6",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/socket_posix.c",
+      "function": "kl_sockdef_send",
+      "line": 174,
+      "end_line": 182,
+      "source_sha256": "970f12e5e1f5f767ca1520d885037b9d2b12c961d30e41034cf1528eaf8f061e",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http2/http2_client.c",
+      "function": "h2c_on_response",
+      "line": 195,
+      "end_line": 255,
+      "source_sha256": "dad350403301d6e4ba2c3633f22379fd3f8345105623319f3e0d177e5e7b825d",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "6d4adc0bd9274e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http2",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/uefi/platform_uefi.c",
+      "function": "trace",
+      "line": 56,
+      "end_line": 62,
+      "source_sha256": "e1428b57fae77ab92c12231c65e794303970ee8d33b062808abddcce77f7e9dd",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "431cafdbcdb8b0",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/uefi",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_body_reader_multipart.c",
+      "function": "mp_find_param",
+      "line": 141,
+      "end_line": 163,
+      "source_sha256": "f62ac028f5b3cae8835ce0b2e50bb6bc07697bfedffdfb65949181aaffdf6c9a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "destruction": "direct call mp_quote_close",
+        "conditional_cleanup": "conditional control flow and direct call mp_quote_close",
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_core.c",
+      "function": "kl_dgram_core_connected",
+      "line": 283,
+      "end_line": 285,
+      "source_sha256": "54964e69009ae1632683bdd2bdc1c73c45791a28e3ceb42a68986c661be3b068",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/event_kqueue.c",
+      "function": "kq_is_hup",
+      "line": 45,
+      "end_line": 47,
+      "source_sha256": "3b3f92bedf6edcb469b4a7fd33c713c5235a23c13e16b1d6f4a2d2f6e5bad5e1",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_async.c",
+      "function": "client_pick_resolver",
+      "line": 502,
+      "end_line": 524,
+      "source_sha256": "57e16170c112ab5480ff690bd313064c9fded27e9da0fecda791bf1d48bf6335",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_sync.c",
+      "function": "kl_http_client_request_s",
+      "line": 587,
+      "end_line": 844,
+      "source_sha256": "e906d7607320d9fdf3c8f7367a3aea65a01fa1b51eefe1fd01c68646b9330f02",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "destruction": "direct call kl_decompress_stream_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_decompress_stream_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/lwip/event_lwip_raw.c",
+      "function": "lwr_comp_post_sendfile",
+      "line": 555,
+      "end_line": 565,
+      "source_sha256": "9e1d345f92edf87b9014a493cc853940bb3172062fe0ed326d59e74edd95988f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "df5fd7da5f8161",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/lwip",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/event_ctx.c",
+      "function": "kl_watcher_add_detached",
+      "line": 197,
+      "end_line": 224,
+      "source_sha256": "16ab05472ad271f97d7f6323b5e62c4fd3552b2dd9f71f6ea9d3f7e53039cb04",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http1_response_parser_llhttp.c",
+      "function": "flush_header",
+      "line": 96,
+      "end_line": 156,
+      "source_sha256": "d9e1ee9cae23e7abbb82fb361e9c2ac215896f0226572f4362809da67f203580",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/uefi/event_efi.c",
+      "function": "el_post_send",
+      "line": 384,
+      "end_line": 408,
+      "source_sha256": "e80436ff6a38b4c8ed46261c63f273b304e5641e669f5244cdae7eb243d4d869",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call io_op_alloc",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "431cafdbcdb8b0",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/uefi",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_body_reader_multipart.c",
+      "function": "kl_http_body_reader_multipart",
+      "line": 730,
+      "end_line": 804,
+      "source_sha256": "f62ac028f5b3cae8835ce0b2e50bb6bc07697bfedffdfb65949181aaffdf6c9a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call mp_quote_close",
+        "conditional_cleanup": "conditional control flow and direct call mp_quote_close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_body_reader_multipart.c",
+      "function": "mp_parse_disposition",
+      "line": 303,
+      "end_line": 365,
+      "source_sha256": "f62ac028f5b3cae8835ce0b2e50bb6bc07697bfedffdfb65949181aaffdf6c9a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call mp_strdup",
+        "destruction": "direct call mp_free_str",
+        "conditional_cleanup": "conditional control flow and direct call mp_free_str",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_redirect.c",
+      "function": "alloc_redirect_client",
+      "line": 328,
+      "end_line": 437,
+      "source_sha256": "d6999edc3c86b79af7e136235d50bf7f72f63816e0d4b4be03470c9fd79ad516",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/event_ctx.c",
+      "function": "kl_event_ctx_run",
+      "line": 310,
+      "end_line": 356,
+      "source_sha256": "16ab05472ad271f97d7f6323b5e62c4fd3552b2dd9f71f6ea9d3f7e53039cb04",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http2/http2_client.c",
+      "function": "kl_http2_client_connect",
+      "line": 603,
+      "end_line": 743,
+      "source_sha256": "dad350403301d6e4ba2c3633f22379fd3f8345105623319f3e0d177e5e7b825d",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "6d4adc0bd9274e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http2",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/allocator_default_stdlib.c",
+      "function": "stdlib_realloc",
+      "line": 17,
+      "end_line": 21,
+      "source_sha256": "cc136f77e87b27ef6250d74591eaf32c25b7c338d5679da4b1a635a0443febd4",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call realloc"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http2/http2_client.c",
+      "function": "h2c_on_data",
+      "line": 257,
+      "end_line": 289,
+      "source_sha256": "dad350403301d6e4ba2c3633f22379fd3f8345105623319f3e0d177e5e7b825d",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "6d4adc0bd9274e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http2",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http1_response_parser_llhttp.c",
+      "function": "accum_append",
+      "line": 67,
+      "end_line": 92,
+      "source_sha256": "d9e1ee9cae23e7abbb82fb361e9c2ac215896f0226572f4362809da67f203580",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_realloc",
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_common.c",
+      "function": "kl_http_client_build_request",
+      "line": 68,
+      "end_line": 143,
+      "source_sha256": "11252c385136bb95395c3b360dac324930d6c384e7df8a6b843a1a66e53155c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/websocket/websocket_client.c",
+      "function": "wsc_msg_append",
+      "line": 472,
+      "end_line": 507,
+      "source_sha256": "04a89489da478a1614303e622b0e24da7704579a6acf16df3c0b233dc9a65326",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "ba38209cf30b20",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/websocket",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/lwip/event_lwip_raw.c",
+      "function": "lwr_ev_init",
+      "line": 130,
+      "end_line": 143,
+      "source_sha256": "9e1d345f92edf87b9014a493cc853940bb3172062fe0ed326d59e74edd95988f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "df5fd7da5f8161",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/lwip",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/timer.c",
+      "function": "kl_timer_add",
+      "line": 54,
+      "end_line": 86,
+      "source_sha256": "1830ed414a3d0ff7abd8d1a0be06d9a07062cbaa893f61b64d7dd59795e0ea86",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_realloc",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/resolver_cache.c",
+      "function": "cache_resolve",
+      "line": 288,
+      "end_line": 368,
+      "source_sha256": "ac47ac0fc23049e56e29bddaf5bfc8da626f20dd55f2749914304cd25317e969",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/event_pollcomp.c",
+      "function": "kl_pollcomp_ev_add",
+      "line": 140,
+      "end_line": 155,
+      "source_sha256": "e2a3fe5346f82d1281a36f72ace187abaae82a6c43ffbd78ba0d85b2ec1a3ed1",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_async.c",
+      "function": "kl_http_client_start_pooled",
+      "line": 1916,
+      "end_line": 2118,
+      "source_sha256": "57e16170c112ab5480ff690bd313064c9fded27e9da0fecda791bf1d48bf6335",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/resolver_cache.c",
+      "function": "cache_cancel",
+      "line": 372,
+      "end_line": 393,
+      "source_sha256": "ac47ac0fc23049e56e29bddaf5bfc8da626f20dd55f2749914304cd25317e969",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/drain.c",
+      "function": "kl_drain_free",
+      "line": 284,
+      "end_line": 293,
+      "source_sha256": "4673980f647fb6035098a0e68fe38672036173ff69d9204813f3636b371c4507",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/event_pollcomp.c",
+      "function": "pc_comp_cancel",
+      "line": 472,
+      "end_line": 485,
+      "source_sha256": "e2a3fe5346f82d1281a36f72ace187abaae82a6c43ffbd78ba0d85b2ec1a3ed1",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call pc_op_free",
+        "conditional_cleanup": "conditional control flow and direct call pc_op_free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_core.c",
+      "function": "kl_dgram_core_dispatch_begin",
+      "line": 156,
+      "end_line": 158,
+      "source_sha256": "54964e69009ae1632683bdd2bdc1c73c45791a28e3ceb42a68986c661be3b068",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_dgram_close_hold",
+        "conditional_cleanup": "conditional control flow and direct call kl_dgram_close_hold",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/platform_pipe_posix.c",
+      "function": "kl_plat_pipe_close",
+      "line": 93,
+      "end_line": 95,
+      "source_sha256": "2f69fc90cf9a3e82275536330d6ec3199b91820b8948420ff82f4a0c58f3f625",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call close",
+        "conditional_cleanup": "conditional control flow and direct call close"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_response.c",
+      "function": "kl_http_response_free",
+      "line": 244,
+      "end_line": 274,
+      "source_sha256": "984b6969008f31a0c6246f1bc9f6cf08a0d757df3d59aad5e7c5df74735c561f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_drain_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_drain_free",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "comp_drain_receive",
+      "line": 183,
+      "end_line": 190,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_comp_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_comp_close",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_response.c",
+      "function": "kl_http_response_body_copy",
+      "line": 321,
+      "end_line": 348,
+      "source_sha256": "984b6969008f31a0c6246f1bc9f6cf08a0d757df3d59aad5e7c5df74735c561f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram.c",
+      "function": "dg_abandon_reclaim",
+      "line": 856,
+      "end_line": 870,
+      "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_dgram_core_free_object_owned",
+        "conditional_cleanup": "conditional control flow and direct call kl_dgram_core_free_object_owned",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_pool.c",
+      "function": "kl_http_client_pool_release_tls",
+      "line": 390,
+      "end_line": 396,
+      "source_sha256": "9b43cd2553498b485ce64c71c00985cb16366cfe4b7f18cf241ab0bf469dc2ed",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call pool_release"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/resolver_cache.c",
+      "function": "inner_done_fn",
+      "line": 232,
+      "end_line": 284,
+      "source_sha256": "ac47ac0fc23049e56e29bddaf5bfc8da626f20dd55f2749914304cd25317e969",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram.c",
+      "function": "kl_datagram_init_ex",
+      "line": 389,
+      "end_line": 467,
+      "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "kl_comp_recv_alongside_output",
+      "line": 590,
+      "end_line": 594,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_comp_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_comp_close",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/event_dispatch.c",
+      "function": "kl_event_close",
+      "line": 74,
+      "end_line": 77,
+      "source_sha256": "12fef108186ab36ff021ceaa79cc0e235f5b1c20c5c8714cf9104290894e3494",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_event_close_builtin",
+        "conditional_cleanup": "conditional control flow and direct call kl_event_close_builtin",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_compress.c",
+      "function": "kl_http_compress_stream_end",
+      "line": 291,
+      "end_line": 324,
+      "source_sha256": "1ee27d9588fe980d1399254fe4b2e64043601522ad781ce04e6abc1c5c9ae30a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call stage_release",
+        "conditional_cleanup": "conditional control flow and direct call stage_release",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram.c",
+      "function": "kl_datagram_comp_dispatch",
+      "line": 86,
+      "end_line": 130,
+      "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_comp_life_release",
+        "conditional_cleanup": "conditional control flow and direct call kl_comp_life_release",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/unix_socket_node_posix.c",
+      "function": "create_and_bind",
+      "line": 202,
+      "end_line": 227,
+      "source_sha256": "1b7623fe808eb9ffef412f3aa02cc91d7a29e5ad85996f89e0ec349d4e707fe3",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_sock_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_sock_close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/resolver_cache.c",
+      "function": "cache_leave",
+      "line": 130,
+      "end_line": 134,
+      "source_sha256": "ac47ac0fc23049e56e29bddaf5bfc8da626f20dd55f2749914304cd25317e969",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call cache_free",
+        "conditional_cleanup": "conditional control flow and direct call cache_free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/uefi/platform_uefi.c",
+      "function": "kl_plat_random",
+      "line": 232,
+      "end_line": 248,
+      "source_sha256": "e1428b57fae77ab92c12231c65e794303970ee8d33b062808abddcce77f7e9dd",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "431cafdbcdb8b0",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/uefi",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/async.c",
+      "function": "kl_async_suspend",
+      "line": 375,
+      "end_line": 420,
+      "source_sha256": "d1491b0ef26efe0a8b799e8629511e58ac4b4e972c670daf259a5f71aefc5ef3",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/dns/dns_resolver.c",
+      "function": "dns_complete",
+      "line": 453,
+      "end_line": 472,
+      "source_sha256": "e39eabe6a258a378d664d4b1c051355910db121b3a1f20a65fb2c314b059d876",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "86858b2a117bd7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/dns",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_async.c",
+      "function": "cli_on_complete",
+      "line": 1193,
+      "end_line": 1199,
+      "source_sha256": "57e16170c112ab5480ff690bd313064c9fded27e9da0fecda791bf1d48bf6335",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "kl_comp_post_accept",
+      "line": 121,
+      "end_line": 123,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/listener.c",
+      "function": "l_reserve",
+      "line": 37,
+      "end_line": 43,
+      "source_sha256": "c6ceba82b0f0c87fdbae2cc86549c85b092f63c6ed5d47fdaa7904f796a7c05f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram.c",
+      "function": "kl_datagram_local_port",
+      "line": 983,
+      "end_line": 988,
+      "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_close.c",
+      "function": "kl_dgram_close_set_retire",
+      "line": 184,
+      "end_line": 190,
+      "source_sha256": "1c6bde193f1bee2eaf95f14f0a51ed4e6550d2ae800af2ae00ee41e7670ee9f8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/platform_thread_posix.c",
+      "function": "posix_trampoline",
+      "line": 17,
+      "end_line": 22,
+      "source_sha256": "4d42b3eba1b5869bb3f75b55c0732deb5911b00c3b73d496f984e83be2ce460e",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "destruction": "direct call free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/uefi/allocator_uefi.c",
+      "function": "kl_uefi_allocator",
+      "line": 54,
+      "end_line": 61,
+      "source_sha256": "5ba0bcf6e4ab5cba6883970602d90cdecf8fb9a4d3d8c9956a11c9eaea4f1c35",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "431cafdbcdb8b0",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/uefi",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/dns/dns_resolver.c",
+      "function": "dns_set_port",
+      "line": 474,
+      "end_line": 477,
+      "source_sha256": "e39eabe6a258a378d664d4b1c051355910db121b3a1f20a65fb2c314b059d876",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "86858b2a117bd7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/dns",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_server_core.c",
+      "function": "kl_http_server_event_ctx",
+      "line": 1198,
+      "end_line": 1200,
+      "source_sha256": "eb74502dc68a859c090d4055facd206886284e75bc1119be4d8e14d10b8bb292",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "integrations/platform/uefi/platform_uefi.c",
+      "function": "kl_uefi_platform_shutdown",
+      "line": 209,
+      "end_line": 222,
+      "source_sha256": "e1428b57fae77ab92c12231c65e794303970ee8d33b062808abddcce77f7e9dd",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "431cafdbcdb8b0",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Iintegrations/platform/uefi",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_close.c",
+      "function": "kl_dgram_close_is_detached",
+      "line": 246,
+      "end_line": 248,
+      "source_sha256": "1c6bde193f1bee2eaf95f14f0a51ed4e6550d2ae800af2ae00ee41e7670ee9f8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/platform_wakeup_posix.c",
+      "function": "kl_plat_wakeup_open",
+      "line": 15,
+      "end_line": 44,
+      "source_sha256": "f639534b58acff7fad69378ea77144f26a0030ba00212c917b89f84e8d18dc27",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_send.c",
+      "function": "dispatch_enter",
+      "line": 105,
+      "end_line": 105,
+      "source_sha256": "d86098832c888d512f40ed09d1f31f038e816a3e853b13382a14f93d3a7dc3bd",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_pool.c",
+      "function": "kl_http_client_pool_idle_count",
+      "line": 469,
+      "end_line": 474,
+      "source_sha256": "9b43cd2553498b485ce64c71c00985cb16366cfe4b7f18cf241ab0bf469dc2ed",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_close.c",
+      "function": "kl_dgram_close_state",
+      "line": 243,
+      "end_line": 245,
+      "source_sha256": "1c6bde193f1bee2eaf95f14f0a51ed4e6550d2ae800af2ae00ee41e7670ee9f8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    }
+  ]
+}

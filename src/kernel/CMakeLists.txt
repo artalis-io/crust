@@ -38,6 +38,8 @@ if(BUILD_TESTING)
     ${PROJECT_SOURCE_DIR}/tests/adversarial/initialized_storage.py $<TARGET_FILE:crust-ir>)
 endif()
 if(BUILD_TESTING)
+  add_test(NAME conditional-byte-resize COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/kernel/conditional.py --kernel $<TARGET_FILE:crust-ir>)
   add_test(NAME initialized-storage-cfg COMMAND ${Python3_EXECUTABLE}
     ${PROJECT_SOURCE_DIR}/tests/differential/initialization.py --kernel $<TARGET_FILE:crust-ir>)
 endif()

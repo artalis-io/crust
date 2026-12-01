@@ -7,7 +7,7 @@ from bisect import bisect_right
 from copy import deepcopy
 from dataclasses import dataclass, field
 
-from abi import body, kids, only, params, tree, typ
+from abi import BYTE_POINTERS, CHARACTER_TYPES, body, kids, only, params, tree, typ
 from schema import need, obligation
 from arithmetic import COMPARE, Decision, INVERSE, SWAP, Scalars, Value, affine_certificate, contradiction, premises, rank, refine, refine_interval
 
@@ -45,6 +45,9 @@ class Lower:
         self.scalar_sites = {}
         self.result_fields = {f["count"] for f in self.s.fields.values() if f["kind"]=="owned_array"}
         self.result_fields.update(name for name, f in self.s.fields.items() if f["kind"]=="scalar")
+        self.result_fields.update(offset for _,offset,_ in self.s.return_rooms)
+        self.initialized_anchors = {name:f["initialized_through"] for name,f in self.s.fields.items()
+                                    if self.s.version == 2 and "initialized_through" in f}
         self.open=self.role in ("mutate","consume")
         self.local_bindings = {}
         self.blocks = [[]]
@@ -57,7 +60,10 @@ class Lower:
         self.families = {k:self.slot("allocator") for k in sorted(families)}
         self.root = self.slot("owner")
         self.children = {k:self.slot("owner") for k,v in self.s.fields.items() if provider and (v["kind"] == "owned_array" or (self.s.version == 4 and v["kind"] == "owned_bytes"))}
+        self.element_widths = {name:(1 if self.s.fields[name].get("element") == "byte" else widths["pointer_bytes"])
+                               for name in self.children}
         self.windows={}
+        self.resize_sizes={}
         self.metadata={}
         self.symbols={}
         if self.open and self.s.version != 4:
@@ -71,6 +77,12 @@ class Lower:
                     count=desc["count"]
                     if count not in self.metadata:
                         self.metadata[count]=self.slot("extent")
+        if self.s.version == 4 and self.role == "construct":
+            for name, field in self.s.fields.items():
+                if field["kind"] == "scalar":
+                    need("equals" not in field or field["equals"] <= self.widths[self.abi.size][1],
+                         "scalar equality exceeds target size_t")
+                    self.metadata[name] = self.slot("extent")
         self.active_helpers = set()
         self.source_stack = [abi.entry["name"]]
         self.bindings = {}
@@ -116,18 +128,23 @@ class Lower:
             order=list(self.abi.field_types)
             for name,field in self.s.fields.items():
                 if field["kind"]=="owned_array":
-                    rows.append(f"scalar_result {self.children[name]} {order.index(field['count'])} {width}")
-                if field["kind"]=="scalar":
+                    rows.append(f"scalar_result {self.children[name]} {order.index(field['count'])} {self.element_widths[name]}")
+                    if "initialized_through" in field:
+                        rows.append(f"scalar_initialized {self.children[name]} {order.index(field['initialized_through'])}")
+                if field["kind"]=="scalar" and "equals" in field:
                     ty=self.scalars.type_token(self.abi.field_types[name])
                     rows.append(f"scalar_value {order.index(name)} {ty} {field['equals']}")
+            for owner, offset, minimum in self.s.return_rooms:
+                rows.append(f"scalar_room {self.children[owner]} {order.index(offset)} {minimum}")
         captured = [(slot,self.scalar_term(value)) for value,slot in self.symbols.items()]
-        rows.extend(f"scalar_field {slot} {width}" for slot in self.metadata.values())
+        rows.extend(f"scalar_field {self.metadata[self.s.fields[name]['count']]} {self.element_widths[name]}"
+                    for name in self.children if self.open)
         rows.extend(" ".join(map(str,("scalar_term",idx,*op))) for op,idx in self.scalar_terms.items())
         rows.extend(f"scalar_extent {slot} {expr}" for slot,expr in captured)
         return rows
 
-    def window(self,offset,length,permission):
-        key=(offset,length,permission)
+    def window(self,offset,length,permission,metadata=None):
+        key=(offset,length,permission,metadata)
         if key not in self.windows:
             self.windows[key]=self.slot("view")
         return self.windows[key]
@@ -139,26 +156,92 @@ class Lower:
         offset=int(n["value"])
         return self.scalars.index(offset,self.abi.canon(typ(n)),self.abi.size).term[1]
 
+    def checked_byte_value(self,p,src,char_type):
+        operand = wrapper(src)
+        if operand["kind"] == "ImplicitCastExpr":
+            need(operand.get("castKind") == "IntegralCast" and typ(operand) == char_type,
+                 "unexpected character conversion")
+            operand = wrapper(only(operand))
+        if operand["kind"] == "UnaryOperator" and operand.get("opcode") == "-":
+            literal = wrapper(only(operand))
+            need(literal["kind"] == "IntegerLiteral", "character store requires a pure integer literal")
+            value = self.record_scalar(p,operand,self.scalars.unary(p, "-", self.expr(p,literal), self.abi.canon(typ(operand))))
+        else:
+            need(operand["kind"] == "IntegerLiteral", "character store requires a pure integer literal")
+            value = self.expr(p,operand)
+        # Admission requires a value-preserving store. Use the actual target
+        # range even for plain char, whose signedness depends on the ABI.
+        converted = self.scalars.convert(p,value,char_type,preserve=True)
+        if self.typed_scalar and wrapper(src)["kind"] == "ImplicitCastExpr":
+            self.record_scalar(p,wrapper(src),converted)
+
+    def symbolic_byte(self,p,subscript,rhs=None):
+        need(self.typed_scalar and self.role == "construct", "symbolic byte access requires a typed constructor")
+        char_type = self.abi.canon(typ(subscript))
+        base,index = kids(subscript)
+        loaded = wrapper(base)
+        need(loaded["kind"] == "ImplicitCastExpr" and loaded.get("castKind") == "LValueToRValue",
+             "byte access requires a direct owned field")
+        member = wrapper(only(loaded))
+        decl = self.abi.fields.get(member.get("referencedMemberDecl"),{})
+        field = decl.get("name")
+        need(member["kind"] == "MemberExpr" and field in self.children and
+             self.s.fields[field].get("element") == "byte" and char_type in CHARACTER_TYPES and
+             self.abi.canon(typ(base)) == char_type+" *","unestablished symbolic byte backing")
+        owner = self.place(p,self.expr(p,base))
+        need(owner == self.children[field], "symbolic byte operand is not the tracked owner")
+        offset = self.expr(p,index)
+        if offset.type != self.abi.size:
+            need(wrapper(index)["kind"] == "IntegerLiteral", "symbolic byte index requires target size_t")
+            # A C subscript keeps its integer type. Convert only for its proof
+            # operand, after establishing the same numerical byte offset.
+            offset = self.scalars.convert(p,offset,self.abi.size,preserve=True)
+        # This is a proof-only endpoint. It gets no source scalar_eval event.
+        end = self.scalars.binary(p,"+",offset,self.integer(1,self.abi.size),self.abi.size)
+        if rhs is not None:
+            self.checked_byte_value(p,rhs,char_type)
+        op = "scalar_byte_read" if rhs is None else "scalar_byte_write"
+        self.emit(p,f"{op} {owner} {self.scalar_term(offset)} {self.scalar_term(end)} @{{loc}}",subscript)
+
     def initialize_byte(self,p,dst,src):
-        need(self.role == "construct" and self.s.version == 4 and typ(dst) == "unsigned char",
+        need(self.role == "construct" and self.s.version == 4 and typ(dst) in CHARACTER_TYPES,
              "unsupported indexed write")
         base,index=kids(dst)
         slot=self.place(p,self.expr(p,base))
         need(slot in self.children.values(), "write requires a tracked byte allocation")
-        offset=self.byte_index(p,index)
-        if src["kind"] == "ImplicitCastExpr":
-            need(src.get("castKind") == "IntegralCast" and typ(src) == "unsigned char",
-                 "unexpected byte conversion")
-            need(only(src)["kind"] == "IntegerLiteral", "byte write requires a literal")
+        index = wrapper(index)
+        increment = index["kind"] == "UnaryOperator" and index.get("opcode") == "++" and index.get("isPostfix")
+        member = wrapper(only(index)) if increment else None
+        if index["kind"] == "ImplicitCastExpr" and index.get("castKind") == "LValueToRValue":
+            member = wrapper(only(index))
+        if member is None:
+            offset = self.byte_index(p,index)
         else:
-            need(src["kind"] == "IntegerLiteral", "byte write requires a literal")
-        value = self.expr(p,src)
-        need(value.term[0] == "constant" and 0 <= value.term[1] <= self.widths["unsigned char"][1],
-             "byte write requires a representable byte literal")
-        view=self.window(offset,1,"exclusive")
+            need(member["kind"] == "MemberExpr" and self.abi.canon(typ(member)) == self.abi.size,
+                 "byte index must be a direct size_t metadata field")
+            name = self.field(p, member)
+            need(self.s.fields[name]["kind"] == "scalar" and name in p.fields,
+                 "byte index requires initialized independent scalar metadata")
+            old = p.fields[name]
+            need(old.type == self.abi.size and old.term[0] == "constant",
+                 "unresolved metadata index")
+            offset = old.term[1]
+        char_type = typ(dst)
+        need(self.abi.canon(typ(base)) == char_type + " *", "byte store changes pointee type")
+        self.checked_byte_value(p,src,char_type)
+        view=self.window(offset,1,"exclusive",self.metadata[name] if member is not None else None)
         self.emit(p,f"view_bind {slot} {view} @{{loc}}",dst)
         self.emit(p,f"init_bytes {view} @{{loc}}",dst)
         self.emit(p,f"end {view} @{{loc}}",dst)
+        if increment:
+            # Independent parent scalar and child byte locations; RHS is a literal.
+            # The full expression updates the child at the old index and the scalar
+            # before the following statement. Neither store observes the other.
+            need(offset < self.widths[self.abi.size][1], "metadata increment would wrap")
+            updated = self.integer(offset + 1, self.abi.size)
+            self.emit(p,f"write {self.root} @{{loc}}",member)
+            self.emit(p,f"extent_set {self.symbol(updated)} {self.metadata[name]} @{{loc}}",member)
+            p.fields[name] = updated
 
     def record_affine(self,p,n,role,rows,weights):
         loc = n["range"]["begin"]
@@ -199,10 +282,12 @@ class Lower:
             need(len(self.arithmetic_evidence) <= 4096, "arithmetic witness budget exceeded")
         return v
 
-    def extent(self,p,count,attest=None,box=None):
+    def extent(self,p,count,width,attest=None,box=None):
         size = self.abi.size
-        element = self.integer(self.widths["pointer_bytes"],size)
-        return self.scalars.binary(p,"*",count,element,size,relational=self.open,attest=attest,box=box)
+        if width == 1:
+            return count
+        element = self.integer(width,size)
+        return self.scalars.binary(p,"*",count,element,size,relational=self.open or bool(self.s.return_rooms),attest=attest,box=box)
 
     def arithmetic_operands(self,p,op,left,right):
         # The immediate implicit integral conversion belongs to this operator.
@@ -356,13 +441,15 @@ class Lower:
             a,b=self.arithmetic_operands(p,n["opcode"],left,right)
             def attest(rows, weights):
                 self.record_affine(p,n,"representable_result",rows,weights)
-            value = self.scalars.binary(p,n["opcode"],a,b,t,relational=self.open,attest=attest,box=self.box_evidence(p,n,"representable_result"))
+            value = self.scalars.binary(p,n["opcode"],a,b,t,relational=self.open or bool(self.s.return_rooms),attest=attest,box=self.box_evidence(p,n,"representable_result"))
             if value.term[0] == "product":
                 upper=self.scalars.interval(p,value)[1]
                 hi=self.widths[t][1]
                 self.record(p,n,"representable_product",upper_bound=min(upper,hi),
                             proof="interval" if upper<=hi else "affine_path_entailment",native_max=hi)
             return self.record_scalar(p,n,value)
+        if k == "BinaryOperator" and n["opcode"] == "=":
+            raise ValueError("assignment used as an expression is unsupported")
         raise ValueError("unmodeled expression: "+k)
 
     def isnull(self,n):
@@ -465,15 +552,64 @@ class Lower:
             n=inner
         return n if n["kind"]=="CallExpr" else None
 
+    def resize_bytes(self,p,call,args,primitive,dst,key,t):
+        need(self.role == "construct" and dst["kind"] == "VarDecl" and key not in p.values
+             and t in BYTE_POINTERS and len(args) == 2,
+             "conditional byte allocation requires a fresh local byte-pointer result")
+        # Admit a pure base and a native constant size so the C argument
+        # evaluations commute. The resource store decides null versus live.
+        source = wrapper(args[0])
+        while source["kind"] in ("ImplicitCastExpr","CStyleCastExpr") and source.get("castKind") in ("BitCast","LValueToRValue","NoOp"):
+            source = wrapper(only(source))
+        literal_null = self.isnull(args[0])
+        need(literal_null or source["kind"] == "MemberExpr", "resize base must be null or a direct owned field")
+        if literal_null:
+            old = self.slot("owner")
+            self.emit(p,f"set_null {old} @{{loc}}",call)
+        else:
+            old = self.place(p,self.expr(p,args[0]))
+            need(old in self.children.values(), "resize requires a tracked allocation base")
+        extent = self.expr(p,args[1])
+        native = self.native_constants[self.source_stack[-1]].get(args[1]["id"])
+        need(extent.type == self.abi.size and extent.term[0] == "constant" and
+             0 < extent.term[1] <= self.widths[self.abi.size][1],
+             "resize requires an established positive size_t request")
+        if native is None:
+            load = wrapper(args[1])
+            need(load["kind"] == "ImplicitCastExpr" and load.get("castKind") == "LValueToRValue",
+                 "unresolved resize size expression")
+            member = wrapper(only(load))
+            need(member["kind"] == "MemberExpr" and member["referencedMemberDecl"] in self.abi.fields
+                 and self.abi.canon(typ(member)) == self.abi.size,
+                 "resize size requires a direct size_t metadata field")
+            name = self.abi.fields[member["referencedMemberDecl"]]["name"]
+            need(name in self.metadata, "untracked resize size field")
+            self.resize_sizes[p.block] = self.metadata[name]
+        else:
+            need(extent.term[1] == native, "resize differs from native constant request")
+
+        result = self.slot("owner")
+        follow = self.block()
+        self.emit(p,f"try_resize {old} {result} {self.families[primitive['family']]} {self.symbol(extent)} "
+                  f"{primitive['on_live_failure']} @{{loc}} {follow} {follow}",call)
+        p.block = follow
+        p.extents[result] = extent
+        p.values[key] = Value(("place",result),t)
+        return p.values[key]
+
     def replace_owned(self,p,n,args,primitive,dst,key,t,field):
         need(self.role=="mutate" and not field and t=="void *" and len(args)==2,
              "replacement requires a fresh local result in an opened mutable package")
         old=self.place(p,self.expr(p,args[0]))
         need(old in self.children.values(),"replacement base must be an owned field")
+        need(old not in {self.children[name] for name in self.initialized_anchors},
+             "mutable replacement needs initialized-prefix restoration")
         extent=self.expr(p,args[1])
         need(extent.type==self.abi.size,"replacement extent must be target size_t")
-        element=self.widths["pointer_bytes"]
-        if extent.term[0]=="constant":
+        element = self.element_widths[next(field for field,slot in self.children.items() if slot == old)]
+        if element == 1:
+            count = extent
+        elif extent.term[0]=="constant":
             need(extent.term[1]%element==0,"replacement extent is a partial element")
             count=self.integer(extent.term[1]//element,self.abi.size)
             factor=self.integer(element,self.abi.size)
@@ -526,13 +662,19 @@ class Lower:
 
     def assign(self,p,dst,src):
         if dst["kind"] == "ArraySubscriptExpr":
-            self.initialize_byte(p,dst,src)
+            if self.typed_scalar:
+                self.symbolic_byte(p,dst,src)
+            else:
+                self.initialize_byte(p,dst,src)
             return
         self.check_assignment_binding(dst)
         k=dst["kind"]
         need(k in ("VarDecl","DeclRefExpr","MemberExpr"),"unsupported assignment target")
         key=dst["id"] if k=="VarDecl" else binding(dst) if k=="DeclRefExpr" else self.field(p,dst)
         field=k=="MemberExpr"
+        if self.role == "mutate" and field:
+            need(key not in self.initialized_anchors and key not in self.initialized_anchors.values(),
+                 "mutable field update needs initialized-prefix restoration")
         t=self.abi.canon(typ(dst))
         need(t==self.abi.canon(typ(src)),"unsupported assignment conversion")
         call=self.alloc_call(src)
@@ -540,6 +682,9 @@ class Lower:
             callee,*args=kids(call)
             name=self.target(callee)
             primitive=self.s.primitives.get(name)
+            if primitive and primitive["effect"]=="resize_nullable_positive":
+                self.calls.add(name)
+                return self.resize_bytes(p,call,args,primitive,dst,key,t)
             if primitive and primitive["effect"]=="replace_positive":
                 self.calls.add(name)
                 return self.replace_owned(p,call,args,primitive,dst,key,t,field)
@@ -550,7 +695,7 @@ class Lower:
             create=self.s.roles["construct"]
             if primitive is None:
                 need(not self.producer and name==create and t==self.abi.public_type and not field,"unmodeled result call")
-                self.arguments(p,args,self.s.functions[create]["parameters"])
+                self.arguments(p,args,[self.abi.signature_type(t) for t in self.s.functions[create]["parameters"]])
                 family=self.s.family
                 extent=None
             else:
@@ -569,7 +714,7 @@ class Lower:
                     self.record(p,call,"allocation_has_complete_record_extent",record=self.s.record)
             else:
                 need(self.producer and (t=="void **" or
-                     (self.s.version==4 and t=="unsigned char *")), "unrecognized allocation result")
+                     (self.s.version==4 and t in BYTE_POINTERS)), "unrecognized allocation result")
                 slot=self.bindings.setdefault(key,len(self.slots))
                 if slot==len(self.slots):
                     self.slot("owner")
@@ -579,6 +724,8 @@ class Lower:
             # same C path while an older C spelling could still refer to it.
             need(slot not in p.allocated, "multiple allocation epochs for one place unsupported")
             p.allocated.add(slot)
+            if slot == self.root and self.s.version == 4:
+                p.fields.clear()
             nextblock=self.block()
             if self.typed_scalar:
                 policy=primitive.get("size_policy","zero_allowed")
@@ -617,6 +764,9 @@ class Lower:
                     r=wrapper(only(r))
                 need(r["kind"]=="DeclRefExpr","pointer transfer requires a named local")
                 p.values.pop(binding(r),None)
+            elif self.s.version == 4 and field and key in self.children and v.term == ("null",):
+                need(self.isnull(src), "only a constant null initializes an empty byte field")
+                self.emit(p,f"set_null {self.children[key]} @{{loc}}",dst)
             elif t in (self.abi.parent_type,"void **"):
                 raise ValueError("unmodeled pointer assignment")
         if field:
@@ -656,6 +806,8 @@ class Lower:
             need(len(args)==1,"invalid discharge arguments")
             slot=self.place(p,self.expr(p,args[0]))
             self.emit(p,f"destroy_with {slot} {self.families[family]} @{{loc}}",n)
+            if self.s.version == 4 and slot == self.root:
+                p.fields.clear()
             self.calls.add(name)
             return [p]
         # Defined static void helpers are elaborated with actual bindings. No
@@ -684,7 +836,7 @@ class Lower:
                 continue  # Opaque integer storage carries no owning permission.
             obligation(name in p.fields,"export with uninitialized field "+name)
             value=p.fields[name]
-            if f["kind"]=="scalar":
+            if f["kind"]=="scalar" and "equals" in f:
                 need(value.term[0] == "constant", "unsupported symbolic scalar postcondition: "+name)
                 obligation(value.term==("constant",f["equals"]),"scalar field postcondition: "+name)
             elif f["kind"]=="callback":
@@ -700,7 +852,7 @@ class Lower:
                 def attest(rows,weights):
                     self.record_affine(p,n,"allocation_extent_matches_field",rows,weights)
                 box = self.box_evidence(p,n,"allocation_extent_matches_field")
-                expected = self.extent(p,count,attest=attest,box=box)
+                expected = self.extent(p,count,self.element_widths[name],attest=attest,box=box)
                 extent = p.extents[slot]
                 need(self.scalars.equal(p,extent,expected,attest=attest,box=box) == Decision.ESTABLISHED,
                      "cannot establish allocation byte extent equals stored element count times element size: "+name)
@@ -808,7 +960,7 @@ class Lower:
                 for var in cs:
                     need(var["kind"]=="VarDecl" and not var.get("storageClass") and not var.get("tls")
                          and (self.abi.canon(typ(var)) in (self.abi.parent_type,self.abi.public_type,"void **",self.abi.size,"int","callback","void *")
-                              or (self.s.version==4 and self.abi.canon(typ(var))=="unsigned char *")),
+                              or (self.s.version==4 and self.abi.canon(typ(var)) in BYTE_POINTERS)),
                          "unsupported local declaration")
                     vs=kids(var)
                     if vs:
@@ -817,7 +969,12 @@ class Lower:
             elif k=="BinaryOperator" and n["opcode"]=="=":
                 self.assign(p,*cs)
             elif k=="CStyleCastExpr" and n.get("castKind")=="ToVoid":
-                v=self.expr(p,only(n))
+                operand = wrapper(only(n))
+                if self.typed_scalar and operand.get("castKind") == "LValueToRValue" and wrapper(only(operand))["kind"] == "ArraySubscriptExpr":
+                    self.symbolic_byte(p,wrapper(only(operand)))
+                    out.append(p)
+                    continue
+                v=self.expr(p,operand)
                 if v.term[0]=="place":
                     self.emit(p,f"read {self.place(p,v)} @{{loc}}",n)
             elif k!="NullStmt":
@@ -851,8 +1008,13 @@ class Lower:
                     v=Value(("entry",name),self.abi.size)
                     high=self.widths[self.abi.size][1]
                     if name in self.metadata:
-                        high//=self.widths["pointer_bytes"]
+                        high//=next(self.element_widths[owner] for owner in self.children if self.s.fields[owner]["count"] == name)
                     p.bounds[v.term]=(0,high)
+                elif k=="scalar" and "equals" not in f:
+                    if self.typed_scalar and name in self.initialized_anchors.values():
+                        v = Value(("opaque_metadata",name),self.abi.size)
+                    else:
+                        continue
                 elif k=="callback":
                     v=Value(("callback",f["from_parameter"]),"callback")
                 else:
@@ -864,7 +1026,7 @@ class Lower:
                 p.fields[name]=v
             for name,slot in self.children.items():
                 if self.s.version != 4:
-                    p.extents[slot]=self.extent(p,p.fields[self.s.fields[name]["count"]],
+                    p.extents[slot]=self.extent(p,p.fields[self.s.fields[name]["count"]],self.element_widths[name],
                         box=self.box_evidence(p,self.abi.entry,"entry_resource_extent"))
         states=self.statement([p],body(self.abi.entry))
         for st in states:
@@ -883,14 +1045,25 @@ class Lower:
                     f=self.s.fields[name]
                     token=self.symbol(self.integer(f["extent"],self.abi.size))
                     rows.append(f"prefix_result {child} {token} {f['initialized_prefix']}")
+                    if "initialized_through" in f:
+                        rows.append(f"initialized_through {child} {self.metadata[f['initialized_through']]}")
                     rows.append(f"extent_relation {child} {self.metadata[count]} {token}")
                 elif self.open and self.s.version != 4:
                     token=self.symbol(Value(("entry",count),self.abi.size))
                     rows.append(f"extent_relation {child} {self.metadata[count]} {token}")
         if self.s.version == 4:
+            if self.role == "construct":
+                for name, desc in self.s.fields.items():
+                    if desc["kind"] == "scalar" and "equals" in desc:
+                        key = self.symbol(self.integer(desc["equals"], self.abi.size))
+                        rows.append(f"metadata_result {self.metadata[name]} {key}")
             rows.append(f"size_bits {self.widths[self.abi.size][1].bit_length()}")
             rows.extend(f"extent_literal {slot} {v.term[1]}" for v,slot in self.symbols.items())
-            rows.extend(f"view_range {slot} {off} {n} {mode}" for (off,n,mode),slot in self.windows.items())
+            rows.extend(f"resize_size {pc} {slot}" for pc,slot in self.resize_sizes.items())
+            for (off,n,mode,index),slot in self.windows.items():
+                rows.append(f"view_range {slot} {off} {n} {mode}")
+                if index is not None:
+                    rows.append(f"view_index {slot} {index}")
         if self.typed_scalar:
             rows.extend(self.scalar_headers())
         rows.extend(f"slot {i} {k}" for i,k in enumerate(self.slots))

@@ -1,0 +1,938 @@
+{
+  "cohort_sha256": "090602ed7a8affdb79bdaf4cb28b5cb9b06e21565c6b228d85933a9c19d66d1e",
+  "compiler": "Homebrew clang version 22.1.8",
+  "frozen": {
+    "files": {
+      "CMakeLists.txt": "991a4219744069d2f5823e47bdfac61c1e23525733ea5a8f280904ee8296b90d",
+      "bin/crust": "8076ae0cdc112db401dc737292e97002b66631b7fbe55410ef06d93cfd61b28e",
+      "bin/crust-ir": "8455261692d7dd6c25c7ed07ad5ce3f5405b8d464d8bbdef7dc82a95ae60e214",
+      "bin/crust.h": "a8de19f6b69c7d373a6c5d902c7fe923f0e5252bbd76f0078e862b3c2e291e97",
+      "bin/libcrust-admission-audit.so": "037f49b42a7ff3ee06d981ee43982576c6750144488e28c6e1fb56ad1666a19c",
+      "cmake/LLVMRuntime.cmake": "6483f0ce6130f76bd263b0cd7c422cd00f10f6bdbf072745ffecd762568c13aa",
+      "cmake/StageHeader.cmake": "61cc0ef8ffdc310a038e885c7a693cce4cd252c83d57d7f8d043e4eeb95102bf",
+      "formal/lean/Construction.lean": "d6a61c0486bb0a1e4cdc01ff0f97057978340a7f6ebaf9aad4dff7e7ef114d7e",
+      "formal/lean/InputComposition.lean": "485463724cf4ac7173d5cd368db615956ba672ab62b7280ecc4560f89a03adbf",
+      "formal/lean/Interface.lean": "01d25bf968559a7ee8bde3f653acd0e699d8783e4d5cbc2e601805118716d60a",
+      "formal/lean/MultipartLedger.lean": "d38b29fc64ad09596572ba7468688b9b967d04e5ad451bb098f947b4a4ec392e",
+      "formal/lean/Mutation.lean": "21d705b8218a15abf15a015f976ac338b8f17839086f7a71c4064e8bb51af8cb",
+      "formal/lean/Ownership.lean": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+      "formal/lean/Package.lean": "47691a9033d8034ad17146080074ee1a07569d7c25d2841ee9d866bc342f869e",
+      "formal/lean/PackageWitness.lean": "2164a1b1d50e26fc9b87dc2e94e6161e59860e2951c83feb9fe9685212213515",
+      "formal/lean/ParserCFG.lean": "8ba706ee1ee91d762706d26a9dbd2fc7b96a965abdccdbc4a4368f0ddf8ed26a",
+      "formal/lean/Range.lean": "4c6d50bffbbd5a7c17904c42dfe0c2bace844394d1db467625faaae88ed20aac",
+      "formal/lean/ResourceCFG.lean": "8396f074377f080fdae40166ae5154c2723f95d239e5e4a4125ff927b62d416d",
+      "formal/lean/SearchPrefix.lean": "7e340e115c2e2a02793e806a208e3c56eb1317e8dbb5aa88c11d7e4122822368",
+      "formal/lean/Temporal.lean": "c070a1006b3dc53453e5e465e1894c1a740c0f20d934feb788d31372fb436e81",
+      "formal/lean/View.lean": "8382afabe5301bb6368937b99dbf6e80431baa3706d63dbed542dc9aaf40453a",
+      "include/crust.h": "a8de19f6b69c7d373a6c5d902c7fe923f0e5252bbd76f0078e862b3c2e291e97",
+      "src/admission/CMakeLists.txt": "6a7654a9a1792aac4180d4da828f5ad2283ac81093f704f7b6f698dd9376ded2",
+      "src/admission/audit.cpp": "5606caedb3b581d339713217afbc004259f947f94edf3ed685b2fe74449e05b0",
+      "src/admission/translation.py": "1aa8b2098c14c1fde6966804d3404f229d2f9bda0948dd437b8fa0b4de517ed0",
+      "src/contracts/CMakeLists.txt": "e55b9231c161e04839f003279d18bdf6289a6291e21d8219c2f52a6b681ef5b9",
+      "src/contracts/abi.py": "dc57ffc74ad07e995e825744f2f1efe772a24a7b15a3691944cd88b88ef4c35f",
+      "src/contracts/arithmetic.py": "892b7deb362cb58936f0d36f1a0f895af6a1aac7bc61112d869790aed07b6bee",
+      "src/contracts/borrow_import.py": "47b107d32b2fe80a6b49fd122ab2a7a283eadc13f9af6fc86d38f32806e7e9eb",
+      "src/contracts/check.py": "d1ee49d17960e555779566a7630464bf2c63fae102e10fb2a8dd692ab74aa272",
+      "src/contracts/continuation.py": "332eae692b035f439a9b942cdff8f256e2c425fb7be0752431b1b7279483b36f",
+      "src/contracts/correspondence.py": "38e696e352aecc37b8bd38c58012cb8f6c8131fc3e1b0355a8f03518948fb281",
+      "src/contracts/evaluation.py": "2cc47e85303b93ae3ef453f16fe0337be681e57caacb0b712f6fd9fc42da2c93",
+      "src/contracts/init_correspondence.py": "4a52ff7d3cf72644fa888928f21d8a48391396f44068bb868250eac505bcda8f",
+      "src/contracts/initialized_client.py": "860177dbe44026063f60401535ec8cac9bc1d7475907eac4e420deaf6a8343cc",
+      "src/contracts/launcher.in": "c33e73e78c76fe68c1ac1114edf77c84b438661a9b8e9783ede303b66fffdeb7",
+      "src/contracts/lower.py": "c8e608a2b47089452ece5c580bfbac9b19606e6562cdc4583895c0848cf82d99",
+      "src/contracts/reaching.py": "2edce7035e39cd92bfe6c9b3b8b741b5e74642ba4f96af5bb048087243849bf0",
+      "src/contracts/schema.py": "54f029ea3c44bdbc2d2f6518e9024263cd022862988856036339bb138197a6c8",
+      "src/contracts/view_source.py": "a14d1beca5082bfb6a5e9569278e336d87649be46511c591a90cc1cf62759173",
+      "src/contracts/witness.py": "98bcdd88df93524a8e8b0abbff5b9764d8af8337dc4b5b763929df9efb588c8b",
+      "src/frontend/CMakeLists.txt": "5b5fb64e5b2441ad9318636b340bea77355f69bd4c95302f5b357d3a05f06d70",
+      "src/frontend/database.cpp": "a502efe978c08395316bc3a9f65fc6d09948c16861176e5a7bf94b788175a42e",
+      "src/frontend/database.hpp": "6c6a8e2b27d37f181f7a7a422c11c38790141ed3397ac9e877becd9c538919f4",
+      "src/frontend/frontend.cpp": "3699697c7f87a234abf97f0fc1351eaed5fd56c3be863846358f1d7d48ae8b60",
+      "src/frontend/headers.cpp": "c50ca63d5e1aa4cfc9ff53da5cb7b12c27864e273c6ef85b5eaeb0604d32f8b2",
+      "src/frontend/headers.hpp": "140638ede005a33dd14ef3dbeba5beba270c89395c021faafe29e0eee07a3214",
+      "src/kernel/CMakeLists.txt": "bd7c4a1087a4ee2b7a0b99b5e5182c55cf63be2be3348808dfde0d7e71d60cca",
+      "src/kernel/driver.cpp": "cfc6c294573a5f6f2ce0ba5141ff39465f2b5a4834ab5a198dbd7b37fa3b53f3",
+      "src/kernel/kernel.cpp": "1246f838b024365ce5b91cf5955f123fef52568e46ad49be3759fd22ec1eada6",
+      "src/kernel/kernel.hpp": "79e0e9671a6877088f59597106e17656d40b10697d8f2eb5f215b911c1462e28",
+      "src/kernel/reader.cpp": "3bdc4c9b3fce563b5a0b56651cca925787715fbb82ffc7375c8d047c0cfd1399",
+      "src/kernel/reader.hpp": "c84dc25ffc2e14bd9bd3066c2ce30151b8852c5f1d6891b9ef517a4857b1f321",
+      "src/kernel/scalar_cfg.cpp": "28e6708498eb17b126454915189e470059cf1c987cd5bdc0476747ee87e0c6f1",
+      "src/kernel/scalar_cfg.hpp": "a9f585c35bb84bfd9d6d744a58a6f8620f82afde7b7d750442fa80edcf047d7d",
+      "src/package/CMakeLists.txt": "12fab51efd913d49bca4816983125fa104a69042ccde467f8e90ce3299b9aea5",
+      "src/package/mutation_trace.cpp": "dee29576c50579f87c5b17e7df536178fd4150c2f6a0e38ef390a4d979a16b6f",
+      "src/package/package.cpp": "79edb0071f336e55cdf589ae0d34ca238fa774cc3b7bcc7c7c487d401a9f7a1a",
+      "src/package/package.hpp": "21903ac750cbd42475cb1a7a5aceb006467714bf79d387ebd809fe1063cd0234",
+      "src/package/range_trace.cpp": "b579ac68dced1167d1c9edd8e9fc734a3b149ac661f4683c0f22e46b93e8948e"
+    },
+    "sha256": "1de856cfe66139353e0cac5435093ee318252dacb4aa091f34bb916031876fde"
+  },
+  "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+  "summary": {
+    "all": {
+      "attempted": 17,
+      "conditional_call_site": 1,
+      "rejected": 0,
+      "unsupported": 13,
+      "whole_function_with_trust": 3
+    },
+    "holdout": {
+      "attempted": 4,
+      "conditional_call_site": 0,
+      "rejected": 0,
+      "unsupported": 4,
+      "whole_function_with_trust": 0
+    },
+    "known": {
+      "attempted": 13,
+      "conditional_call_site": 1,
+      "rejected": 0,
+      "unsupported": 9,
+      "whole_function_with_trust": 3
+    }
+  },
+  "target": "arm64-apple-darwin25.6.0",
+  "tool_sha256": {
+    "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+    "ResourceCFG.olean": "566e0e5aa7fa6d43c652ebb679773d2f0624be549fb216a6ab6136575a4a9156",
+    "Run.lean": "7898c50fccbdd99dc6e69e1d17b797f31ad3cb14596d3d5456a1a8289ebb50ad",
+    "cache.json": "3fa7bc39de44de88196b777f01233869abb49eaf8a124878b747df2d4bdacc18",
+    "clang": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "lean_launcher": "f3b02cb2fb2522254423d9b1fe4bb06566ebe70af8887ad0b0daec61ca73e561",
+    "lean_runtime": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+    "python": "0f407a0ac747337b659538c9560e4fdd48b354dbdbe0a143276b56ee23899fb7"
+  },
+  "trials": [
+    {
+      "arithmetic": "checked",
+      "assumed_contracts": {
+        "destructor": {},
+        "environment": [
+          "synchronous no-escape normal returns, no concurrent interference",
+          "linked implementations match checked external declarations",
+          "fresh aligned allocation of requested extent under each primitive's declared size policy",
+          "same-family release discharges exactly one live allocation",
+          "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+        ],
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap",
+            "size_policy": "zero_allowed"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        }
+      },
+      "cfg_sha256": "7b9ebd6dd32a4989e8303b2d3ef0ca05f698e3a96366da9124742f66ef3e1787",
+      "contract_sha256": "1d754377e5766b32e1d9a1bb617499b1900be0bafc4c0fb8b42b5e43f633bd9c",
+      "engine": "general declarative resource CFG",
+      "function": "array_list_new2",
+      "mode": "linked",
+      "pattern": "constructor; nullable child allocation and cleanup",
+      "project": "json-c",
+      "proof_role": "constructor",
+      "proof_status": "accepted",
+      "proposed_contracts": {
+        "functions": {
+          "array_list_free": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "list"
+          },
+          "array_list_new2": {
+            "effect": "construct",
+            "parameters": [
+              "callback",
+              "int"
+            ],
+            "resource": "list"
+          },
+          "array_list_shrink": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "list"
+          },
+          "use_list": {
+            "effect": "client",
+            "parameters": [
+              "callback",
+              "int"
+            ]
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "list": {
+            "family": "heap",
+            "fields": {
+              "array": {
+                "count": "size",
+                "kind": "owned_array"
+              },
+              "free_fn": {
+                "from_parameter": 0,
+                "kind": "callback"
+              },
+              "length": {
+                "equals": 0,
+                "kind": "scalar"
+              },
+              "size": {
+                "kind": "size"
+              }
+            },
+            "record": "array_list"
+          }
+        },
+        "version": 2
+      },
+      "reason": "restricted public package assumptions",
+      "result": "verified_with_trust",
+      "root": "repo",
+      "sha256": "71527ce16c73bb8e1e2641ed821126e7635ccf71b616ef7d5806c9d9f8ba0a53",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "source_designations": 0,
+      "timing_scope": "all functions in this linked invocation",
+      "upstream_edits": 0,
+      "verification_ms": 33083,
+      "witness_bytes": 274
+    },
+    {
+      "arithmetic": "checked",
+      "assumed_contracts": {
+        "destructor": {},
+        "environment": [
+          "synchronous no-escape normal returns, no concurrent interference",
+          "linked implementations match checked external declarations",
+          "fresh aligned allocation of requested extent under each primitive's declared size policy",
+          "same-family release discharges exactly one live allocation",
+          "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+        ],
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap",
+            "size_policy": "zero_allowed"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        }
+      },
+      "cfg_sha256": "8f4e4e1b37972dc91a6b2dd63154c402f5effe7be33db18ace760bc455f77173",
+      "contract_sha256": "1d754377e5766b32e1d9a1bb617499b1900be0bafc4c0fb8b42b5e43f633bd9c",
+      "engine": "general declarative resource CFG",
+      "function": "array_list_shrink",
+      "mode": "linked",
+      "pattern": "mutable child extent and allocator failure",
+      "project": "json-c",
+      "proof_role": "mutate",
+      "proof_status": "accepted",
+      "proposed_contracts": {
+        "functions": {
+          "array_list_free": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "list"
+          },
+          "array_list_new2": {
+            "effect": "construct",
+            "parameters": [
+              "callback",
+              "int"
+            ],
+            "resource": "list"
+          },
+          "array_list_shrink": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "list"
+          },
+          "use_list": {
+            "effect": "client",
+            "parameters": [
+              "callback",
+              "int"
+            ]
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "list": {
+            "family": "heap",
+            "fields": {
+              "array": {
+                "count": "size",
+                "kind": "owned_array"
+              },
+              "free_fn": {
+                "from_parameter": 0,
+                "kind": "callback"
+              },
+              "length": {
+                "equals": 0,
+                "kind": "scalar"
+              },
+              "size": {
+                "kind": "size"
+              }
+            },
+            "record": "array_list"
+          }
+        },
+        "version": 2
+      },
+      "reason": "restricted public package assumptions",
+      "result": "verified_with_trust",
+      "root": "repo",
+      "sha256": "71527ce16c73bb8e1e2641ed821126e7635ccf71b616ef7d5806c9d9f8ba0a53",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "source_designations": 0,
+      "timing_scope": "all functions in this linked invocation",
+      "upstream_edits": 0,
+      "verification_ms": 33083,
+      "witness_bytes": 2111
+    },
+    {
+      "arithmetic": "checked",
+      "assumed_contracts": {
+        "destructor": {},
+        "environment": [
+          "synchronous no-escape normal returns, no concurrent interference",
+          "linked implementations match checked external declarations",
+          "fresh aligned allocation of requested extent under each primitive's declared size policy",
+          "same-family release discharges exactly one live allocation",
+          "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+        ],
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap",
+            "size_policy": "zero_allowed"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        }
+      },
+      "cfg_sha256": "468713927a9d91cef52884aefd4928cd025d076221cc8a97071110fbd6bb1aca",
+      "contract_sha256": "1d754377e5766b32e1d9a1bb617499b1900be0bafc4c0fb8b42b5e43f633bd9c",
+      "engine": "general declarative resource CFG",
+      "function": "array_list_free",
+      "mode": "linked",
+      "pattern": "destruction of an empty-list package",
+      "project": "json-c",
+      "proof_role": "consume",
+      "proof_status": "accepted",
+      "proposed_contracts": {
+        "functions": {
+          "array_list_free": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "list"
+          },
+          "array_list_new2": {
+            "effect": "construct",
+            "parameters": [
+              "callback",
+              "int"
+            ],
+            "resource": "list"
+          },
+          "array_list_shrink": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "list"
+          },
+          "use_list": {
+            "effect": "client",
+            "parameters": [
+              "callback",
+              "int"
+            ]
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "list": {
+            "family": "heap",
+            "fields": {
+              "array": {
+                "count": "size",
+                "kind": "owned_array"
+              },
+              "free_fn": {
+                "from_parameter": 0,
+                "kind": "callback"
+              },
+              "length": {
+                "equals": 0,
+                "kind": "scalar"
+              },
+              "size": {
+                "kind": "size"
+              }
+            },
+            "record": "array_list"
+          }
+        },
+        "version": 2
+      },
+      "reason": "restricted public package assumptions",
+      "result": "verified_with_trust",
+      "root": "repo",
+      "sha256": "71527ce16c73bb8e1e2641ed821126e7635ccf71b616ef7d5806c9d9f8ba0a53",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "source_designations": 0,
+      "timing_scope": "all functions in this linked invocation",
+      "upstream_edits": 0,
+      "verification_ms": 33083,
+      "witness_bytes": 133
+    },
+    {
+      "arithmetic": "unsupported",
+      "assumed_contracts": {
+        "applied_primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "entry": "exclusive fully initialized heap record, distinct compatible live child allocation for every field",
+        "environment": "no allocator reentry, escape, asynchronous access or concurrent interference; positive-size replacement failure preserves the original and success preserves the retained byte prefix",
+        "family": "heap",
+        "fields": {
+          "l": {
+            "entry": 1,
+            "kind": "scalar"
+          },
+          "m": {
+            "entry": 8,
+            "kind": "size"
+          },
+          "s": {
+            "count": "m",
+            "initialized_prefix": 1,
+            "kind": "owned_bytes"
+          }
+        }
+      },
+      "cfg_sha256": "c6a13fdc8b979733f107f86a82c2c49268321c8bfed4eaa5a5411c56859ed1d1",
+      "contract_sha256": "4282f7b114ec3efac9aadf74da420621ac51eaae9863fd38a3a547165644acae",
+      "engine": "general declarative resource CFG",
+      "function": "ks_str",
+      "mode": "acquired",
+      "pattern": "borrowed backing pointer on an acquired resource",
+      "project": "HTSlib",
+      "proof_role": "composed_client",
+      "proof_status": "accepted",
+      "proposed_contracts": {
+        "entry": "consume_string",
+        "family": "heap",
+        "fields": {
+          "l": {
+            "entry": 1,
+            "kind": "scalar"
+          },
+          "m": {
+            "entry": 8,
+            "kind": "size"
+          },
+          "s": {
+            "count": "m",
+            "initialized_prefix": 1,
+            "kind": "owned_bytes"
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "profile": "acquired_byte_views",
+        "record": "kstring_t",
+        "version": 3,
+        "views": {
+          "ks_str": {
+            "backing": "s",
+            "length": 1,
+            "offset": 0,
+            "permission": "shared"
+          }
+        }
+      },
+      "reason": "call-site specialization for the declared acquired inventory and named initialized prefixes",
+      "result": "conditional_call_site",
+      "root": "repo",
+      "sha256": "70fd90d7b961537efd3de7517322f95d97c0a70bc09e157e3b3a3c29cc2b1b04",
+      "source": "tests/g3/hts/upstream/kstring.h",
+      "source_designations": 0,
+      "timing_scope": "all functions in this linked invocation",
+      "upstream_edits": 0,
+      "verification_ms": 13452,
+      "witness_bytes": 2874
+    },
+    {
+      "assumed_contracts": [],
+      "engine": "general declarative resource CFG",
+      "function": "kputc",
+      "mode": "closed",
+      "pattern": "first append via null-input resize and metadata updates",
+      "project": "HTSlib",
+      "proof_status": "no independent witness",
+      "proposed_contracts": {
+        "fixture": "tests/g3/hts/construction/probe_closed.py",
+        "sha256": "9cba2af20785062f4d15db4fe903e1fbdfaa555e0b02e3a3f58eb7fcfc6ec956"
+      },
+      "reason": "assignment used as an expression is unsupported",
+      "result": "unsupported",
+      "root": "repo",
+      "sha256": "70fd90d7b961537efd3de7517322f95d97c0a70bc09e157e3b3a3c29cc2b1b04",
+      "source": "tests/g3/hts/upstream/kstring.h",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 7640
+    },
+    {
+      "assumed_contracts": [],
+      "engine": "general declarative resource CFG",
+      "function": "Curl_get_line",
+      "mode": "dynbuf",
+      "pattern": "stack span, repeated input, owned dynbuf growth",
+      "project": "curl",
+      "proof_status": "no independent witness",
+      "proposed_contracts": {
+        "entry": "Curl_get_line",
+        "family": "heap",
+        "fields": {
+          "allc": {
+            "entry": 32,
+            "kind": "size"
+          },
+          "bufr": {
+            "count": "allc",
+            "initialized_prefix": 31,
+            "kind": "owned_bytes"
+          },
+          "leng": {
+            "entry": 30,
+            "kind": "scalar"
+          },
+          "toobig": {
+            "entry": 128,
+            "kind": "scalar"
+          }
+        },
+        "primitives": {
+          "free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "profile": "acquired_byte_views",
+        "record": "dynbuf",
+        "version": 3,
+        "views": {
+          "curlx_dyn_ptr": {
+            "backing": "bufr",
+            "length": 1,
+            "offset": 0,
+            "permission": "shared"
+          }
+        }
+      },
+      "reason": "missing function definition or primitive contract: __builtin_object_size",
+      "result": "unsupported",
+      "root": "curl",
+      "sha256": "aea10d0a21fc6e795db80398c1fb8028b199385a596e2dd7de69a8d0592f6313",
+      "source": "lib/curl_get_line.c",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 6911
+    },
+    {
+      "assumed_contracts": [],
+      "engine": "general declarative resource CFG",
+      "function": "kl_http_body_reader_buffer",
+      "mode": "keel-contract",
+      "pattern": "constructor and embedded interface",
+      "project": "Keel",
+      "proof_status": "no independent witness",
+      "proposed_contracts": {
+        "functions": {
+          "buf_destroy": {
+            "effect": "consume",
+            "evidence": "definition",
+            "resource": "pkg"
+          },
+          "buf_on_data": {
+            "effect": "mutate",
+            "parameters": [
+              "package",
+              "size"
+            ],
+            "resource": "pkg"
+          },
+          "kl_http_body_reader_buffer": {
+            "effect": "construct",
+            "parameters": [],
+            "resource": "pkg"
+          },
+          "probe": {
+            "effect": "client",
+            "parameters": []
+          }
+        },
+        "primitives": {
+          "kl_free": {
+            "effect": "release",
+            "family": "heap"
+          },
+          "kl_malloc": {
+            "effect": "allocate_nullable",
+            "family": "heap"
+          },
+          "kl_realloc": {
+            "effect": "replace_positive",
+            "family": "heap"
+          }
+        },
+        "resources": {
+          "pkg": {
+            "family": "heap",
+            "fields": {
+              "base": {
+                "kind": "first_member",
+                "record": "KlHttpBodyReader"
+              },
+              "cap": {
+                "kind": "size"
+              },
+              "data": {
+                "count": "cap",
+                "kind": "owned_array"
+              }
+            },
+            "record": "KlHttpBufReader"
+          }
+        },
+        "version": 2
+      },
+      "reason": "expected matching resource record",
+      "result": "unsupported",
+      "root": "keel",
+      "sha256": "44b4eebf3cb956ec100ca827047fcf19e50c8d7ca1d3cdc2c362e970534ed18b",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "source_designations": 0,
+      "upstream_edits": 0,
+      "verification_ms": 8017
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 4,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "kl_realloc",
+      "mode": "annotation",
+      "pattern": "sized replacement through an allocator instance callback",
+      "project": "Keel",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing directive",
+      "result": "unsupported",
+      "root": "keel",
+      "sha256": "dffd3741ca82eae4d81cdd11c63b18f74832f3653429717cae47bf156321d40a",
+      "source": "src/allocator.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 1354
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 59,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "buf_on_data",
+      "mode": "annotation",
+      "pattern": "mutable backing, realloc and logical length",
+      "project": "Keel",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing directive",
+      "result": "unsupported",
+      "root": "keel",
+      "sha256": "44b4eebf3cb956ec100ca827047fcf19e50c8d7ca1d3cdc2c362e970534ed18b",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 659
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 8,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "buf_destroy",
+      "mode": "annotation",
+      "pattern": "release through projected interface",
+      "project": "Keel",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing directive",
+      "result": "unsupported",
+      "root": "keel",
+      "sha256": "44b4eebf3cb956ec100ca827047fcf19e50c8d7ca1d3cdc2c362e970534ed18b",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 500
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 8,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "hl_arena_rewind",
+      "mode": "annotation",
+      "pattern": "arena sub-lifetime invalidation at savepoint",
+      "project": "Hull",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: expected a lowercase sibling header basename",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "bba1e40ec2c681cea662bf001a4ba10f96ef19e74654e9e0640bec1add8a3193",
+      "source": "src/hull/utils/alloc.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 698
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 39,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "lua_get_buffer",
+      "mode": "annotation",
+      "pattern": "conditional borrowed span through output fields",
+      "project": "Hull",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "5897b1e019879688b80c16a15d5acc937f36abb70981b59600cb23fc49a97a90",
+      "source": "src/hull/runtime/lua/mod_buffer.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 361
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 37,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "mp_park_and_yield",
+      "mode": "annotation",
+      "pattern": "continuation ownership, callback retention and suspension",
+      "project": "Hull",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "a1dad484d3daa09090f176165beaee59067bafb8b795b300afe50fc7097066fb",
+      "source": "src/hull/runtime/lua/mod_request.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 355
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 5,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "stbi_load_from_memory",
+      "mode": "annotation",
+      "pattern": "owned pixels, borrowed input and multiple scalar outputs",
+      "project": "stb_image",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+      "source": "vendor/stb/stb_image.h",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 473
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 1,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "stbi_image_free",
+      "mode": "annotation",
+      "pattern": "matching destructor",
+      "project": "stb_image",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+      "source": "vendor/stb/stb_image.h",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 307
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "reason": "AST exceeds admission budget",
+        "status": "unsupported"
+      },
+      "engine": "general annotation frontend",
+      "function": "mz_zip_reader_extract_to_heap",
+      "mode": "annotation",
+      "pattern": "owned result with nullable size output and callback-family cleanup",
+      "project": "miniz",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "0fcdc9888cb3a29ca8f176bac087e5fe6c7258a6ab06b1c271c1e109a11d3740",
+      "source": "vendor/miniz/miniz.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 332
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "reason": "AST exceeds admission budget",
+        "status": "unsupported"
+      },
+      "engine": "general annotation frontend",
+      "function": "mz_zip_reader_end",
+      "mode": "annotation",
+      "pattern": "indirect cleanup of externally held archive state",
+      "project": "miniz",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "0fcdc9888cb3a29ca8f176bac087e5fe6c7258a6ab06b1c271c1e109a11d3740",
+      "source": "vendor/miniz/miniz.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 304
+    }
+  ]
+}

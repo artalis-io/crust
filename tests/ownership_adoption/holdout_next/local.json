@@ -1,0 +1,278 @@
+{
+  "cohort_sha256": "f37f242032cae4a65c86c6b8abb9efc782f315a97dc14098fd8658a69f0dea92",
+  "compiler": "Homebrew clang version 22.1.8",
+  "frozen": {
+    "files": {
+      "CMakeLists.txt": "991a4219744069d2f5823e47bdfac61c1e23525733ea5a8f280904ee8296b90d",
+      "bin/crust": "8076ae0cdc112db401dc737292e97002b66631b7fbe55410ef06d93cfd61b28e",
+      "bin/crust-ir": "8455261692d7dd6c25c7ed07ad5ce3f5405b8d464d8bbdef7dc82a95ae60e214",
+      "bin/crust.h": "a8de19f6b69c7d373a6c5d902c7fe923f0e5252bbd76f0078e862b3c2e291e97",
+      "bin/libcrust-admission-audit.so": "037f49b42a7ff3ee06d981ee43982576c6750144488e28c6e1fb56ad1666a19c",
+      "cmake/LLVMRuntime.cmake": "6483f0ce6130f76bd263b0cd7c422cd00f10f6bdbf072745ffecd762568c13aa",
+      "cmake/StageHeader.cmake": "61cc0ef8ffdc310a038e885c7a693cce4cd252c83d57d7f8d043e4eeb95102bf",
+      "formal/lean/Construction.lean": "d6a61c0486bb0a1e4cdc01ff0f97057978340a7f6ebaf9aad4dff7e7ef114d7e",
+      "formal/lean/InputComposition.lean": "485463724cf4ac7173d5cd368db615956ba672ab62b7280ecc4560f89a03adbf",
+      "formal/lean/Interface.lean": "01d25bf968559a7ee8bde3f653acd0e699d8783e4d5cbc2e601805118716d60a",
+      "formal/lean/MultipartLedger.lean": "d38b29fc64ad09596572ba7468688b9b967d04e5ad451bb098f947b4a4ec392e",
+      "formal/lean/Mutation.lean": "21d705b8218a15abf15a015f976ac338b8f17839086f7a71c4064e8bb51af8cb",
+      "formal/lean/Ownership.lean": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+      "formal/lean/Package.lean": "47691a9033d8034ad17146080074ee1a07569d7c25d2841ee9d866bc342f869e",
+      "formal/lean/PackageWitness.lean": "2164a1b1d50e26fc9b87dc2e94e6161e59860e2951c83feb9fe9685212213515",
+      "formal/lean/ParserCFG.lean": "8ba706ee1ee91d762706d26a9dbd2fc7b96a965abdccdbc4a4368f0ddf8ed26a",
+      "formal/lean/Range.lean": "4c6d50bffbbd5a7c17904c42dfe0c2bace844394d1db467625faaae88ed20aac",
+      "formal/lean/ResourceCFG.lean": "0ee9fd59ff2e1bc3cab71fa67ca0da948cb985f9387c9b086067606e5e1b74dd",
+      "formal/lean/SearchPrefix.lean": "7e340e115c2e2a02793e806a208e3c56eb1317e8dbb5aa88c11d7e4122822368",
+      "formal/lean/Temporal.lean": "c070a1006b3dc53453e5e465e1894c1a740c0f20d934feb788d31372fb436e81",
+      "formal/lean/View.lean": "8382afabe5301bb6368937b99dbf6e80431baa3706d63dbed542dc9aaf40453a",
+      "include/crust.h": "a8de19f6b69c7d373a6c5d902c7fe923f0e5252bbd76f0078e862b3c2e291e97",
+      "src/admission/CMakeLists.txt": "6a7654a9a1792aac4180d4da828f5ad2283ac81093f704f7b6f698dd9376ded2",
+      "src/admission/audit.cpp": "5606caedb3b581d339713217afbc004259f947f94edf3ed685b2fe74449e05b0",
+      "src/admission/translation.py": "1aa8b2098c14c1fde6966804d3404f229d2f9bda0948dd437b8fa0b4de517ed0",
+      "src/contracts/CMakeLists.txt": "e55b9231c161e04839f003279d18bdf6289a6291e21d8219c2f52a6b681ef5b9",
+      "src/contracts/abi.py": "dc57ffc74ad07e995e825744f2f1efe772a24a7b15a3691944cd88b88ef4c35f",
+      "src/contracts/arithmetic.py": "892b7deb362cb58936f0d36f1a0f895af6a1aac7bc61112d869790aed07b6bee",
+      "src/contracts/borrow_import.py": "bb38f649212f24c59a9a71ecd129270c6ac05a64ecef4714ba857531b7019997",
+      "src/contracts/check.py": "d1ee49d17960e555779566a7630464bf2c63fae102e10fb2a8dd692ab74aa272",
+      "src/contracts/continuation.py": "332eae692b035f439a9b942cdff8f256e2c425fb7be0752431b1b7279483b36f",
+      "src/contracts/correspondence.py": "1fbcc4c9ae10fb74d81a6a84e141f027c544545499eb59ddfdc79281d2f4b798",
+      "src/contracts/evaluation.py": "2cc47e85303b93ae3ef453f16fe0337be681e57caacb0b712f6fd9fc42da2c93",
+      "src/contracts/init_correspondence.py": "4a52ff7d3cf72644fa888928f21d8a48391396f44068bb868250eac505bcda8f",
+      "src/contracts/initialized_client.py": "06addbd3a92dbb063bb2b05839e9d473725d5a14aceb5c5d744bfa220b65a7d7",
+      "src/contracts/launcher.in": "c33e73e78c76fe68c1ac1114edf77c84b438661a9b8e9783ede303b66fffdeb7",
+      "src/contracts/lower.py": "13bfeb62d4b7aecbaf5328cc79ed38917aed016c1e0316fd98e1809751578cfe",
+      "src/contracts/reaching.py": "2edce7035e39cd92bfe6c9b3b8b741b5e74642ba4f96af5bb048087243849bf0",
+      "src/contracts/schema.py": "71e79ccd6b56a59a371b7ddfc707586039ad63d4a44d6cdf97d9c7c523118ce2",
+      "src/contracts/view_source.py": "a14d1beca5082bfb6a5e9569278e336d87649be46511c591a90cc1cf62759173",
+      "src/contracts/witness.py": "98bcdd88df93524a8e8b0abbff5b9764d8af8337dc4b5b763929df9efb588c8b",
+      "src/frontend/CMakeLists.txt": "5b5fb64e5b2441ad9318636b340bea77355f69bd4c95302f5b357d3a05f06d70",
+      "src/frontend/database.cpp": "a502efe978c08395316bc3a9f65fc6d09948c16861176e5a7bf94b788175a42e",
+      "src/frontend/database.hpp": "6c6a8e2b27d37f181f7a7a422c11c38790141ed3397ac9e877becd9c538919f4",
+      "src/frontend/frontend.cpp": "3699697c7f87a234abf97f0fc1351eaed5fd56c3be863846358f1d7d48ae8b60",
+      "src/frontend/headers.cpp": "c50ca63d5e1aa4cfc9ff53da5cb7b12c27864e273c6ef85b5eaeb0604d32f8b2",
+      "src/frontend/headers.hpp": "140638ede005a33dd14ef3dbeba5beba270c89395c021faafe29e0eee07a3214",
+      "src/kernel/CMakeLists.txt": "bd7c4a1087a4ee2b7a0b99b5e5182c55cf63be2be3348808dfde0d7e71d60cca",
+      "src/kernel/driver.cpp": "cfc6c294573a5f6f2ce0ba5141ff39465f2b5a4834ab5a198dbd7b37fa3b53f3",
+      "src/kernel/kernel.cpp": "1246f838b024365ce5b91cf5955f123fef52568e46ad49be3759fd22ec1eada6",
+      "src/kernel/kernel.hpp": "79e0e9671a6877088f59597106e17656d40b10697d8f2eb5f215b911c1462e28",
+      "src/kernel/reader.cpp": "3bdc4c9b3fce563b5a0b56651cca925787715fbb82ffc7375c8d047c0cfd1399",
+      "src/kernel/reader.hpp": "c84dc25ffc2e14bd9bd3066c2ce30151b8852c5f1d6891b9ef517a4857b1f321",
+      "src/kernel/scalar_cfg.cpp": "28e6708498eb17b126454915189e470059cf1c987cd5bdc0476747ee87e0c6f1",
+      "src/kernel/scalar_cfg.hpp": "a9f585c35bb84bfd9d6d744a58a6f8620f82afde7b7d750442fa80edcf047d7d",
+      "src/package/CMakeLists.txt": "12fab51efd913d49bca4816983125fa104a69042ccde467f8e90ce3299b9aea5",
+      "src/package/mutation_trace.cpp": "dee29576c50579f87c5b17e7df536178fd4150c2f6a0e38ef390a4d979a16b6f",
+      "src/package/package.cpp": "79edb0071f336e55cdf589ae0d34ca238fa774cc3b7bcc7c7c487d401a9f7a1a",
+      "src/package/package.hpp": "21903ac750cbd42475cb1a7a5aceb006467714bf79d387ebd809fe1063cd0234",
+      "src/package/range_trace.cpp": "b579ac68dced1167d1c9edd8e9fc734a3b149ac661f4683c0f22e46b93e8948e"
+    },
+    "sha256": "cb72c659997f851a727fb0b05f4cc9ab2f8eb8692e459afd843533cdc6e6e060"
+  },
+  "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+  "qualification_harness": {
+    "original_corpus/run.py": "86716f203428541c0205d496af43796a0a237b0b6d70bbf098bbf2f3571fd54f",
+    "run.py": "7b14526cf759becf3affd395187a9b46a906727be7052a61756e3d406e4228e6"
+  },
+  "summary": {
+    "all": {
+      "attempted": 6,
+      "conditional_call_site": 0,
+      "rejected": 0,
+      "unsupported": 6,
+      "whole_function_with_trust": 0
+    },
+    "holdout": {
+      "attempted": 6,
+      "conditional_call_site": 0,
+      "rejected": 0,
+      "unsupported": 6,
+      "whole_function_with_trust": 0
+    },
+    "known": {
+      "attempted": 0,
+      "conditional_call_site": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "whole_function_with_trust": 0
+    }
+  },
+  "target": "arm64-apple-darwin25.6.0",
+  "tool_sha256": {
+    "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+    "ResourceCFG.olean": "c3b776f70148934b522c79e54be118be07b5c9b750698c323ee5e48992ff7796",
+    "Run.lean": "7898c50fccbdd99dc6e69e1d17b797f31ad3cb14596d3d5456a1a8289ebb50ad",
+    "cache.json": "c4eb7d1aa562af433a950eed848010811369522e11cb2e276ef1410940caa1ca",
+    "clang": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "lean_launcher": "f3b02cb2fb2522254423d9b1fe4bb06566ebe70af8887ad0b0daec61ca73e561",
+    "lean_runtime": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+    "python": "0f407a0ac747337b659538c9560e4fdd48b354dbdbe0a143276b56ee23899fb7"
+  },
+  "trials": [
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 2,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "stdlib_malloc",
+      "mode": "annotation",
+      "native_c11": {
+        "ms": 54,
+        "status": "compiled_object",
+        "target_symbols_checked": false
+      },
+      "pattern": "synchronous standard allocator adapter, raw nullable owner",
+      "project": "Keel",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing directive",
+      "result": "unsupported",
+      "root": "keel",
+      "sha256": "cc136f77e87b27ef6250d74591eaf32c25b7c338d5679da4b1a635a0443febd4",
+      "source": "src/allocator_default_stdlib.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 808
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 1,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "stdlib_free",
+      "mode": "annotation",
+      "native_c11": {
+        "ms": 52,
+        "status": "compiled_object",
+        "target_symbols_checked": false
+      },
+      "pattern": "synchronous standard release adapter, ignored context and size",
+      "project": "Keel",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing directive",
+      "result": "unsupported",
+      "root": "keel",
+      "sha256": "cc136f77e87b27ef6250d74591eaf32c25b7c338d5679da4b1a635a0443febd4",
+      "source": "src/allocator_default_stdlib.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 222
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 2,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "hl_arena_mark",
+      "mode": "annotation",
+      "native_c11": {
+        "ms": 55,
+        "status": "compiled_object",
+        "target_symbols_checked": false
+      },
+      "pattern": "read one scalar through a nullable borrowed arena",
+      "project": "Hull",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: expected a lowercase sibling header basename",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "bba1e40ec2c681cea662bf001a4ba10f96ef19e74654e9e0640bec1add8a3193",
+      "source": "src/hull/utils/alloc.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 208
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 12,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "hl_arena_memdup",
+      "mode": "annotation",
+      "native_c11": {
+        "ms": 56,
+        "status": "compiled_object",
+        "target_symbols_checked": false
+      },
+      "pattern": "arena child acquisition then conditional copying of initialized source bytes",
+      "project": "Hull",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: expected a lowercase sibling header basename",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "bba1e40ec2c681cea662bf001a4ba10f96ef19e74654e9e0640bec1add8a3193",
+      "source": "src/hull/utils/alloc.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 220
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "events": 5,
+        "status": "operands_audited"
+      },
+      "engine": "general annotation frontend",
+      "function": "stbi_info_from_memory",
+      "mode": "annotation",
+      "native_c11": {
+        "ms": 147,
+        "status": "compiled_object",
+        "target_symbols_checked": false
+      },
+      "pattern": "borrow input bytes and return dimensions via output arguments",
+      "project": "stb_image",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+      "source": "vendor/stb/stb_image.h",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 221
+    },
+    {
+      "actual_c11_definition": "parsed",
+      "assumed_contracts": [],
+      "ast_admission": {
+        "reason": "AST exceeds admission budget",
+        "status": "unsupported"
+      },
+      "engine": "general annotation frontend",
+      "function": "mz_free",
+      "mode": "annotation",
+      "native_c11": {
+        "ms": 167,
+        "status": "compiled_object",
+        "target_symbols_checked": false
+      },
+      "pattern": "single statement default deallocation of a raw owner",
+      "project": "miniz",
+      "proof_status": "no independent ownership witness",
+      "proposed_contracts": [],
+      "reason": "CR901: unsupported preprocessing or implementation extension",
+      "result": "unsupported",
+      "root": "hull",
+      "sha256": "0fcdc9888cb3a29ca8f176bac087e5fe6c7258a6ab06b1c271c1e109a11d3740",
+      "source": "vendor/miniz/miniz.c",
+      "source_designations": 1,
+      "upstream_edits": 0,
+      "verification_ms": 220
+    }
+  ]
+}

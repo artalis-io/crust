@@ -1,0 +1,248 @@
+{
+  "freeze": "dc0dd569b95b935e04e28f189cc398db6a85b0eb5f08eb2fe8bfba91026a494f",
+  "independent_cfg_replay": {
+    "inline": "accepted",
+    "external": "accepted",
+    "two_owners": "accepted"
+  },
+  "cohorts": {
+    "corpus": [
+      {
+        "function": "array_list_new2",
+        "result": "verified_with_trust",
+        "proof_status": "accepted",
+        "reason": "restricted public package assumptions",
+        "verification_ms": 25910,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "array_list_shrink",
+        "result": "verified_with_trust",
+        "proof_status": "accepted",
+        "reason": "restricted public package assumptions",
+        "verification_ms": 25910,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "array_list_free",
+        "result": "verified_with_trust",
+        "proof_status": "accepted",
+        "reason": "restricted public package assumptions",
+        "verification_ms": 25910,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "ks_str",
+        "result": "conditional_call_site",
+        "proof_status": "accepted",
+        "reason": "call-site specialization for the declared acquired inventory and named initialized prefixes",
+        "verification_ms": 16600,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "kputc",
+        "result": "unsupported",
+        "proof_status": "no independent witness",
+        "reason": "assignment used as an expression is unsupported",
+        "verification_ms": 11510,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "Curl_get_line",
+        "result": "unsupported",
+        "proof_status": "no independent witness",
+        "reason": "missing function definition or primitive contract: __builtin_object_size",
+        "verification_ms": 11328,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "kl_http_body_reader_buffer",
+        "result": "unsupported",
+        "proof_status": "no independent witness",
+        "reason": "expected matching resource record",
+        "verification_ms": 8682,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "kl_realloc",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing directive",
+        "verification_ms": 1193,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "buf_on_data",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing directive",
+        "verification_ms": 317,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "buf_destroy",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing directive",
+        "verification_ms": 277,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "hl_arena_rewind",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: expected a lowercase sibling header basename",
+        "verification_ms": 294,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "lua_get_buffer",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 435,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "mp_park_and_yield",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 307,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "stbi_load_from_memory",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 271,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "stbi_image_free",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 340,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "mz_zip_reader_extract_to_heap",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 703,
+        "configured_audit": "unsupported"
+      },
+      {
+        "function": "mz_zip_reader_end",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 358,
+        "configured_audit": "unsupported"
+      }
+    ],
+    "holdout_next": [
+      {
+        "function": "stdlib_malloc",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing directive",
+        "verification_ms": 909,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "stdlib_free",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing directive",
+        "verification_ms": 459,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "hl_arena_mark",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: expected a lowercase sibling header basename",
+        "verification_ms": 470,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "hl_arena_memdup",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: expected a lowercase sibling header basename",
+        "verification_ms": 486,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "stbi_info_from_memory",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 513,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "mz_free",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 362,
+        "configured_audit": "unsupported"
+      }
+    ],
+    "f1_holdout": [
+      {
+        "function": "log_set_level",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 264,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "log_level_string",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 286,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "log_add_callback",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 288,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "sh_json_string_len",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 398,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "sh_json_as_string",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 307,
+        "configured_audit": "source_audited"
+      },
+      {
+        "function": "sh_json_array_get",
+        "result": "unsupported",
+        "proof_status": "no independent ownership witness",
+        "reason": "CR901: unsupported preprocessing or implementation extension",
+        "verification_ms": 835,
+        "configured_audit": "source_audited"
+      }
+    ]
+  }
+}

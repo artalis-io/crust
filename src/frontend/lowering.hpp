@@ -1,0 +1,1255 @@
+#pragma once
+#include "../admission/direct_return.hpp"
+#include "../kernel/kernel.hpp"
+#include "database.hpp"
+#include "llvm/Support/FileSystem.h"
+#include "headers.hpp"
+#include "llvm/Support/SHA256.h"
+#include "llvm/ADT/StringExtras.h"
+#include "clang/AST/ASTContext.h"
+#include "clang/Basic/TargetInfo.h"
+#include "clang/Basic/Builtins.h"
+#include "clang/AST/Attr.h"
+#include "clang/AST/Expr.h"
+#include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/Frontend/ASTUnit.h"
+#include "clang/Tooling/Tooling.h"
+#include "llvm/Support/JSON.h"
+#include "llvm/Support/VirtualFileSystem.h"
+#include <fstream>
+#include <map>
+#include <set>
+#include <sstream>
+
+using namespace clang;
+using namespace crust;
+
+namespace crust::frontend {
+// Inventory walks file-scope declarations. Reject a contract written anywhere
+// that inventory cannot represent, even in an otherwise unverified body.
+inline bool designatesVerification(llvm::StringRef effect) {
+  return effect == "crust.verified" || effect == "crust.return.interface";
+}
+struct ReturnPermission { bool shared; bool assumed; };
+inline std::optional<ReturnPermission> returnPermission(const FunctionDecl *fn) {
+  if (!fn->hasAttrs()) return {};
+  bool verified = false, shared = false, exclusive = false;
+  for (const auto *attr : fn->getAttrs()) {
+    const auto *a = dyn_cast<AnnotateAttr>(attr);
+    if (!a) return {};
+    const auto mode = a->getAnnotation();
+    if (fn->getAttrs().size() == 1) {
+      if (mode == "crust.trust.return.shared") return ReturnPermission{true,true};
+      if (mode == "crust.trust.return.mut") return ReturnPermission{false,true};
+    }
+    if (mode == "crust.verified") verified = true;
+    else if (mode == "crust.borrow") shared = true;
+    else if (mode == "crust.mut") exclusive = true;
+    else return {};
+  }
+  if (fn->getAttrs().size() == 2 && verified && (shared != exclusive))
+    return ReturnPermission{shared,false};
+  return {};
+}
+class ContractScope : public RecursiveASTVisitor<ContractScope> {
+public:
+  bool VisitDecl(Decl *d) {
+    for (const auto *a : d->specific_attrs<AnnotateAttr>()) {
+      if (a->getAnnotation() == "crust.lifetime.source") {
+        const auto *param = dyn_cast<ParmVarDecl>(d);
+        const auto *fn = param ? dyn_cast<FunctionDecl>(param->getDeclContext()) : nullptr;
+        if (!fn || !fn->getLexicalDeclContext()->isTranslationUnit()) return false;
+        if (!returnPermission(fn)) return false;
+      }
+      if (!designatesVerification(a->getAnnotation()) &&
+          !a->getAnnotation().starts_with("crust.trust.")) continue;
+      if (!isa<FunctionDecl>(d) || !d->getLexicalDeclContext()->isTranslationUnit())
+        return false;
+    }
+    return true;
+  }
+};
+
+inline std::string annotation(const Decl *d) {
+  if (!d->hasAttrs())
+    return "";
+  auto attrs = d->getAttrs();
+  if (attrs.size() == 1)
+    if (auto *a = dyn_cast<AnnotateAttr>(attrs.front()))
+      return a->getAnnotation().str();
+  return "<unsupported attributes>";
+}
+inline bool handle(QualType t) {
+  return !t.hasQualifiers() && t->isPointerType() &&
+         !t->getPointeeType().hasQualifiers() &&
+         t->getPointeeType()->isStructureType() && !t->isVariablyModifiedType();
+}
+// C adjusts array and function formals to pointer types. Their written
+// declarators may carry preconditions or evaluation that a pointer CFG omits.
+inline bool plainParameter(const ParmVarDecl *parameter) {
+  const auto original = parameter->getOriginalType();
+  return !original->isArrayType() && !original->isFunctionType() &&
+         !original->isVariablyModifiedType();
+}
+// A marker belongs to a ParmVarDecl. Its semantic position survives parameter
+// renaming. Secondary pointers are borrowed just for this synchronous call.
+struct BorrowedResult {
+  unsigned source;
+  bool explicitSource;
+  bool shared;
+  std::vector<unsigned> callBorrows;
+};
+inline std::optional<BorrowedResult> borrowedResult(const FunctionDecl *fn, ASTContext &ctx) {
+  const auto mode = returnPermission(fn);
+  if (!mode || !handle(fn->getReturnType()) || !fn->getNumParams() || fn->isVariadic() ||
+      !fn->getType()->getAs<FunctionProtoType>()) return {};
+  BorrowedResult result{0,false,mode->shared,{}};
+  for (unsigned i = 0; i < fn->getNumParams(); ++i) {
+    const auto *p = fn->getParamDecl(i);
+    if (!plainParameter(p)) return {};
+    const auto mode = annotation(p);
+    if (mode == "crust.lifetime.source") {
+      if (result.explicitSource) return {};
+      result.source = i;
+      result.explicitSource = true;
+    } else if (mode == "crust.borrow") {
+      if (!handle(p->getOriginalType())) return {};
+      result.callBorrows.push_back(i);
+      continue;
+    } else if (mode.empty() && ctx.hasSameType(p->getOriginalType(), ctx.IntTy)) {
+      continue;
+    } else if (!mode.empty() || fn->getNumParams() != 1) {
+      return {};
+    }
+    if (!handle(p->getOriginalType())) return {};
+  }
+  if (!result.explicitSource &&
+      (fn->getNumParams() != 1 || fn->getParamDecl(0)->hasAttrs())) return {};
+  const auto *source = fn->getParamDecl(result.source);
+  if (!handle(source->getOriginalType()) ||
+      !ctx.hasSameType(source->getOriginalType(),fn->getReturnType())) return {};
+  return result;
+}
+inline std::string trustDescription(const FunctionDecl *fn, llvm::StringRef effect, ASTContext &ctx) {
+  auto text = fn->getNameAsString() + "=" + effect.str() + " " +
+              fn->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy());
+  const auto result = borrowedResult(fn,ctx);
+  if (result && result->explicitSource)
+    text += " [result_from_arg=" + std::to_string(result->source) + "]";
+  return text;
+}
+// Whole-object calls cannot inspect or replace a projected owner's pointer bits.
+inline bool hasOwnedField(QualType t) {
+  if (!handle(t)) return false;
+  const auto *record = t->getPointeeType()->getAsRecordDecl()->getDefinition();
+  if (!record) return false;
+  for (const auto *field : record->fields())
+    if (annotation(field) == "crust.own") return true;
+  return false;
+}
+using crust::source::operand;
+using crust::source::binding;
+using crust::source::ReturnBody;
+using crust::source::checkReturnedSource;
+inline llvm::json::Object resultContract(const BorrowedResult &result) {
+  llvm::json::Array others;
+  for (auto i : result.callBorrows) others.push_back(static_cast<int64_t>(i));
+  return llvm::json::Object{{"source_parameter",static_cast<int64_t>(result.source)},
+      {"source_selection",result.explicitSource ? "explicit" : "elided"},
+      {"permission",result.shared ? "shared" : "exclusive"},
+      {"call_scoped_shared_parameters",std::move(others)}};
+}
+// Resolve exactly one immutable file-scope dispatch slot. Reading this table
+// cannot evaluate user expressions or observe a replacement callback in C11.
+const FunctionDecl *deepCallback(const Expr *callee, ASTContext &ctx,
+                                 std::string &dispatch) {
+  const auto *member = dyn_cast<MemberExpr>(operand(callee));
+  if (!member || member->isArrow()) return nullptr;
+  const auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+  const auto *table = binding(member->getBase());
+  if (!field || annotation(field) != "crust.callback.deep_destroy" ||
+      !table || !table->isFileVarDecl() || table->getStorageClass() != SC_Static ||
+      table->getTLSKind() != VarDecl::TLS_None ||
+      table->hasAttrs() || !table->isFirstDecl() || table->getMostRecentDecl() != table ||
+      !table->getType().isConstQualified() || table->getType().isVolatileQualified() ||
+      !field->getParent()->isStruct() || field->getParent()->hasAttrs() ||
+      std::distance(field->getParent()->field_begin(),field->getParent()->field_end()) != 1 ||
+      !field->getType()->isFunctionPointerType() || field->getType().hasQualifiers())
+    return nullptr;
+  const auto *init = dyn_cast_or_null<InitListExpr>(table->getInit());
+  if (!init || init->getNumInits() != 1) return nullptr;
+  const auto *target = dyn_cast<DeclRefExpr>(operand(init->getInit(0)));
+  const auto *fn = target ? dyn_cast<FunctionDecl>(target->getDecl()) : nullptr;
+  if (!fn || annotation(fn) != "crust.trust.alloc.deep_destroy" ||
+      !ctx.hasSameType(fn->getType(),field->getType()->getPointeeType())) return nullptr;
+  dispatch = table->getNameAsString() + "." + field->getNameAsString() +
+             "=crust.callback.deep_destroy " + fn->getNameAsString();
+  return fn;
+}
+inline bool basePointer(QualType t) {
+  if (t.hasQualifiers() || !t->isPointerType() || t->isVariablyModifiedType()) return false;
+  auto object = t->getPointeeType();
+  return !object.hasQualifiers() &&
+         (object->isVoidType() || object->isIntegerType() ||
+          (object->isStructureType() && object->isIncompleteType()));
+}
+
+struct ScalarInspection {
+  const ParmVarDecl *source;
+  const FieldDecl *field;
+  int64_t onNull;
+};
+
+struct ParameterEffects {
+  std::vector<unsigned> consumes;
+  std::vector<unsigned> shared;
+  std::optional<ScalarInspection> inspection;
+  bool closedScalar = false;
+};
+using BoundEffects = std::map<const FunctionDecl *, ParameterEffects>;
+inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effects,
+                   const std::string &selected = {}) {
+  auto refuseDecl = [&](const NamedDecl *decl, llvm::StringRef reason) {
+    if (!selected.empty()) {
+      auto &diagnostics = ctx.getDiagnostics();
+      diagnostics.Report(decl->getLocation(), diagnostics.getCustomDiagID(
+          DiagnosticsEngine::Error, "CR851: %0 on %1"))
+          << reason << decl->getQualifiedNameAsString();
+    }
+    return false;
+  };
+  std::ifstream input(path);
+  std::string bytes(65537, '\0');
+  input.read(bytes.data(), bytes.size());
+  if (!input.eof() || input.bad() || input.gcount() == 0 || input.gcount() > 65536) return false;
+  bytes.resize(input.gcount());
+  auto parsed = llvm::json::parse(bytes);
+  if (!parsed) { llvm::consumeError(parsed.takeError()); return false; }
+  const auto *rows = parsed->getAsArray();
+  if (!rows || rows->empty()) return false;
+  for (const auto &row : *rows) {
+    const auto *o = row.getAsObject();
+    if (!o || o->size() != 5) return false;
+    const auto name = o->getString("function"), linkage = o->getString("linkage"),
+               effect = o->getString("effect"), evidence = o->getString("evidence");
+    if (!name || !linkage || !effect || !evidence) return false;
+    const bool checked = *evidence == "definition";
+    if ((!checked && *evidence != "assumed") || (checked && !selected.empty() && *name != selected))
+      return false;
+    FunctionDecl *fn = nullptr;
+    for (auto *d : ctx.getTranslationUnitDecl()->decls())
+      if (auto *f = dyn_cast<FunctionDecl>(d); f && f->getName() == *name && !f->isImplicit()) {
+        if (fn && (selected.empty() || fn->getCanonicalDecl() != f->getCanonicalDecl())) return false;
+        if (!fn || f->doesThisDeclarationHaveABody()) fn = f;
+      }
+    if (!fn) return false;
+    if (checked != fn->doesThisDeclarationHaveABody())
+      return refuseDecl(fn, "evidence designation disagrees with definition availability");
+    if (*linkage != (fn->getFormalLinkage() == Linkage::Internal ? "internal" : "external"))
+      return refuseDecl(fn, "contract linkage mismatch");
+    for (auto *decl : fn->redecls()) {
+      if (decl->isVariadic() || !decl->getType()->getAs<FunctionProtoType>() ||
+          !ctx.hasSameType(decl->getType(),fn->getType())) return false;
+      for (auto *attr : decl->getAttrs())
+        if (!isa<BuiltinAttr>(attr) || checked || !decl->getBuiltinID() ||
+            (!ctx.BuiltinInfo.isPredefinedLibFunction(decl->getBuiltinID()) || ctx.BuiltinInfo.isUnevaluated(decl->getBuiltinID())))
+          return refuseDecl(decl, std::string("unsupported attribute ") + attr->getSpelling());
+      for (auto *param : decl->parameters())
+        if (!plainParameter(param) || param->hasAttrs()) return false;
+    }
+    ParameterEffects parameters;
+    if (*effect == "scalar_function") {
+      const auto *params = o->getArray("parameter");
+      if (!checked || selected.empty() || !params || !params->empty() || fn->getNumParams() ||
+          !ctx.hasSameType(fn->getReturnType(),ctx.IntTy)) return false;
+      parameters.closedScalar = true;
+      if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+      continue;
+    }
+    if (*effect == "inspect_shared") {
+      // The record is selected by the parameter declaration; member spelling
+      // is resolved once, within that record. No ambient name lookup.
+      const auto *projection = o->getObject("parameter");
+      if (selected.empty() || !projection || projection->size() != 3 ||
+          !ctx.hasSameType(fn->getReturnType(),ctx.IntTy)) return false;
+      auto pos = projection->getInteger("source");
+      auto member = projection->getString("member");
+      auto fallback = projection->getInteger("on_null");
+      if (!pos || *pos < 0 || static_cast<uint64_t>(*pos) >= fn->getNumParams() ||
+          !member || !fallback ||
+          !llvm::isIntN(ctx.getIntWidth(ctx.IntTy), *fallback)) return false;
+      auto *source = fn->getParamDecl(*pos);
+      auto pointer = source->getOriginalType().getCanonicalType();
+      if (!pointer->isPointerType() || pointer.hasQualifiers()) return false;
+      auto object = pointer->getPointeeType();
+      if (object.getQualifiers() != ctx.IntTy.withConst().getQualifiers()) return false;
+      auto *record = object->getAsRecordDecl();
+      if (!record || !(record = record->getDefinition()) || !record->isStruct() ||
+          record->hasAttrs()) return false;
+      const FieldDecl *field = nullptr;
+      for (auto *f : record->fields()) {
+        if (f->getName() != *member) continue;
+        if (!f->getIdentifier() || f->isBitField() || f->hasAttrs() ||
+            !ctx.hasSameType(f->getType(), ctx.IntTy)) return false;
+        field = f;
+      }
+      if (!field) return refuseDecl(source, "unresolved inspection field");
+      parameters.inspection = ScalarInspection{source, field, *fallback};
+      if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+      continue;
+    }
+    auto &positions = parameters.consumes;
+    auto add = [&](std::vector<unsigned> &out, std::optional<int64_t> pos) {
+      if (!pos || *pos < 0 || static_cast<uint64_t>(*pos) >= fn->getNumParams() ||
+          !basePointer(fn->getParamDecl(*pos)->getOriginalType()) ||
+          (std::count(positions.begin(),positions.end(),*pos) || std::count(parameters.shared.begin(),parameters.shared.end(),*pos))) return false;
+      out.push_back(*pos);
+      return true;
+    };
+    if (auto *mixed = o->getObject("parameter")) {
+      auto *own = mixed->getArray("consume"), *share = mixed->getArray("shared");
+      if (mixed->size()!=2 || !own || !share || *effect != "consume") return false;
+      for (const auto &v : *own) if (!add(positions,v.getAsInteger())) return false;
+      for (const auto &v : *share) if (!add(parameters.shared,v.getAsInteger())) return false;
+    } else if (auto *array = o->getArray("parameter")) {
+      for (const auto &value : *array) if (!add(positions,value.getAsInteger())) return false;
+    } else if (!add(positions,o->getInteger("parameter"))) return false;
+    if (positions.empty() || !effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+    auto mark = [&](Decl *decl, llvm::StringRef tag) {
+      decl->addAttr(AnnotateAttr::CreateImplicit(ctx, tag, nullptr, 0));
+    };
+    if (*effect == "consume" && fn->getReturnType()->isVoidType()) {
+      mark(fn, checked ? "crust.verified" : "crust.trust.destroy");
+      if (checked) {
+        for (auto pos : positions) mark(fn->getParamDecl(pos), "crust.own");
+        for (auto pos : parameters.shared) mark(fn->getParamDecl(pos), "crust.borrow");
+      }
+    } else if (*effect == "return_shared" && checked && positions.size() == 1) {
+      mark(fn, "crust.verified");
+      mark(fn, "crust.borrow");
+      if (fn->getNumParams() > 1) mark(fn->getParamDecl(positions.front()), "crust.lifetime.source");
+    } else return false;
+  }
+  return true;
+}
+using crust::source::FunctionContract;
+using crust::source::ParameterEffect;
+using crust::source::Evidence;
+using Summaries = std::map<const FunctionDecl *, std::set<std::string>>;
+struct Lower {
+  ASTContext &ctx;
+  const Summaries &summaries;
+  const std::set<const FunctionDecl *> &returnDefinitions;
+  Lower(ASTContext &context, const Summaries &verified, const std::set<const FunctionDecl *> &returns)
+      : ctx(context), summaries(verified), returnDefinitions(returns) {}
+  const BoundEffects *bound = nullptr;
+  bool configured = false;
+  Program program{{}, {Block{}}};
+  std::map<const VarDecl *, unsigned> slots;
+  // Allocator capabilities are immutable inputs and have no owning operations.
+  std::map<const VarDecl *, unsigned> allocators;
+  std::vector<FunctionContract> incomingOwners;
+  std::vector<std::pair<unsigned,unsigned>> sharedFrames;
+  const ScalarInspection *inspection = nullptr;
+  const RecordDecl *integerRecord = nullptr;
+  std::map<const VarDecl *,DefinitionSite> scalarLocals;
+  unsigned heapFamily = 0;
+  bool closedScalar() const { return program.scalarSignatureBits != 0; }
+
+  // This closed profile admits direct calls to the standard allocation family.
+  // Check every redeclaration before using the target int alignment guarantee.
+  bool libraryCall(const CallExpr *c, unsigned id) const {
+    auto *fn = c->getDirectCallee();
+    auto *ref = dyn_cast<DeclRefExpr>(operand(c->getCallee()));
+    if (!fn || !ref || ref->getDecl() != fn || fn->getBuiltinID() != id || fn->hasBody() ||
+        fn->getFormalLinkage() != Linkage::External || fn->isVariadic()) return false;
+    if (fn->getNumParams() != 1) return false;
+    bool alloc = id == Builtin::BImalloc;
+    if (!ctx.hasSameType(fn->getReturnType(),alloc ? ctx.VoidPtrTy : ctx.VoidTy) ||
+        !ctx.hasSameType(fn->getParamDecl(0)->getOriginalType(),alloc ? ctx.getSizeType() : ctx.VoidPtrTy))
+      return false;
+    for (auto *decl : fn->redecls()) {
+      if (!decl->getType()->getAs<FunctionProtoType>()) return false;
+      for (auto *attr : decl->getAttrs())
+        if (!attr->isImplicit() || isa<AsmLabelAttr,AliasAttr,WeakAttr>(attr)) return false;
+    }
+    return true;
+  }
+  bool recordAllocation(const VarDecl *v) {
+    auto *cast = dyn_cast_or_null<ImplicitCastExpr>(v->getInit());
+    auto *c = cast && cast->getCastKind() == CK_BitCast ? dyn_cast<CallExpr>(cast->getSubExpr()) : nullptr;
+    auto ptr = v->getType();
+    auto *record = ptr->isPointerType() ? ptr->getPointeeType()->getAsRecordDecl() : nullptr;
+    if (!c || !libraryCall(c,Builtin::BImalloc) || c->getNumArgs() != 1 || !record ||
+        ptr.hasQualifiers() || ptr->getPointeeType().hasQualifiers() ||
+        !(record = record->getDefinition()) || !record->isStruct() || record->hasAttrs() ||
+        (integerRecord && integerRecord != record) || ctx.getCharWidth() != 8)
+      return fail(v->getLocation(),"expected allocation of a complete ordinary integer record");
+    auto *size = dyn_cast<UnaryExprOrTypeTraitExpr>(c->getArg(0));
+    if (!size || size->getKind() != UETT_SizeOf ||
+        !ctx.hasSameType(size->getTypeOfArgument(),ptr->getPointeeType()))
+      return fail(c->getExprLoc(),"allocation requires sizeof of the destination record type");
+    if (!size->isArgumentType()) {
+      auto *deref = dyn_cast<UnaryOperator>(size->getArgumentExpr()->IgnoreParens());
+      if (!deref || deref->getOpcode()!=UO_Deref || binding(deref->getSubExpr()) != v)
+        return fail(c->getExprLoc(),"unbound sizeof allocation operand");
+    }
+    auto object = ptr->getPointeeType();
+    auto bytes = ctx.getTypeSizeInChars(object).getQuantity();
+    if (bytes <= 0 || bytes > UINT32_MAX) return fail(v->getLocation(),"unsupported object extent");
+    if (!integerRecord) {
+      integerRecord = record;
+      IntegerRecordLayout layout{0,static_cast<unsigned>(bytes),
+        static_cast<unsigned>(ctx.getTypeAlignInChars(object).getQuantity()),
+        static_cast<unsigned>(ctx.getTypeAlignInChars(ctx.IntTy).getQuantity()),{}};
+      for (auto *f : record->fields()) {
+        if (!f->getIdentifier() || f->hasAttrs() || f->isBitField() ||
+            !ctx.hasSameType(f->getType(),ctx.IntTy) || ctx.getFieldOffset(f)%8)
+          return fail(f->getLocation(),"unsupported integer record member");
+        layout.offsets.push_back(ctx.getFieldOffset(f)/8);
+      }
+      program.integerRecord = layout;
+      heapFamily = program.slots.size();
+      program.slots.push_back({"heap",Kind::Allocator});
+      program.allocatorAlignments[heapFamily] = layout.intAlignment;
+      program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
+      trust.insert("ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base");
+    }
+    unsigned dst = program.slots.size(), key = dst+1;
+    slots.emplace(v,dst);
+    program.slots.push_back({v->getNameAsString(),Kind::Owner});
+    program.slots.push_back({"extent",Kind::Symbol});
+    program.literals.push_back({key,static_cast<std::uint64_t>(bytes)});
+    unsigned next = fresh();
+    auto& block = program.blocks[current];
+    block.guard = Guard::TryAllocSized;
+    block.slot = dst;
+    block.allocator = heapFamily;
+    block.extent = key;
+    block.line = line(c->getExprLoc());
+    block.successors = {next,next};
+    current = next;
+    return true;
+  }
+  const FieldDecl *integerMember(const MemberExpr *member) const {
+    if (!member || !member->isArrow() || !slots.count(binding(member->getBase()))) return nullptr;
+    auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+    return field && field->getParent() == integerRecord && ctx.hasSameType(member->getType(),ctx.IntTy) ?
+      field : nullptr;
+  }
+  std::optional<DefinitionSite> scalarValue(const Expr *expr) {
+    if (!ctx.hasSameType(expr->getType(),ctx.IntTy)) return {};
+    expr = expr->IgnoreParens();
+    const auto loc = expr->getExprLoc();
+    auto definition = [&]() { return DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())}; };
+    if (const auto *lit = dyn_cast<IntegerLiteral>(expr)) {
+      auto site = definition();
+      emit(Op::DefineInt,0,0,loc);
+      program.blocks[current].instructions.back().literal = lit->getValue().getSExtValue();
+      return site;
+    }
+    const auto *load = dyn_cast<ImplicitCastExpr>(expr);
+    if (!load || load->getCastKind() != CK_LValueToRValue) return {};
+    if (auto local = scalarLocals.find(binding(expr)); local != scalarLocals.end()) return local->second;
+    const auto *member = dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens());
+    const auto *field = integerMember(member);
+    if (!field) return {};
+    unsigned loan = program.slots.size();
+    program.slots.push_back({"reader",Kind::Loan});
+    emit(Op::Shared,slots.at(binding(member->getBase())),loan,loc);
+    auto site = definition();
+    emit(Op::LoadMember,loan,0,loc);
+    program.blocks[current].instructions.back().projection = project(field);
+    emit(Op::End,loan,0,loc);
+    return site;
+  }
+  IntProjection project(const FieldDecl *field) const {
+    // This profile introduces exactly one record, designated by the formal.
+    return {0, field->getFieldIndex(), ctx.getIntWidth(ctx.IntTy), ctx.getFieldOffset(field)};
+  }
+  bool body(const FunctionDecl *fn) {
+    if (!stmt(fn->getBody(), true)) return false;
+    for (auto &block : program.blocks) {
+      if (!block.successors.empty() || block.guard != Guard::None || block.unreachable) continue;
+      for (auto [base,loan] : sharedFrames) {
+        block.instructions.push_back({Op::End,loan});
+        block.instructions.push_back({Op::Destroy,base});
+      }
+    }
+    return true;
+  }
+  bool addParameter(const FunctionDecl *f, const ParmVarDecl *p) {
+    if (!plainParameter(p)) return false;
+    if (inspection && p == inspection->source) {
+      unsigned slot = program.slots.size();
+      slots.emplace(p, slot);
+      program.slots.push_back({"arg" + std::to_string(p->getFunctionScopeIndex()), Kind::Loan});
+      program.sharedInput = NullableSharedInput{p->getFunctionScopeIndex(),slot,
+                                                project(inspection->field),inspection->onNull};
+      return true;
+    }
+    const bool ownsInput = std::any_of(f->param_begin(), f->param_end(),
+                                      [](auto *input) { return annotation(input) == "crust.own"; });
+    if (!p->hasAttrs() && (ctx.hasSameType(p->getType(),ctx.IntTy) ||
+        (ownsInput && !p->getType().hasQualifiers() &&
+         (p->getType()->isIntegerType() || basePointer(p->getOriginalType())))))
+      return true;
+    if (annotation(p) == "crust.borrow" && annotation(f) == "crust.verified" &&
+        basePointer(p->getOriginalType())) {
+      unsigned base = program.slots.size(), loan = base + 1;
+      program.slots.push_back({"frame" + std::to_string(base),Kind::Owner});
+      program.slots.push_back({"arg" + std::to_string(p->getFunctionScopeIndex()),Kind::Loan});
+      slots.emplace(p,loan);
+      sharedFrames.emplace_back(base,loan);
+      emit(Op::Alloc,base,0,p->getLocation());
+      emit(Op::Shared,base,loan,p->getLocation());
+      return true;
+    }
+    if (annotation(p) == "crust.own" && annotation(f) == "crust.verified" &&
+        basePointer(p->getOriginalType())) {
+      unsigned slot = program.slots.size();
+      slots.emplace(p, slot);
+      program.slots.push_back({"arg" + std::to_string(p->getFunctionScopeIndex()), Kind::Owner});
+      incomingOwners.push_back({f, p, ParameterEffect::Consume, Evidence::Definition});
+      // Harness entry, not a C allocation. Instantiate a caller-supplied
+      // distinct live default-family base with no children or active loans.
+      emit(Op::Alloc, slot, 0, p->getLocation());
+      return true;
+    }
+    if (annotation(p) != "crust.allocator" || !handle(p->getOriginalType()) ||
+        !handle(p->getType()) || p->getName().empty())
+      return false;
+    allocators.emplace(p, static_cast<unsigned>(program.slots.size()));
+    program.slots.push_back({p->getNameAsString(), Kind::Allocator});
+    trust.insert(f->getNameAsString() + "." + p->getNameAsString() +
+                 "=crust.allocator.valid_stable " +
+                 p->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy()));
+    return true;
+  }
+  llvm::json::Object entryContract(const FunctionDecl *fn) const {
+    llvm::json::Array owners, loans;
+    for (const auto &contract : incomingOwners) owners.push_back(static_cast<int64_t>(contract.position()));
+    for (const auto *p : fn->parameters())
+      if (annotation(p) == "crust.borrow") loans.push_back(static_cast<int64_t>(p->getFunctionScopeIndex()));
+    return llvm::json::Object{{"consumes",std::move(owners)},{"shared",std::move(loans)},
+        {"linkage",fn->getFormalLinkage()==Linkage::Internal ? "internal" : "external"},
+        {"function",fn->getNameAsString()},
+        {"signature", fn->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy())},
+        {"family","default"},{"entry","distinct live bases without children or external loans; other pointer values independent"},
+        {"cfg_entry","alloc instantiates supplied owners and private shared-loan frames"}};
+  }
+  struct FieldSlots { unsigned value; unsigned parentLoan; };
+  std::map<const VarDecl *, FieldSlots> fields;
+  std::set<const VarDecl *> interfaceLoans;
+  const FunctionDecl *exportingFunction = nullptr;
+  const FieldDecl *exportedField = nullptr;
+  bool exportsNull = false;
+  std::set<std::string> trust;
+  unsigned current = 0;
+  Result error;
+  std::vector<std::pair<unsigned, unsigned>> loops; // condition, exit
+  std::map<const LabelDecl *, unsigned> labels;
+  bool condition(const Expr *e) const {
+    auto *p = dyn_cast_or_null<ParmVarDecl>(binding(e));
+    return p && ctx.hasSameType(p->getType(), ctx.IntTy);
+  }
+  unsigned line(SourceLocation s) const {
+    return ctx.getSourceManager().getExpansionLineNumber(s);
+  }
+  bool fail(SourceLocation s, std::string why) {
+    error = {"CR900", std::move(why), line(s)};
+    return false;
+  }
+  unsigned fresh() {
+    program.blocks.emplace_back();
+    return static_cast<unsigned>(program.blocks.size() - 1);
+  }
+  void emit(Op op, unsigned a, unsigned b, SourceLocation loc) {
+    program.blocks[current].instructions.push_back({op, a, b, line(loc)});
+  }
+  const VarDecl *moveSource(const Expr *e) {
+    const auto *g = dyn_cast<GenericSelectionExpr>(operand(e));
+    if (!g || !g->isExprPredicate() || g->getNumAssocs() != 1 ||
+        g->getAssocTypeSourceInfos()[0] != nullptr)
+      return nullptr;
+    auto *src = binding(g->getResultExpr());
+    return src && src == binding(g->getControllingExpr()) ? src : nullptr;
+  }
+  // One owning field of one direct local owner. The hidden exclusive loan
+  // remains live across CFG edges for the entire occupancy of that field.
+  FieldSlots *projectedField(const VarDecl *parent, const FieldDecl *field, QualType expected) {
+    if (!field || !slots.count(parent) ||
+        program.slots[slots.at(parent)].kind != Kind::Owner ||
+        annotation(field) != "crust.own" || !handle(field->getType()) ||
+        !ctx.hasSameType(field->getType(), expected) || hasOwnedField(expected))
+      return nullptr;
+    const RecordDecl *record = field->getParent();
+    if (!record->isStruct() || record->hasAttrs() || field->isBitField() ||
+        std::distance(record->field_begin(),record->field_end()) != 1 ||
+        parent->getType()->getPointeeType()->getAsRecordDecl()->getCanonicalDecl() !=
+            record->getCanonicalDecl())
+      return nullptr;
+    auto it = fields.find(parent);
+    if (it == fields.end()) {
+      const unsigned value = static_cast<unsigned>(program.slots.size());
+      const std::string name = parent->getNameAsString() + "->" + field->getNameAsString();
+      program.slots.push_back({name, Kind::Owner});
+      program.slots.push_back({name + " parent loan", Kind::Loan});
+      it = fields.emplace(parent, FieldSlots{value, value + 1}).first;
+    }
+    return &it->second;
+  }
+  FieldSlots *projectedField(const MemberExpr *member, QualType expected) {
+    if (!member->isArrow()) return nullptr;
+    return projectedField(binding(member->getBase()),dyn_cast<FieldDecl>(member->getMemberDecl()),
+                          expected);
+  }
+  // Only named integer payload is exposed by this first-member projection.
+  // Exclude nested pointers, callback capabilities, atomics and layout extensions.
+  static bool plainIntegerField(const FieldDecl *field) {
+    return field->getIdentifier() && !field->hasAttrs() && !field->isBitField() &&
+           !field->getType().hasQualifiers() && field->getType()->isIntegerType();
+  }
+  bool interfacePlace(QualType expected, const UnaryOperator *address,
+                      const VarDecl *&owner, const FieldDecl *&field) {
+    const auto loc = address->getExprLoc();
+    const auto *member = dyn_cast<MemberExpr>(operand(address->getSubExpr()));
+    if (!member || !member->isArrow()) return fail(loc, "expected &owner->interface");
+    owner = binding(member->getBase());
+    field = dyn_cast<FieldDecl>(member->getMemberDecl());
+    if (!slots.count(owner) || program.slots[slots.at(owner)].kind != Kind::Owner ||
+        !field || !field->getIdentifier() || field->isBitField() ||
+        annotation(field) != "crust.interface" || field->getType().hasQualifiers() ||
+        !field->getType()->isStructureType() ||
+        !ctx.hasSameType(expected, address->getType()))
+      return fail(loc, "interface loan requires a direct owner and matching CR_INTERFACE member");
+    const auto *parent = field->getParent();
+    const auto *base = field->getType()->getAsRecordDecl()->getDefinition();
+    if (!parent->isStruct() || parent->hasAttrs() || !parent->isCompleteDefinition() ||
+        parent->field_empty() || *parent->field_begin() != field ||
+        parent->getCanonicalDecl() != owner->getType()->getPointeeType()->getAsRecordDecl()->getCanonicalDecl() ||
+        !base || !base->isStruct() || base->hasAttrs() || base->field_empty())
+      return fail(loc, "interface must be the first embedded member of a complete plain struct");
+    for (const auto *f : parent->fields())
+      if (f != field && !plainIntegerField(f))
+        return fail(loc, "unsupported parent field beside projected interface");
+    for (const auto *f : base->fields())
+      if (!plainIntegerField(f))
+        return fail(loc, "interface payload requires plain unqualified integer fields");
+    return true;
+  }
+  bool borrowInterface(const VarDecl *loan, const UnaryOperator *address) {
+    const VarDecl *owner = nullptr;
+    const FieldDecl *field = nullptr;
+    if (!interfacePlace(loan->getType(), address, owner, field)) return false;
+    const auto loc = address->getExprLoc();
+    interfaceLoans.insert(loan);
+    emit(annotation(loan) == "crust.borrow" ? Op::Shared : Op::Exclusive,
+         slots.at(owner), slots.at(loan), loc);
+    return true;
+  }
+  bool returnInterface(const ReturnStmt *ret) {
+    const auto loc = ret->getBeginLoc();
+    const auto *value = ret->getRetValue();
+    if (!value) return fail(loc, "owning interface return requires a value");
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(value->IgnoreParens());
+        cast && cast->getCastKind() == CK_NullToPointer) {
+      const auto *zero = dyn_cast<IntegerLiteral>(operand(cast->getSubExpr()));
+      if (!zero || !zero->getValue().isZero())
+        return fail(loc, "expected a literal null return");
+      emit(Op::ExportNull, 0, 0, loc);
+      exportsNull = true;
+    } else {
+      const auto *address = dyn_cast<UnaryOperator>(operand(value));
+      if (!address || address->getOpcode() != UO_AddrOf)
+        return fail(loc, "expected return &owner->interface or return 0");
+      const VarDecl *owner = nullptr;
+      const FieldDecl *field = nullptr;
+      if (!interfacePlace(exportingFunction->getReturnType(), address, owner, field))
+        return false;
+      const auto *parent = field->getParent();
+      const auto *base = field->getType()->getAsRecordDecl();
+      if (!parent->getIdentifier() || !base->getIdentifier() ||
+          !parent->getDeclContext()->isTranslationUnit() || !base->getDeclContext()->isTranslationUnit() ||
+          (exportedField && exportedField != field))
+        return fail(loc, "interface result must have one named file-scope origin layout and member");
+      exportedField = field;
+      program.interfaceLayout = parent->getNameAsString();
+      program.interfaceType = base->getNameAsString();
+      program.interfaceMember = field->getNameAsString();
+      if (allocators.empty()) emit(Op::Export, slots.at(owner), 0, loc);
+      else emit(Op::ExportWith, slots.at(owner), allocators.begin()->second, loc);
+    }
+    current = fresh();
+    return true;
+  }
+  llvm::json::Object interfaceSummary() const {
+    llvm::json::Object family{{"kind", "default"}};
+    if (!allocators.empty()) {
+      const auto *parameter = cast<ParmVarDecl>(allocators.begin()->first);
+      family = llvm::json::Object{{"kind", "parameter"}, {"name", parameter->getNameAsString()},
+                {"index", static_cast<int64_t>(parameter->getFunctionScopeIndex())},
+                {"lifetime", "stable_through_final_release"},
+                {"type", parameter->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy())}};
+    }
+    return llvm::json::Object{{"kind", "owning_first_member"}, {"origin_struct", program.interfaceLayout},
+              {"interface_struct", program.interfaceType}, {"member", program.interfaceMember},
+              {"nullable", exportsNull}, {"nonnull_obligation", "release_enclosing_resource_once"},
+              {"allocator", std::move(family)}};
+  }
+  bool installField(const MemberExpr *member, const VarDecl *local, SourceLocation loc) {
+    if (!slots.count(local) || program.slots[slots.at(local)].kind != Kind::Owner)
+      return fail(loc, "field installation requires an explicit move of a local owner");
+    const auto *field = projectedField(member,local->getType());
+    if (!field) return fail(loc, "expected a single matching CR_OWN field of a direct owner");
+    emit(Op::Exclusive, slots.at(binding(member->getBase())), field->parentLoan, loc);
+    emit(Op::Move, slots.at(local), field->value, loc);
+    return true;
+  }
+  const MemberExpr *movedField(const Expr *e) const {
+    const auto *g = dyn_cast<GenericSelectionExpr>(operand(e));
+    if (!g || !g->isExprPredicate() || g->getNumAssocs() != 1 ||
+        g->getAssocTypeSourceInfos()[0] != nullptr) return nullptr;
+    const auto *selected = dyn_cast<MemberExpr>(operand(g->getResultExpr()));
+    const auto *control = dyn_cast<MemberExpr>(operand(g->getControllingExpr()));
+    if (!selected || !control || !control->isArrow() ||
+        selected->getMemberDecl() != control->getMemberDecl() ||
+        binding(selected->getBase()) != binding(control->getBase())) return nullptr;
+    return selected;
+  }
+  bool deepDestroy(const CallExpr *c, const FunctionDecl *f, const VarDecl *dest) {
+    const auto loc = c->getExprLoc();
+    if (dest || c->getNumArgs() != 3 || !f->getReturnType()->isVoidType())
+      return fail(loc, "deep release requires two allocator arguments and a moved parent");
+    for (const auto *param : f->parameters())
+      if (param->hasAttrs() || !handle(param->getOriginalType()))
+        return fail(loc, "deep release requires plain typed pointer parameters");
+    const auto *parentDomain = binding(c->getArg(0));
+    const auto *childDomain = binding(c->getArg(1));
+    const auto *parent = moveSource(c->getArg(2));
+    if (!allocators.count(parentDomain) || !allocators.count(childDomain) ||
+        !slots.count(parent) || !ctx.hasSameType(parentDomain->getType(),f->getParamDecl(0)->getType()) ||
+        !ctx.hasSameType(childDomain->getType(),f->getParamDecl(1)->getType()) ||
+        !ctx.hasSameType(parent->getType(),f->getParamDecl(2)->getType()))
+      return fail(loc, "deep release requires matching allocator parameters and moved parent");
+    const auto *record = parent->getType()->getPointeeType()->getAsRecordDecl()->getDefinition();
+    if (!record || record->field_empty()) return fail(loc, "deep release requires a tracked field");
+    const auto *field = *record->field_begin();
+    const auto *projection = projectedField(parent, field, field->getType());
+    if (!projection) return fail(loc, "deep release requires one non-nested owned field");
+    emit(Op::DestroyWith, projection->value, allocators.at(childDomain), loc);
+    emit(Op::End, projection->parentLoan, 0, loc);
+    emit(Op::DestroyWith, slots.at(parent), allocators.at(parentDomain), loc);
+    trust.insert(f->getNameAsString() + "=crust.field.consume_child_first " + field->getNameAsString());
+    return true;
+  }
+  bool consumeArgument(const CallExpr *call, const FunctionContract &contract) {
+    const auto *callee = contract.function;
+    if (!basePointer(contract.parameter->getOriginalType()) && !handle(contract.parameter->getOriginalType())) return fail(call->getExprLoc(),"unsupported consuming pointer representation");
+    if (contract.evidence != Evidence::Assumed || contract.effect != ParameterEffect::Consume ||
+        contract.parameter->getDeclContext() != callee || call->getDirectCallee() != callee)
+      return fail(call->getExprLoc(), "consuming call does not match the bound declaration");
+    auto *actual = call->getArg(contract.position());
+    const VarDecl *arg = moveSource(actual);
+    if (!arg && !incomingOwners.empty()) arg = binding(actual);
+    auto slot = slots.find(arg);
+    if (slot == slots.end() || program.slots[slot->second].kind != Kind::Owner ||
+        !ctx.hasSameType(arg->getType(), contract.parameter->getType()))
+      return fail(call->getExprLoc(), "expected tracked owner of exact contract type");
+    emit(Op::Destroy, slot->second, 0, call->getExprLoc());
+    return true;
+  }
+  bool call(const CallExpr *c, const VarDecl *dest) {
+    auto loc = c->getExprLoc();
+    const auto *f = c->getDirectCallee();
+    auto *ref = dyn_cast<DeclRefExpr>(operand(c->getCallee()));
+    ParameterEffects formal;
+    bool externalBinding = f && bound && bound->count(f->getCanonicalDecl()) && !f->hasBody();
+    if (externalBinding) formal = bound->at(f->getCanonicalDecl());
+    else if (!configured && f && annotation(f) == "crust.trust.destroy" && !f->hasBody() &&
+             f->isFirstDecl() && f->getMostRecentDecl() == f && !f->isVariadic() &&
+             f->getType()->getAs<FunctionProtoType>() && f->getReturnType()->isVoidType()) {
+      for (auto *p : f->parameters()) {
+        if (!plainParameter(p)) return fail(loc, "invalid consuming declarator");
+        auto mode = annotation(p);
+        if (mode == "crust.own") formal.consumes.push_back(p->getFunctionScopeIndex());
+        else if (mode == "crust.borrow") formal.shared.push_back(p->getFunctionScopeIndex());
+        else if (!mode.empty()) return fail(loc, "unsupported formal permission");
+      }
+    }
+    if (!formal.consumes.empty()) {
+      if (dest || !ref || ref->getDecl() != f || c->getNumArgs() != f->getNumParams())
+        return fail(loc, "invalid declaration-bound consuming call");
+      const auto &positions = formal.consumes;
+      for (unsigned i = 0; i < c->getNumArgs(); ++i) {
+        if (std::count(positions.begin(),positions.end(),i)) {
+          if (!consumeArgument(c, {f, f->getParamDecl(i), ParameterEffect::Consume, Evidence::Assumed}))
+            return false;
+        } else if (std::count(formal.shared.begin(),formal.shared.end(),i)) {
+          auto *arg = binding(c->getArg(i));
+          auto found = slots.find(arg);
+          if (found == slots.end() || program.slots[found->second].kind != Kind::Loan ||
+              !basePointer(f->getParamDecl(i)->getOriginalType()) ||
+              !ctx.hasSameType(arg->getType(), f->getParamDecl(i)->getType()))
+            return fail(loc,"expected tracked borrow of exact type");
+          emit(Op::Read,found->second,0,loc);
+        } else {
+          auto *arg = dyn_cast_or_null<ParmVarDecl>(binding(c->getArg(i)));
+          if (!arg || arg->hasAttrs() || arg->getType().hasQualifiers() ||
+              !ctx.hasSameType(arg->getType(), f->getParamDecl(i)->getType()))
+            return fail(loc, "ordinary argument must be a plain parameter of matching type");
+        }
+      }
+      auto description = trustDescription(f,"crust.trust.destroy",ctx);
+      if (f->getNumParams() != 1) {
+        for (unsigned i : formal.consumes) description += " consume=" + std::to_string(i);
+        for (unsigned i : formal.shared) description += " shared=" + std::to_string(i);
+      }
+      trust.insert(description);
+      return true;
+    }
+    if (configured) return fail(loc, "call outside bound external effects");
+    auto summary = summaries.find(f);
+    if (summary != summaries.end()) {
+      if (dest || !ref || ref->getDecl() != f || c->getNumArgs() != f->getNumParams())
+        return fail(loc, "expected direct call to verified static definition");
+      for (const Expr *arg : c->arguments()) {
+        auto *literal = dyn_cast<IntegerLiteral>(operand(arg));
+        if (!condition(arg) && !(literal && ctx.hasSameType(literal->getType(),ctx.IntTy)))
+          return fail(arg->getExprLoc(), "verified call requires int parameter or int literal");
+      }
+      // This checked summary has no effects on the caller's tracked places.
+      trust.insert(summary->second.begin(), summary->second.end());
+      return true;
+    }
+    std::string dispatch;
+    if (!f) f = deepCallback(c->getCallee(),ctx,dispatch);
+    const bool checkedReturn = returnDefinitions.count(f);
+    if (!f || (dispatch.empty() && (!ref || ref->getDecl() != f)) || !f->isFirstDecl() ||
+        f->getMostRecentDecl() != f || f->isVariadic() || !f->getType()->getAs<FunctionProtoType>() ||
+        (!checkedReturn && (f->hasBody() || f->getStorageClass() == SC_Static)))
+      return fail(loc, "expected one checked definition or explicit external contract declaration");
+    for (const auto *param : f->parameters())
+      if (!plainParameter(param))
+        return fail(loc, "array, function and variably modified parameter declarators are unsupported");
+    if (!dispatch.empty()) trust.insert(dispatch);
+    auto effect = annotation(f);
+    if (effect != "crust.trust.alloc.try_create" && effect != "crust.trust.alloc.destroy" &&
+        effect != "crust.trust.alloc.deep_destroy") {
+      if (hasOwnedField(f->getReturnType()))
+        return fail(loc, "field-bearing parent requires shallow allocator creation");
+      for (const auto *param : f->parameters())
+        if (hasOwnedField(param->getType()))
+          return fail(loc, "whole-parent operation requires shallow allocator release");
+    }
+    if (effect == "crust.trust.alloc.deep_destroy") {
+      if (!deepDestroy(c, f, dest)) return false;
+    } else if (effect == "crust.trust.alloc.try_create" || effect == "crust.trust.alloc.destroy") {
+      const bool creating = effect == "crust.trust.alloc.try_create";
+      if (c->getNumArgs() != (creating ? 1u : 2u) ||
+          f->getParamDecl(0)->hasAttrs() || !handle(f->getParamDecl(0)->getOriginalType()))
+        return fail(loc, "allocator contract requires a direct allocator pointer parameter");
+      const auto *allocator = binding(c->getArg(0));
+      auto domain = allocators.find(allocator);
+      if (domain == allocators.end() ||
+          !ctx.hasSameType(allocator->getType(), f->getParamDecl(0)->getType()))
+        return fail(loc, "allocator argument requires a matching CR_ALLOCATOR parameter");
+      if (creating) {
+        if (!dest || program.slots[slots.at(dest)].kind != Kind::Owner ||
+            !ctx.hasSameType(dest->getType(), f->getReturnType()))
+          return fail(loc, "allocator creation requires a matching owner destination");
+        unsigned next = fresh();
+        auto &block = program.blocks[current];
+        if (hasOwnedField(dest->getType()))
+          trust.insert(f->getNameAsString() + "=crust.field.fresh_empty");
+        block.guard = Guard::TryAllocWith;
+        block.slot = slots.at(dest);
+        block.allocator = domain->second;
+        block.line = line(loc);
+        block.successors = {next, next};
+        current = next;
+      } else {
+        const auto *parameter = f->getParamDecl(1);
+        if (dest || !f->getReturnType()->isVoidType() || parameter->hasAttrs() ||
+            !handle(parameter->getOriginalType()))
+          return fail(loc, "allocator destruction requires a void result and handle parameter");
+        if (const auto *member = movedField(c->getArg(1))) {
+          const auto *field = projectedField(member, parameter->getType());
+          if (!field) return fail(loc, "unsupported projected owner release");
+          emit(Op::DestroyWith, field->value, domain->second, loc);
+          emit(Op::End, field->parentLoan, 0, loc);
+        } else {
+          const auto *owner = moveSource(c->getArg(1));
+          if (!slots.count(owner) || program.slots[slots.at(owner)].kind != Kind::Owner ||
+              !ctx.hasSameType(owner->getType(), parameter->getType()))
+            return fail(loc, "allocator destruction requires an explicit move of the matching owner");
+          if (hasOwnedField(owner->getType()))
+            trust.insert(f->getNameAsString() + "=crust.field.shallow_release");
+          emit(Op::DestroyWith, slots.at(owner), domain->second, loc);
+        }
+      }
+    } else if (checkedReturn || effect == "crust.trust.return.shared" || effect == "crust.trust.return.mut") {
+      const auto result = borrowedResult(f,ctx);
+      if (!result || !dest || c->getNumArgs() != f->getNumParams() ||
+          annotation(dest) != (result->shared ? "crust.borrow" : "crust.mut") ||
+          !ctx.hasSameType(dest->getType(), f->getReturnType()))
+        return fail(loc, "borrowed result requires one lifetime source and an exact loan mode and type");
+      unsigned source = 0;
+      std::vector<unsigned> temporaries;
+      for (unsigned i = 0; i < c->getNumArgs(); ++i) {
+        const auto *arg = c->getArg(i);
+        const auto *param = f->getParamDecl(i);
+        if (ctx.hasSameType(param->getOriginalType(),ctx.IntTy)) {
+          const auto *literal = dyn_cast<IntegerLiteral>(operand(arg));
+          if (!condition(arg) && !(literal && ctx.hasSameType(literal->getType(),ctx.IntTy)))
+            return fail(loc, "borrowed call requires a direct int parameter or int literal");
+          continue;
+        }
+        const auto *place = binding(arg);
+        auto slot = slots.find(place);
+        if (slot == slots.end() || !ctx.hasSameType(place->getType(),param->getOriginalType()))
+          return fail(loc, "borrowed call requires exact direct tracked arguments");
+        const auto kind = program.slots[slot->second].kind;
+        if (kind != Kind::Owner && kind != Kind::Child && kind != Kind::Loan)
+          return fail(loc, "invalid borrowed call permission");
+        if (i == result->source) {
+          source = slot->second;
+        } else {
+          const auto loan = static_cast<unsigned>(program.slots.size());
+          program.slots.push_back({"call_borrow",Kind::Loan});
+          emit(Op::Shared,slot->second,loan,loc);
+          temporaries.push_back(loan);
+        }
+      }
+      emit(result->shared ? Op::Shared : Op::Exclusive,source,slots.at(dest),loc);
+      for (auto loan : temporaries) emit(Op::End,loan,0,loc);
+      if (interfaceLoans.count(binding(c->getArg(result->source))))
+        interfaceLoans.insert(dest);
+    } else if (dest && effect == "crust.trust.try.create") {
+      if (program.slots[slots.at(dest)].kind != Kind::Owner || c->getNumArgs() != 0 ||
+          !ctx.hasSameType(dest->getType(), f->getReturnType()))
+        return fail(loc, "nullable creation requires an owned result of the exact contract type");
+      unsigned next = fresh();
+      auto &block = program.blocks[current];
+      block.guard = Guard::TryAlloc;
+      block.slot = slots.at(dest);
+      block.line = line(loc);
+      block.successors = {next, next};
+      current = next;
+    } else if (dest && effect == "crust.trust.arena.alloc") {
+      if (program.slots[slots.at(dest)].kind != Kind::Child ||
+          c->getNumArgs() != 1 ||
+          !ctx.hasSameType(dest->getType(), f->getReturnType()) ||
+          f->getParamDecl(0)->hasAttrs())
+        return fail(
+            loc,
+            "arena allocation requires a child result and one arena argument");
+      auto *parent = binding(c->getArg(0));
+      if (!slots.count(parent) ||
+          program.slots[slots.at(parent)].kind != Kind::Region ||
+          !ctx.hasSameType(parent->getType(), f->getParamDecl(0)->getType()))
+        return fail(loc, "expected arena of exact contract type");
+      emit(Op::RegionAlloc, slots.at(parent), slots.at(dest), loc);
+    } else if (dest &&
+               (effect == "crust.trust.create" ||
+                effect == "crust.trust.arena.create") &&
+               program.slots[slots.at(dest)].kind ==
+                   (effect == "crust.trust.create" ? Kind::Owner
+                                                   : Kind::Region) &&
+               c->getNumArgs() == 0 &&
+               ctx.hasSameType(dest->getType(), f->getReturnType())) {
+      emit(Op::Alloc, slots.at(dest), 0, loc);
+    } else {
+      if (dest || c->getNumArgs() != 1 || !f->getReturnType()->isVoidType() ||
+          !(handle(f->getParamDecl(0)->getType()) || (effect == "crust.trust.destroy" && basePointer(f->getParamDecl(0)->getType()))) ||
+          f->getParamDecl(0)->hasAttrs())
+        return fail(loc, "unsupported contract signature");
+      Op op;
+      const VarDecl *arg = binding(c->getArg(0));
+      if (effect == "crust.trust.destroy") {
+        if (!consumeArgument(c, {f, f->getParamDecl(0), ParameterEffect::Consume, Evidence::Assumed}))
+          return false;
+        trust.insert(trustDescription(f, effect, ctx));
+        return true;
+      }
+      if (effect == "crust.trust.arena.destroy") {
+        op = Op::Destroy;
+        arg = moveSource(c->getArg(0));
+      } else if (effect == "crust.trust.arena.reset")
+        op = Op::Reset;
+      else if (effect == "crust.trust.inspect")
+        op = Op::Read;
+      else if (effect == "crust.trust.mutate")
+        op = Op::Write;
+      else
+        return fail(loc, "call has no supported explicit trusted contract");
+      if (!slots.count(arg) ||
+          !ctx.hasSameType(arg->getType(), f->getParamDecl(0)->getType()))
+        return fail(loc, "expected tracked owner of exact contract type");
+      auto kind = program.slots[slots.at(arg)].kind;
+      if ((op == Op::Destroy &&
+           kind != Kind::Region) ||
+          (op == Op::Reset && kind != Kind::Region))
+        return fail(loc, "contract incompatible with tracked resource kind");
+      if (interfaceLoans.count(arg) && (op == Op::Read || op == Op::Write))
+        trust.insert(f->getNameAsString() + (op == Op::Read ? "=crust.interface.read_subobject" :
+                                                              "=crust.interface.write_subobject"));
+      emit(op, slots.at(arg), 0, loc);
+    }
+    if (!checkedReturn) trust.insert(trustDescription(f,effect,ctx));
+    return true;
+  }
+  bool init(const VarDecl *dest, const Expr *e) {
+    if (auto *c = dyn_cast<CallExpr>(operand(e)))
+      return call(c, dest);
+    auto *src = moveSource(e);
+    if (hasOwnedField(dest->getType()))
+      return fail(e->getExprLoc(), "whole-parent moves require a field-aware transfer contract");
+    if (!slots.count(src) || !ctx.hasSameType(src->getType(), dest->getType()))
+      return fail(e->getExprLoc(),
+                  "owner initialization requires creation or explicit move");
+    emit(Op::Move, slots.at(src), slots.at(dest), e->getExprLoc());
+    return true;
+  }
+  bool stmt(const Stmt *s, bool outer = false) {
+    auto loc = s->getBeginLoc();
+    if (closedScalar() && !isa<CompoundStmt,DeclStmt,BinaryOperator,CallExpr,IfStmt,ReturnStmt>(s))
+      return fail(loc,"unsupported executable statement in closed invocation");
+    if (auto *cast = dyn_cast<CStyleCastExpr>(s); cast && cast->getCastKind() == CK_ToVoid) {
+      auto *p = dyn_cast_or_null<ParmVarDecl>(binding(cast->getSubExpr()));
+      if (!p || p->hasAttrs() || p->getType().hasQualifiers() ||
+          !(p->getType()->isIntegerType() || basePointer(p->getType())))
+        return fail(loc, "discard requires an ordinary nonvolatile parameter");
+      return true;
+    }
+    if (auto *b = dyn_cast<CompoundStmt>(s)) {
+      for (auto *item : b->body()) {
+        if (isa<DeclStmt>(item) && !outer)
+          return fail(item->getBeginLoc(),
+                      "owners require function-body scope");
+        if (!stmt(item))
+          return false;
+      }
+      return true;
+    }
+    if (auto *d = dyn_cast<DeclStmt>(s)) {
+      auto *v =
+          d->isSingleDecl() ? dyn_cast<VarDecl>(d->getSingleDecl()) : nullptr;
+      if (closedScalar()) {
+        if (!v || v->hasAttrs() || v->getStorageClass()!=SC_None || !v->hasInit())
+          return fail(loc,"expected plain initialized automatic declaration");
+        if (v->getType()->isPointerType()) return recordAllocation(v);
+        auto val = scalarValue(v->getInit());
+        if (!val || !ctx.hasSameType(v->getType(),ctx.IntTy)) return fail(loc,"unsupported scalar initializer");
+        scalarLocals.emplace(v,*val);
+        return true;
+      }
+      auto mode = v ? annotation(v) : "";
+      bool loan = mode == "crust.borrow" || mode == "crust.mut";
+      if (!v ||
+          (!loan && mode != "crust.own" && mode != "crust.arena" &&
+           mode != "crust.child") ||
+          v->getStorageClass() != SC_None || !handle(v->getType()) ||
+          v->getType()->isVariablyModifiedType())
+        return fail(loc, "expected plain automatic owner handle");
+      if (hasOwnedField(v->getType()) && mode != "crust.own")
+        return fail(loc, "struct with an owned field requires a direct owner place");
+      slots.emplace(v, static_cast<unsigned>(program.slots.size()));
+      program.slots.push_back(
+          {v->getNameAsString(), loan                    ? Kind::Loan
+                                 : mode == "crust.arena" ? Kind::Region
+                                 : mode == "crust.child" ? Kind::Child
+                                                         : Kind::Owner});
+      if (loan) {
+        if (v->hasInit())
+          if (auto *c = dyn_cast<CallExpr>(operand(v->getInit())))
+            return call(c,v);
+        if (v->hasInit()) {
+          if (const auto *address = dyn_cast<UnaryOperator>(operand(v->getInit()));
+              address && address->getOpcode() == UO_AddrOf)
+            return borrowInterface(v,address);
+          if (const auto *member = dyn_cast<MemberExpr>(operand(v->getInit()))) {
+            const auto *field = projectedField(member, v->getType());
+            if (!field) return fail(loc, "loan requires a matching installed field");
+            emit(mode == "crust.borrow" ? Op::Shared : Op::Exclusive,
+                 field->value, slots.at(v), loc);
+            return true;
+          }
+        }
+        auto *owner = v->hasInit() ? binding(v->getInit()) : nullptr;
+        if (!slots.count(owner) ||
+            (program.slots[slots.at(owner)].kind != Kind::Owner &&
+             program.slots[slots.at(owner)].kind != Kind::Child &&
+             program.slots[slots.at(owner)].kind != Kind::Loan) ||
+            !ctx.hasSameType(v->getType(), owner->getType()))
+          return fail(loc, "loan requires a tracked owner of matching type");
+        if (interfaceLoans.count(owner)) interfaceLoans.insert(v);
+        emit(mode == "crust.borrow" ? Op::Shared : Op::Exclusive,
+             slots.at(owner), slots.at(v), loc);
+        return true;
+      }
+      return !v->hasInit() || init(v, v->getInit());
+    }
+    if (auto *marker = dyn_cast<GenericSelectionExpr>(
+            isa<Expr>(s) ? operand(cast<Expr>(s)) : s)) {
+      if (!marker->isExprPredicate() || marker->getNumAssocs() != 1 ||
+          marker->getAssocTypeSourceInfos()[0] != nullptr)
+        return fail(loc, "invalid static end marker");
+      const auto *selected = dyn_cast<CStyleCastExpr>(operand(marker->getResultExpr()));
+      const auto *zero = selected ? dyn_cast<IntegerLiteral>(operand(selected->getSubExpr())) : nullptr;
+      auto *v = binding(marker->getControllingExpr());
+      if (isa_and_nonnull<ParmVarDecl>(v) || !selected || selected->getCastKind() != CK_ToVoid || !zero || !zero->getValue().isZero() ||
+          !slots.count(v) || program.slots[slots.at(v)].kind != Kind::Loan)
+        return fail(loc, "end requires a tracked loan and an inert result");
+      emit(Op::End, slots.at(v), 0, loc);
+      return true;
+    }
+    if (auto *c = dyn_cast<CallExpr>(s)) {
+      if (!closedScalar()) return call(c,nullptr);
+      if (!libraryCall(c,Builtin::BIfree) || c->getNumArgs()!=1) return fail(loc,"unsupported call effect");
+      auto *conv = dyn_cast<ImplicitCastExpr>(c->getArg(0));
+      auto *owner = conv && conv->getCastKind()==CK_BitCast ? binding(conv->getSubExpr()) : nullptr;
+      if (!slots.count(owner)) return fail(loc,"release requires a tracked allocation base");
+      emit(Op::DestroyWith,slots.at(owner),heapFamily,loc);
+      return true;
+    }
+    if (auto *b = dyn_cast<BinaryOperator>(s)) {
+      if (closedScalar()) {
+        auto *member = dyn_cast<MemberExpr>(b->getLHS());
+        auto *field = integerMember(member);
+        if (!field || b->getOpcode()!=BO_Assign) return fail(loc,"unsupported destination place");
+        auto val = scalarValue(b->getRHS());
+        if (!val) return fail(loc,"unsupported converted assignment operand");
+        emit(Op::StoreMember,slots.at(binding(member->getBase())),0,loc);
+        auto& store = program.blocks[current].instructions.back();
+        store.projection = project(field);
+        store.value = *val;
+        return true;
+      }
+      if (b->getOpcode() == BO_Assign)
+        if (const auto *member = dyn_cast<MemberExpr>(operand(b->getLHS())))
+          return installField(member, moveSource(b->getRHS()), loc);
+      auto *dest = binding(b->getLHS());
+      if (b->getOpcode() == BO_Assign && slots.count(dest))
+        return init(dest, b->getRHS());
+    }
+    if (auto *i = dyn_cast<IfStmt>(s)) {
+      unsigned yes = fresh(), no = fresh(), join = closedScalar() ? 0 : fresh();
+      auto &branch = program.blocks[current];
+      branch.successors = {yes,no};
+      if (!condition(i->getCond())) {
+        const Expr *test = operand(i->getCond());
+        bool negated = false;
+        if (auto *neg = dyn_cast<UnaryOperator>(test); neg && neg->getOpcode()==UO_LNot) {
+          test = neg->getSubExpr();
+          negated = true;
+        }
+        const VarDecl *owner = binding(test);
+        if (!slots.count(owner) || (program.slots[slots.at(owner)].kind != Kind::Owner &&
+            (!inspection || owner != inspection->source)))
+          return fail(loc, "condition requires an int parameter or owner presence test");
+        branch.guard = Guard::Present;
+        branch.slot = slots.at(owner);
+        branch.line = line(i->getCond()->getExprLoc());
+        if (negated) branch.successors = {no,yes};
+      }
+      current = yes;
+      if (!stmt(i->getThen()))
+        return false;
+      const auto thenExit = current;
+      current = no;
+      if (i->getElse() && !stmt(i->getElse()))
+        return false;
+      if (closedScalar()) join = fresh();
+      program.blocks[thenExit].successors = {join};
+      program.blocks[current].successors = {join};
+      current = join;
+      return true;
+    }
+    if (auto *w = dyn_cast<WhileStmt>(s)) {
+      if (!condition(w->getCond()))
+        return fail(loc, "condition requires a plain int parameter");
+      unsigned head = fresh(), body = fresh(), after = fresh();
+      program.blocks[current].successors = {head};
+      program.blocks[head].successors = {body, after};
+      current = body;
+      loops.emplace_back(head, after);
+      if (!stmt(w->getBody()))
+        return false;
+      loops.pop_back();
+      program.blocks[current].successors = {head};
+      current = after;
+      return true;
+    }
+    if ((isa<BreakStmt>(s) || isa<ContinueStmt>(s)) && !loops.empty()) {
+      program.blocks[current].successors = {
+          isa<BreakStmt>(s) ? loops.back().second : loops.back().first};
+      current = fresh();
+      return true;
+    }
+    if (auto *g = dyn_cast<GotoStmt>(s)) {
+      auto *label = g->getLabel();
+      if (!ctx.getSourceManager().isBeforeInTranslationUnit(
+              loc, label->getStmt()->getBeginLoc()))
+        return fail(loc, "only forward cleanup jumps are supported");
+      auto it = labels.find(label);
+      if (it == labels.end())
+        it = labels.emplace(label, fresh()).first;
+      program.blocks[current].successors = {it->second};
+      current = fresh();
+      return true;
+    }
+    if (auto *l = dyn_cast<LabelStmt>(s)) {
+      auto it = labels.find(l->getDecl());
+      if (it == labels.end())
+        it = labels.emplace(l->getDecl(), fresh()).first;
+      program.blocks[current].successors = {it->second};
+      current = it->second;
+      return stmt(l->getSubStmt());
+    }
+    if (auto *r = dyn_cast<ReturnStmt>(s)) {
+      if (closedScalar()) {
+        if (!r->getRetValue()) return fail(loc,"missing scalar return");
+        auto value = scalarValue(r->getRetValue());
+        if (!value) return fail(loc,"unsupported scalar return");
+        program.blocks[current].scalarReturn = *value;
+        current = fresh();
+        return true;
+      }
+      if (inspection && r->getRetValue()) {
+        const Expr *value = r->getRetValue()->IgnoreParens();
+        if (!ctx.hasSameType(value->getType(), ctx.IntTy))
+          return fail(loc, "unsupported inspection result conversion");
+        if (const auto *literal = dyn_cast<IntegerLiteral>(value)) {
+          program.blocks[current].scalarReturn = literal->getValue().getSExtValue();
+        } else {
+          const auto *load = dyn_cast<ImplicitCastExpr>(value);
+          const auto *member = load && load->getCastKind() == CK_LValueToRValue ?
+              dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+          const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+          if (!field || !member->isArrow() || binding(member->getBase()) != inspection->source ||
+              field->getParent() != inspection->field->getParent() || field->isBitField() ||
+              field->hasAttrs() || !ctx.hasSameType(field->getType(), ctx.IntTy) ||
+              member->getType().isVolatileQualified())
+            return fail(loc, "unsupported scalar result place or load");
+          auto& block = program.blocks[current];
+          auto definition = static_cast<unsigned>(block.instructions.size());
+          emit(Op::ReadField, slots.at(inspection->source), 0, load->getExprLoc());
+          block.instructions.back().projection = project(field);
+          block.scalarReturn = DefinitionSite{current,definition};
+        }
+        current = fresh();
+        return true;
+      }
+      if (exportingFunction) return returnInterface(r);
+      if (!r->getRetValue()) {
+        current = fresh();
+        return true;
+      }
+    }
+    return fail(loc, "unsupported statement or expression: " +
+                         std::string(s->getStmtClassName()));
+  }
+};
+} // namespace
+

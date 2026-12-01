@@ -1,0 +1,170 @@
+{
+  "scope": "R3 closed source binding; single invocation, single allocation, ordinary flat signed int records",
+  "candidate_manifest_sha256": "05740fb4600c164b1379abb2091d4948a797844f4a471d1ea0b1c1586876f040",
+  "manifest_files": 560,
+  "kernel_sha256": "21d6b2865e2304d2cd0d638e7d52e845a95c15681e874f3d5064e0b2ee691b20",
+  "qualification": {
+    "sanitizer": [
+      86,
+      86
+    ],
+    "consumer_free": [
+      64,
+      64
+    ],
+    "lean_models": [
+      14,
+      14
+    ],
+    "formal_differential_suites": [
+      22,
+      22
+    ],
+    "copied_loads_after_release": {
+      "inspect_pair": [
+        23,
+        11
+      ],
+      "inspect_triple": [
+        37,
+        29
+      ]
+    },
+    "success_returns": {
+      "inspect_pair": 23,
+      "inspect_triple": 29
+    },
+    "allocation_failure_returns": 0
+  },
+  "historical_regression": {
+    "keel_cohort": {
+      "passed": 93,
+      "parameter declarator": 2,
+      "configured C dialect": 3,
+      "array declarator": 2
+    },
+    "frozen_probes": {
+      "keel": "verified_provider",
+      "hull": "unsupported",
+      "bitnet.c": "unsupported",
+      "inkleberry": "unsupported",
+      "otto": "unsupported"
+    }
+  },
+  "review": "No end-to-end false acceptance identified. Native admission checks declaration attributes, qualifiers and storage duration on scalar locals. The trace validator relies on that admission.",
+  "out_of_scope": [
+    "cross-unit typed evidence",
+    "whole-CFG arithmetic theorem extension",
+    "unmodeled interference",
+    "separate caller"
+  ],
+  "preliminary_runs": "First candidate failed C++17 -Werror for lambda capture of a structured binding. Corrected before freezing the reported candidate.",
+  "receipts": [
+    {
+      "function": "inspect_pair",
+      "status": "verified_with_trust",
+      "requires": [
+        "linked allocator and release implement the ISO C allocation contract",
+        "no external interference"
+      ],
+      "source_correspondence": "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked",
+      "contract_binding": "bound",
+      "ownership": "native-invocation-checked",
+      "witness": {
+        "engine": "Lean ResourceCFG.safeInvocation",
+        "graph_sha256": "1bd21b0dc10ee29cae2552ee06ad9d0953929ebf36ca17d01ad6fa66b857fb79",
+        "model_sha256": "cd7978c33274979d8164ad9c6632577d572bbd6b436db333ddd8fa55608b8f51",
+        "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+        "scope": "closed single-program invocation under bound allocator premises",
+        "verdict": "accepted",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      },
+      "arithmetic": "no_whole_cfg_arithmetic_claim",
+      "lowering": {
+        "ir": "crust-ir 1\nscalar_function int 32\ninteger_record 0 8 4 4 0 4\nallocator_alignment 0 4\nsize_bits 64\nextent_literal 2 8\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nslot 4 loan\nblock 0\n  try_alloc_sized 1 0 2 @10 1 1\nblock 1\n  present 1 @11 3 2\nblock 2\n  define_int 0 @12\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 19 @13\n  store_member 1 0 0 int 32 0 5 0 @13\n  define_int 11 @14\n  store_member 1 0 1 int 32 32 5 2 @14\n  define_int 23 @15\n  store_member 1 0 0 int 32 0 5 4 @15\n  shared 1 3 @16\n  load_member 3 0 0 int 32 0 @16\n  end 3 @16\n  shared 1 4 @17\n  load_member 4 0 1 int 32 32 @17\n  end 4 @17\n  destroy_with 1 0 @18\n  return_value 5 7\nblock 6\n  return\n",
+        "trust": [
+          "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base"
+        ]
+      },
+      "profile": {
+        "clang": "Homebrew clang version 22.1.8",
+        "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+        "environment": "fixed native C11",
+        "flags": [
+          "--no-default-config",
+          "-std=c11",
+          "-nostdinc",
+          "-fno-modules",
+          "-pedantic-errors",
+          "-Werror",
+          "-Wno-gnu-zero-variadic-macro-arguments"
+        ],
+        "include_dirs": [],
+        "namespace_sha256": "c7c55aecedff1285e00067d63560af845ca8f898df531664e583c9b031ea0a96",
+        "system_dirs": [
+          "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+        ],
+        "target": "arm64-apple-darwin25.6.0"
+      },
+      "production_analysis_tokens_sha256": "0a97c4fa9c2262a52aee35cf6ca3972543dac16049d6385fa05c86758bc43298",
+      "contracts_sha256": "59cb1d64baeefeac90a6717333e89dc73148ed71ac1e9a4fa81a84096a670ea6",
+      "audit_sha256": "7d56e59aef6f55528b5411b446e2d516c3848f35aa818090e5f17ca48a18c8a4",
+      "source": "tests/contracts/typed_memory/pair.c",
+      "source_sha256": "de54cd8d2db467b3ab9d9c6c762f3fa62958c3b8e21e377435c77ce5e7b4816c",
+      "full_receipt_sha256": "c4b8d854cf6caca51fda1bcf4acd2d38a8e594f2abf86e78b52787f3d31c5ade"
+    },
+    {
+      "function": "inspect_triple",
+      "status": "verified_with_trust",
+      "requires": [
+        "linked allocator and release implement the ISO C allocation contract",
+        "no external interference"
+      ],
+      "source_correspondence": "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked",
+      "contract_binding": "bound",
+      "ownership": "native-invocation-checked",
+      "witness": {
+        "engine": "Lean ResourceCFG.safeInvocation",
+        "graph_sha256": "76cb08832172078d965a79233e390058338ced8b7a5040afb3efd732128e8cf9",
+        "model_sha256": "cd7978c33274979d8164ad9c6632577d572bbd6b436db333ddd8fa55608b8f51",
+        "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+        "scope": "closed single-program invocation under bound allocator premises",
+        "verdict": "accepted",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      },
+      "arithmetic": "no_whole_cfg_arithmetic_claim",
+      "lowering": {
+        "ir": "crust-ir 1\nscalar_function int 32\ninteger_record 0 12 4 4 0 4 8\nallocator_alignment 0 4\nsize_bits 64\nextent_literal 2 12\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nslot 4 loan\nblock 0\n  try_alloc_sized 1 0 2 @10 1 1\nblock 1\n  present 1 @11 3 2\nblock 2\n  define_int 0 @12\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 17 @13\n  store_member 1 0 2 int 32 64 5 0 @13\n  define_int 29 @14\n  store_member 1 0 0 int 32 0 5 2 @14\n  define_int 37 @15\n  store_member 1 0 2 int 32 64 5 4 @15\n  shared 1 3 @16\n  load_member 3 0 2 int 32 64 @16\n  end 3 @16\n  shared 1 4 @17\n  load_member 4 0 0 int 32 0 @17\n  end 4 @17\n  destroy_with 1 0 @18\n  return_value 5 10\nblock 6\n  return\n",
+        "trust": [
+          "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base"
+        ]
+      },
+      "profile": {
+        "clang": "Homebrew clang version 22.1.8",
+        "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+        "environment": "fixed native C11",
+        "flags": [
+          "--no-default-config",
+          "-std=c11",
+          "-nostdinc",
+          "-fno-modules",
+          "-pedantic-errors",
+          "-Werror",
+          "-Wno-gnu-zero-variadic-macro-arguments"
+        ],
+        "include_dirs": [],
+        "namespace_sha256": "14e61885358e6d89687e37f741c1e2dddc36a7b9e2bb9f2f747d7e628017622f",
+        "system_dirs": [
+          "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+        ],
+        "target": "arm64-apple-darwin25.6.0"
+      },
+      "production_analysis_tokens_sha256": "272ad69e7e594a893d7c2223e04d3c90dc3ced086a3c677f9ea3d9665c8dc63f",
+      "contracts_sha256": "8896abb848e2983d0737b4fa04caf11d0b42ea2ed9fb9f02a141f5ff62f2c04f",
+      "audit_sha256": "7d56e59aef6f55528b5411b446e2d516c3848f35aa818090e5f17ca48a18c8a4",
+      "source": "tests/contracts/typed_memory/triple.c",
+      "source_sha256": "8a2bf67f0c8d44dad13f601db20326f7a045fd1ae9c3a442d03f5495f649aa7d",
+      "full_receipt_sha256": "883ad942fc961a2ab9f553d833f61cdaf39b4de2ae2597efc0fe60dcb71f6bb4"
+    }
+  ]
+}

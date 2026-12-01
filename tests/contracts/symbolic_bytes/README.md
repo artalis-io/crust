@@ -1,0 +1,5 @@
+The constructor takes two independent target-size values. Its successful allocation requests exactly `n` bytes for every representable `n >= 2`. Two stores establish the first two initialized bytes. A third store and a discarded C lvalue-to-rvalue conversion access byte `index`, where the runtime guard establishes `index < 2`. No input enumeration is involved. The constructor stores `index` in a separate logical-length field. The declared postcondition requires that this field fit within the initialized prefix of the live child.
+
+The public client exercises opaque ownership and destruction. The constructor contains the symbolic read. A runtime-length borrowed result returned to the public client remains a separate obligation in the runtime_bytes fixture. The exclusive method here makes no change to the package.
+
+Run `qualification.py --driver PATH --lean PATH` for arithmetic and ownership replay plus source-level negative cases. `lowering_faults.py` injects omissions and substitutions after lowering and checks that the original source binds the accessed child, typed index, width and read/write permission.

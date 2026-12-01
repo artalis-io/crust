@@ -9,7 +9,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/"admission"))
-from translation import Translation, sha
+from translation import Translation, checked_store_ranges, sha
 from abi import ABI, body, tree
 from lower import Lower
 from schema import Schema, Violation, need
@@ -68,7 +68,7 @@ def emit_checked(tx,source,spec,provider,audit,kernel,widths,role=None):
         rank = ranks.index(profile["size_type"]) + 1
         size = f"u{bits[rank-1]}r{rank}"
         obligations = [(i, f["equals"]) for i,(name,_) in enumerate(abi.layout)
-                       if (f:=spec.fields[name])["kind"]=="scalar"]
+                       if (f:=spec.fields[name])["kind"]=="scalar" and "equals" in f]
         expected = [(size,i,n) for i,n in obligations] if lower.open else []
         declared = [(w[2],int(w[4]),int(w[5])) for line in ir.splitlines()
                     if (w:=line.split())[0]=="scalar_term" and w[3]=="invariant" and len(w)==6]
@@ -77,12 +77,14 @@ def emit_checked(tx,source,spec,provider,audit,kernel,widths,role=None):
         # count bound comes from the resource contract and native element width.
         fields = [line.split()[1:] for line in ir.splitlines() if line.startswith("scalar_field ")]
         relations = [line.split()[2] for line in ir.splitlines() if line.startswith("extent_relation ")]
-        need(sorted(fields) == sorted([slot, str(profile["pointer_bytes"])] for slot in relations)
+        field_widths = {lower.metadata[f["count"]]:1 if f.get("element")=="byte" else profile["pointer_bytes"]
+                        for f in spec.fields.values() if lower.open and f["kind"]=="owned_array"}
+        need(sorted(fields) == sorted([slot, str(field_widths.get(int(slot)))] for slot in relations)
              and len(fields) == (sum(f["kind"] == "owned_array" for f in spec.fields.values()) if lower.open else 0),
              "typed entry count bound differs from native element extent")
         # The external postcondition is fixed before proof discovery. Compare every
         # declaration, including absent/extra ones, against the ABI/ownership schema.
-        results=[row.split() for row in ir.splitlines() if row.startswith(("scalar_result ","scalar_value "))]
+        results=[row.split() for row in ir.splitlines() if row.startswith(("scalar_result ","scalar_value ","scalar_room ","scalar_initialized "))]
         expected_results=[]
         if role=="construct":
             order=[name for name,_ in abi.layout]
@@ -93,9 +95,13 @@ def emit_checked(tx,source,spec,provider,audit,kernel,widths,role=None):
             owned_ids={name:first_child+i for i,name in enumerate(owners)}
             for name in owners:
                 count=spec.fields[name]["count"]
-                expected_results.append(["scalar_result",str(owned_ids[name]),str(order.index(count)),str(profile["pointer_bytes"])])
+                expected_results.append(["scalar_result",str(owned_ids[name]),str(order.index(count)),str(1 if spec.fields[name].get("element")=="byte" else profile["pointer_bytes"])])
+            expected_results.extend(["scalar_initialized", str(owned_ids[name]), str(order.index(f["initialized_through"]))]
+                                    for name,f in spec.fields.items() if f.get("element")=="byte" and "initialized_through" in f)
+            expected_results.extend(["scalar_room",str(owned_ids[owner]),str(order.index(offset)),str(minimum)]
+                                    for owner,offset,minimum in spec.return_rooms)
             expected_results.extend(["scalar_value",str(i),size,str(f["equals"])] for i,(name,_) in enumerate(abi.layout)
-                                    if (f:=spec.fields[name])["kind"]=="scalar")
+                                    if (f:=spec.fields[name])["kind"]=="scalar" and "equals" in f)
         need(sorted(results)==sorted(expected_results),"typed result declarations differ from public resource contract")
         need(targets == [["scalar_target", *bits, size, str(profile["pointer_bytes"]),
                           "twos_complement", "checked"]], "CFG target differs from native compilation profile")
@@ -115,8 +121,11 @@ def emit_checked(tx,source,spec,provider,audit,kernel,widths,role=None):
     effects = {}
     if provider:
         for name, effect in spec.primitives.items():
-            operation = {"allocate_nullable":"try_alloc_with","release":"destroy_with","replace_positive":"try_replace"}[effect["effect"]]
+            operation = {"resize_nullable_positive":"try_resize","allocate_nullable":"try_alloc_with","release":"destroy_with","replace_positive":"try_replace"}[effect["effect"]]
             effects[name] = (operation, lower.families[effect["family"]])
+            if operation == "try_resize":
+                fields = {i:lower.children[f["name"]] for i,f in abi.fields.items() if f["name"] in lower.children}
+                effects[name] += (fields,effect["on_live_failure"])
             if operation=="try_alloc_with" and typed:
                 field_places={ident:owned_ids[f["name"]] for ident,f in abi.fields.items() if f["name"] in owned_ids} if role=="construct" else {}
                 effects[name] += (tx.size_operands[k],effect.get("size_policy","zero_allowed"),field_places,abi.parent_type)
@@ -131,14 +140,28 @@ def emit_checked(tx,source,spec,provider,audit,kernel,widths,role=None):
             effects[spec.roles["mutate"]] = ("exclusive",lower.root)
     metadata = {ident:lower.metadata[field["name"]] for ident,field in abi.fields.items()
                 if spec.version == 4 and role == "construct" and field["name"] in lower.metadata}
-    coverage = (check_correspondence(ir, lower.evidence, ast, selected, effects, metadata)
-                if metadata else check_correspondence(ir, lower.evidence, ast, selected, effects))
+    check_options = {"plain_char_unsigned": True} if typed and widths["char"][0] == 0 else {}
+    coverage = (check_correspondence(ir, lower.evidence, ast, selected, effects, metadata, **check_options)
+                if metadata else check_correspondence(ir, lower.evidence, ast, selected, effects, **check_options))
     coverage["pruned_scalar_edges"] = check_pruned_edges(ir, lower.side_conditions, lower.affine_evidence)
     if spec.version == 4 and role == "construct":
         from init_correspondence import validate_byte_stores
         fields={ident:lower.children[field["name"]] for ident,field in abi.fields.items() if field["name"] in lower.children}
         coverage["extent_values"]=check_literal_extents(ir,lower.evidence,ast,entry,tx.scalar_constants[k][entry])
-        coverage["byte_stores"]=validate_byte_stores(ast,entry,ir,lower.evidence,fields)
+        claims = {lower.metadata[f]:v["equals"] for f,v in spec.fields.items() if v["kind"]=="scalar" and "equals" in v}
+        literals = {int(w[1]):int(w[2]) for line in ir.splitlines() if (w:=line.split())[0]=="extent_literal"}
+        exports = [(int(w[1]),literals.get(int(w[2]))) for line in ir.splitlines()
+                   if (w:=line.split())[0]=="metadata_result"]
+        need(sorted(exports)==sorted(claims.items()),"scalar export differs from public contract")
+        through = [(lower.children[name],lower.metadata[f["initialized_through"]])
+                   for name,f in spec.fields.items() if "initialized_through" in f]
+        exported_through = [tuple(map(int,w[1:])) for line in ir.splitlines()
+                            if (w:=line.split())[0]=="initialized_through"]
+        need(sorted(through)==sorted(exported_through),
+             "initialized-through result differs from public contract")
+        scalars = {i:slot for i,slot in metadata.items() if spec.fields[abi.fields[i]["name"]]["kind"] == "scalar"}
+        coverage["byte_stores"]=validate_byte_stores(ast,entry,ir,lower.evidence,fields,scalars,
+                                                     tx.scalar_constants[k][entry],metadata)
     run=subprocess.run([kernel, "--ownership"] if typed else [kernel],input=ir,capture_output=True,text=True,timeout=15)
     if run.returncode==1:
         raise Violation(run.stderr.strip())
@@ -151,6 +174,11 @@ def emit_checked(tx,source,spec,provider,audit,kernel,widths,role=None):
              "linkage":{name:abi.signatures[name] for name in (spec.roles[key] for key in ("construct","consume","mutate","borrow_bytes") if key in spec.roles)}}
     if spec.version == 4:
         receipt["field_slots"] = lower.children
+        receipt["character_storage"] = {
+            "field_types": {name: abi.field_types[name] for name in lower.children},
+            "plain_char_range": widths["char"],
+            "conversion_policy": "value-preserving integer literal stores on the target",
+        }
     return abi,receipt
 
 def implementation_hashes():
@@ -172,6 +200,9 @@ def check(args):
         receipt["contracts_sha256"]=sha(raw)
         return receipt
     spec=Schema(data)
+    need(not spec.return_rooms or args.lean, "constructor remaining-byte postconditions require independent arithmetic replay")
+    typed_bytes = spec.version == 2 and any(f.get("element") == "byte" for f in spec.fields.values())
+    need(not typed_bytes or args.lean, "symbolic byte operations require independent arithmetic replay")
     kernel=args.kernel.resolve(strict=True)
     audit=args.audit
     if audit is None:
@@ -181,7 +212,7 @@ def check(args):
     sources=[args.source.resolve(strict=True),args.client.resolve(strict=True)]
     need(all(p.is_file() for p in sources), "expected regular C source files")
     need(sources[0]!=sources[1],"expected separate client and producer translation units")
-    tx=Translation(args.clang,sources,args.include,[],args.system)
+    tx=Translation(args.clang,sources,args.include,[],args.system, defines=getattr(args,"define",()), target=getattr(args,"target",None), flags=getattr(args,"cflag",()))
     try:
         widths=machine(tx)
         pa,p=emit_checked(tx,sources[0],spec,True,audit,kernel,widths)
@@ -217,6 +248,7 @@ def check(args):
                                    if desc["effect"]=="allocate_nullable" else desc)
                              for name,desc in used_primitives.items()}
         assumes_replacement = any(desc["effect"] == "replace_positive" for desc in used_primitives.values())
+        conditional = any(desc["effect"] == "resize_nullable_positive" for desc in used_primitives.values())
         semantic_model = "crust-ir 1 with allocator-tagged aggregate results"
         if "mutate" in additions:
             semantic_model = "crust-ir 1 with opened aggregates, positive-size replacement and extent relations"
@@ -224,8 +256,18 @@ def check(args):
             semantic_model += " and checked aggregate discharge"
         if getter:
             semantic_model = "crust-ir 1 with sized nullable creation, initialized-byte writes, checked prefix export and call-site composition"
+        if conditional:
+            semantic_model += " and positive literal-size null/live allocation transitions"
         entries = {"constructor": p, **additions,"client": c}
         proof = replay(args.lean.resolve(strict=True), kernel, entries) if args.lean else {"scope": "not requested"}
+        if typed_bytes or spec.return_rooms:
+            need(proof["functions"]["constructor"]["graph_arithmetic"]["all_cfg_arithmetic_obligations"] == "checked",
+                 "constructor remaining-byte postconditions were not independently established")
+            if typed_bytes:
+                p["established_byte_prefix_fields"] = {name:f["initialized_through"] for name,f in spec.fields.items()
+                                                       if f.get("element")=="byte" and "initialized_through" in f}
+            if spec.return_rooms:
+                p["established_remaining_bytes"] = spec.functions[spec.roles["construct"]]["remaining_bytes"]
         need(implementation_hashes() == tools_at_entry, "source verifier changed during qualification")
         if args.dump_dir:
             args.dump_dir.parent.mkdir(parents=True,exist_ok=True)
@@ -242,11 +284,15 @@ def check(args):
                 "public_contract":{"resource":spec.name,"handle":pa.public_type,
                                    **({"borrowed_result":getter} if getter else {}),
                                    "constructor":{"name":spec.roles["construct"],"post":"null_or_one_sealed_owner",
+                                                  **({"initialized_prefix_on_success":p["established_byte_prefix_fields"]} if typed_bytes else {}),
+                                                  **({"remaining_bytes_on_success":p["established_remaining_bytes"]} if spec.return_rooms else {}),
                                                   **({"initialized_bytes_at_getter":getter["bytes"]} if getter else {}),
                                                   "evidence":"verified_definition","cfg_sha256":p["ir_sha256"]},
                                    "consumer":{"name":consume,"effect":"discharge_sealed_owner","definition_visible":visible_drop,"evidence":"verified_definition" if verified_drop else "assumed"},
                                    "exclusive_methods":([{"name":spec.roles["mutate"],"evidence":"verified_definition",
-                                        "success":"restores_closed_invariant","failure":"preserves_allocation_and_extent"}] if "mutate" in additions else [])},
+                                        "success":"restores_closed_invariant","failure":"preserves_allocation_and_extent",
+                                        **({"constructor_remaining_bytes_after_call":"unestablished"} if spec.return_rooms else {}),
+                                        **({"constructor_initialized_prefix_after_call":"unestablished"} if typed_bytes else {})}] if "mutate" in additions else [])},
 
                 "independent_witness_checking":proof,
                 "status":"verified_with_trust","profile":tx.profile,"contracts_sha256":sha(raw),
@@ -259,6 +305,9 @@ def check(args):
                                 if spec.version==2 else "fresh aligned allocation of requested extent, including allowed zero-size outcome"),
                                "same-family release discharges exactly one live allocation",
                                *(["positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"] if assumes_replacement else []),
+                               *(["for each resize_nullable_positive primitive: a null input and nonnull result create a fresh uninitialized allocation of the requested byte extent; a null result creates no allocation",
+                                  "live-input success retires the old lifetime, returns a fresh aligned same-family base and preserves initialized bytes up to the smaller extent, including when addresses coincide",
+                                  "on live-input failure the primitive preserves or consumes the old allocation exactly as its on_live_failure contract specifies"] if conditional else []),
                                *([] if verified_drop else ["assumed package consumer discharges all required owners without escape"])]},
                 "kernel_sha256":hashlib.sha256(kernel.read_bytes()).hexdigest(),"audit_sha256":sha(audit.read_bytes()),
                 "correspondence":"native declarator, operand and branch checks; C-to-CFG refinement remains trusted"}
@@ -267,8 +316,15 @@ def check(args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    for name in ("source","client","contracts","clang","kernel"):
+    for name in ("source","clang","kernel"):
         parser.add_argument("--"+name,required=True,type=Path)
+    for name in ("client", "contracts"):
+        parser.add_argument("--"+name, type=Path)
+    parser.add_argument("--admit-function", help="audit a selected definition without issuing an ownership verdict")
+    parser.add_argument("-D", dest="define", action="append", default=[])
+    parser.add_argument("--shared-return-from", type=int, help="verify a direct borrowed result tied to this parameter position")
+    parser.add_argument("--target")
+    parser.add_argument("--cflag", action="append", default=[])
     parser.add_argument("--lean",type=Path,help="independently replay both CFG witnesses with Lean 4.19.0")
     parser.add_argument("--audit",type=Path)
     parser.add_argument("--dump-dir",type=Path)
@@ -276,7 +332,119 @@ def main():
     parser.add_argument("--system",action="append",default=[])
     args=parser.parse_args()
     try:
-        result=check(args)
+        if args.admit_function is not None:
+            configured = args.contracts is not None
+            need(not configured or (args.lean and args.shared_return_from is None), "configured lowering requires Lean replay")
+            need(args.audit and not any((args.client, args.dump_dir)) and (configured or not args.lean),
+                 "admission requires an audit plugin and does not issue contract or witness judgments")
+            source = args.source.resolve(strict=True)
+            tx = Translation(args.clang, [source], args.include, [], args.system,
+                             defines=args.define, target=args.target, flags=args.cflag, scoped_admission=True)
+            try:
+                contract_bytes = None
+                if configured:
+                    token_digest = tx.check_production_tokens(source)
+                    with args.contracts.open("rb") as stream:
+                        contract_bytes = stream.read(65537)
+                    need(len(contract_bytes) <= 65536, "contract exceeds size budget")
+                    json.loads(contract_bytes, object_pairs_hook=object_fields)
+                ast, dependencies = tx.parse(source, args.audit, [args.admit_function],
+                                           function_contracts=contract_bytes,
+                                           literal_array_bounds=True, layout_operands=True, resource_operands=True)
+                need(args.admit_function in tx.audit_events[str(source)], "missing selected definition")
+                result = {"status": "source_audited", "ownership": "not_run", "arithmetic": "not_run",
+                          "witness": "not_run", "function": args.admit_function, "source": str(source),
+                          "dependencies": dependencies, "profile": tx.profile,
+                          "audit_sha256": sha(args.audit.read_bytes()),
+                          "operands": tx.operand_coverage[str(source)][args.admit_function]}
+                stores = [(site, fact) for site, fact in tx.layouts[str(source)][args.admit_function].items()
+                          if fact.get("kind") == "member_assignment"]
+                if stores:
+                    try:
+                        tx.checked_store_layouts(source, ast, [args.admit_function])
+                    except ValueError as error:
+                        result["typed_store_layout"] = {"status": "unsupported", "reason": str(error)}
+                    else:
+                        result["typed_store_layout"] = {"status": "source_layout_checked", "sites": len(stores)}
+                        try:
+                            ranges = checked_store_ranges(stores)
+                        except ValueError as error:
+                            result["typed_store_ranges"] = {"status": "unsupported", "reason": str(error)}
+                        else:
+                            result["typed_store_ranges"] = {"status": "subobject_ranges_checked",
+                                "assignments": ranges, "allocation_extent": "not_established",
+                                "allocation_alignment": "not_established", "typed_initialization": "not_established"}
+                if configured and args.admit_function in tx.bound_inspections:
+                    from standalone_correspondence import check_inspection
+                    inspection = tx.bound_inspections[args.admit_function]
+                    declaration, = [row for row in json.loads(contract_bytes) if row["function"] == args.admit_function]
+                    correspondence = check_inspection(ast, args.admit_function, declaration, inspection,
+                                                      tx.layouts[str(source)][args.admit_function],
+                                                      tx.integer_profile()["int"])
+                    from witness import replay_function
+                    proof = replay_function(args.lean.resolve(), inspection)
+                    result.update(status="verified_provider", contract_binding="bound",
+                                  requires=["nullable argument; when present, a live shared loan of the declared record",
+                                            "the selected int subobject is initialized and valid in that lifetime",
+                                            "no unmodeled interfering writer during the call"],
+                                  ensures=["null returns the constant without storage access",
+                                           "non-null returns the executed load of the declared field",
+                                           "incoming ownership, lifetime history and permissions are preserved"],
+                                  ownership="parametric_provider_checked", witness=proof,
+                                  caller_discharge="not_established", arithmetic="no_whole_cfg_arithmetic_claim",
+                                  bound_inspection={k:v for k,v in inspection.items() if not k.endswith("_decl")},
+                                  lowering="cfg_constructed", source_correspondence=correspondence,
+                                  production_analysis_tokens_sha256=token_digest, contracts_sha256=sha(contract_bytes))
+                elif configured and any(r["function"] == args.admit_function and r["effect"] == "scalar_function"
+                                        for r in json.loads(contract_bytes)):
+                    from typed_memory_correspondence import check as compare_memory
+                    from witness import replay_invocation
+                    lowered = tx.lowered[args.admit_function]
+                    correspondence = compare_memory(tx, ast, source, args.admit_function, lowered["ir"])
+                    checked = subprocess.run([args.kernel],input=lowered["ir"],text=True,capture_output=True,timeout=30)
+                    if checked.returncode == 1:
+                        raise Violation(checked.stderr[:500])
+                    need(checked.returncode == 0 and checked.stdout == "native-invocation-checked\n",
+                         "native invocation refused: " + checked.stderr[:500])
+                    proof = replay_invocation(args.lean.resolve(),lowered["ir"])
+                    result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
+                                  contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
+                                  requires=["linked allocator and release implement the ISO C allocation contract",
+                                            "no external interference"],arithmetic="no_whole_cfg_arithmetic_claim",
+                                  production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(contract_bytes))
+                elif configured:
+                    lowered = tx.lowered[args.admit_function]
+                    graph = lowered["ir"].encode()
+                    from standalone_correspondence import check as compare_body
+                    correspondence = compare_body(ast, args.admit_function, json.loads(contract_bytes), lowered["ir"])
+                    checked = subprocess.run([args.kernel], input=graph, capture_output=True)
+                    if checked.returncode == 1:
+                        raise Violation(checked.stderr.decode()[:500])
+                    need(checked.returncode == 0, "ownership check refused: " + checked.stderr.decode()[:500])
+                    proof = replay(args.lean.resolve(), args.kernel.resolve(), {args.admit_function:
+                                   {"ir": lowered["ir"], "ir_sha256": sha(graph)}})
+                    result.update(status="verified_with_trust" if lowered["trust"] else "verified",
+                                  ownership="checked", witness=proof, arithmetic="no_source_arithmetic_claim",
+                                  contracts_sha256=sha(contract_bytes), production_analysis_tokens_sha256=token_digest, lowering=lowered, source_correspondence=correspondence,
+                                  requires=["distinct live unborrowed default-family allocation bases without children",
+                                            "each named shared argument supplies a distinct live readable shared permission for the entire call",
+                                            "other pointer inputs are valid and independent of consumed allocations"],
+                                  external_effects="contracted callees consume only designated owners, no retention or other effects")
+                if args.shared_return_from is not None:
+                    need(args.shared_return_from == 0 and tx.direct_returns[str(source)].get(args.admit_function) == 0,
+                         "declared borrowed return was not established by the whole provider body")
+                    result["borrowed_return"] = {"source_parameter": 0, "permission": "shared",
+                                                 "evidence": "direct_return_of_bound_parameter",
+                                                 "requires": ["live_shared_permission_for_argument_0"],
+                                                 "ensures": ["result_is_argument_0",
+                                                             "result_lifetime_bounded_by_input_loan"]}
+                    result["status"] = "verified_borrowed_return"
+            finally:
+                tx.close()
+        else:
+            need(args.shared_return_from is None, "borrowed-return overlay requires a selected function")
+            need(args.client and args.contracts, "verification requires --client and --contracts")
+            result = check(args)
     except (ValueError,TypeError,IndexError,KeyError,OSError,subprocess.SubprocessError,RecursionError) as error:
         status="rejected" if isinstance(error,Violation) else "unsupported"
         print(json.dumps({"status":status,"reason":str(error)}))

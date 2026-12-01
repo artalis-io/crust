@@ -1,0 +1,1 @@
+[{"function": "bn_platform_aligned_free", "linkage": "external", "effect": "consume", "parameter": 0, "evidence": "definition"}, {"function": "free", "linkage": "external", "effect": "consume", "parameter": 0, "evidence": "assumed"}]

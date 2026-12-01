@@ -1,0 +1,68 @@
+[
+  {
+    "project": "keel",
+    "function": "kl_parse_u16_decimal",
+    "source": "src/kl_cstr.c",
+    "includes": [
+      "src",
+      "include"
+    ],
+    "source_sha256": "551053c0a944bc22dc29d5e5c0290c05261685284495cd776206d0154f02c511",
+    "status": "source_audited",
+    "reason": null,
+    "ownership": "not_run"
+  },
+  {
+    "project": "hull",
+    "function": "hl_hex_encode",
+    "source": "src/hull/utils/hex.c",
+    "includes": [
+      "src/hull/utils",
+      "include",
+      "src"
+    ],
+    "source_sha256": "2ccc417a9a8764721d020ea4506bde84d659d791884d6fb7f95a1a01c0466c15",
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /Users/mark/artalis.io/src/hull/src/hull/utils/hex.c:13:18: error: CR851: unsupported type spelling for const char[] while auditing hl_hex_encode\n   13 |     static const char digits[] = \"0123456789abcdef\";\n      |                  ^\n1 error generated.\n",
+    "ownership": "not_run"
+  },
+  {
+    "project": "bitnet.c",
+    "function": "checked_mul3_size",
+    "source": "src/model_session.c",
+    "includes": [
+      "src",
+      "include"
+    ],
+    "source_sha256": "8a0cb9aeaf2ca2d941ab852af8ea7ee52083094a0c2d944212652744fc977763",
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: In file included from /Users/mark/artalis.io/src/bitnet.c/src/model_session.c:1:\nIn file included from /Users/mark/artalis.io/src/bitnet.c/include/model.h:5:\nIn file included from /Users/mark/artalis.io/src/bitnet.c/include/model_weights.h:5:\n/Users/mark/artalis.io/src/bitnet.c/include/quant.h:290:5: error: enumerator value which exceeds the range of 'int' is a C23 extension (2147483648 is too large) [-Werror,-Wc23-extensions]\n  290 |     BN_QUANT_CAP_CPU_FUSED_KQUANT_GATEUP_SILU = 1u << 31,\n      |     ^                                           ~~~~~~~~\n1 error generated.\n",
+    "ownership": "not_run"
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_size_align",
+    "source": "src/foundation.c",
+    "includes": [
+      "src",
+      "include"
+    ],
+    "source_sha256": "efb2790e2a9df19e1afd794710a5fb7c18a974f9262f468c25b3c8f716063a60",
+    "status": "source_audited",
+    "reason": null,
+    "ownership": "not_run"
+  },
+  {
+    "project": "otto",
+    "function": "sh_step_free",
+    "source": "shared/src/sh_stepfunc.c",
+    "includes": [
+      "shared/src",
+      "shared/include"
+    ],
+    "source_sha256": "812bbc96013d907838de1279887db42bf7904fb67db7df474b79abe0d3612cec",
+    "status": "source_audited",
+    "reason": null,
+    "ownership": "not_run"
+  }
+]

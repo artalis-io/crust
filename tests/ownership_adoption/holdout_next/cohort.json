@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "revisions": {
+    "Keel": "10fad338355998829987d9dd51244799fd4ef087",
+    "Hull": "45544e3b88491d32d61f0980195b1d47da05400a"
+  },
+  "holdouts": [
+    "Keel",
+    "Hull",
+    "stb_image",
+    "miniz"
+  ],
+  "cases": [
+    {
+      "project": "Keel",
+      "root": "keel",
+      "source": "src/allocator_default_stdlib.c",
+      "sha256": "cc136f77e87b27ef6250d74591eaf32c25b7c338d5679da4b1a635a0443febd4",
+      "mode": "annotation",
+      "function": "stdlib_malloc",
+      "pattern": "synchronous standard allocator adapter, raw nullable owner"
+    },
+    {
+      "project": "Keel",
+      "root": "keel",
+      "source": "src/allocator_default_stdlib.c",
+      "sha256": "cc136f77e87b27ef6250d74591eaf32c25b7c338d5679da4b1a635a0443febd4",
+      "mode": "annotation",
+      "function": "stdlib_free",
+      "pattern": "synchronous standard release adapter, ignored context and size"
+    },
+    {
+      "project": "Hull",
+      "root": "hull",
+      "source": "src/hull/utils/alloc.c",
+      "sha256": "bba1e40ec2c681cea662bf001a4ba10f96ef19e74654e9e0640bec1add8a3193",
+      "mode": "annotation",
+      "function": "hl_arena_mark",
+      "pattern": "read one scalar through a nullable borrowed arena"
+    },
+    {
+      "project": "Hull",
+      "root": "hull",
+      "source": "src/hull/utils/alloc.c",
+      "sha256": "bba1e40ec2c681cea662bf001a4ba10f96ef19e74654e9e0640bec1add8a3193",
+      "mode": "annotation",
+      "function": "hl_arena_memdup",
+      "pattern": "arena child acquisition then conditional copying of initialized source bytes"
+    },
+    {
+      "project": "stb_image",
+      "root": "hull",
+      "source": "vendor/stb/stb_image.h",
+      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+      "mode": "annotation",
+      "function": "stbi_info_from_memory",
+      "pattern": "borrow input bytes and return dimensions via output arguments"
+    },
+    {
+      "project": "miniz",
+      "root": "hull",
+      "source": "vendor/miniz/miniz.c",
+      "sha256": "0fcdc9888cb3a29ca8f176bac087e5fe6c7258a6ab06b1c271c1e109a11d3740",
+      "mode": "annotation",
+      "function": "mz_free",
+      "pattern": "single statement default deallocation of a raw owner"
+    }
+  ]
+}

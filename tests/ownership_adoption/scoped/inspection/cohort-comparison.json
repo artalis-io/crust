@@ -1,0 +1,18 @@
+{
+  "manifest_sha256": "c81ba61ee860e9bb6d0b3aacc8d11133016afde084d953ab733a53d1eda7c46a",
+  "revision": "10fad338355998829987d9dd51244799fd4ef087",
+  "candidate_sha256": "f16c910e6c39672497c438806241adb23f26a6db306ccab2798d37943024dfe4",
+  "compiler_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+  "categories": {
+    "passed": 93,
+    "parameter declarator": 2,
+    "configured C dialect": 3,
+    "array declarator": 2
+  },
+  "count": 100,
+  "baseline_candidate_sha256": "99cbbf8ffe1df3c4bd7d3049125c2fadc123aef3e7cd80e9372db3d59c96a782",
+  "changed_admission": [],
+  "standalone_inspection_contracts_attempted": 1,
+  "inspection_cfgs_compared": 1,
+  "independently_verified_inspections": 0
+}

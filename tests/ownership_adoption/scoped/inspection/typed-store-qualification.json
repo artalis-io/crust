@@ -1,0 +1,61 @@
+{
+  "status": "incomplete",
+  "qualified_input_manifest_sha256": "67e2140725133a5081751911ae598d5bfbb8f343408db61bcf2e8a7e7cfb3878",
+  "frozen_file_count": 546,
+  "frozen_manifest_verified_after_execution": true,
+  "keel_revision": "10fad338355998829987d9dd51244799fd4ef087",
+  "cohort_sha256": "c81ba61ee860e9bb6d0b3aacc8d11133016afde084d953ab733a53d1eda7c46a",
+  "candidate_sha256": "f5dab08e75fb00aeb81461e3df46e3d5d71676f6817dd0c82d81c9f562729766",
+  "keel_body_admission": {
+    "passed": 93,
+    "parameter declarator": 2,
+    "configured C dialect": 3,
+    "array declarator": 2
+  },
+  "cohort_members_and_admission_outcomes_unchanged": 100,
+  "inspection_overlays_attempted": 1,
+  "independently_replayed_providers": 1,
+  "verified_separate_c_callers": 0,
+  "caller": {
+    "status": "source_audited",
+    "typed_store_layout": {
+      "sites": 3,
+      "status": "source_layout_checked"
+    },
+    "ownership": "not_run",
+    "witness": "not_run",
+    "arithmetic": "not_run"
+  },
+  "production_replay": {
+    "receipt": "typed-store-probes.json",
+    "cold_driver_status": "verified_provider",
+    "cold_driver_reason": null,
+    "hash_checked_model_replay": "accepted",
+    "external_interference_assumed_absent": true
+  },
+  "clean_frozen_local_qualification": {
+    "native_sanitizer_ctest": [
+      85,
+      85
+    ],
+    "consumer_free_sanitizer_ctest": [
+      64,
+      64
+    ],
+    "lean_modules": 14,
+    "formal_differential_suites": 22,
+    "differential_cfgs": 96,
+    "frontend_abi_corruption_regressions": [
+      "missing selected partition",
+      "width",
+      "required alignment",
+      "record extent",
+      "record alignment"
+    ]
+  },
+  "preliminary_qualification": [
+    "Default-compiler CTest run stopped; pinned LLVM 22.1.8 used for qualification.",
+    "Read-only POSIX file modes propagated into disposable mutation fixtures. Final full suite used write-denying ACLs and writable disposable copies.",
+    "Two concurrent cold Lean elaborations hit the 120 second driver limit."
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "revisions": {
+    "Keel": "10fad338355998829987d9dd51244799fd4ef087",
+    "Hull": "45544e3b88491d32d61f0980195b1d47da05400a"
+  },
+  "holdouts": [
+    "stb_image",
+    "miniz"
+  ],
+  "cases": [
+    {
+      "project": "json-c",
+      "root": "repo",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "sha256": "71527ce16c73bb8e1e2641ed821126e7635ccf71b616ef7d5806c9d9f8ba0a53",
+      "mode": "linked",
+      "function": "array_list_new2",
+      "pattern": "constructor; nullable child allocation and cleanup"
+    },
+    {
+      "project": "json-c",
+      "root": "repo",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "sha256": "71527ce16c73bb8e1e2641ed821126e7635ccf71b616ef7d5806c9d9f8ba0a53",
+      "mode": "linked",
+      "function": "array_list_shrink",
+      "pattern": "mutable child extent and allocator failure"
+    },
+    {
+      "project": "json-c",
+      "root": "repo",
+      "source": "tests/g1/json-c-0.18/arraylist.c",
+      "sha256": "71527ce16c73bb8e1e2641ed821126e7635ccf71b616ef7d5806c9d9f8ba0a53",
+      "mode": "linked",
+      "function": "array_list_free",
+      "pattern": "destruction of an empty-list package"
+    },
+    {
+      "project": "HTSlib",
+      "root": "repo",
+      "source": "tests/g3/hts/upstream/kstring.h",
+      "sha256": "70fd90d7b961537efd3de7517322f95d97c0a70bc09e157e3b3a3c29cc2b1b04",
+      "mode": "acquired",
+      "function": "ks_str",
+      "pattern": "borrowed backing pointer on an acquired resource"
+    },
+    {
+      "project": "HTSlib",
+      "root": "repo",
+      "source": "tests/g3/hts/upstream/kstring.h",
+      "sha256": "70fd90d7b961537efd3de7517322f95d97c0a70bc09e157e3b3a3c29cc2b1b04",
+      "mode": "closed",
+      "function": "kputc",
+      "pattern": "first append via null-input resize and metadata updates"
+    },
+    {
+      "project": "curl",
+      "root": "curl",
+      "source": "lib/curl_get_line.c",
+      "sha256": "aea10d0a21fc6e795db80398c1fb8028b199385a596e2dd7de69a8d0592f6313",
+      "mode": "dynbuf",
+      "function": "Curl_get_line",
+      "pattern": "stack span, repeated input, owned dynbuf growth"
+    },
+    {
+      "project": "Keel",
+      "root": "keel",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "sha256": "44b4eebf3cb956ec100ca827047fcf19e50c8d7ca1d3cdc2c362e970534ed18b",
+      "mode": "keel-contract",
+      "function": "kl_http_body_reader_buffer",
+      "pattern": "constructor and embedded interface"
+    },
+    {
+      "project": "Keel",
+      "root": "keel",
+      "source": "src/allocator.c",
+      "sha256": "dffd3741ca82eae4d81cdd11c63b18f74832f3653429717cae47bf156321d40a",
+      "mode": "annotation",
+      "function": "kl_realloc",
+      "pattern": "sized replacement through an allocator instance callback"
+    },
+    {
+      "project": "Keel",
+      "root": "keel",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "sha256": "44b4eebf3cb956ec100ca827047fcf19e50c8d7ca1d3cdc2c362e970534ed18b",
+      "mode": "annotation",
+      "function": "buf_on_data",
+      "pattern": "mutable backing, realloc and logical length"
+    },
+    {
+      "project": "Keel",
+      "root": "keel",
+      "source": "src/protocols/http/http_body_reader_buffer.c",
+      "sha256": "44b4eebf3cb956ec100ca827047fcf19e50c8d7ca1d3cdc2c362e970534ed18b",
+      "mode": "annotation",
+      "function": "buf_destroy",
+      "pattern": "release through projected interface"
+    },
+    {
+      "project": "Hull",
+      "root": "hull",
+      "source": "src/hull/utils/alloc.c",
+      "sha256": "bba1e40ec2c681cea662bf001a4ba10f96ef19e74654e9e0640bec1add8a3193",
+      "mode": "annotation",
+      "function": "hl_arena_rewind",
+      "pattern": "arena sub-lifetime invalidation at savepoint"
+    },
+    {
+      "project": "Hull",
+      "root": "hull",
+      "source": "src/hull/runtime/lua/mod_buffer.c",
+      "sha256": "5897b1e019879688b80c16a15d5acc937f36abb70981b59600cb23fc49a97a90",
+      "mode": "annotation",
+      "function": "lua_get_buffer",
+      "pattern": "conditional borrowed span through output fields"
+    },
+    {
+      "project": "Hull",
+      "root": "hull",
+      "source": "src/hull/runtime/lua/mod_request.c",
+      "sha256": "a1dad484d3daa09090f176165beaee59067bafb8b795b300afe50fc7097066fb",
+      "mode": "annotation",
+      "function": "mp_park_and_yield",
+      "pattern": "continuation ownership, callback retention and suspension"
+    },
+    {
+      "project": "stb_image",
+      "root": "hull",
+      "source": "vendor/stb/stb_image.h",
+      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+      "mode": "annotation",
+      "function": "stbi_load_from_memory",
+      "pattern": "owned pixels, borrowed input and multiple scalar outputs"
+    },
+    {
+      "project": "stb_image",
+      "root": "hull",
+      "source": "vendor/stb/stb_image.h",
+      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+      "mode": "annotation",
+      "function": "stbi_image_free",
+      "pattern": "matching destructor"
+    },
+    {
+      "project": "miniz",
+      "root": "hull",
+      "source": "vendor/miniz/miniz.c",
+      "sha256": "0fcdc9888cb3a29ca8f176bac087e5fe6c7258a6ab06b1c271c1e109a11d3740",
+      "mode": "annotation",
+      "function": "mz_zip_reader_extract_to_heap",
+      "pattern": "owned result with nullable size output and callback-family cleanup"
+    },
+    {
+      "project": "miniz",
+      "root": "hull",
+      "source": "vendor/miniz/miniz.c",
+      "sha256": "0fcdc9888cb3a29ca8f176bac087e5fe6c7258a6ab06b1c271c1e109a11d3740",
+      "mode": "annotation",
+      "function": "mz_zip_reader_end",
+      "pattern": "indirect cleanup of externally held archive state"
+    }
+  ]
+}

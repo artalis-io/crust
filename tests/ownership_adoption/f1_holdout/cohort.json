@@ -1,0 +1,41 @@
+{
+  "hull_revision": "45544e3b88491d32d61f0980195b1d47da05400a",
+  "cases": [
+    {
+      "project": "log.c",
+      "source": "vendor/log.c/log.c",
+      "function": "log_set_level",
+      "sha256": "146ec2eeec1c2243294f8c03b2dfba0f89cdd247f36c9f163efe669e440d82bd"
+    },
+    {
+      "project": "log.c",
+      "source": "vendor/log.c/log.c",
+      "function": "log_level_string",
+      "sha256": "146ec2eeec1c2243294f8c03b2dfba0f89cdd247f36c9f163efe669e440d82bd"
+    },
+    {
+      "project": "log.c",
+      "source": "vendor/log.c/log.c",
+      "function": "log_add_callback",
+      "sha256": "146ec2eeec1c2243294f8c03b2dfba0f89cdd247f36c9f163efe669e440d82bd"
+    },
+    {
+      "project": "sh_json",
+      "source": "vendor/sh_json/sh_json.c",
+      "function": "sh_json_string_len",
+      "sha256": "592b09db8ad6627054ad70cacd2c64ab548254f561ffb4eb007770b59f909ece"
+    },
+    {
+      "project": "sh_json",
+      "source": "vendor/sh_json/sh_json.c",
+      "function": "sh_json_as_string",
+      "sha256": "592b09db8ad6627054ad70cacd2c64ab548254f561ffb4eb007770b59f909ece"
+    },
+    {
+      "project": "sh_json",
+      "source": "vendor/sh_json/sh_json.c",
+      "function": "sh_json_array_get",
+      "sha256": "592b09db8ad6627054ad70cacd2c64ab548254f561ffb4eb007770b59f909ece"
+    }
+  ]
+}

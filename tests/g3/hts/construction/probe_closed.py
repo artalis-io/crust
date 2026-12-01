@@ -60,4 +60,14 @@ void client(void) {
     report = json.loads(result.stdout)
     assert (result.returncode, report.get("status"), report.get("reason")) == (
         2, "unsupported", "unknown primitive effect"), report
-    print(json.dumps(report))
+    print("Legacy replacement-only overlay:", json.dumps(report))
+    overlay["primitives"]["realloc"] = {"effect":"resize_nullable_positive", "family":"heap",
+                                       "on_live_failure":"preserve"}
+    spec.write_text(json.dumps(overlay))
+    result = subprocess.run([args.driver.resolve(), "--source", producer, "--client", client,
+        "--contracts", spec, "-I", here.parent/"upstream", "--system", args.system],
+        capture_output=True, text=True, timeout=90)
+    report = json.loads(result.stdout)
+    assert (result.returncode, report.get("status"), report.get("reason")) == (
+        2, "unsupported", "assignment used as an expression is unsupported"), report
+    print("Conditional allocation overlay:", json.dumps(report))

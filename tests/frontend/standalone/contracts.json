@@ -1,0 +1,4 @@
+[
+  {"function":"release_one","linkage":"external","effect":"consume","parameter":0,"evidence":"definition"},
+  {"function":"dispose","linkage":"external","effect":"consume","parameter":0,"evidence":"assumed"}
+]

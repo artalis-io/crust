@@ -1,0 +1,3144 @@
+{
+  "seed": "CRust:F1:core-c11:five-projects:100:v1",
+  "quotas_per_project": {
+    "ownership_transfer": 3,
+    "conditional_cleanup": 3,
+    "borrowing": 3,
+    "allocation": 4,
+    "destruction": 4,
+    "field_access": 3
+  },
+  "frames": {
+    "keel": {
+      "eligible_definitions": 1526,
+      "candidate_signals": {
+        "allocation": 89,
+        "destruction": 296,
+        "conditional_cleanup": 259,
+        "field_access": 1104,
+        "borrowing": 458,
+        "ownership_transfer": 13
+      }
+    },
+    "hull": {
+      "eligible_definitions": 3981,
+      "candidate_signals": {
+        "borrowing": 1311,
+        "field_access": 2156,
+        "destruction": 808,
+        "conditional_cleanup": 738,
+        "allocation": 382,
+        "ownership_transfer": 71
+      }
+    },
+    "bitnet.c": {
+      "eligible_definitions": 2610,
+      "candidate_signals": {
+        "borrowing": 760,
+        "field_access": 969,
+        "allocation": 103,
+        "destruction": 130,
+        "conditional_cleanup": 124,
+        "ownership_transfer": 12
+      }
+    },
+    "inkleberry": {
+      "eligible_definitions": 459,
+      "candidate_signals": {
+        "allocation": 17,
+        "destruction": 41,
+        "conditional_cleanup": 34,
+        "field_access": 346,
+        "borrowing": 179,
+        "ownership_transfer": 15
+      }
+    },
+    "otto": {
+      "eligible_definitions": 4785,
+      "candidate_signals": {
+        "field_access": 3216,
+        "borrowing": 1802,
+        "allocation": 665,
+        "destruction": 816,
+        "conditional_cleanup": 766,
+        "ownership_transfer": 99
+      }
+    }
+  },
+  "cases": [
+    {
+      "project": "keel",
+      "source": "src/unix_socket_node_posix.c",
+      "function": "open_parent_walk",
+      "line": 147,
+      "end_line": 170,
+      "source_sha256": "1b7623fe808eb9ffef412f3aa02cc91d7a29e5ad85996f89e0ec349d4e707fe3",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "destruction": "direct call close",
+        "conditional_cleanup": "conditional control flow and direct call close",
+        "ownership_transfer": "constructor with allocating call and candidate result publication"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/pipe_stream.c",
+      "function": "kl_anon_pipe_create",
+      "line": 381,
+      "end_line": 421,
+      "source_sha256": "8831c7942869986d9ba8653b2b2bf2a3cfc4d3fe15334c3803161464cc209931",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "destruction": "direct call kl_plat_pipe_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_plat_pipe_close",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/platform_posix.c",
+      "function": "kl_plat_open_read",
+      "line": 36,
+      "end_line": 38,
+      "source_sha256": "e3d00ad0c7330db0b6c54728ca223d802239299d4af6bf5d6649a875feb2cb78",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "ownership_transfer": "constructor with allocating call and candidate result publication"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_async.c",
+      "function": "kl_http_client_start_s",
+      "line": 1445,
+      "end_line": 1778,
+      "source_sha256": "57e16170c112ab5480ff690bd313064c9fded27e9da0fecda791bf1d48bf6335",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/platform_posix.c",
+      "function": "kl_plat_file_close",
+      "line": 105,
+      "end_line": 109,
+      "source_sha256": "e3d00ad0c7330db0b6c54728ca223d802239299d4af6bf5d6649a875feb2cb78",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call close",
+        "conditional_cleanup": "conditional control flow and direct call close"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/websocket/websocket_client.c",
+      "function": "wsc_build_upgrade",
+      "line": 237,
+      "end_line": 306,
+      "source_sha256": "04a89489da478a1614303e622b0e24da7704579a6acf16df3c0b233dc9a65326",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "ba38209cf30b20",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/websocket",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/completion_life.c",
+      "function": "kl_comp_life_target",
+      "line": 65,
+      "end_line": 67,
+      "source_sha256": "23f5b0165a5de8868701fdc1a6e729014c67904530e73ff8ebfd9321974ef588",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/udp_cmsg.c",
+      "function": "kl_udp_send_family",
+      "line": 181,
+      "end_line": 193,
+      "source_sha256": "4be7613cd16a33f6a17ab2057d95535afe824d0b869d75499588b0a494702ee4",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram.c",
+      "function": "kl_datagram_gso_active",
+      "line": 776,
+      "end_line": 783,
+      "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/event_poll.c",
+      "function": "kl_event_init_builtin",
+      "line": 111,
+      "end_line": 151,
+      "source_sha256": "86ab4a764a9270234d57998caf5de1a5f491fb9e75d6472fd45f6dd290c75803",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_response.c",
+      "function": "kl_http_response_init",
+      "line": 195,
+      "end_line": 207,
+      "source_sha256": "984b6969008f31a0c6246f1bc9f6cf08a0d757df3d59aad5e7c5df74735c561f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "comp_grow_headers_or_431",
+      "line": 866,
+      "end_line": 892,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_realloc",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/dns/dns_resolver.c",
+      "function": "dns_tcp_send_leg",
+      "line": 1129,
+      "end_line": 1177,
+      "source_sha256": "e39eabe6a258a378d664d4b1c051355910db121b3a1f20a65fb2c314b059d876",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_realloc",
+        "field_access": "member expression"
+      },
+      "config": "86858b2a117bd7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/dns",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/pipe_stream.c",
+      "function": "kl_anon_pipe_end_close",
+      "line": 423,
+      "end_line": 425,
+      "source_sha256": "8831c7942869986d9ba8653b2b2bf2a3cfc4d3fe15334c3803161464cc209931",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_plat_pipe_end_release",
+        "conditional_cleanup": "conditional control flow and direct call kl_plat_pipe_end_release"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/resolver_cache.c",
+      "function": "cache_free",
+      "line": 120,
+      "end_line": 126,
+      "source_sha256": "ac47ac0fc23049e56e29bddaf5bfc8da626f20dd55f2749914304cd25317e969",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_client_async.c",
+      "function": "cli_co_start_attempt",
+      "line": 264,
+      "end_line": 310,
+      "source_sha256": "57e16170c112ab5480ff690bd313064c9fded27e9da0fecda791bf1d48bf6335",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_sock_close",
+        "conditional_cleanup": "conditional control flow and direct call kl_sock_close",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/http_compress.c",
+      "function": "kl_http_response_body_compress",
+      "line": 28,
+      "end_line": 90,
+      "source_sha256": "1ee27d9588fe980d1399254fe4b2e64043601522ad781ce04e6abc1c5c9ae30a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call kl_free",
+        "conditional_cleanup": "conditional control flow and direct call kl_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/protocols/http/completion_http_server.c",
+      "function": "comp_stream_edge_idle",
+      "line": 1581,
+      "end_line": 1587,
+      "source_sha256": "0046a16635266e2d15a5f79dce58c20837675c2c4799fa0a06acc014817010c8",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "bc3f7246ecb008",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/protocols/http",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/listener.c",
+      "function": "kl_listener_close",
+      "line": 299,
+      "end_line": 303,
+      "source_sha256": "c6ceba82b0f0c87fdbae2cc86549c85b092f63c6ed5d47fdaa7904f796a7c05f",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "destruction": "direct call l_begin_close",
+        "conditional_cleanup": "conditional control flow and direct call l_begin_close",
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "keel",
+      "source": "src/datagram_recv.c",
+      "function": "recv_arm",
+      "line": 131,
+      "end_line": 157,
+      "source_sha256": "bb3cc4a4613630dea4b13e04feb18f84440b1d05f91edac12d573959430a141a",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "4b0b8cab92fbd1",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/llhttp",
+        "-Iintegrations/codec/miniz"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/utils/alloc.c",
+      "function": "hl_arena_create",
+      "line": 144,
+      "end_line": 156,
+      "source_sha256": "bba1e40ec2c681cea662bf001a4ba10f96ef19e74654e9e0640bec1add8a3193",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "destruction": "direct call account_release",
+        "conditional_cleanup": "conditional control flow and direct call account_release",
+        "ownership_transfer": "constructor with allocating call and candidate result publication"
+      },
+      "config": "5578033eb77d69",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/utils",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/runtime/lua/mod_crypto.c",
+      "function": "lua_crypto_secretbox_open",
+      "line": 664,
+      "end_line": 692,
+      "source_sha256": "fa9d1ee727aed2372b6d78a9789886c23465417efce6336a43341bc209684a28",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "ownership_transfer": "constructor with allocating call and candidate result publication"
+      },
+      "config": "be39d82ba23447",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/runtime/lua",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/smtp_op.c",
+      "function": "hl_smtp_op_create",
+      "line": 120,
+      "end_line": 174,
+      "source_sha256": "acfcc49c9301c951af68a436ba9145cd117e6a51fe788e034b3d25b7f6cbe89d",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call op_destroy",
+        "conditional_cleanup": "conditional control flow and direct call op_destroy",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/linker_lld.c",
+      "function": "lld_is_available",
+      "line": 49,
+      "end_line": 59,
+      "source_sha256": "9121d2a41d21b42a34aa88615b702668d899e52f67dfcf1a97e4ec290f78043e",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "63aadd56ef38e4",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/app_context.c",
+      "function": "resolve_entry_and_runtime",
+      "line": 275,
+      "end_line": 339,
+      "source_sha256": "b1f696f3206d628a5ea254b9e178f682d08a5f5e331bbaa2c758409b8e26768b",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "63aadd56ef38e4",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/runtime/js/mod_gpu.c",
+      "function": "js_gpu_load",
+      "line": 319,
+      "end_line": 364,
+      "source_sha256": "6c1f4b0174b3d45f058243f99ae4300557909884e0fabdce7dc522059fa82cf5",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free"
+      },
+      "config": "5316ef9748164c",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/runtime/js",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/frontend/js_generation.c",
+      "function": "invoke_id",
+      "line": 95,
+      "end_line": 107,
+      "source_sha256": "b0501507d54f956266c3226cf7ea6033499d9ffb24e4e8d277aa385347a7df78",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "4cf1d394789581",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/frontend",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/tool.c",
+      "function": "hl_tool_spawn_self",
+      "line": 1251,
+      "end_line": 1327,
+      "source_sha256": "e89ef8848a4a3d3fcc770a4659ea82afd49565f1f95d485760777d33ea618026",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "borrowing",
+      "signals": {
+        "destruction": "direct call tool_child_env_free",
+        "conditional_cleanup": "conditional control flow and direct call tool_child_env_free",
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/db_transport.c",
+      "function": "sp_get_so_error",
+      "line": 227,
+      "end_line": 228,
+      "source_sha256": "f5e3a1d4c41b4091b3e054d7d27f2362fa44ff4a1c4637b6f8b03ebaf0593cee",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/exec_broker.c",
+      "function": "hl_exec_stream_stub",
+      "line": 3421,
+      "end_line": 3435,
+      "source_sha256": "bc40a91302cbd509945a1efba05ce4ee74fdffacdf8739ffa759ff1f9d3f61e8",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call calloc",
+        "field_access": "member expression"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/runtime/js/mod_blob.c",
+      "function": "js_blob_writer_new",
+      "line": 430,
+      "end_line": 497,
+      "source_sha256": "fc48b4b698c4da069fdc634ef3d361eae0de025b1cfbb0aced2c3a4f02c4c298",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call calloc",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "5316ef9748164c",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/runtime/js",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/embed.c",
+      "function": "embed_seal_base_dir",
+      "line": 176,
+      "end_line": 193,
+      "source_sha256": "25c251923ffb4db97af1b45bfa22be65097be8ef15292eba8e074055b62332cf",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call sh_seal_arena_strdup",
+        "destruction": "direct call sh_seal_arena_destroy",
+        "conditional_cleanup": "conditional control flow and direct call sh_seal_arena_destroy",
+        "field_access": "member expression"
+      },
+      "config": "63aadd56ef38e4",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/fs_policy.c",
+      "function": "dup_comps",
+      "line": 55,
+      "end_line": 72,
+      "source_sha256": "c81bc8ac1906d427df907f28ef9ee1f06e588f4aab962730421a74063809d930",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call hl_alloc_calloc",
+        "destruction": "direct call free_str",
+        "conditional_cleanup": "conditional control flow and direct call free_str",
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/commands/dev.c",
+      "function": "dev_types_start",
+      "line": 945,
+      "end_line": 993,
+      "source_sha256": "4b85cc7bd26c35630efaadf9229f257d9e803669ff08fcde70a320b412546842",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call close",
+        "conditional_cleanup": "conditional control flow and direct call close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "de616d9e898e7c",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/commands",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/async/keel.c",
+      "function": "keel_free",
+      "line": 109,
+      "end_line": 116,
+      "source_sha256": "31ef7a09967cc59191a6a34ccff30cc2d407e078d9142433ce6b0fdaf40f5ebe",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "fcb3e29b79fb5f",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/async",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/exec_broker.c",
+      "function": "feed",
+      "line": 1844,
+      "end_line": 1877,
+      "source_sha256": "bc40a91302cbd509945a1efba05ce4ee74fdffacdf8739ffa759ff1f9d3f61e8",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call close",
+        "conditional_cleanup": "conditional control flow and direct call close",
+        "field_access": "member expression"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/embed.c",
+      "function": "hl_embed_platform",
+      "line": 297,
+      "end_line": 300,
+      "source_sha256": "25c251923ffb4db97af1b45bfa22be65097be8ef15292eba8e074055b62332cf",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call hl_release_io_platform"
+      },
+      "config": "63aadd56ef38e4",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/smtp_transport.c",
+      "function": "hl_smtp_transport_dop_expired",
+      "line": 1254,
+      "end_line": 1257,
+      "source_sha256": "5461ca6ad1ef71c5caf439c84a7fa482164b0be5d6fcbc3d1f59521ba170359d",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/sandbox_tool.c",
+      "function": "plan_add",
+      "line": 159,
+      "end_line": 174,
+      "source_sha256": "92026ea38559871198de95bcc3f38450e3c1f44466f778b1bc61a904cd95588e",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "field_access",
+      "signals": {
+        "allocation": "direct call strdup",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "63aadd56ef38e4",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "hull",
+      "source": "src/hull/cap/fs.c",
+      "function": "hl_cap_fs_mmap",
+      "line": 1341,
+      "end_line": 1405,
+      "source_sha256": "b24782a46240c79ab6f49d65ae7048b4b0364993f624c0a823c86359701bdca9",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "stratum": "field_access",
+      "signals": {
+        "allocation": "direct call hl_alloc_free",
+        "destruction": "direct call close",
+        "conditional_cleanup": "conditional control flow and direct call close",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "966ba3d4b0fb9e",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-DHL_QJS_VERSION=\"2026-06-04\"",
+        "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/hull/cap",
+        "-Ivendor/quickjs",
+        "-Ivendor/lua",
+        "-Ivendor/keel/include",
+        "-Ivendor/keel/integrations/tls/mbedtls",
+        "-Ivendor/keel/integrations/codec/miniz",
+        "-Ivendor/keel/vendor/llhttp",
+        "-Ivendor/sh_seal_arena",
+        "-Ivendor/mbedtls/include",
+        "-Ivendor/mbedtls",
+        "-Ivendor/sqlite",
+        "-Ivendor/log.c",
+        "-Ivendor/sh_arena",
+        "-Ivendor/sh_json",
+        "-Ivendor/tweetnacl",
+        "-Ivendor/stb",
+        "-Ivendor",
+        "-Ibuild"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/moe_cache.c",
+      "function": "bn_moe_cache_create",
+      "line": 183,
+      "end_line": 246,
+      "source_sha256": "efafd810d01dbfa9eb48512c6196fab14f869c20d0b8a22d331fcc777e48ea86",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call bn_platform_aligned_alloc",
+        "destruction": "direct call bn_platform_aligned_free",
+        "conditional_cleanup": "conditional control flow and direct call bn_platform_aligned_free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/gguf.c",
+      "function": "bn_gguf_open",
+      "line": 176,
+      "end_line": 267,
+      "source_sha256": "8354702c946c142ef5ae88b8dd88d822484d65e2fa09c4cac907c68f7014036b",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call bn_gguf_free",
+        "conditional_cleanup": "conditional control flow and direct call bn_gguf_free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/gguf.c",
+      "function": "bn_gguf_open_file_resident",
+      "line": 491,
+      "end_line": 493,
+      "source_sha256": "8354702c946c142ef5ae88b8dd88d822484d65e2fa09c4cac907c68f7014036b",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "ownership_transfer": "constructor with allocating call and candidate result publication"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/transformer/gpu_fallback.c",
+      "function": "bn_transformer_gpu_debug_compare_routed_moe_raw",
+      "line": 655,
+      "end_line": 755,
+      "source_sha256": "8fff21903cc66c73c2d2cae51f7f691a7f4f36f180736f38f778e1b92062670e",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "f17155787abf05",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/transformer"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/transformer/gpu_fallback.c",
+      "function": "bn_transformer_gpu_debug_compare_routed_moe_mid",
+      "line": 757,
+      "end_line": 803,
+      "source_sha256": "8fff21903cc66c73c2d2cae51f7f691a7f4f36f180736f38f778e1b92062670e",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "f17155787abf05",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/transformer"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/sampler.c",
+      "function": "bn_sampler_free",
+      "line": 32,
+      "end_line": 39,
+      "source_sha256": "22158dc18ae42425f856786c4a69bcea94419faee58d4c9ea9ecb863db0a879a",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/transformer/gpu_fallback.c",
+      "function": "bn_transformer_gpu_debug_compare_argmax",
+      "line": 2713,
+      "end_line": 2753,
+      "source_sha256": "8fff21903cc66c73c2d2cae51f7f691a7f4f36f180736f38f778e1b92062670e",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "borrowing",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "f17155787abf05",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/transformer"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/threadpool.c",
+      "function": "bn_tp_cpu_policy",
+      "line": 164,
+      "end_line": 166,
+      "source_sha256": "6370f5d6abe1c6853e2278a24071d1db5c62d657409ab064403c53f08fb2dc41",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/quant/prepared.c",
+      "function": "prepare_q4_0",
+      "line": 72,
+      "end_line": 136,
+      "source_sha256": "d7f08bc8c16a4698fca55a0a7ae796549be2bbbcb164198ba69d873156a8ef16",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "borrowing",
+      "signals": {
+        "allocation": "direct call sh_arena_alloc",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "da382e399d4e34",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/quant"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/gguf.c",
+      "function": "make_shard_path",
+      "line": 341,
+      "end_line": 363,
+      "source_sha256": "8354702c946c142ef5ae88b8dd88d822484d65e2fa09c4cac907c68f7014036b",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call malloc"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/model_gpu.c",
+      "function": "upload_moe_router_diff2",
+      "line": 233,
+      "end_line": 249,
+      "source_sha256": "01dfb3efb411faf8653aa1bcef846597a0268a8a24636e79d53a292eae6a82ea",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/transformer/gpu_fallback.c",
+      "function": "bn_transformer_gpu_fallback_shared_expert_output",
+      "line": 2016,
+      "end_line": 2060,
+      "source_sha256": "8fff21903cc66c73c2d2cae51f7f691a7f4f36f180736f38f778e1b92062670e",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "f17155787abf05",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/transformer"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/gguf.c",
+      "function": "read_gguf_string",
+      "line": 85,
+      "end_line": 96,
+      "source_sha256": "8354702c946c142ef5ae88b8dd88d822484d65e2fa09c4cac907c68f7014036b",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call malloc",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/backend_session.c",
+      "function": "bn_backend_session_release_gpu_graph",
+      "line": 19,
+      "end_line": 27,
+      "source_sha256": "50452f644d456221196683b51861d28304a702a2b1d0d1a916c70122235bad06",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/gguf.c",
+      "function": "bn_gguf_free",
+      "line": 269,
+      "end_line": 308,
+      "source_sha256": "8354702c946c142ef5ae88b8dd88d822484d65e2fa09c4cac907c68f7014036b",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call bn_gguf_free",
+        "conditional_cleanup": "conditional control flow and direct call bn_gguf_free",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/transformer/cpu.c",
+      "function": "cpu_debug_dump_attn_weights",
+      "line": 265,
+      "end_line": 284,
+      "source_sha256": "c490caa411727817f04863f3bdfd3676b9627cca71199ba8d86421f58ab37569",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "destruction",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "f17155787abf05",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/transformer"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/moe_io.c",
+      "function": "bn_moe_prefetch_create",
+      "line": 281,
+      "end_line": 297,
+      "source_sha256": "0266af6c879e37d2a3b0efd4062ec993c59bc7c5d909de68cf41ea6b5344d76a",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call bn_moe_prefetch_free_internal",
+        "conditional_cleanup": "conditional control flow and direct call bn_moe_prefetch_free_internal",
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/quant/registry.c",
+      "function": "bn_quant_format_has_embedded_tensor_scale",
+      "line": 84,
+      "end_line": 87,
+      "source_sha256": "c26144dcd9fbdc4181e607b061a0ea5469046c2862ea6ec2d81a8d8669b6dfa7",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "da382e399d4e34",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/quant"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/gpu_moe_cache.c",
+      "function": "hash_remove",
+      "line": 58,
+      "end_line": 83,
+      "source_sha256": "9ffa4b9ac9e24bc58a2a766acd7d8d8fc35a13d0330e45bb151d7cd2b0ac48fa",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "d0b96c94afc971",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc"
+      ]
+    },
+    {
+      "project": "bitnet.c",
+      "source": "src/transformer/cpu_backend.c",
+      "function": "cpu_apply_ffn_activation_neon",
+      "line": 421,
+      "end_line": 469,
+      "source_sha256": "271e101aa6c6f360b5da3cf9a0b48f4bd305ce5c9ab6b6854e96ba4932f96b6c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "f17155787abf05",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-mcpu=apple-m1",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/transformer"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/infer_request.c",
+      "function": "ifn_infer_request_create",
+      "line": 312,
+      "end_line": 387,
+      "source_sha256": "c8be84992a89c4d08856927837e5a7a233e94ab019a94ce97a3f5b15c2769cde",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call ifn_infer_alloc",
+        "destruction": "direct call ifn_infer_request_local_release_request",
+        "conditional_cleanup": "conditional control flow and direct call ifn_infer_request_local_release_request",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/safetensors.c",
+      "function": "ifn_safetensors_open",
+      "line": 232,
+      "end_line": 262,
+      "source_sha256": "7954bfd1409b3738c96a718557466d5f7a80daee0f1872aae3a84cc666ed7c85",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "destruction": "direct call ifn_file_map_close",
+        "conditional_cleanup": "conditional control flow and direct call ifn_file_map_close",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/tokenizer_load.c",
+      "function": "ifn_tokenizer_open_verified",
+      "line": 395,
+      "end_line": 418,
+      "source_sha256": "3fbe2834041024e9b9ea6e5df5ea2e2d1dac6dfe5231a8a6b8580b4fdc4c3d13",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "destruction": "direct call ifn_file_map_close",
+        "conditional_cleanup": "conditional control flow and direct call ifn_file_map_close",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "cli/generate.c",
+      "function": "main",
+      "line": 32,
+      "end_line": 232,
+      "source_sha256": "ce70164986fbb2518ceba56374c32bd50f33baf1c25ff91eb77147a577544cec",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "926d14d989369b",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Icli",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/engine_prefix.c",
+      "function": "ifn_prefix_allocate",
+      "line": 114,
+      "end_line": 147,
+      "source_sha256": "1be0a15a42f91c7617ef30805c59c9851578004abc87f1aabed27e305a6e6bb8",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call ifn_prefix_free",
+        "conditional_cleanup": "conditional control flow and direct call ifn_prefix_free",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/serving/http/server.c",
+      "function": "ifn_http_request",
+      "line": 725,
+      "end_line": 861,
+      "source_sha256": "5c65cfb2d8ffa9282e826e5bd5a5794fb8587b7db4256e8d32a07f20e5163d89",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call ifn_http_alloc",
+        "destruction": "direct call ifn_http_free",
+        "conditional_cleanup": "conditional control flow and direct call ifn_http_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "16e2f678047966",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/serving/http",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/safetensors.c",
+      "function": "ifn_safetensors_local_hash_name",
+      "line": 21,
+      "end_line": 26,
+      "source_sha256": "7954bfd1409b3738c96a718557466d5f7a80daee0f1872aae3a84cc666ed7c85",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/serving/http/server.c",
+      "function": "ifn_http_final",
+      "line": 919,
+      "end_line": 1010,
+      "source_sha256": "5c65cfb2d8ffa9282e826e5bd5a5794fb8587b7db4256e8d32a07f20e5163d89",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "16e2f678047966",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/serving/http",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/serving/http/server.c",
+      "function": "ifn_http_port",
+      "line": 1385,
+      "end_line": 1387,
+      "source_sha256": "5c65cfb2d8ffa9282e826e5bd5a5794fb8587b7db4256e8d32a07f20e5163d89",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "16e2f678047966",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/serving/http",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/engine_runtime.c",
+      "function": "ifn_session_prefix_cache",
+      "line": 647,
+      "end_line": 669,
+      "source_sha256": "9e4b253b3165da6b78d77e2e45b41740853cdb0eb5a64e409327fb9ed76b3171",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call ifn_prefix_allocate",
+        "destruction": "direct call ifn_prefix_free",
+        "conditional_cleanup": "conditional control flow and direct call ifn_prefix_free",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/serving/transports/keel/transport.c",
+      "function": "ifn_keel_body_create",
+      "line": 143,
+      "end_line": 166,
+      "source_sha256": "40b60e3539fc806c38441f370c2b64dfe8c314f5c737535d5dde9eb1c27bb5da",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call kl_malloc",
+        "destruction": "direct call ifn_keel_body_destroy",
+        "conditional_cleanup": "conditional control flow and direct call ifn_keel_body_destroy",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "eeb796db8747af",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/serving/transports/keel",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/gpu_cuda.c",
+      "function": "ifn_gpu_cuda_local_allocate",
+      "line": 22,
+      "end_line": 25,
+      "source_sha256": "381088c5c3ca8837195f2eef14fd3b4fa7294a6276facaee5200d4c86cc951a5",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call ifn_cuda_malloc"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/foundation.c",
+      "function": "ifn_foundation_local_default_allocate",
+      "line": 87,
+      "end_line": 90,
+      "source_sha256": "efb2790e2a9df19e1afd794710a5fb7c18a974f9262f468c25b3c8f716063a60",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call malloc"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/serving/transports/keel/transport.c",
+      "function": "ifn_keel_create",
+      "line": 300,
+      "end_line": 367,
+      "source_sha256": "40b60e3539fc806c38441f370c2b64dfe8c314f5c737535d5dde9eb1c27bb5da",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "destruction",
+      "signals": {
+        "allocation": "direct call ifn_keel_allocate",
+        "destruction": "direct call ifn_keel_destroy",
+        "conditional_cleanup": "conditional control flow and direct call ifn_keel_destroy",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "eeb796db8747af",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/serving/transports/keel",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/engine_runtime.c",
+      "function": "ifn_session_destroy",
+      "line": 696,
+      "end_line": 801,
+      "source_sha256": "9e4b253b3165da6b78d77e2e45b41740853cdb0eb5a64e409327fb9ed76b3171",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call ifn_blas_destroy",
+        "conditional_cleanup": "conditional control flow and direct call ifn_blas_destroy",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/inkling.c",
+      "function": "ifn_inkling_checkpoint_open",
+      "line": 225,
+      "end_line": 276,
+      "source_sha256": "a6bf543d8d07d5ba33e858f0446ebb857484a8efc98130785234febe713250ea",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call ifn_inkling_checkpoint_close",
+        "conditional_cleanup": "conditional control flow and direct call ifn_inkling_checkpoint_close",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/serving/http/server.c",
+      "function": "ifn_http_destroy",
+      "line": 1405,
+      "end_line": 1446,
+      "source_sha256": "5c65cfb2d8ffa9282e826e5bd5a5794fb8587b7db4256e8d32a07f20e5163d89",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call ifn_http_free",
+        "conditional_cleanup": "conditional control flow and direct call ifn_http_free",
+        "field_access": "member expression"
+      },
+      "config": "16e2f678047966",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Isrc/serving/http",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/engine_adaptive.c",
+      "function": "ifn_engine_adaptive_local_draft",
+      "line": 63,
+      "end_line": 72,
+      "source_sha256": "cb22af9dc0f6c95db525be2583cf1bd575222cf400f2d30c92e3c9791bb9130d",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/weights_recipe.c",
+      "function": "ifn_weights_recipe_local_block",
+      "line": 33,
+      "end_line": 55,
+      "source_sha256": "a061ae827819dd172251cc32727b8cc9525b9a58af3ab7ff953294494c91877a",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "inkleberry",
+      "source": "src/engine_runtime.c",
+      "function": "ifn_engine_runtime_local_prefilled",
+      "line": 260,
+      "end_line": 263,
+      "source_sha256": "9e4b253b3165da6b78d77e2e45b41740853cdb0eb5a64e409327fb9ed76b3171",
+      "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "e3310a241536c7",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-D_FILE_OFFSET_BITS=64",
+        "-Iinclude",
+        "-Isrc",
+        "-Ivendor/yyjson",
+        "-Ivendor/keel/include"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "shared/src/sh_hashmap.c",
+      "function": "sh_hashmap_i64u32_create_ex",
+      "line": 226,
+      "end_line": 251,
+      "source_sha256": "6c8957c1b996845feb362e4f5c3f7381f602ef5e3a049bde067d2e13b083e40c",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "0732b3d7491939",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Ishared/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "velo/src/vl_graph.c",
+      "function": "vl_graph_builder_create",
+      "line": 42,
+      "end_line": 72,
+      "source_sha256": "876a9035f39429063abdd7d33b40b94b60f8d6aae48798f5adde5cc68ae87fc2",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "f775eb8db11737",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Ivelo/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "ralph/src/ralph.c",
+      "function": "ralph_core_create",
+      "line": 923,
+      "end_line": 1010,
+      "source_sha256": "270b7c0ca130d72aeaa9de8ac73c94b7f2a0e2aba408c4ad382b40a673b9c99a",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "ownership_transfer",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "54b1f9cf5bb91f",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iralph/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "ralph/src/simplex.c",
+      "function": "tableau_free",
+      "line": 1123,
+      "end_line": 1198,
+      "source_sha256": "1dcc61afa5c3fb883e4448fab81a7be7e8380d74b9b0f2ef06601ca8c1092b65",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "54b1f9cf5bb91f",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iralph/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "nexus/wasm/src/nx_wasm.c",
+      "function": "nx_wasm_emit_csv",
+      "line": 618,
+      "end_line": 653,
+      "source_sha256": "73201ab641f0bd61bdc71e4a491ca4633302ce5d44f474643ad794ca261548d9",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free"
+      },
+      "config": "48d7bfafb1f12b",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Inexus/wasm/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "carta/src/ct_boundary.c",
+      "function": "ct_boundary_query",
+      "line": 385,
+      "end_line": 417,
+      "source_sha256": "e9915cad550aed751024daf56208e40333dfb114e6db73622ae359110e5ad6e2",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "conditional_cleanup",
+      "signals": {
+        "allocation": "direct call malloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "2cb9211154ae84",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Icarta/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "surge/src/sg_context.c",
+      "function": "sg_solution_get_route_total_work",
+      "line": 3216,
+      "end_line": 3227,
+      "source_sha256": "ac7a8f7df9b4e78549caf71fa9f5deab510189e52154ed174c0e58ef8d917375",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "b8847d0669b711",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Isurge/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "carta/src/ct_render.c",
+      "function": "ct_render_labels",
+      "line": 1829,
+      "end_line": 1854,
+      "source_sha256": "c44ff58b0eecfadd6f3a62d120a356a05d1bd646e3a32820b77163b526bf2b50",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "2cb9211154ae84",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Icarta/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "carta/src/ct_label.c",
+      "function": "place_glyphs_along_path",
+      "line": 479,
+      "end_line": 573,
+      "source_sha256": "80fa9a822b470003d81695ced46665872ac133bcf4e8fc6dd1f56e2039654993",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "borrowing",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "2cb9211154ae84",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Icarta/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "ralph/src/presolve.c",
+      "function": "presolve_scp_row_dominance",
+      "line": 2376,
+      "end_line": 2476,
+      "source_sha256": "924a3f1862a5f2fbb3dee4e25143a134af7483879064390438b21ebef7e1a112",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "54b1f9cf5bb91f",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iralph/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "nexus/src/nx_pdf.c",
+      "function": "compute_median_height",
+      "line": 156,
+      "end_line": 174,
+      "source_sha256": "6813a0ddbda12f18293d31ca479ea19632c83ec342e64e7500c8ebd4b572fefb",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call sh_arena_alloc",
+        "field_access": "member expression"
+      },
+      "config": "c57e7ba8ed2834",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Inexus/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "shared/src/sh_capacity.c",
+      "function": "adaptive_recalc_locked",
+      "line": 491,
+      "end_line": 572,
+      "source_sha256": "bcf35c5115e9373d8ef94f46cbacff2cfb3b8304c8f86dec8a07c1a6bb0f5343",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "0732b3d7491939",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Ishared/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "velo/src/vl_graph.c",
+      "function": "vl_graph_compute_core",
+      "line": 1067,
+      "end_line": 1121,
+      "source_sha256": "876a9035f39429063abdd7d33b40b94b60f8d6aae48798f5adde5cc68ae87fc2",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "allocation",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "f775eb8db11737",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Ivelo/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "velo/src/vl_api.c",
+      "function": "vl_api_parse_route_params",
+      "line": 195,
+      "end_line": 320,
+      "source_sha256": "384008cd6b820570cf2614a3cf16d7e92cb3c11f2de73ce7267782ce14124c90",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call sh_arena_free",
+        "conditional_cleanup": "conditional control flow and direct call sh_arena_free",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "f775eb8db11737",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Ivelo/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "surge/src/sg_reader.c",
+      "function": "sg_load_li_lim_pdptw",
+      "line": 346,
+      "end_line": 619,
+      "source_sha256": "4c0cbcab6e945b31b98656b7daa23af378bc36120fab9d05454e3d9391fb539c",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "destruction",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call fclose",
+        "conditional_cleanup": "conditional control flow and direct call fclose",
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "b8847d0669b711",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Isurge/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "carta/src/ct_render.c",
+      "function": "ct_render_free",
+      "line": 98,
+      "end_line": 106,
+      "source_sha256": "c44ff58b0eecfadd6f3a62d120a356a05d1bd646e3a32820b77163b526bf2b50",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "field_access": "member expression"
+      },
+      "config": "2cb9211154ae84",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Icarta/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "arbor/src/ar_operators.c",
+      "function": "ar_remove_random",
+      "line": 88,
+      "end_line": 129,
+      "source_sha256": "3df372b3a9fefc74c0489a16ad1170acec55ae26b93fde04ec9d3d88030f55b4",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "destruction",
+      "signals": {
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free"
+      },
+      "config": "917064ede29a30",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iarbor/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "ralph/src/lap.c",
+      "function": "ralph_lap_warm_start",
+      "line": 335,
+      "end_line": 374,
+      "source_sha256": "1a007ec87cf074d1b92f2bce66dc3e7a5fcb5eb802ac471edd0d21aba594d7cb",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "field_access",
+      "signals": {
+        "borrowing": "const-qualified pointer input and storage access",
+        "field_access": "member expression"
+      },
+      "config": "54b1f9cf5bb91f",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iralph/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "ralph/src/cuts.c",
+      "function": "cut_pool_create",
+      "line": 139,
+      "end_line": 153,
+      "source_sha256": "1acccca091570f7a5c7ad9332544d623796c87fe2e7a2d10cdaeddf56eee07dd",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "field_access",
+      "signals": {
+        "allocation": "direct call calloc",
+        "destruction": "direct call free",
+        "conditional_cleanup": "conditional control flow and direct call free",
+        "ownership_transfer": "constructor with allocating call and candidate result publication",
+        "field_access": "member expression"
+      },
+      "config": "54b1f9cf5bb91f",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iralph/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    },
+    {
+      "project": "otto",
+      "source": "clayshards/clay-shards-soft/src/cs_soft.c",
+      "function": "cs_soft_headless_should_close",
+      "line": 93,
+      "end_line": 97,
+      "source_sha256": "f9c7e89c2bac2b8dade5423d6e29e20ba5e75e1c5308c2a7161f3b92a8c94636",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "stratum": "field_access",
+      "signals": {
+        "field_access": "member expression"
+      },
+      "config": "d6998a6d8a9ee8",
+      "flags": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-Iclayshards/clay-shards-soft/src",
+        "-Iarbor/include",
+        "-Icarta/include",
+        "-Ifuelwise/include",
+        "-Ilocus/include",
+        "-Inexus/include",
+        "-Iralph/include",
+        "-Ishared/include",
+        "-Isurge/include",
+        "-Ivelo/include",
+        "-Iclayshards/clay-shards/include",
+        "-Iclayshards/clay-shards-soft/include",
+        "-Iclayshards/clay-shards-tui/include",
+        "-Ivendor",
+        "-Ivendor/clay",
+        "-Ivendor/miniz",
+        "-Ivendor/keel/include",
+        "-Ivendor/tre"
+      ]
+    }
+  ]
+}

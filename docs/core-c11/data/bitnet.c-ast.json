@@ -1,0 +1,1273 @@
+{
+  "BN_FORCE_SCALAR": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:102",
+        "src/quant/q4_scalar.c:103",
+        "src/quant/q4_scalar.c:104"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 55
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:101",
+        "src/quant/q4_scalar.c:11",
+        "src/quant/q4_scalar.c:120"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 21
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:177",
+        "src/quant/q4_scalar.c:85",
+        "src/quant/q4_scalar.c:85"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 4
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:160",
+        "src/quant/q4_scalar.c:199",
+        "src/quant/q4_scalar.c:64"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 4
+    },
+    "arithmetic": {
+      "details": {
+        "*": 45,
+        "+": 46,
+        "-": 18,
+        "/": 3
+      },
+      "examples": [
+        "src/quant/q4_scalar.c:106",
+        "src/quant/q4_scalar.c:106",
+        "src/quant/q4_scalar.c:107"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 112
+    },
+    "assignment": {
+      "details": {
+        "+=": 25,
+        "=": 13
+      },
+      "examples": [
+        "src/quant/q4_scalar.c:102",
+        "src/quant/q4_scalar.c:11",
+        "src/quant/q4_scalar.c:110"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 38
+    },
+    "bitwise": {
+      "details": {
+        "&": 11,
+        ">>": 11
+      },
+      "examples": [
+        "src/quant/q4_scalar.c:100",
+        "src/quant/q4_scalar.c:122",
+        "src/quant/q4_scalar.c:123"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 22
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:103",
+        "src/quant/q4_scalar.c:168",
+        "src/quant/q4_scalar.c:185"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 4
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:11",
+        "src/quant/q4_scalar.c:122",
+        "src/quant/q4_scalar.c:123"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 25
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:114",
+        "src/quant/q4_scalar.c:140",
+        "src/quant/q4_scalar.c:4"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 4
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:103",
+        "src/quant/q4_scalar.c:146",
+        "src/quant/q4_scalar.c:168"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 15
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:101",
+        "src/quant/q4_scalar.c:120",
+        "src/quant/q4_scalar.c:156"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 19
+    },
+    "integer_conversion": {
+      "details": {
+        "int -> float": 14,
+        "int -> unsigned long": 23,
+        "signed char -> int": 8,
+        "unsigned char -> int": 18
+      },
+      "examples": [
+        "src/quant/q4_scalar.c:103",
+        "src/quant/q4_scalar.c:122",
+        "src/quant/q4_scalar.c:122"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 63
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:110",
+        "src/quant/q4_scalar.c:144",
+        "src/quant/q4_scalar.c:145"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 45
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:101",
+        "src/quant/q4_scalar.c:11",
+        "src/quant/q4_scalar.c:120"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 21
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:119",
+        "src/quant/q4_scalar.c:161",
+        "src/quant/q4_scalar.c:17"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 16
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:143",
+        "src/quant/q4_scalar.c:150",
+        "src/quant/q4_scalar.c:5"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 6
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 29,
+        "object_or_void": 6
+      },
+      "examples": [
+        "src/quant/q4_scalar.c:114",
+        "src/quant/q4_scalar.c:115",
+        "src/quant/q4_scalar.c:119"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 35
+    },
+    "scalar_decl": {
+      "details": {
+        "float": 19,
+        "int": 35,
+        "unsigned char": 9,
+        "unsigned long": 1
+      },
+      "examples": [
+        "src/quant/q4_scalar.c:10",
+        "src/quant/q4_scalar.c:100",
+        "src/quant/q4_scalar.c:101"
+      ],
+      "files": 1,
+      "functions": 4,
+      "sites": 64
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "src/quant/q4_scalar.c:145",
+        "src/quant/q4_scalar.c:145",
+        "src/quant/q4_scalar.c:156"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 3
+    }
+  },
+  "native-survey": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:320",
+        "src/backend_layout.c:348",
+        "src/backend_model.c:121"
+      ],
+      "files": 123,
+      "functions": 479,
+      "sites": 3415
+    },
+    "AtomicExpr": {
+      "details": {},
+      "examples": [
+        "src/threadpool.c:195",
+        "src/threadpool.c:219",
+        "src/threadpool.c:226"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 13
+    },
+    "CompoundLiteralExpr": {
+      "details": {},
+      "examples": [
+        "src/backend_model.c:136",
+        "src/backend_model.c:214",
+        "src/backend_model.c:248"
+      ],
+      "files": 15,
+      "functions": 38,
+      "sites": 81
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "src/backend_model.c:101",
+        "src/backend_model.c:112",
+        "src/backend_model.c:128"
+      ],
+      "files": 69,
+      "functions": 365,
+      "sites": 846
+    },
+    "DesignatedInitExpr": {
+      "details": {},
+      "examples": [
+        "src/backend_quant.c:118",
+        "src/backend_quant.c:119",
+        "src/backend_quant.c:120"
+      ],
+      "files": 14,
+      "functions": 35,
+      "sites": 302
+    },
+    "DoStmt": {
+      "details": {},
+      "examples": [
+        "src/gguf.c:185",
+        "src/gguf.c:200",
+        "src/gguf.c:207"
+      ],
+      "files": 25,
+      "functions": 33,
+      "sites": 210
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:319",
+        "src/backend_layout.c:347",
+        "src/backend_model.c:120"
+      ],
+      "files": 124,
+      "functions": 414,
+      "sites": 1296
+    },
+    "GCCAsmStmt": {
+      "details": {},
+      "examples": [
+        "src/moe_math.c:77",
+        "src/threadpool.c:172"
+      ],
+      "files": 2,
+      "functions": 2,
+      "sites": 2
+    },
+    "GotoStmt": {
+      "details": {},
+      "examples": [
+        "src/generate.c:319",
+        "src/generate.c:327",
+        "src/generate.c:345"
+      ],
+      "files": 8,
+      "functions": 13,
+      "sites": 136
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:314",
+        "src/backend_layout.c:335",
+        "src/backend_layout.c:72"
+      ],
+      "files": 71,
+      "functions": 245,
+      "sites": 605
+    },
+    "LabelStmt": {
+      "details": {},
+      "examples": [
+        "src/generate.c:359",
+        "src/gguf.c:264",
+        "src/gguf.c:464"
+      ],
+      "files": 8,
+      "functions": 13,
+      "sites": 17
+    },
+    "SwitchStmt": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:105",
+        "src/backend_layout.c:26",
+        "src/generate.c:497"
+      ],
+      "files": 18,
+      "functions": 31,
+      "sites": 31
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "src/backend_session.c:113",
+        "src/generate.c:105",
+        "src/generate.c:257"
+      ],
+      "files": 25,
+      "functions": 39,
+      "sites": 51
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:315",
+        "src/backend_layout.c:320",
+        "src/backend_layout.c:321"
+      ],
+      "files": 109,
+      "functions": 492,
+      "sites": 2344
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "src/backend_model.c:9",
+        "src/backend_session.c:8",
+        "src/moe_io.c:10"
+      ],
+      "files": 5,
+      "functions": 0,
+      "sites": 22
+    },
+    "arithmetic": {
+      "details": {
+        "%": 107,
+        "*": 2503,
+        "+": 2750,
+        "-": 486,
+        "/": 488
+      },
+      "examples": [
+        "src/backend_layout.c:215",
+        "src/backend_layout.c:218",
+        "src/backend_layout.c:223"
+      ],
+      "files": 132,
+      "functions": 565,
+      "sites": 6334
+    },
+    "assignment": {
+      "details": {
+        "&=": 10,
+        "*=": 44,
+        "+=": 704,
+        "-=": 8,
+        "/=": 8,
+        "<<=": 7,
+        "=": 3932,
+        ">>=": 1,
+        "^=": 16,
+        "|=": 21
+      },
+      "examples": [
+        "src/backend_layout.c:15",
+        "src/backend_layout.c:16",
+        "src/backend_layout.c:17"
+      ],
+      "files": 133,
+      "functions": 680,
+      "sites": 4751
+    },
+    "atomic_type": {
+      "details": {},
+      "examples": [
+        "src/threadpool.c:50",
+        "src/threadpool.c:51",
+        "src/threadpool.c:53"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 4
+    },
+    "bitwise": {
+      "details": {
+        "&": 347,
+        "<<": 243,
+        ">>": 231,
+        "^": 7,
+        "|": 276
+      },
+      "examples": [
+        "src/generate.c:164",
+        "src/generate.c:170",
+        "src/generate.c:171"
+      ],
+      "files": 55,
+      "functions": 208,
+      "sites": 1104
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:219",
+        "src/backend_layout.c:222",
+        "src/backend_layout.c:222"
+      ],
+      "files": 112,
+      "functions": 443,
+      "sites": 3067
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:15",
+        "src/backend_layout.c:16",
+        "src/backend_layout.c:17"
+      ],
+      "files": 114,
+      "functions": 280,
+      "sites": 819
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:104",
+        "src/backend_layout.c:12",
+        "src/backend_layout.c:122"
+      ],
+      "files": 144,
+      "functions": 2770,
+      "sites": 2770
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:9",
+        "src/backend_model.c:234",
+        "src/backend_model.c:248"
+      ],
+      "files": 41,
+      "functions": 132,
+      "sites": 308
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:101",
+        "src/backend_layout.c:123",
+        "src/backend_layout.c:129"
+      ],
+      "files": 141,
+      "functions": 2436,
+      "sites": 13226
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:319",
+        "src/backend_layout.c:347",
+        "src/backend_model.c:120"
+      ],
+      "files": 124,
+      "functions": 432,
+      "sites": 1355
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "src/bn_alloc.c:31",
+        "src/bn_alloc.c:35",
+        "src/bn_alloc.c:39"
+      ],
+      "files": 13,
+      "functions": 43,
+      "sites": 73
+    },
+    "integer_conversion": {
+      "details": {
+        "BnBackendHandleRole -> unsigned int": 6,
+        "BnBackendLayoutReason -> unsigned int": 8,
+        "BnChatFormat -> unsigned int": 6,
+        "BnChatRole -> unsigned int": 2,
+        "BnExecPlacement -> unsigned int": 11,
+        "BnFFNKind -> unsigned int": 2,
+        "BnGPUIRActivationKind -> unsigned int": 3,
+        "BnGPUOpKind -> int": 1,
+        "BnGPUOpKind -> unsigned int": 2,
+        "BnKVMode -> unsigned int": 4,
+        "BnLayerBlockKind -> unsigned int": 2,
+        "BnLayerFFNKind -> unsigned int": 1,
+        "BnLogitsKind -> unsigned int": 1,
+        "BnLogitsTiedQuantMatvecPath -> unsigned int": 1,
+        "BnMoEObservePoint -> unsigned int": 2,
+        "BnModelArchRMSNormMode -> unsigned int": 1,
+        "BnModelGPUUploadMode -> unsigned int": 1,
+        "BnModelTensorRole -> int": 2,
+        "BnModelTensorRole -> unsigned int": 2,
+        "BnPreparedWeightKind -> unsigned int": 10,
+        "BnQuantLayout -> unsigned int": 3,
+        "BnTransformerCPUPreparedKQuantInputPath -> unsigned int": 1,
+        "BnTransformerPrefillAttentionBatchCallKind -> unsigned int": 1,
+        "BnTransformerPrefillEntryPath -> unsigned int": 3,
+        "BnTransformerPrefillFFNBatchCallKind -> unsigned int": 2,
+        "BnTransformerPrefillQuantMatmulPath -> unsigned int": 4,
+        "BnTransformerPrefillRawAttentionCallKind -> unsigned int": 1,
+        "BnTransformerPrefillRequestKind -> unsigned int": 1,
+        "ShLogFormat -> unsigned int": 2,
+        "ShLogLevel -> unsigned int": 9,
+        "char -> int": 47,
+        "char -> unsigned char": 8,
+        "float -> int": 8,
+        "int -> BnBackendHandleRole": 110,
+        "int -> BnBackendLayoutReason": 19,
+        "int -> BnBackendPlacement": 6,
+        "int -> BnBackendQuantDenseGraphRequirement": 3,
+        "int -> BnCPUBackendPlacement": 1,
+        "int -> BnChatFormat": 5,
+        "int -> BnChatRole": 2,
+        "int -> BnExecPlacement": 4,
+        "int -> BnFFNKind": 2,
+        "int -> BnGPUIRActivationKind": 8,
+        "int -> BnGPUIRSSMKind": 6,
+        "int -> BnGPUIRUtilityKind": 18,
+        "int -> BnGPUIRValueKind": 27,
+        "int -> BnGPUOpKind": 12,
+        "int -> BnKVMode": 3,
+        "int -> BnLayerBlockKind": 2,
+        "int -> BnLayerFFNKind": 1,
+        "int -> BnLayerKind": 4,
+        "int -> BnLogitsKind": 5,
+        "int -> BnLogitsTiedQuantMatvecPath": 1,
+        "int -> BnMoEObservePoint": 8,
+        "int -> BnModelArchRMSNormMode": 2,
+        "int -> BnModelGPUUploadMode": 11,
+        "int -> BnModelTensorRole": 68,
+        "int -> BnPreparedWeightKind": 7,
+        "int -> BnQuantLayout": 25,
+        "int -> BnTransformerCPUPreparedKQuantInputPath": 2,
+        "int -> BnTransformerPrefillAttentionBatchCallKind": 2,
+        "int -> BnTransformerPrefillEntryPath": 5,
+        "int -> BnTransformerPrefillFFNBatchCallKind": 4,
+        "int -> BnTransformerPrefillQuantMatmulPath": 3,
+        "int -> BnTransformerPrefillRawAttentionCallKind": 2,
+        "int -> BnTransformerPrefillRequestKind": 3,
+        "int -> ShLogFormat": 5,
+        "int -> ShLogLevel": 147,
+        "int -> _Bool": 6,
+        "int -> char": 39,
+        "int -> clockid_t": 2,
+        "int -> double": 36,
+        "int -> float": 381,
+        "int -> long": 30,
+        "int -> long long": 7,
+        "int -> short": 15,
+        "int -> signed char": 63,
+        "int -> unsigned char": 170,
+        "int -> unsigned int": 701,
+        "int -> unsigned long": 2506,
+        "int -> unsigned long long": 90,
+        "int -> unsigned short": 2,
+        "long -> double": 2,
+        "long -> int": 12,
+        "long -> unsigned long": 10,
+        "long long -> double": 1,
+        "long long -> unsigned long": 2,
+        "short -> int": 22,
+        "signed char -> float": 25,
+        "signed char -> int": 129,
+        "unsigned char -> char": 6,
+        "unsigned char -> float": 9,
+        "unsigned char -> int": 389,
+        "unsigned char -> signed char": 1,
+        "unsigned char -> unsigned int": 20,
+        "unsigned char -> unsigned long long": 1,
+        "unsigned char -> unsigned short": 8,
+        "unsigned int -> BnGPUOpKind": 1,
+        "unsigned int -> float": 8,
+        "unsigned int -> int": 58,
+        "unsigned int -> unsigned char": 4,
+        "unsigned int -> unsigned long": 21,
+        "unsigned int -> unsigned long long": 68,
+        "unsigned int -> unsigned short": 4,
+        "unsigned long -> double": 25,
+        "unsigned long -> float": 2,
+        "unsigned long -> int": 34,
+        "unsigned long -> long": 16,
+        "unsigned long -> long long": 24,
+        "unsigned long -> unsigned int": 15,
+        "unsigned long -> unsigned long long": 18,
+        "unsigned long long -> int": 20,
+        "unsigned long long -> long long": 1,
+        "unsigned long long -> unsigned int": 3,
+        "unsigned long long -> unsigned long": 26,
+        "unsigned short -> int": 19,
+        "unsigned short -> short": 1,
+        "unsigned short -> unsigned int": 3
+      },
+      "examples": [
+        "src/backend_layout.c:105",
+        "src/backend_layout.c:106",
+        "src/backend_layout.c:107"
+      ],
+      "files": 125,
+      "functions": 729,
+      "sites": 5747
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:208",
+        "src/backend_layout.c:220",
+        "src/backend_layout.c:222"
+      ],
+      "files": 130,
+      "functions": 0,
+      "sites": 5399
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:128",
+        "src/backend_layout.c:128",
+        "src/backend_layout.c:129"
+      ],
+      "files": 131,
+      "functions": 1054,
+      "sites": 12107
+    },
+    "nested_assignment": {
+      "details": {},
+      "examples": [
+        "src/gpu_moe_cache.c:101",
+        "src/gpu_moe_cache.c:101",
+        "src/gpu_moe_cache.c:132"
+      ],
+      "files": 2,
+      "functions": 5,
+      "sites": 6
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:132",
+        "src/backend_layout.c:133",
+        "src/backend_layout.c:138"
+      ],
+      "files": 137,
+      "functions": 953,
+      "sites": 4807
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:223",
+        "src/backend_layout.c:270",
+        "src/backend_layout.c:271"
+      ],
+      "files": 106,
+      "functions": 264,
+      "sites": 1416
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:219",
+        "src/backend_layout.c:222",
+        "src/backend_layout.c:223"
+      ],
+      "files": 129,
+      "functions": 487,
+      "sites": 2688
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 4519,
+        "function": 29,
+        "object_or_void": 3120
+      },
+      "examples": [
+        "src/backend_layout.c:12",
+        "src/backend_layout.c:122",
+        "src/backend_layout.c:126"
+      ],
+      "files": 144,
+      "functions": 2492,
+      "sites": 7668
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 3,
+        "PointerToIntegral": 4
+      },
+      "examples": [
+        "src/moe_execute.c:710",
+        "src/moe_execute.c:710",
+        "src/moe_io.c:207"
+      ],
+      "files": 4,
+      "functions": 4,
+      "sites": 7
+    },
+    "scalar_decl": {
+      "details": {
+        "BnBackendHandleRole": 5,
+        "BnBackendLayoutReason": 3,
+        "BnChatFormat": 4,
+        "BnChatRole": 4,
+        "BnExecPlacement": 10,
+        "BnFFNKind": 1,
+        "BnGPUIRActivationKind": 7,
+        "BnGPUIRSSMKind": 1,
+        "BnGPUIRUtilityKind": 2,
+        "BnGPUIRValueKind": 1,
+        "BnKVMode": 6,
+        "BnMoEObservePoint": 2,
+        "BnModelGPUUploadMode": 2,
+        "BnModelTensorRole": 3,
+        "BnPreparedWeightKind": 3,
+        "BnTransformerPrefillRequestKind": 2,
+        "ShLogLevel": 6,
+        "const float": 3,
+        "const int": 8,
+        "const unsigned char": 3,
+        "const unsigned int": 30,
+        "double": 101,
+        "float": 869,
+        "int": 6663,
+        "long": 15,
+        "long long": 11,
+        "short": 8,
+        "signed char": 6,
+        "unsigned char": 91,
+        "unsigned int": 206,
+        "unsigned long": 519,
+        "unsigned long long": 37,
+        "unsigned short": 18,
+        "volatile unsigned char": 1
+      },
+      "examples": [
+        "src/backend_layout.c:104",
+        "src/backend_layout.c:154",
+        "src/backend_layout.c:179"
+      ],
+      "files": 145,
+      "functions": 1493,
+      "sites": 8651
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "src/backend_layout.c:128",
+        "src/backend_layout.c:128",
+        "src/backend_layout.c:128"
+      ],
+      "files": 73,
+      "functions": 940,
+      "sites": 3521
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "src/backend_model.c:13",
+        "src/backend_model.c:19",
+        "src/backend_model.c:6"
+      ],
+      "files": 17,
+      "functions": 1,
+      "sites": 96
+    },
+    "thread_local": {
+      "details": {},
+      "examples": [
+        "src/tokenizer.c:454"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 1
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "src/transformer/math_scalar.c:11",
+        "src/turboquant.c:306",
+        "src/turboquant.c:320"
+      ],
+      "files": 2,
+      "functions": 3,
+      "sites": 5
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "src/gguf.c:119",
+        "src/gguf.c:120",
+        "src/gguf.c:121"
+      ],
+      "files": 5,
+      "functions": 15,
+      "sites": 44
+    },
+    "variadic": {
+      "details": {},
+      "examples": [
+        "src/sh_log.c:392",
+        "src/sh_log.c:400"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 2
+    },
+    "vector_type": {
+      "details": {},
+      "examples": [
+        "src/moe_cpu_kernels.c:132",
+        "src/moe_cpu_kernels.c:135",
+        "src/moe_cpu_kernels.c:136"
+      ],
+      "files": 44,
+      "functions": 96,
+      "sites": 1537
+    },
+    "volatile_read": {
+      "details": {},
+      "examples": [
+        "src/moe_cache.c:328"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "volatile_write": {
+      "details": {},
+      "examples": [
+        "src/moe_cache.c:314",
+        "src/moe_cache.c:317"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 2
+    }
+  },
+  "x86-avx2-darwin": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:37",
+        "src/quant/bf16_avx2.c:40",
+        "src/quant/bf16_avx2.c:43"
+      ],
+      "files": 36,
+      "functions": 61,
+      "sites": 532
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "src/quant/i2s_avx2_4row.c:23",
+        "src/quant/i2s_avx2_4row.c:26",
+        "src/quant/i2s_avx2_4row.c:27"
+      ],
+      "files": 12,
+      "functions": 23,
+      "sites": 51
+    },
+    "DoStmt": {
+      "details": {},
+      "examples": [
+        "src/quant/q2k_avx2.c:46",
+        "src/quant/q2k_avx2.c:54",
+        "src/quant/q4k_avx2.c:47"
+      ],
+      "files": 5,
+      "functions": 7,
+      "sites": 43
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:12",
+        "src/quant/bf16_avx2.c:18",
+        "src/quant/bf16_avx2.c:36"
+      ],
+      "files": 36,
+      "functions": 67,
+      "sites": 311
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "src/quant/q4k_avx2_4row.c:146",
+        "src/quant/q4k_avx2_4row.c:146",
+        "src/quant/q4k_avx2_4row.c:42"
+      ],
+      "files": 7,
+      "functions": 12,
+      "sites": 17
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "src/quant/i2s_avx2.c:25"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:39",
+        "src/quant/bf16_avx2.c:95",
+        "src/quant/iq2s_avx2.c:14"
+      ],
+      "files": 25,
+      "functions": 38,
+      "sites": 68
+    },
+    "arithmetic": {
+      "details": {
+        "%": 24,
+        "*": 508,
+        "+": 1115,
+        "-": 51,
+        "/": 90
+      },
+      "examples": [
+        "src/quant/bf16_avx2.c:13",
+        "src/quant/bf16_avx2.c:13",
+        "src/quant/bf16_avx2.c:18"
+      ],
+      "files": 36,
+      "functions": 69,
+      "sites": 1788
+    },
+    "assignment": {
+      "details": {
+        "&=": 7,
+        "*=": 6,
+        "+=": 162,
+        "<<=": 1,
+        "=": 467
+      },
+      "examples": [
+        "src/quant/bf16_avx2.c:18",
+        "src/quant/bf16_avx2.c:29",
+        "src/quant/bf16_avx2.c:30"
+      ],
+      "files": 36,
+      "functions": 70,
+      "sites": 643
+    },
+    "bitwise": {
+      "details": {
+        "&": 100,
+        "<<": 22,
+        ">>": 82,
+        "|": 18
+      },
+      "examples": [
+        "src/quant/bf16_avx2.c:19",
+        "src/quant/bf16_avx2.c:19",
+        "src/quant/bf16_avx2.c:37"
+      ],
+      "files": 30,
+      "functions": 45,
+      "sites": 222
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:19",
+        "src/quant/bf16_avx2.c:39",
+        "src/quant/bf16_avx2.c:39"
+      ],
+      "files": 33,
+      "functions": 53,
+      "sites": 259
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:18",
+        "src/quant/bf16_avx2.c:40",
+        "src/quant/bf16_avx2.c:68"
+      ],
+      "files": 34,
+      "functions": 62,
+      "sites": 176
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:47",
+        "src/quant/bf16_avx2.c:6",
+        "src/quant/f16_avx2.c:5"
+      ],
+      "files": 36,
+      "functions": 81,
+      "sites": 81
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:14",
+        "src/quant/bf16_avx2.c:15",
+        "src/quant/bf16_avx2.c:19"
+      ],
+      "files": 36,
+      "functions": 81,
+      "sites": 2389
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:12",
+        "src/quant/bf16_avx2.c:36",
+        "src/quant/bf16_avx2.c:54"
+      ],
+      "files": 36,
+      "functions": 63,
+      "sites": 235
+    },
+    "integer_conversion": {
+      "details": {
+        "BnPreparedWeightKind -> unsigned int": 4,
+        "float -> int": 3,
+        "int -> char": 86,
+        "int -> float": 63,
+        "int -> long": 2,
+        "int -> long long": 1,
+        "int -> short": 12,
+        "int -> signed char": 4,
+        "int -> unsigned char": 14,
+        "int -> unsigned int": 24,
+        "int -> unsigned long": 322,
+        "short -> int": 1,
+        "short -> unsigned short": 2,
+        "signed char -> float": 8,
+        "signed char -> int": 1,
+        "signed char -> short": 32,
+        "unsigned char -> char": 1,
+        "unsigned char -> float": 3,
+        "unsigned char -> int": 39,
+        "unsigned char -> short": 6,
+        "unsigned char -> unsigned short": 1,
+        "unsigned int -> float": 1,
+        "unsigned int -> int": 8,
+        "unsigned short -> int": 4,
+        "unsigned short -> unsigned int": 2
+      },
+      "examples": [
+        "src/quant/bf16_avx2.c:13",
+        "src/quant/bf16_avx2.c:13",
+        "src/quant/bf16_avx2.c:37"
+      ],
+      "files": 32,
+      "functions": 63,
+      "sites": 644
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:19",
+        "src/quant/bf16_avx2.c:19",
+        "src/quant/bf16_avx2.c:39"
+      ],
+      "files": 34,
+      "functions": 0,
+      "sites": 550
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:10",
+        "src/quant/bf16_avx2.c:43",
+        "src/quant/bf16_avx2.c:49"
+      ],
+      "files": 33,
+      "functions": 54,
+      "sites": 556
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:12",
+        "src/quant/bf16_avx2.c:18",
+        "src/quant/bf16_avx2.c:36"
+      ],
+      "files": 36,
+      "functions": 68,
+      "sites": 399
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:13",
+        "src/quant/bf16_avx2.c:19",
+        "src/quant/bf16_avx2.c:22"
+      ],
+      "files": 36,
+      "functions": 67,
+      "sites": 632
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:19",
+        "src/quant/bf16_avx2.c:22",
+        "src/quant/bf16_avx2.c:23"
+      ],
+      "files": 35,
+      "functions": 61,
+      "sites": 391
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 289,
+        "object_or_void": 165
+      },
+      "examples": [
+        "src/quant/bf16_avx2.c:10",
+        "src/quant/bf16_avx2.c:13",
+        "src/quant/bf16_avx2.c:47"
+      ],
+      "files": 36,
+      "functions": 68,
+      "sites": 454
+    },
+    "scalar_decl": {
+      "details": {
+        "const unsigned char": 1,
+        "const unsigned int": 20,
+        "float": 160,
+        "int": 704,
+        "short": 1,
+        "signed char": 4,
+        "unsigned char": 18,
+        "unsigned int": 15,
+        "unsigned long": 6,
+        "unsigned short": 2
+      },
+      "examples": [
+        "src/quant/bf16_avx2.c:12",
+        "src/quant/bf16_avx2.c:17",
+        "src/quant/bf16_avx2.c:33"
+      ],
+      "files": 36,
+      "functions": 75,
+      "sites": 931
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "src/quant/q4k_avx2_4row.c:128",
+        "src/quant/q4k_avx2_4row.c:178",
+        "src/quant/q4k_avx2_sdot.c:180"
+      ],
+      "files": 6,
+      "functions": 10,
+      "sites": 16
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "src/transformer/batched_attn_avx2.c:31"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "src/transformer/batched_attn_avx2.c:35",
+        "src/transformer/batched_attn_avx2.c:36"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 2
+    },
+    "vector_type": {
+      "details": {},
+      "examples": [
+        "src/quant/bf16_avx2.c:14",
+        "src/quant/bf16_avx2.c:15",
+        "src/quant/bf16_avx2.c:22"
+      ],
+      "files": 36,
+      "functions": 72,
+      "sites": 745
+    }
+  }
+}

@@ -8,12 +8,27 @@ from schema import need
 from translation import sha
 
 
-def replay(lean, kernel, entries):
+def model_environment(lean):
     formal = Path(__file__).resolve().parents[2] / "formal/lean"
     ownership, model = formal / "Ownership.lean", formal / "ResourceCFG.lean"
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
     version = subprocess.check_output([lean, "--version"], env=env, text=True, timeout=10).strip()
     need("version 4.19.0," in version, "unqualified Lean version")
+    return formal, ownership, model, env, version
+
+
+def compile_model(lean, folder, formal, ownership, model, env):
+    env.update(LEAN_PATH=str(folder), TMPDIR=str(folder))
+    subprocess.run([lean, "-o", folder/"Ownership.olean", ownership], cwd=formal, env=env,
+                   check=True, capture_output=True, timeout=60)
+    # Elaborate the checker once. All roles and numerical replays use this
+    # exact module, including the independent checks on the supplied graph.
+    subprocess.run([lean, "-o", folder/"ResourceCFG.olean", model], cwd=formal, env=env,
+                   check=True, capture_output=True, timeout=120)
+
+
+def replay(lean, kernel, entries):
+    formal, ownership, model, env, version = model_environment(lean)
     result = {"engine": "Lean ResourceCFG", "version": version,
               "model_sha256": sha(model.read_bytes()), "ownership_sha256": sha(ownership.read_bytes()),
               "scope": "reachable typed ownership states and all return obligations on the supplied CFG",
@@ -21,13 +36,7 @@ def replay(lean, kernel, entries):
               "functions": {}}
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        env.update(LEAN_PATH=work, TMPDIR=work)
-        subprocess.run([lean, "-o", folder/"Ownership.olean", ownership], cwd=formal, env=env,
-                       check=True, capture_output=True, timeout=60)
-        # Elaborate the checker once. All roles and numerical replays use this
-        # exact module, including the independent checks on the supplied graph.
-        subprocess.run([lean, "-o", folder/"ResourceCFG.olean", model], cwd=formal, env=env,
-                       check=True, capture_output=True, timeout=120)
+        compile_model(lean, folder, formal, ownership, model, env)
         runner = folder / "Run.lean"
         runner.write_text("import ResourceCFG\n")
         for role, entry in entries.items():
@@ -82,7 +91,7 @@ def replay(lean, kernel, entries):
             graph_arithmetic = {
                 "status": "independently_checked" if typed else "legacy_cfg",
                 "scope": ("typed evaluations, branch masks and creation or replacement byte requests "
-                          "under graph entry contracts") if typed else "literal allocation and byte-window judgments only",
+                          "under graph entry contracts") if typed else "literal allocation, conditional resize and byte-window judgments only",
                 "all_cfg_arithmetic_obligations": "checked" if complete.returncode == 0 else "unsupported",
                 "complete_c_arithmetic_binding": False,
             }
@@ -109,3 +118,39 @@ def replay(lean, kernel, entries):
                                          "arithmetic": arithmetic, "graph_sha256": sha(graph), "facts_sha256": sha(facts),
                                          "facts": facts.decode(), "verdict": "accepted"}
     return result
+
+
+def replay_function(lean, bound):
+    from function_proof import check_candidate, check_module, suggest
+
+    graph = bound["ir"]
+    certificate = suggest(graph, bound)
+    formal, ownership, model, env, version = model_environment(lean)
+    with tempfile.TemporaryDirectory() as work:
+        folder = Path(work)
+        compile_model(lean, folder, formal, ownership, model, env)
+        (folder / "program.ir").write_bytes(graph.encode())
+        accepted, diagnostic = check_candidate(lean, folder, env, certificate, bound)
+        need(accepted, "parametric CFG proof failed: " + diagnostic)
+    return {"verdict": "accepted", "engine": "Lean ResourceCFG.GraphProof", "version": version,
+            "judgment": "SatisfiesSharedReturn", "graph_sha256": sha(graph.encode()),
+            "model_sha256": sha(model.read_bytes()), "ownership_sha256": sha(ownership.read_bytes()),
+            "witness_sha256": sha(certificate.encode()), "certificate": certificate,
+            "checker_sha256": sha(check_module(bound).encode()), "axiom_inventory": diagnostic}
+
+def replay_invocation(lean, graph):
+    formal, ownership, model, env, version = model_environment(lean)
+    with tempfile.TemporaryDirectory() as work:
+        folder = Path(work)
+        compile_model(lean,folder,formal,ownership,model,env)
+        runner = folder / "Run.lean"
+        runner.write_text("import ResourceCFG\n")
+        source = folder / "invocation.ir"
+        source.write_text(graph)
+        replayed = subprocess.run([lean,"--run",runner,"invocation",source],cwd=folder,
+                                  env=env,capture_output=True,text=True,timeout=60)
+        need(replayed.returncode == 0 and replayed.stdout == "accepted\n",
+             "independent invocation replay refused")
+    return {"engine":"Lean ResourceCFG.safeInvocation", "version":version, "verdict":"accepted",
+            "model_sha256":sha(model.read_bytes()), "ownership_sha256":sha(ownership.read_bytes()),
+            "graph_sha256":sha(graph.encode()), "scope":"closed single-program invocation under bound allocator premises"}

@@ -1,0 +1,1178 @@
+{
+  "mingw-x64": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1487",
+        "src/event_iocp.c:1487",
+        "src/event_iocp.c:1488"
+      ],
+      "files": 2,
+      "functions": 10,
+      "sites": 112
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "src/dgram_recv_classify.h:45",
+        "src/event_iocp.c:1071",
+        "src/event_iocp.c:1087"
+      ],
+      "files": 3,
+      "functions": 27,
+      "sites": 54
+    },
+    "DesignatedInitExpr": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:728"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 1
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1137",
+        "src/event_iocp.c:1284",
+        "src/event_iocp.c:1299"
+      ],
+      "files": 1,
+      "functions": 19,
+      "sites": 24
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "src/dgram_recv_classify.h:41",
+        "src/event_iocp.c:1015",
+        "src/event_iocp.c:1307"
+      ],
+      "files": 2,
+      "functions": 7,
+      "sites": 11
+    },
+    "SwitchStmt": {
+      "details": {},
+      "examples": [
+        "src/sockaddr_native.h:31",
+        "src/sockaddr_native.h:73",
+        "src/udp_cmsg_win.h:69"
+      ],
+      "files": 2,
+      "functions": 3,
+      "sites": 3
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1857",
+        "src/event_iocp.c:252",
+        "src/event_iocp.c:272"
+      ],
+      "files": 1,
+      "functions": 5,
+      "sites": 7
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1003",
+        "src/event_iocp.c:1005",
+        "src/event_iocp.c:1011"
+      ],
+      "files": 2,
+      "functions": 32,
+      "sites": 161
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "src/completion.h:78",
+        "src/completion.h:81",
+        "src/event_iocp.c:124"
+      ],
+      "files": 2,
+      "functions": 0,
+      "sites": 7
+    },
+    "arithmetic": {
+      "details": {
+        "*": 7,
+        "+": 48,
+        "-": 15,
+        "/": 2
+      },
+      "examples": [
+        "src/event_iocp.c:1000",
+        "src/event_iocp.c:1024",
+        "src/event_iocp.c:1172"
+      ],
+      "files": 3,
+      "functions": 21,
+      "sites": 72
+    },
+    "assignment": {
+      "details": {
+        "*=": 1,
+        "+=": 8,
+        "=": 308,
+        "^=": 2
+      },
+      "examples": [
+        "src/dgram_recv_classify.h:43",
+        "src/dgram_recv_classify.h:44",
+        "src/dgram_recv_classify.h:45"
+      ],
+      "files": 3,
+      "functions": 44,
+      "sites": 319
+    },
+    "attribute": {
+      "details": {
+        "_Alignas": 1
+      },
+      "examples": [
+        "src/event_iocp.c:144"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 1
+    },
+    "bitwise": {
+      "details": {
+        "&": 15,
+        "<<": 8,
+        ">>": 3,
+        "|": 8
+      },
+      "examples": [
+        "src/dgram_recv_classify.h:45",
+        "src/event_iocp.c:1045",
+        "src/event_iocp.c:1045"
+      ],
+      "files": 3,
+      "functions": 15,
+      "sites": 34
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1025",
+        "src/event_iocp.c:1038",
+        "src/event_iocp.c:1065"
+      ],
+      "files": 2,
+      "functions": 20,
+      "sites": 45
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1218",
+        "src/event_iocp.c:1574",
+        "src/event_iocp.c:1575"
+      ],
+      "files": 1,
+      "functions": 6,
+      "sites": 11
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "src/dgram_recv_classify.h:38",
+        "src/event_caps.h:66",
+        "src/event_iocp.c:1034"
+      ],
+      "files": 6,
+      "functions": 91,
+      "sites": 91
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1036",
+        "src/event_iocp.c:1038",
+        "src/event_iocp.c:1063"
+      ],
+      "files": 2,
+      "functions": 25,
+      "sites": 81
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1017",
+        "src/event_iocp.c:1021",
+        "src/event_iocp.c:1023"
+      ],
+      "files": 3,
+      "functions": 74,
+      "sites": 319
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1492",
+        "src/event_iocp.c:1522",
+        "src/event_iocp.c:1542"
+      ],
+      "files": 1,
+      "functions": 10,
+      "sites": 23
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1011",
+        "src/event_iocp.c:1113",
+        "src/event_iocp.c:1372"
+      ],
+      "files": 2,
+      "functions": 30,
+      "sites": 30
+    },
+    "integer_conversion": {
+      "details": {
+        "KlAddrFamily -> unsigned int": 4,
+        "KlDgramOpKind -> unsigned int": 2,
+        "KlEventMask -> unsigned int": 7,
+        "KlEventMask -> unsigned long long": 2,
+        "KlIoStatus -> unsigned int": 3,
+        "KlIocpOpType -> unsigned int": 25,
+        "KlPipeOpKind -> unsigned int": 4,
+        "int -> KlCompKind": 15,
+        "int -> KlDgramRetireResult": 2,
+        "int -> KlIocpOpType": 12,
+        "int -> _Bool": 1,
+        "int -> char": 1,
+        "int -> long": 16,
+        "int -> long long": 2,
+        "int -> short": 2,
+        "int -> unsigned char": 3,
+        "int -> unsigned int": 39,
+        "int -> unsigned long": 79,
+        "int -> unsigned long long": 76,
+        "int -> unsigned short": 5,
+        "long -> int": 1,
+        "long -> unsigned long": 9,
+        "long -> unsigned long long": 1,
+        "long long -> unsigned long long": 29,
+        "short -> int": 2,
+        "unsigned char -> unsigned long long": 3,
+        "unsigned int -> unsigned long": 7,
+        "unsigned int -> unsigned long long": 11,
+        "unsigned long -> unsigned int": 2,
+        "unsigned long -> unsigned long long": 14,
+        "unsigned long long -> int": 13,
+        "unsigned long long -> long": 1,
+        "unsigned long long -> long long": 1,
+        "unsigned long long -> unsigned char": 1,
+        "unsigned long long -> unsigned long": 26,
+        "unsigned short -> int": 2
+      },
+      "examples": [
+        "src/dgram_recv_classify.h:41",
+        "src/event_iocp.c:1001",
+        "src/event_iocp.c:1004"
+      ],
+      "files": 4,
+      "functions": 47,
+      "sites": 423
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1000",
+        "src/event_iocp.c:1000",
+        "src/event_iocp.c:1011"
+      ],
+      "files": 5,
+      "functions": 0,
+      "sites": 280
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "src/dgram_recv_classify.h:43",
+        "src/dgram_recv_classify.h:44",
+        "src/dgram_recv_classify.h:45"
+      ],
+      "files": 5,
+      "functions": 79,
+      "sites": 961
+    },
+    "nested_assignment": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:442",
+        "src/event_iocp.c:442",
+        "src/event_iocp.c:535"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 3
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "src/dgram_recv_classify.h:48",
+        "src/event_iocp.c:1020",
+        "src/event_iocp.c:1022"
+      ],
+      "files": 5,
+      "functions": 49,
+      "sites": 188
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1174",
+        "src/event_iocp.c:1523",
+        "src/event_iocp.c:1588"
+      ],
+      "files": 1,
+      "functions": 5,
+      "sites": 6
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1002",
+        "src/event_iocp.c:1003",
+        "src/event_iocp.c:1015"
+      ],
+      "files": 2,
+      "functions": 40,
+      "sites": 156
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 102,
+        "function": 21,
+        "object_or_void": 273
+      },
+      "examples": [
+        "src/completion.h:142",
+        "src/completion.h:142",
+        "src/completion.h:142"
+      ],
+      "files": 12,
+      "functions": 84,
+      "sites": 396
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 10,
+        "PointerToIntegral": 10
+      },
+      "examples": [
+        "src/event_iocp.c:1140",
+        "src/event_iocp.c:1349",
+        "src/event_iocp.c:1447"
+      ],
+      "files": 1,
+      "functions": 14,
+      "sites": 20
+    },
+    "scalar_decl": {
+      "details": {
+        "KlCompKind": 1,
+        "KlDgramOpKind": 6,
+        "KlEventMask": 9,
+        "KlIoStatus": 1,
+        "KlIocpOpType": 4,
+        "KlPipeOpKind": 3,
+        "KlShutdownHow": 2,
+        "char": 1,
+        "const int": 4,
+        "const unsigned long": 1,
+        "const unsigned long long": 5,
+        "int": 164,
+        "long long": 62,
+        "unsigned int": 5,
+        "unsigned long": 40,
+        "unsigned long long": 97,
+        "volatile long long": 1
+      },
+      "examples": [
+        "src/completion.h:106",
+        "src/completion.h:111",
+        "src/completion.h:117"
+      ],
+      "files": 12,
+      "functions": 71,
+      "sites": 406
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "src/event_caps.h:67",
+        "src/event_caps.h:67",
+        "src/event_caps.h:67"
+      ],
+      "files": 5,
+      "functions": 53,
+      "sites": 116
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "src/completion.h:139",
+        "src/completion.h:69",
+        "src/completion_io.h:54"
+      ],
+      "files": 6,
+      "functions": 0,
+      "sites": 14
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:151"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 1
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "src/event_iocp.c:1358",
+        "src/event_iocp.c:1489",
+        "src/event_iocp.c:1729"
+      ],
+      "files": 2,
+      "functions": 9,
+      "sites": 19
+    }
+  },
+  "native-survey": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:542",
+        "integrations/platform/lwip/event_lwip_raw.c:542",
+        "integrations/platform/lwip/event_lwip_raw.c:542"
+      ],
+      "files": 57,
+      "functions": 303,
+      "sites": 1109
+    },
+    "AtomicExpr": {
+      "details": {},
+      "examples": [
+        "src/protocols/http/http_proto_hooks.c:20",
+        "src/protocols/http/http_proto_hooks.c:23",
+        "src/protocols/http/http_proto_hooks.c:29"
+      ],
+      "files": 2,
+      "functions": 10,
+      "sites": 17
+    },
+    "CompoundLiteralExpr": {
+      "details": {},
+      "examples": [
+        "src/allocator_default_stdlib.c:30",
+        "src/event_pollcomp.c:699",
+        "src/protocols/http/http_response.c:100"
+      ],
+      "files": 4,
+      "functions": 9,
+      "sites": 71
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:161",
+        "integrations/platform/lwip/event_lwip_raw.c:167",
+        "integrations/platform/lwip/event_lwip_raw.c:173"
+      ],
+      "files": 74,
+      "functions": 335,
+      "sites": 537
+    },
+    "DesignatedInitExpr": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:222",
+        "integrations/platform/lwip/event_lwip_raw.c:222",
+        "integrations/platform/lwip/event_lwip_raw.c:222"
+      ],
+      "files": 19,
+      "functions": 23,
+      "sites": 280
+    },
+    "DoStmt": {
+      "details": {},
+      "examples": [
+        "src/event_kqueue.c:113",
+        "src/event_kqueue.c:114",
+        "src/event_kqueue.c:129"
+      ],
+      "files": 11,
+      "functions": 20,
+      "sites": 24
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:542",
+        "integrations/platform/lwip/event_lwip_raw.c:561",
+        "integrations/platform/lwip/event_lwip_raw.c:656"
+      ],
+      "files": 56,
+      "functions": 234,
+      "sites": 325
+    },
+    "GotoStmt": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/platform_uefi.c:116",
+        "integrations/platform/uefi/platform_uefi.c:119",
+        "integrations/platform/uefi/socket_efi_tcp4.c:349"
+      ],
+      "files": 13,
+      "functions": 16,
+      "sites": 63
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:185",
+        "integrations/platform/lwip/event_lwip_raw.c:221",
+        "integrations/platform/lwip/event_lwip_raw.c:227"
+      ],
+      "files": 32,
+      "functions": 56,
+      "sites": 146
+    },
+    "LabelStmt": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/platform_uefi.c:142",
+        "integrations/platform/uefi/socket_efi_tcp4.c:358",
+        "integrations/platform/uefi/socket_efi_tcp4.c:361"
+      ],
+      "files": 13,
+      "functions": 16,
+      "sites": 26
+    },
+    "SwitchStmt": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/socket_efi_tcp4.c:212",
+        "integrations/platform/uefi/socket_efi_tcp4.c:228",
+        "integrations/platform/uefi/socket_efi_tcp4.c:638"
+      ],
+      "files": 20,
+      "functions": 33,
+      "sites": 33
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:714",
+        "integrations/platform/lwip/event_lwip_raw.c:748",
+        "integrations/platform/uefi/allocator_uefi.c:18"
+      ],
+      "files": 41,
+      "functions": 92,
+      "sites": 140
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:186",
+        "integrations/platform/lwip/event_lwip_raw.c:225",
+        "integrations/platform/lwip/event_lwip_raw.c:227"
+      ],
+      "files": 71,
+      "functions": 519,
+      "sites": 1456
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/efi_tcp4.h:124",
+        "integrations/platform/uefi/efi_tcp4.h:128",
+        "integrations/platform/uefi/efi_tcp4.h:132"
+      ],
+      "files": 24,
+      "functions": 1,
+      "sites": 86
+    },
+    "arithmetic": {
+      "details": {
+        "%": 25,
+        "*": 162,
+        "+": 503,
+        "-": 415,
+        "/": 65
+      },
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:185",
+        "integrations/platform/lwip/event_lwip_raw.c:185",
+        "integrations/platform/lwip/event_lwip_raw.c:185"
+      ],
+      "files": 63,
+      "functions": 294,
+      "sites": 1170
+    },
+    "assignment": {
+      "details": {
+        "&=": 2,
+        "*=": 13,
+        "+=": 145,
+        "-=": 23,
+        "/=": 2,
+        "=": 4155,
+        ">>=": 2,
+        "^=": 1,
+        "|=": 39
+      },
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:134",
+        "integrations/platform/lwip/event_lwip_raw.c:138",
+        "integrations/platform/lwip/event_lwip_raw.c:140"
+      ],
+      "files": 86,
+      "functions": 803,
+      "sites": 4382
+    },
+    "atomic_type": {
+      "details": {},
+      "examples": [
+        "src/protocols/http/http_proto_hooks.c:26",
+        "src/protocols/http/http_proto_hooks.c:27",
+        "src/protocols/http/http_proto_hooks.c:39"
+      ],
+      "files": 2,
+      "functions": 0,
+      "sites": 8
+    },
+    "attribute": {
+      "details": {
+        "_Alignas": 2,
+        "format": 2
+      },
+      "examples": [
+        "src/event_pollcomp.c:92",
+        "src/protocols/http/http_internal.h:235",
+        "src/protocols/http/http_server.c:33"
+      ],
+      "files": 4,
+      "functions": 2,
+      "sites": 4
+    },
+    "bitwise": {
+      "details": {
+        "&": 204,
+        "<<": 229,
+        ">>": 30,
+        "|": 190
+      },
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:208",
+        "integrations/platform/lwip/event_lwip_raw.c:460",
+        "integrations/platform/lwip/event_lwip_raw.c:460"
+      ],
+      "files": 46,
+      "functions": 182,
+      "sites": 653
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:133",
+        "integrations/platform/lwip/event_lwip_raw.c:133",
+        "integrations/platform/lwip/event_lwip_raw.c:659"
+      ],
+      "files": 58,
+      "functions": 262,
+      "sites": 823
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/civil_time.c:14",
+        "integrations/platform/uefi/civil_time.c:31",
+        "integrations/platform/uefi/civil_time.c:31"
+      ],
+      "files": 35,
+      "functions": 124,
+      "sites": 227
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:130",
+        "integrations/platform/lwip/event_lwip_raw.c:160",
+        "integrations/platform/lwip/event_lwip_raw.c:166"
+      ],
+      "files": 111,
+      "functions": 1596,
+      "sites": 1596
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:131",
+        "integrations/platform/lwip/event_lwip_raw.c:133",
+        "integrations/platform/lwip/event_lwip_raw.c:139"
+      ],
+      "files": 71,
+      "functions": 261,
+      "sites": 711
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:131",
+        "integrations/platform/lwip/event_lwip_raw.c:133",
+        "integrations/platform/lwip/event_lwip_raw.c:133"
+      ],
+      "files": 91,
+      "functions": 1203,
+      "sites": 5007
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:542",
+        "integrations/platform/lwip/event_lwip_raw.c:561",
+        "integrations/platform/lwip/event_lwip_raw.c:656"
+      ],
+      "files": 62,
+      "functions": 306,
+      "sites": 614
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/allocator_uefi.c:25",
+        "integrations/platform/uefi/allocator_uefi.c:33",
+        "integrations/platform/uefi/allocator_uefi.c:40"
+      ],
+      "files": 51,
+      "functions": 313,
+      "sites": 548
+    },
+    "integer_conversion": {
+      "details": {
+        "DnsTxResult -> unsigned int": 10,
+        "EfiIoOpKind -> unsigned int": 2,
+        "H2cState -> unsigned int": 15,
+        "KlAddrFamily -> unsigned int": 43,
+        "KlAnonPipeDir -> unsigned int": 5,
+        "KlCompKind -> unsigned int": 7,
+        "KlConnectOpState -> unsigned int": 3,
+        "KlConnectResult -> unsigned int": 2,
+        "KlDatagramCloseResult -> unsigned int": 5,
+        "KlDatagramQueuePolicy -> unsigned int": 4,
+        "KlDatagramSendStatus -> unsigned int": 9,
+        "KlDgramBatchDir -> unsigned int": 8,
+        "KlDgramBatchResult -> unsigned int": 2,
+        "KlDgramCloseState -> unsigned int": 6,
+        "KlDgramOpKind -> unsigned int": 4,
+        "KlDgramRetireResult -> unsigned int": 2,
+        "KlDgramSubmitResult -> unsigned int": 14,
+        "KlDrainWriteStatus -> unsigned int": 6,
+        "KlError -> unsigned int": 14,
+        "KlEventMask -> unsigned int": 46,
+        "KlEventMask -> unsigned long": 1,
+        "KlHttp1ChunkedState -> unsigned int": 2,
+        "KlHttp1ParseResult -> unsigned int": 12,
+        "KlHttpBodyMode -> unsigned int": 28,
+        "KlHttpClientState -> unsigned int": 15,
+        "KlHttpConnState -> unsigned int": 109,
+        "KlHttpMultipartErrorCode -> unsigned int": 2,
+        "KlHttpMultipartParserState -> unsigned int": 6,
+        "KlHttpServerTransport -> unsigned int": 6,
+        "KlHttpStreamStatus -> unsigned int": 8,
+        "KlHttpSuspendHangup -> int": 3,
+        "KlHttpSuspendHangup -> unsigned int": 3,
+        "KlHupAction -> unsigned int": 4,
+        "KlHupObservation -> unsigned int": 2,
+        "KlIoStatus -> int": 1,
+        "KlIoStatus -> unsigned int": 56,
+        "KlListenerState -> unsigned int": 6,
+        "KlLwrKind -> unsigned int": 2,
+        "KlLwrUdpKind -> unsigned int": 1,
+        "KlPipeOpKind -> unsigned int": 2,
+        "KlPipeOpenStatus -> unsigned int": 2,
+        "KlPipeStatus -> unsigned int": 7,
+        "KlShutdownHow -> unsigned int": 2,
+        "KlStreamCloseState -> unsigned int": 1,
+        "KlTlsResult -> unsigned int": 20,
+        "KlUefiUdpOpResult -> unsigned int": 6,
+        "KlUnixNodeStatus -> unsigned int": 6,
+        "KlWsFrameParseState -> unsigned int": 5,
+        "PcOpType -> unsigned int": 10,
+        "WscState -> unsigned int": 13,
+        "char -> int": 239,
+        "char -> unsigned char": 17,
+        "enum llhttp_errno -> unsigned int": 6,
+        "int -> DnsTxResult": 6,
+        "int -> EFI_LOCATE_SEARCH_TYPE": 2,
+        "int -> EFI_TIMER_DELAY": 3,
+        "int -> EfiIoOpKind": 2,
+        "int -> H2cState": 10,
+        "int -> KlAddrFamily": 2,
+        "int -> KlCompKind": 31,
+        "int -> KlConnectOpState": 1,
+        "int -> KlConnectResult": 9,
+        "int -> KlDatagramCloseResult": 7,
+        "int -> KlDatagramSendStatus": 41,
+        "int -> KlDgramBatchResult": 6,
+        "int -> KlDgramCloseState": 1,
+        "int -> KlDgramOpKind": 4,
+        "int -> KlDgramRetireResult": 6,
+        "int -> KlDgramSubmitResult": 11,
+        "int -> KlDrainWriteStatus": 20,
+        "int -> KlError": 204,
+        "int -> KlEventMask": 74,
+        "int -> KlHttp1ChunkedState": 26,
+        "int -> KlHttp1ParseResult": 14,
+        "int -> KlHttpBodyMode": 7,
+        "int -> KlHttpClientState": 20,
+        "int -> KlHttpConnState": 26,
+        "int -> KlHttpMultipartErrorCode": 19,
+        "int -> KlHttpMultipartEvent": 11,
+        "int -> KlHttpMultipartParserState": 12,
+        "int -> KlHttpServerTransport": 3,
+        "int -> KlHttpStreamStatus": 38,
+        "int -> KlHupAction": 7,
+        "int -> KlHupObservation": 3,
+        "int -> KlIoStatus": 18,
+        "int -> KlListenerState": 1,
+        "int -> KlPipeOpKind": 6,
+        "int -> KlPipeOpenStatus": 6,
+        "int -> KlPipeStatus": 32,
+        "int -> KlShutdownHow": 1,
+        "int -> KlStreamCloseState": 1,
+        "int -> KlStreamWriteStatus": 12,
+        "int -> KlUefiUdpOpResult": 20,
+        "int -> KlUnixNodeStatus": 27,
+        "int -> KlWsFrameParseState": 3,
+        "int -> PcOpType": 9,
+        "int -> WscState": 13,
+        "int -> _Bool": 10,
+        "int -> char": 64,
+        "int -> clockid_t": 1,
+        "int -> enum llhttp_type": 3,
+        "int -> long": 387,
+        "int -> long long": 187,
+        "int -> short": 17,
+        "int -> unsigned char": 120,
+        "int -> unsigned int": 807,
+        "int -> unsigned long": 1396,
+        "int -> unsigned long long": 226,
+        "int -> unsigned short": 82,
+        "long -> int": 62,
+        "long -> unsigned long": 110,
+        "long -> unsigned long long": 8,
+        "long long -> int": 4,
+        "long long -> long": 1,
+        "long long -> unsigned int": 2,
+        "long long -> unsigned long long": 2,
+        "short -> int": 10,
+        "unsigned char -> char": 1,
+        "unsigned char -> int": 158,
+        "unsigned char -> unsigned int": 5,
+        "unsigned char -> unsigned long": 16,
+        "unsigned char -> unsigned long long": 2,
+        "unsigned char -> unsigned short": 2,
+        "unsigned int -> KlAddrFamily": 1,
+        "unsigned int -> KlConnectOpState": 1,
+        "unsigned int -> KlDatagramCloseResult": 3,
+        "unsigned int -> KlDgramCloseState": 3,
+        "unsigned int -> KlError": 3,
+        "unsigned int -> KlEventMask": 3,
+        "unsigned int -> KlHttpConnState": 3,
+        "unsigned int -> KlIoStatus": 1,
+        "unsigned int -> KlListenerState": 1,
+        "unsigned int -> KlStreamCloseState": 1,
+        "unsigned int -> KlUefiUdpOpResult": 5,
+        "unsigned int -> int": 2,
+        "unsigned int -> long": 2,
+        "unsigned int -> long long": 2,
+        "unsigned int -> unsigned long": 48,
+        "unsigned int -> unsigned long long": 5,
+        "unsigned int -> unsigned short": 6,
+        "unsigned long -> KlEventMask": 1,
+        "unsigned long -> char": 1,
+        "unsigned long -> int": 28,
+        "unsigned long -> long": 6,
+        "unsigned long -> long long": 1,
+        "unsigned long -> unsigned char": 12,
+        "unsigned long -> unsigned int": 63,
+        "unsigned long -> unsigned long long": 19,
+        "unsigned long -> unsigned short": 1,
+        "unsigned long long -> char": 1,
+        "unsigned long long -> int": 8,
+        "unsigned long long -> long long": 62,
+        "unsigned long long -> unsigned char": 8,
+        "unsigned long long -> unsigned long": 12,
+        "unsigned short -> KlAddrFamily": 1,
+        "unsigned short -> int": 79,
+        "unsigned short -> unsigned char": 2,
+        "unsigned short -> unsigned int": 10,
+        "unsigned short -> unsigned long": 12,
+        "unsigned short -> unsigned long long": 5
+      },
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:157",
+        "integrations/platform/lwip/event_lwip_raw.c:157",
+        "integrations/platform/lwip/event_lwip_raw.c:158"
+      ],
+      "files": 89,
+      "functions": 878,
+      "sites": 5690
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:133",
+        "integrations/platform/lwip/event_lwip_raw.c:133",
+        "integrations/platform/lwip/event_lwip_raw.c:133"
+      ],
+      "files": 93,
+      "functions": 0,
+      "sites": 3912
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:131",
+        "integrations/platform/lwip/event_lwip_raw.c:134",
+        "integrations/platform/lwip/event_lwip_raw.c:134"
+      ],
+      "files": 85,
+      "functions": 1161,
+      "sites": 12514
+    },
+    "nested_assignment": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/socket_efi_tcp4.c:839",
+        "src/pipe_stream.c:444",
+        "src/platform_wakeup_posix.c:17"
+      ],
+      "files": 9,
+      "functions": 15,
+      "sites": 19
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:157",
+        "integrations/platform/lwip/event_lwip_raw.c:158",
+        "integrations/platform/lwip/event_lwip_raw.c:184"
+      ],
+      "files": 87,
+      "functions": 861,
+      "sites": 3759
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:478",
+        "integrations/platform/uefi/allocator_uefi.c:18",
+        "integrations/platform/uefi/allocator_uefi.c:18"
+      ],
+      "files": 42,
+      "functions": 134,
+      "sites": 292
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:131",
+        "integrations/platform/lwip/event_lwip_raw.c:133",
+        "integrations/platform/lwip/event_lwip_raw.c:138"
+      ],
+      "files": 74,
+      "functions": 605,
+      "sites": 1553
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 1310,
+        "function": 297,
+        "object_or_void": 3427
+      },
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:102",
+        "integrations/platform/lwip/event_lwip_raw.c:103",
+        "integrations/platform/lwip/event_lwip_raw.c:104"
+      ],
+      "files": 151,
+      "functions": 1480,
+      "sites": 5034
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 30,
+        "PointerToIntegral": 11
+      },
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:163",
+        "integrations/platform/lwip/event_lwip_raw.c:169",
+        "integrations/platform/lwip/event_lwip_raw.c:175"
+      ],
+      "files": 8,
+      "functions": 30,
+      "sites": 41
+    },
+    "scalar_decl": {
+      "details": {
+        "DnsTxResult": 5,
+        "EFI_LOCATE_SEARCH_TYPE": 1,
+        "EFI_RESET_TYPE": 1,
+        "EFI_TIMER_DELAY": 1,
+        "EfiIoOpKind": 1,
+        "H2cState": 1,
+        "KlAddrFamily": 4,
+        "KlAnonPipeDir": 1,
+        "KlCompKind": 1,
+        "KlConnectResult": 2,
+        "KlDatagramCloseResult": 6,
+        "KlDatagramSendStatus": 7,
+        "KlDgramBatchDir": 2,
+        "KlDgramBatchResult": 1,
+        "KlDgramOpKind": 15,
+        "KlDgramRetireResult": 1,
+        "KlDgramSubmitResult": 4,
+        "KlDrainWriteStatus": 3,
+        "KlError": 11,
+        "KlEventMask": 73,
+        "KlHttp1ParseResult": 3,
+        "KlHttpClientState": 1,
+        "KlHttpConnState": 19,
+        "KlHttpLingerKind": 1,
+        "KlHttpMultipartErrorCode": 3,
+        "KlHttpMultipartParserState": 1,
+        "KlHttpStreamStatus": 3,
+        "KlHupObservation": 1,
+        "KlIoStatus": 13,
+        "KlLwrKind": 1,
+        "KlLwrUdpKind": 1,
+        "KlPipeOpKind": 4,
+        "KlPipeOpenStatus": 1,
+        "KlPipeStatus": 4,
+        "KlShutdownHow": 4,
+        "KlTlsResult": 7,
+        "KlUnixNodeStatus": 9,
+        "PcOpType": 4,
+        "WscState": 1,
+        "char": 11,
+        "const KlEventMask": 1,
+        "const KlHupAction": 1,
+        "const int": 15,
+        "const long long": 1,
+        "const unsigned int": 4,
+        "const unsigned long": 6,
+        "const unsigned long long": 3,
+        "double": 1,
+        "enum llhttp_errno": 2,
+        "int": 1596,
+        "long": 453,
+        "long long": 40,
+        "short": 6,
+        "unsigned char": 62,
+        "unsigned int": 133,
+        "unsigned long": 922,
+        "unsigned long long": 221,
+        "unsigned short": 81,
+        "volatile int": 1,
+        "volatile unsigned long long": 1
+      },
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:105",
+        "integrations/platform/lwip/event_lwip_raw.c:160",
+        "integrations/platform/lwip/event_lwip_raw.c:160"
+      ],
+      "files": 138,
+      "functions": 956,
+      "sites": 3783
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:162",
+        "integrations/platform/lwip/event_lwip_raw.c:168",
+        "integrations/platform/lwip/event_lwip_raw.c:174"
+      ],
+      "files": 92,
+      "functions": 743,
+      "sites": 2108
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:101",
+        "integrations/platform/lwip/lwip_raw_glue.h:116",
+        "integrations/platform/lwip/lwip_raw_glue.h:143"
+      ],
+      "files": 54,
+      "functions": 0,
+      "sites": 114
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/efi_tcp4.h:125",
+        "integrations/platform/uefi/efi_udp4.h:96",
+        "src/event_pollcomp.c:94"
+      ],
+      "files": 5,
+      "functions": 1,
+      "sites": 5
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "integrations/platform/lwip/event_lwip_raw.c:282",
+        "integrations/platform/lwip/event_lwip_raw.c:283",
+        "integrations/platform/lwip/event_lwip_raw.c:608"
+      ],
+      "files": 9,
+      "functions": 25,
+      "sites": 41
+    },
+    "variadic": {
+      "details": {},
+      "examples": [
+        "src/protocols/http/http_internal.h:235",
+        "src/protocols/http/http_server.c:33"
+      ],
+      "files": 2,
+      "functions": 1,
+      "sites": 2
+    },
+    "volatile_read": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/platform_uefi.c:167",
+        "integrations/platform/uefi/platform_uefi.c:173",
+        "integrations/platform/uefi/platform_uefi.c:228"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 3
+    },
+    "volatile_write": {
+      "details": {},
+      "examples": [
+        "integrations/platform/uefi/efi_min.h:300",
+        "integrations/platform/uefi/platform_uefi.c:103",
+        "integrations/platform/uefi/platform_uefi.c:245"
+      ],
+      "files": 2,
+      "functions": 5,
+      "sites": 5
+    }
+  }
+}

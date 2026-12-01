@@ -1,0 +1,199 @@
+{
+  "cohort": "090602ed7a8affdb79bdaf4cb28b5cb9b06e21565c6b228d85933a9c19d66d1e",
+  "baseline_engine": "1de856cfe66139353e0cac5435093ee318252dacb4aa091f34bb916031876fde",
+  "candidate_engine": "cb72c659997f851a727fb0b05f4cc9ab2f8eb8692e459afd843533cdc6e6e060",
+  "baseline_summary": {
+    "all": {
+      "attempted": 17,
+      "conditional_call_site": 1,
+      "rejected": 0,
+      "unsupported": 13,
+      "whole_function_with_trust": 3
+    },
+    "holdout": {
+      "attempted": 4,
+      "conditional_call_site": 0,
+      "rejected": 0,
+      "unsupported": 4,
+      "whole_function_with_trust": 0
+    },
+    "known": {
+      "attempted": 13,
+      "conditional_call_site": 1,
+      "rejected": 0,
+      "unsupported": 9,
+      "whole_function_with_trust": 3
+    }
+  },
+  "candidate_summary": {
+    "all": {
+      "attempted": 17,
+      "conditional_call_site": 1,
+      "rejected": 0,
+      "unsupported": 13,
+      "whole_function_with_trust": 3
+    },
+    "holdout": {
+      "attempted": 4,
+      "conditional_call_site": 0,
+      "rejected": 0,
+      "unsupported": 4,
+      "whole_function_with_trust": 0
+    },
+    "known": {
+      "attempted": 13,
+      "conditional_call_site": 1,
+      "rejected": 0,
+      "unsupported": 9,
+      "whole_function_with_trust": 3
+    }
+  },
+  "old_time": {
+    "timed_invocations": 15,
+    "sum_ms": 74446,
+    "median_ms": 659
+  },
+  "new_time": {
+    "timed_invocations": 15,
+    "sum_ms": 28120,
+    "median_ms": 535
+  },
+  "rows": [
+    {
+      "function": "array_list_new2",
+      "old_status": "verified_with_trust",
+      "new_status": "verified_with_trust",
+      "changed_scope_or_evidence": {},
+      "old_ms": 33083,
+      "new_ms": 10700
+    },
+    {
+      "function": "array_list_shrink",
+      "old_status": "verified_with_trust",
+      "new_status": "verified_with_trust",
+      "changed_scope_or_evidence": {},
+      "old_ms": 33083,
+      "new_ms": 10700
+    },
+    {
+      "function": "array_list_free",
+      "old_status": "verified_with_trust",
+      "new_status": "verified_with_trust",
+      "changed_scope_or_evidence": {},
+      "old_ms": 33083,
+      "new_ms": 10700
+    },
+    {
+      "function": "ks_str",
+      "old_status": "conditional_call_site",
+      "new_status": "conditional_call_site",
+      "changed_scope_or_evidence": {},
+      "old_ms": 13452,
+      "new_ms": 4140
+    },
+    {
+      "function": "kputc",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 7640,
+      "new_ms": 2482
+    },
+    {
+      "function": "Curl_get_line",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 6911,
+      "new_ms": 1646
+    },
+    {
+      "function": "kl_http_body_reader_buffer",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 8017,
+      "new_ms": 4480
+    },
+    {
+      "function": "kl_realloc",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 1354,
+      "new_ms": 1043
+    },
+    {
+      "function": "buf_on_data",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 659,
+      "new_ms": 356
+    },
+    {
+      "function": "buf_destroy",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 500,
+      "new_ms": 535
+    },
+    {
+      "function": "hl_arena_rewind",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 698,
+      "new_ms": 396
+    },
+    {
+      "function": "lua_get_buffer",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 361,
+      "new_ms": 361
+    },
+    {
+      "function": "mp_park_and_yield",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 355,
+      "new_ms": 297
+    },
+    {
+      "function": "stbi_load_from_memory",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 473,
+      "new_ms": 275
+    },
+    {
+      "function": "stbi_image_free",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 307,
+      "new_ms": 391
+    },
+    {
+      "function": "mz_zip_reader_extract_to_heap",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 332,
+      "new_ms": 698
+    },
+    {
+      "function": "mz_zip_reader_end",
+      "old_status": "unsupported",
+      "new_status": "unsupported",
+      "changed_scope_or_evidence": {},
+      "old_ms": 304,
+      "new_ms": 320
+    }
+  ]
+}

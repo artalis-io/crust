@@ -4,19 +4,36 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace crust {
 enum class Kind { Owner, Loan, Region, Child, Allocator, Symbol, Extent, View };
 struct Slot { std::string name; Kind kind; };
-enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad };
+// A projection names a record in the function's bound declaration environment.
+struct IntProjection {
+    unsigned record, member, bits;
+    std::uint64_t bitOffset;
+    bool operator==(const IntProjection& other) const {
+        return record == other.record && member == other.member && bits == other.bits && bitOffset == other.bitOffset;
+    }
+};
+struct DefinitionSite { unsigned block, instruction; };
+enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember };
 struct Instruction {
     Op op;
     unsigned a; // operand, or source for binary operations
     unsigned b = 0; // destination
     unsigned line = 0;
+    unsigned endTerm = 0; // exclusive end for a byte access or offset for a symbolic slice
+    unsigned indexTerm = 0; // view-relative size_t index
+    unsigned lengthTerm = 0; // captured size_t length for a symbolic slice
+    std::optional<std::int64_t> literal = {}; // Executed signed int definition.
+    std::optional<DefinitionSite> value = {}; // Executed operand for sized release.
+    std::optional<IntProjection> projection = {}; // Required exclusively by ReadField.
 };
-enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized };
+enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize };
+enum class ResizeFailure { Preserve, Consume };
 struct ScalarBranch {
     std::string comparison;
     unsigned left, right, yes, no;
@@ -35,6 +52,9 @@ struct ScalarGraph {
     // Child place -> (metadata declaration ordinal, bytes per element).
     std::map<unsigned, std::pair<unsigned, unsigned>> resultCounts;
     std::map<unsigned, std::pair<std::string, std::string>> resultValues;
+    // (owned child, scalar field ordinal) -> required remaining byte extent at export.
+    std::map<std::pair<unsigned, unsigned>, unsigned> resultRooms;
+    std::map<unsigned, unsigned> resultInitialized;
 };
 struct Block {
     std::vector<Instruction> instructions;
@@ -47,8 +67,10 @@ struct Block {
     unsigned extent = 0;
     std::optional<unsigned> byteTerm = {};
     std::optional<ScalarBranch> scalarBranch = {};
+    std::variant<std::monostate, std::int64_t, DefinitionSite> scalarReturn = {};
     bool unreachable = false;
     bool positiveRequest = false; // Typed nullable creation primitive precondition.
+    ResizeFailure resizeFailure = ResizeFailure::Preserve;
 };
 enum class PackageMode { Construct, Mutate, Consume };
 struct ExtentRelation {
@@ -68,6 +90,22 @@ struct PrefixResult {
     unsigned symbol;
     std::uint64_t bytes;
 };
+struct InitializedThrough {
+    unsigned owner;
+    unsigned metadata;
+};
+struct ResizeSize {
+    unsigned block;
+    unsigned metadata;
+};
+struct ViewIndex {
+    unsigned view;
+    unsigned metadata;
+};
+struct MetadataResult {
+    unsigned slot;
+    unsigned symbol;
+};
 struct ExtentLiteral {
     unsigned symbol;
     std::uint64_t bytes;
@@ -83,6 +121,15 @@ struct FirstMember {
     std::string member;
     std::string interfaceType;
 };
+struct NullableSharedInput {
+    unsigned parameter, slot;
+    IntProjection resultField;
+    std::int64_t onNull;
+};
+struct IntegerRecordLayout {
+    unsigned record, bytes, alignment, intAlignment;
+    std::vector<unsigned> offsets; // Declaration order, in eight-bit bytes.
+};
 struct Program {
     std::vector<Slot> slots;
     std::vector<Block> blocks;
@@ -97,12 +144,21 @@ struct Program {
     std::optional<FirstMember> firstMember = {};
     std::vector<PrefixResult> prefixes = {};
     std::optional<ScalarGraph> scalars = {};
+    std::vector<MetadataResult> metadataResults = {};
+    std::vector<ViewIndex> indices = {};
+    std::vector<ResizeSize> resizeSizes = {};
+    std::vector<InitializedThrough> initializedThrough = {};
+    std::optional<NullableSharedInput> sharedInput = {};
+    unsigned scalarSignatureBits = 0;
+    std::optional<IntegerRecordLayout> integerRecord = {};
+    std::map<unsigned,unsigned> allocatorAlignments = {}; // Scalar-only entry signature, exclusive with sharedInput.
 };
 struct Result {
     std::string code; // empty = accepted, CR9xx = unsupported
     std::string message;
     unsigned line = 0;
 };
+Result checkInstructionForms(const Program&);
 Result verify(const Program&);
 // Resource judgment conditional on any supplied scalar pruning claims.
 Result verifyOwnership(const Program&);

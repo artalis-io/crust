@@ -40,6 +40,14 @@ def mutations(graph):
     yield "missing extent", substitute(extent, "")
     yield "duplicate extent", substitute(extent, extent + "\n" + extent)
     relation = headers("extent_relation")[0].split()
+    view = max(int(row.split()[1]) for row in headers("slot")) + 1
+    # The incoming element count can be one. A second, unrelated byte
+    # interpretation of the same token previously authorized offset 4096.
+    mixed = graph.replace("crust-ir 1\n",
+        f"crust-ir 1\nsize_bits 64\nextent_literal {relation[3]} 8192\nview_range {view} 4096 1 shared\n")
+    mixed = mixed.replace("block 0\n", f"slot {view} view\nblock 0\nview_bind {relation[1]} {view} @1\n"
+                          f"read {view} @1\nend {view} @1\n", 1)
+    yield "literal extent shadows captured count", mixed
     entry = next(r for r in extents if r.split()[1] == relation[3])
     param = next(i for i,row in terms.items() if row.split()[3] == "param")
     yield "entry inventory replaced by unrelated integer parameter", substitute(entry, edit(entry, 2, param))
@@ -103,6 +111,13 @@ def main():
         for index, (label, ir) in enumerate(cases):
             (folder/f"graph-{index}").write_text(ir)
             emitted = subprocess.run([kernel,"--witness"],input=ir,text=True,capture_output=True,timeout=60)
+            if label == "literal extent shadows captured count":
+                assert emitted.returncode == 2 and "both literal and typed" in emitted.stderr, emitted
+                standalone = folder / "Decide.lean"
+                standalone.write_text("import ResourceCFG\n")
+                decision = subprocess.run([lean,"--run",standalone,"decisions",folder/f"graph-{index}"],
+                                          cwd=folder,env=env,text=True,capture_output=True,check=True)
+                assert decision.stdout.splitlines() == ["unsupported"], decision
             # If native ownership accepts a modified graph, use fresh states.
             # Otherwise Lean still sees the malformed graph with a valid baseline witness.
             (folder/f"facts-{index}").write_text(emitted.stdout if emitted.returncode == 0 else baseline.stdout)

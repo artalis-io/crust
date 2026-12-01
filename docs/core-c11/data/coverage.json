@@ -1,0 +1,648 @@
+{
+  "keel": {
+    "first_party_files": 293,
+    "first_party_lines": 71683,
+    "c_header_lines": 71683,
+    "definitions": 1596,
+    "candidates_resource_signal": 389,
+    "bodies_per_first_admissible_screen": {
+      "1": 1060,
+      "6": 59,
+      "5": 195,
+      "4": 274,
+      "2": 8
+    },
+    "signals": {
+      "heap and cleanup": {
+        "sites": 568,
+        "functions": 189,
+        "files": 43,
+        "examples": [
+          "integrations/platform/lwip/event_lwip_raw.c:131 kl_malloc",
+          "integrations/platform/lwip/event_lwip_raw.c:139 kl_free",
+          "integrations/platform/lwip/event_lwip_raw.c:198 kl_lwr_ctx_destroy",
+          "integrations/platform/lwip/event_lwip_raw.c:199 kl_free"
+        ],
+        "callee_pattern": "(^|_)(malloc|calloc|alloc|realloc|free|destroy|dispose|deinit)(_|$)"
+      },
+      "region and frontier": {
+        "sites": 14,
+        "functions": 3,
+        "files": 2,
+        "examples": [
+          "src/protocols/http/http_server_core.c:281 kl_http_conn_pool_free",
+          "src/protocols/http/http_server_core.c:289 kl_http_conn_pool_free",
+          "src/protocols/http/http_server_core.c:305 kl_http_conn_pool_free",
+          "src/protocols/http/http_server_core.c:318 kl_http_conn_pool_free"
+        ],
+        "callee_pattern": "arena|scratch|pool_alloc|pool_free"
+      },
+      "transfer / reference accounting": {
+        "sites": 96,
+        "functions": 60,
+        "files": 21,
+        "examples": [
+          "integrations/platform/lwip/event_lwip_raw.c:595 kl_comp_life_release",
+          "integrations/platform/lwip/event_lwip_raw.c:609 kl_comp_life_release",
+          "integrations/platform/lwip/event_lwip_raw.c:726 kl_lwr_take_staged",
+          "integrations/platform/uefi/socket_efi_tcp4.c:1280 adopt_child"
+        ],
+        "callee_pattern": "(^|_)(take|move|retain|release|ref|unref|incref|decref|detach|adopt)(_|$)"
+      },
+      "mapped or protected storage": {
+        "sites": 0,
+        "functions": 0,
+        "files": 0,
+        "examples": [],
+        "callee_pattern": "(^|_)(mmap|munmap|mprotect|mapping|unmap|map_file|map_weights)(_|$)|^Virtual(Alloc|Protect|Free)"
+      },
+      "external OS handle": {
+        "sites": 27,
+        "functions": 19,
+        "files": 9,
+        "examples": [
+          "src/event_kqueue.c:183 close",
+          "src/event_pollcomp.c:530 accept",
+          "src/platform_pipe_posix.c:159 close",
+          "src/platform_pipe_posix.c:71 pipe"
+        ],
+        "callee_pattern": "^(open|close|socket|accept|connect|dup|fopen|fclose|pipe|CreateFile|CloseHandle|closesocket)$"
+      },
+      "registration / retirement": {
+        "sites": 273,
+        "functions": 174,
+        "files": 31,
+        "examples": [
+          "integrations/platform/lwip/event_lwip_raw.c:594 kl_lwr_udp_post_recv",
+          "integrations/platform/lwip/event_lwip_raw.c:623 kl_lwr_udp_cancel_recv",
+          "integrations/platform/lwip/event_lwip_raw.c:655 kl_lwr_drain",
+          "integrations/platform/lwip/event_lwip_raw.c:767 kl_lwr_udp_drain"
+        ],
+        "callee_pattern": "(^|_)(post|cancel|retire|drain|sweep|submit|completion|park|yield|resume|register|unregister)(_|$)|Async$|Synchronize$"
+      },
+      "VM ownership interface": {
+        "sites": 0,
+        "functions": 0,
+        "files": 0,
+        "examples": [],
+        "callee_pattern": "^(lua_|luaL_|JS_|js_malloc|js_free)"
+      },
+      "thread / device interference": {
+        "sites": 35,
+        "functions": 18,
+        "files": 2,
+        "examples": [
+          "src/platform_thread_posix.c:30 pthread_create",
+          "src/platform_thread_posix.c:34 pthread_join",
+          "src/platform_thread_posix.c:36 pthread_mutex_init",
+          "src/platform_thread_posix.c:37 pthread_mutex_lock"
+        ],
+        "callee_pattern": "pthread_|^atomic_|^cuda|^wgpu|^MTL|(^|_)(thread|mutex|semaphore|worker|fence|stream_sync|threadpool)(_|$)"
+      },
+      "byte ranges and initialization": {
+        "sites": 127,
+        "functions": 62,
+        "files": 25,
+        "examples": [
+          "src/kl_cstr.c:98 strlen",
+          "src/pipe_stream.c:550 strlen",
+          "src/protocols/dns/dns_resolver.c:1229 memcmp",
+          "src/protocols/dns/dns_resolver.c:1396 strlen"
+        ],
+        "callee_pattern": "^(memcpy|memmove|memset|memcmp|strlen|strnlen)$"
+      },
+      "packed or vector kernels": {
+        "sites": 0,
+        "functions": 0,
+        "files": 0,
+        "examples": [],
+        "callee_pattern": "^(__builtin_(ia32|neon|wasm)|_mm|vld[1-4]|vst[1-4]|wasm_(i|f|v)[0-9])"
+      }
+    }
+  },
+  "hull": {
+    "first_party_files": 622,
+    "first_party_lines": 225588,
+    "c_header_lines": 225588,
+    "definitions": 4549,
+    "candidates_resource_signal": 2103,
+    "bodies_per_first_admissible_screen": {
+      "4": 1393,
+      "1": 2487,
+      "2": 31,
+      "3": 28,
+      "6": 220,
+      "5": 390
+    },
+    "signals": {
+      "heap and cleanup": {
+        "sites": 2432,
+        "functions": 855,
+        "files": 182,
+        "examples": [
+          "src/hull/agent/capabilities.c:107 malloc",
+          "src/hull/agent/capabilities.c:115 free",
+          "src/hull/agent/capabilities.c:117 free",
+          "src/hull/agent/capabilities.c:249 hl_manifest_free"
+        ],
+        "callee_pattern": "(^|_)(malloc|calloc|alloc|realloc|free|destroy|dispose|deinit)(_|$)"
+      },
+      "region and frontier": {
+        "sites": 143,
+        "functions": 70,
+        "files": 31,
+        "examples": [
+          "src/hull/agent/request.c:210 sh_arena_create",
+          "src/hull/agent/request.c:252 sh_arena_free",
+          "src/hull/agent/request.c:285 sh_arena_create",
+          "src/hull/agent/request.c:327 sh_arena_free"
+        ],
+        "callee_pattern": "arena|scratch|pool_alloc|pool_free"
+      },
+      "transfer / reference accounting": {
+        "sites": 451,
+        "functions": 266,
+        "files": 84,
+        "examples": [
+          "src/hull/agent/test.c:169 hl_test_runner_loop_detach",
+          "src/hull/agent/test.c:176 hl_test_runner_loop_detach",
+          "src/hull/app_context.c:635 hl_generation_take_ex",
+          "src/hull/async/keel.c:433 keel_op_detach"
+        ],
+        "callee_pattern": "(^|_)(take|move|retain|release|ref|unref|incref|decref|detach|adopt)(_|$)"
+      },
+      "mapped or protected storage": {
+        "sites": 40,
+        "functions": 22,
+        "files": 7,
+        "examples": [
+          "src/hull/cap/fs.c:1273 mmap",
+          "src/hull/cap/fs.c:1313 mmap_guard_install",
+          "src/hull/cap/fs.c:1363 mmap",
+          "src/hull/cap/fs.c:1373 munmap"
+        ],
+        "callee_pattern": "(^|_)(mmap|munmap|mprotect|mapping|unmap|map_file|map_weights)(_|$)|^Virtual(Alloc|Protect|Free)"
+      },
+      "external OS handle": {
+        "sites": 418,
+        "functions": 144,
+        "files": 47,
+        "examples": [
+          "src/hull/agent/capabilities.c:102 fclose",
+          "src/hull/agent/capabilities.c:104 fclose",
+          "src/hull/agent/capabilities.c:106 fclose",
+          "src/hull/agent/capabilities.c:108 fclose"
+        ],
+        "callee_pattern": "^(open|close|socket|accept|connect|dup|fopen|fclose|pipe|CreateFile|CloseHandle|closesocket)$"
+      },
+      "registration / retirement": {
+        "sites": 296,
+        "functions": 207,
+        "files": 68,
+        "examples": [
+          "src/hull/async/keel.c:223 kl_timer_cancel",
+          "src/hull/async/keel.c:379 kl_thread_pool_submit",
+          "src/hull/async/keel.c:485 kl_timer_cancel",
+          "src/hull/async/keel.c:509 kl_timer_cancel"
+        ],
+        "callee_pattern": "(^|_)(post|cancel|retire|drain|sweep|submit|completion|park|yield|resume|register|unregister)(_|$)|Async$|Synchronize$"
+      },
+      "VM ownership interface": {
+        "sites": 10940,
+        "functions": 1262,
+        "files": 99,
+        "examples": [
+          "src/hull/frontend/js_session.c:176 JS_ThrowReferenceError",
+          "src/hull/frontend/js_session.c:179 JS_ReadObject",
+          "src/hull/frontend/js_session.c:180 JS_IsException",
+          "src/hull/frontend/js_session.c:182 JS_FreeValue"
+        ],
+        "callee_pattern": "^(lua_|luaL_|JS_|js_malloc|js_free)"
+      },
+      "thread / device interference": {
+        "sites": 495,
+        "functions": 185,
+        "files": 50,
+        "examples": [
+          "src/hull/async/keel.c:347 kl_thread_pool_create",
+          "src/hull/async/keel.c:362 kl_thread_pool_free",
+          "src/hull/async/keel.c:379 kl_thread_pool_submit",
+          "src/hull/async/poll.c:201 pthread_mutex_init"
+        ],
+        "callee_pattern": "pthread_|^atomic_|^cuda|^wgpu|^MTL|(^|_)(thread|mutex|semaphore|worker|fence|stream_sync|threadpool)(_|$)"
+      },
+      "byte ranges and initialization": {
+        "sites": 570,
+        "functions": 350,
+        "files": 124,
+        "examples": [
+          "src/hull/agent/capabilities.c:125 strlen",
+          "src/hull/agent/compute.c:148 strlen",
+          "src/hull/agent/compute.c:45 strlen",
+          "src/hull/agent/compute.c:58 memcmp"
+        ],
+        "callee_pattern": "^(memcpy|memmove|memset|memcmp|strlen|strnlen)$"
+      },
+      "packed or vector kernels": {
+        "sites": 16,
+        "functions": 1,
+        "files": 1,
+        "examples": [
+          "src/hull/cap/crypto.c:152 __builtin_neon_vld1q_v",
+          "src/hull/cap/crypto.c:153 __builtin_neon_vld1q_v",
+          "src/hull/cap/crypto.c:158 __builtin_neon_vld1q_v",
+          "src/hull/cap/crypto.c:159 __builtin_neon_vld1q_v"
+        ],
+        "callee_pattern": "^(__builtin_(ia32|neon|wasm)|_mm|vld[1-4]|vst[1-4]|wasm_(i|f|v)[0-9])"
+      }
+    }
+  },
+  "bitnet.c": {
+    "first_party_files": 413,
+    "first_party_lines": 117998,
+    "c_header_lines": 80951,
+    "definitions": 2770,
+    "candidates_resource_signal": 185,
+    "bodies_per_first_admissible_screen": {
+      "1": 2533,
+      "5": 55,
+      "4": 51,
+      "6": 117,
+      "2": 5,
+      "3": 9
+    },
+    "signals": {
+      "heap and cleanup": {
+        "sites": 1168,
+        "functions": 154,
+        "files": 39,
+        "examples": [
+          "src/backend_layout.c:219 malloc",
+          "src/backend_layout.c:228 free",
+          "src/backend_layout.c:266 malloc",
+          "src/backend_layout.c:279 malloc"
+        ],
+        "callee_pattern": "(^|_)(malloc|calloc|alloc|realloc|free|destroy|dispose|deinit)(_|$)"
+      },
+      "region and frontier": {
+        "sites": 84,
+        "functions": 11,
+        "files": 6,
+        "examples": [
+          "src/model.c:1066 sh_arena_free",
+          "src/model.c:959 sh_arena_create",
+          "src/model.c:967 sh_arena_alloc",
+          "src/model.c:968 sh_arena_alloc"
+        ],
+        "callee_pattern": "arena|scratch|pool_alloc|pool_free"
+      },
+      "transfer / reference accounting": {
+        "sites": 56,
+        "functions": 10,
+        "files": 8,
+        "examples": [
+          "src/backend_model.c:88 bn_backend_model_release_gpu",
+          "src/backend_session.c:31 bn_backend_session_release_gpu_graph",
+          "src/model.c:1056 bn_model_release_gpu",
+          "src/model_gpu.c:1012 bn_model_release_gpu"
+        ],
+        "callee_pattern": "(^|_)(take|move|retain|release|ref|unref|incref|decref|detach|adopt)(_|$)"
+      },
+      "mapped or protected storage": {
+        "sites": 34,
+        "functions": 14,
+        "files": 8,
+        "examples": [
+          "src/gpu_moe_bridge.c:158 bn_moe_mmap_base_for_proj",
+          "src/gpu_moe_bridge.c:163 bn_moe_mmap_base_for_proj",
+          "src/gpu_moe_bridge.c:181 bn_moe_mmap_base_for_proj",
+          "src/gpu_moe_bridge.c:337 bn_moe_mmap_base_for_proj"
+        ],
+        "callee_pattern": "(^|_)(mmap|munmap|mprotect|mapping|unmap|map_file|map_weights)(_|$)|^Virtual(Alloc|Protect|Free)"
+      },
+      "external OS handle": {
+        "sites": 18,
+        "functions": 6,
+        "files": 3,
+        "examples": [
+          "src/platform.c:133 close",
+          "src/platform.c:42 open",
+          "src/platform.c:45 close",
+          "src/platform.c:48 close"
+        ],
+        "callee_pattern": "^(open|close|socket|accept|connect|dup|fopen|fclose|pipe|CreateFile|CloseHandle|closesocket)$"
+      },
+      "registration / retirement": {
+        "sites": 69,
+        "functions": 23,
+        "files": 10,
+        "examples": [
+          "src/backend_layout.c:74 bn_backend_model_register_prepared_qweight",
+          "src/model.c:753 bn_model_load_policy_uses_ffn_post_norm",
+          "src/model.c:757 bn_model_load_policy_loads_extra_ffn_post_norms",
+          "src/model_arch.c:597 bn_model_arch_uses_ffn_post_norm"
+        ],
+        "callee_pattern": "(^|_)(post|cancel|retire|drain|sweep|submit|completion|park|yield|resume|register|unregister)(_|$)|Async$|Synchronize$"
+      },
+      "VM ownership interface": {
+        "sites": 0,
+        "functions": 0,
+        "files": 0,
+        "examples": [],
+        "callee_pattern": "^(lua_|luaL_|JS_|js_malloc|js_free)"
+      },
+      "thread / device interference": {
+        "sites": 101,
+        "functions": 31,
+        "files": 6,
+        "examples": [
+          "src/gpu_policy.c:1494 cuda_native_quant_prepared_input_split_requested",
+          "src/gpu_policy.c:1495 cuda_native_quant_prepared_input_split_disabled",
+          "src/gpu_policy.c:1500 cuda_native_quant_prepared_input_requested",
+          "src/gpu_policy.c:1501 cuda_native_quant_prepared_input_disabled"
+        ],
+        "callee_pattern": "pthread_|^atomic_|^cuda|^wgpu|^MTL|(^|_)(thread|mutex|semaphore|worker|fence|stream_sync|threadpool)(_|$)"
+      },
+      "byte ranges and initialization": {
+        "sites": 30,
+        "functions": 17,
+        "files": 7,
+        "examples": [
+          "src/generate.c:128 strlen",
+          "src/generate.c:191 strlen",
+          "src/generate.c:476 strlen",
+          "src/generate.c:50 strlen"
+        ],
+        "callee_pattern": "^(memcpy|memmove|memset|memcmp|strlen|strnlen)$"
+      },
+      "packed or vector kernels": {
+        "sites": 890,
+        "functions": 95,
+        "files": 44,
+        "examples": [
+          "src/moe_cpu_kernels.c:136 __builtin_neon_vld1q_v",
+          "src/moe_cpu_kernels.c:137 __builtin_neon_vst1q_v",
+          "src/moe_cpu_kernels.c:211 __builtin_neon_vld1q_v",
+          "src/moe_cpu_kernels.c:212 __builtin_neon_vld1q_v"
+        ],
+        "callee_pattern": "^(__builtin_(ia32|neon|wasm)|_mm|vld[1-4]|vst[1-4]|wasm_(i|f|v)[0-9])"
+      }
+    }
+  },
+  "inkleberry": {
+    "first_party_files": 77,
+    "first_party_lines": 13930,
+    "c_header_lines": 13380,
+    "definitions": 462,
+    "candidates_resource_signal": 61,
+    "bodies_per_first_admissible_screen": {
+      "1": 309,
+      "3": 3,
+      "4": 71,
+      "5": 68,
+      "2": 8,
+      "6": 3
+    },
+    "signals": {
+      "heap and cleanup": {
+        "sites": 78,
+        "functions": 34,
+        "files": 14,
+        "examples": [
+          "cli/generate.c:159 malloc",
+          "cli/generate.c:160 malloc",
+          "cli/generate.c:161 malloc",
+          "cli/generate.c:221 ifn_session_destroy"
+        ],
+        "callee_pattern": "(^|_)(malloc|calloc|alloc|realloc|free|destroy|dispose|deinit)(_|$)"
+      },
+      "region and frontier": {
+        "sites": 7,
+        "functions": 4,
+        "files": 4,
+        "examples": [
+          "cli/generate.c:153 ifn_tokenizer_scratch_create",
+          "cli/generate.c:226 ifn_tokenizer_scratch_destroy",
+          "cli/main.c:64 ifn_tokenizer_scratch_create",
+          "cli/main.c:87 ifn_tokenizer_scratch_destroy"
+        ],
+        "callee_pattern": "arena|scratch|pool_alloc|pool_free"
+      },
+      "transfer / reference accounting": {
+        "sites": 169,
+        "functions": 14,
+        "files": 7,
+        "examples": [
+          "src/engine_layout.c:100 ifn_engine_layout_local_take",
+          "src/engine_layout.c:101 ifn_engine_layout_local_take",
+          "src/engine_layout.c:102 ifn_engine_layout_local_take",
+          "src/engine_layout.c:103 ifn_engine_layout_local_take"
+        ],
+        "callee_pattern": "(^|_)(take|move|retain|release|ref|unref|incref|decref|detach|adopt)(_|$)"
+      },
+      "mapped or protected storage": {
+        "sites": 2,
+        "functions": 2,
+        "files": 1,
+        "examples": [
+          "src/host_posix.c:32 mmap",
+          "src/host_posix.c:44 munmap"
+        ],
+        "callee_pattern": "(^|_)(mmap|munmap|mprotect|mapping|unmap|map_file|map_weights)(_|$)|^Virtual(Alloc|Protect|Free)"
+      },
+      "external OS handle": {
+        "sites": 3,
+        "functions": 1,
+        "files": 1,
+        "examples": [
+          "src/host_posix.c:22 open",
+          "src/host_posix.c:28 close",
+          "src/host_posix.c:34 close"
+        ],
+        "callee_pattern": "^(open|close|socket|accept|connect|dup|fopen|fclose|pipe|CreateFile|CloseHandle|closesocket)$"
+      },
+      "registration / retirement": {
+        "sites": 23,
+        "functions": 16,
+        "files": 7,
+        "examples": [
+          "src/engine_forward.c:142 ifn_launch_mega_attn_post_mlp_in",
+          "src/engine_forward.c:178 ifn_launch_mega_mlp_post_res",
+          "src/engine_forward.c:187 ifn_launch_mega_mlp_post_next_depth_norm",
+          "src/engine_forward.c:74 ifn_launch_mega_mlp_post_next_depth_norm"
+        ],
+        "callee_pattern": "(^|_)(post|cancel|retire|drain|sweep|submit|completion|park|yield|resume|register|unregister)(_|$)|Async$|Synchronize$"
+      },
+      "VM ownership interface": {
+        "sites": 0,
+        "functions": 0,
+        "files": 0,
+        "examples": [],
+        "callee_pattern": "^(lua_|luaL_|JS_|js_malloc|js_free)"
+      },
+      "thread / device interference": {
+        "sites": 16,
+        "functions": 6,
+        "files": 2,
+        "examples": [
+          "src/gpu_cuda.c:44 ifn_cuda_stream_sync",
+          "src/gpu_cuda.c:55 ifn_cuda_stream_sync",
+          "src/serving/core.c:167 pthread_mutex_init",
+          "src/serving/core.c:169 pthread_mutex_destroy"
+        ],
+        "callee_pattern": "pthread_|^atomic_|^cuda|^wgpu|^MTL|(^|_)(thread|mutex|semaphore|worker|fence|stream_sync|threadpool)(_|$)"
+      },
+      "byte ranges and initialization": {
+        "sites": 70,
+        "functions": 44,
+        "files": 17,
+        "examples": [
+          "cli/generate.c:137 strlen",
+          "cli/generate.c:137 strlen",
+          "cli/generate.c:156 strlen",
+          "cli/generate.c:166 strlen"
+        ],
+        "callee_pattern": "^(memcpy|memmove|memset|memcmp|strlen|strnlen)$"
+      },
+      "packed or vector kernels": {
+        "sites": 0,
+        "functions": 0,
+        "files": 0,
+        "examples": [],
+        "callee_pattern": "^(__builtin_(ia32|neon|wasm)|_mm|vld[1-4]|vst[1-4]|wasm_(i|f|v)[0-9])"
+      }
+    }
+  },
+  "otto": {
+    "first_party_files": 435,
+    "first_party_lines": 218720,
+    "c_header_lines": 218235,
+    "definitions": 4810,
+    "candidates_resource_signal": 1072,
+    "bodies_per_first_admissible_screen": {
+      "1": 4358,
+      "4": 127,
+      "5": 113,
+      "2": 8,
+      "3": 73,
+      "6": 131
+    },
+    "signals": {
+      "heap and cleanup": {
+        "sites": 5743,
+        "functions": 1005,
+        "files": 170,
+        "examples": [
+          "arbor/src/ar_alns.c:275 realloc",
+          "arbor/src/ar_alns.c:291 realloc",
+          "arbor/src/ar_alns.c:342 calloc",
+          "arbor/src/ar_alns.c:352 free"
+        ],
+        "callee_pattern": "(^|_)(malloc|calloc|alloc|realloc|free|destroy|dispose|deinit)(_|$)"
+      },
+      "region and frontier": {
+        "sites": 386,
+        "functions": 103,
+        "files": 35,
+        "examples": [
+          "carta/api/src/main.c:1571 kl_thread_pool_free",
+          "carta/src/ct_multipolygon.c:314 ensure_scratch_capacity",
+          "carta/src/ct_multipolygon.c:326 ensure_scratch_capacity",
+          "carta/src/ct_pbf.c:1010 sh_arena_alloc"
+        ],
+        "callee_pattern": "arena|scratch|pool_alloc|pool_free"
+      },
+      "transfer / reference accounting": {
+        "sites": 45,
+        "functions": 44,
+        "files": 26,
+        "examples": [
+          "carta/api/src/main.c:722 sh_json_buf_take",
+          "carta/src/ct_png.c:408 release_render_context",
+          "carta/src/ct_png.c:456 release_render_context",
+          "carta/src/ct_render.c:1355 ct_metatile_cache_release"
+        ],
+        "callee_pattern": "(^|_)(take|move|retain|release|ref|unref|incref|decref|detach|adopt)(_|$)"
+      },
+      "mapped or protected storage": {
+        "sites": 95,
+        "functions": 34,
+        "files": 12,
+        "examples": [
+          "carta/api/src/main.c:1271 ct_index_mmap",
+          "carta/src/carta.c:56 ct_index_mmap",
+          "carta/src/ct_pbf.c:1990 sh_map_file_readonly",
+          "carta/src/ct_pbf.c:1993 sh_unmap_file"
+        ],
+        "callee_pattern": "(^|_)(mmap|munmap|mprotect|mapping|unmap|map_file|map_weights)(_|$)|^Virtual(Alloc|Protect|Free)"
+      },
+      "external OS handle": {
+        "sites": 134,
+        "functions": 41,
+        "files": 20,
+        "examples": [
+          "carta/api/src/main.c:1019 fopen",
+          "carta/api/src/main.c:1021 fclose",
+          "carta/api/src/main.c:1023 fclose",
+          "carta/api/src/main.c:1026 fclose"
+        ],
+        "callee_pattern": "^(open|close|socket|accept|connect|dup|fopen|fclose|pipe|CreateFile|CloseHandle|closesocket)$"
+      },
+      "registration / retirement": {
+        "sites": 51,
+        "functions": 32,
+        "files": 16,
+        "examples": [
+          "carta/api/src/main.c:858 submit_render_work",
+          "carta/api/src/main.c:880 submit_render_work",
+          "carta/api/src/main.c:921 submit_render_work",
+          "clayshards/clay-shards/src/cs_button.c:209 cs_register_hit_target"
+        ],
+        "callee_pattern": "(^|_)(post|cancel|retire|drain|sweep|submit|completion|park|yield|resume|register|unregister)(_|$)|Async$|Synchronize$"
+      },
+      "VM ownership interface": {
+        "sites": 0,
+        "functions": 0,
+        "files": 0,
+        "examples": [],
+        "callee_pattern": "^(lua_|luaL_|JS_|js_malloc|js_free)"
+      },
+      "thread / device interference": {
+        "sites": 143,
+        "functions": 84,
+        "files": 20,
+        "examples": [
+          "carta/api/src/main.c:118 sh_mutex_init",
+          "carta/api/src/main.c:123 sh_mutex_lock",
+          "carta/api/src/main.c:126 sh_mutex_unlock",
+          "carta/api/src/main.c:1526 kl_thread_pool_create"
+        ],
+        "callee_pattern": "pthread_|^atomic_|^cuda|^wgpu|^MTL|(^|_)(thread|mutex|semaphore|worker|fence|stream_sync|threadpool)(_|$)"
+      },
+      "byte ranges and initialization": {
+        "sites": 241,
+        "functions": 137,
+        "files": 63,
+        "examples": [
+          "carta/api/src/main.c:1064 strlen",
+          "carta/api/src/main.c:1065 memcmp",
+          "carta/api/src/main.c:1134 memcmp",
+          "carta/api/src/main.c:240 strlen"
+        ],
+        "callee_pattern": "^(memcpy|memmove|memset|memcmp|strlen|strnlen)$"
+      },
+      "packed or vector kernels": {
+        "sites": 7,
+        "functions": 2,
+        "files": 1,
+        "examples": [
+          "shared/src/sh_render.c:141 __builtin_neon_vst1q_v",
+          "shared/src/sh_render.c:229 __builtin_neon_vld1q_v",
+          "shared/src/sh_render.c:235 __builtin_neon_vld1q_v",
+          "shared/src/sh_render.c:252 __builtin_neon_vshrq_n_v"
+        ],
+        "callee_pattern": "^(__builtin_(ia32|neon|wasm)|_mm|vld[1-4]|vst[1-4]|wasm_(i|f|v)[0-9])"
+      }
+    }
+  }
+}

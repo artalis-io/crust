@@ -62,6 +62,11 @@ def provider_cases(graph):
     zero = constant_store.split()[2]
     load = next(l for l in lines if l.startswith("scalar_load "))
     yield "provider", graph, True
+    # Each inserted instruction has a valid field ordinal and type. The block
+    # is reachable before the parent allocation, so it has no field storage.
+    empty_return = next(line for line in lines if line.startswith("export_null "))
+    for op, instruction in (("store", constant_store), ("load", load)):
+        yield "vacant-root-" + op, graph.replace(empty_return, instruction + "\n" + empty_return, 1), False
     for name, old, new in [
         ("export-count-overwritten", count_store, count_store + "\nscalar_store "+count+" "+zero+" @1"),
         ("missing-count-store", count_store + "\n", ""),
@@ -93,10 +98,21 @@ def main():
         if args.provider_graph:
             cases.extend(provider_cases(args.provider_graph.read_text()))
         good = subprocess.check_output([kernel, "--witness"], input=LITERAL, text=True)
-        for i, (_, graph, _) in enumerate(cases):
+        provider_facts = None
+        for i, (name, graph, _) in enumerate(cases):
             proof = subprocess.run([kernel, "--witness"], input=graph, text=True, capture_output=True)
+            facts = proof.stdout if proof.returncode == 0 else good
+            if name == "provider":
+                assert proof.returncode == 0, proof.stderr
+                provider_facts = proof.stdout
+            if name.startswith("vacant-root-"):
+                assert proof.returncode != 0, (name, "native ownership checker accepted vacant root")
+                # The inserted operations do not change the supplied block-entry
+                # states. Replay the original witness to test Lean's guard too.
+                assert provider_facts is not None
+                facts = provider_facts
             (folder/f"graph-{i}").write_text(graph)
-            (folder/f"facts-{i}").write_text(proof.stdout if proof.returncode == 0 else good)
+            (folder/f"facts-{i}").write_text(facts)
         runner = folder/"Run.lean"
         runner.write_text('import ResourceCFG\n#eval do\n'
                           f'  for i in [:{len(cases)}] do\n'

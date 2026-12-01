@@ -52,6 +52,33 @@ def programs():
     # Keep block numbering in source order while inserting the second lifetime.
     stale = stale.replace("block 6\ntry_alloc_sized 1 2 3 @2 3 4\n", "") + "block 6\ntry_alloc_sized 1 2 3 @2 3 4\n"
     yield "root-lifetime-changed", stale, "rejected"
+    independent = scalar.replace("extent_relation 1 5 3", "metadata_result 5 6").replace(
+        "extent_literal 3 8", "extent_literal 3 8\nextent_literal 6 1").replace(
+        "slot 5 extent", "slot 5 extent\nslot 6 symbol").replace("extent_set 3 5", "extent_set 6 5")
+    yield "independent-length", independent, "accepted"
+    captured = independent.replace("metadata_result 5 6", "metadata_result 5 6\nview_index 4 5").replace(
+        "extent_literal 6 1", "extent_literal 6 1\nextent_literal 7 0").replace(
+        "slot 6 symbol", "slot 6 symbol\nslot 7 symbol").replace("extent_set 6 5 @4","extent_set 7 5 @4").replace(
+        "end 4 @6", "extent_set 6 5 @6\nread 4 @6\nend 4 @6")
+    yield "captured-index", captured, "accepted"
+    yield "new-index-used-too-early", captured.replace("extent_set 7 5 @4","extent_set 6 5 @4"), "rejected"
+    yield "index-uninitialized", captured.replace("extent_set 7 5 @4\n",""), "rejected"
+    read = captured.replace("view_index 4 5", "view_index 4 5\nview_index 8 5").replace(
+        "view_range 4 0 1 exclusive","view_range 4 0 1 exclusive\nview_range 8 0 1 shared").replace(
+        "slot 7 symbol","slot 7 symbol\nslot 8 view").replace("end 4 @6","end 4 @6\nextent_set 7 5 @6\n"
+        "view_bind 1 8 @6\nread 8 @6\nend 8 @6\nextent_set 6 5 @6")
+    yield "metadata-shared-read", read, "accepted"
+    yield "metadata-read-beyond-initialization", read.replace("view_range 8 0", "view_range 8 1").replace(
+        "end 4 @6\nextent_set 7 5 @6", "end 4 @6\nextent_set 6 5 @6"), "rejected"
+    relation = captured.replace("metadata_result 5 6", "initialized_through 1 5").replace(
+        "end 4 @6\nedges 5", "end 4 @6\nedges 5 6") + "block 6\nextent_set 7 5 @6\nedges 5\n"
+    yield "relational-length-join", relation, "accepted"
+    yield "relational-one-path-overclaims", relation.replace("block 6\nextent_set 7", "block 6\nextent_set 3"), "rejected"
+    yield "relational-crossed-roles", relation.replace("initialized_through 1 5", "initialized_through 0 5"), "unsupported"
+    yield "length-missing", independent.replace("extent_set 6 5 @4\n", ""), "rejected"
+    yield "length-is-capacity", independent.replace("extent_set 6 5", "extent_set 3 5"), "rejected"
+    yield "capacity-length-overlap", independent.replace("metadata_result 5 6",
+        "extent_relation 1 5 3\nmetadata_result 5 6"), "unsupported"
     yield "zero-size", constructor.replace("extent_literal 3 8", "extent_literal 3 0"), "unsupported"
 
 
@@ -81,6 +108,15 @@ def main():
             if expected != "accepted":
                 continue
             trial(graph, run.stdout, "accepted")
+            if name == "relational-length-join":
+                assert "initialized_through 1 5" in run.stdout
+                trial(graph, run.stdout.replace("initialized_through 1 5\n", ""), "rejected")
+            if name == "captured-index":
+                assert "view_index 4 5" in run.stdout
+                trial(graph, run.stdout.replace("view_index 4 5\n", ""), "rejected")
+            if name == "independent-length":
+                assert "metadata_result 5 6" in run.stdout
+                trial(graph, run.stdout.replace("metadata_result 5 6", "metadata_result 5 3"), "rejected")
             if name == "alternative-extent":
                 # Both tokens are valid declared sizes. The allocation instruction
                 # selects one, so even a coherent invented extent must fail replay.

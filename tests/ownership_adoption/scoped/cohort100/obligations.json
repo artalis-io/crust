@@ -1,0 +1,802 @@
+[
+  {
+    "project": "keel",
+    "function": "open_parent_walk",
+    "source": "src/unix_socket_node_posix.c",
+    "line": 147,
+    "capability": "handle_transfer",
+    "obligation": "Publish a newly opened directory descriptor through out_dirfd; close earlier descriptors on replacement or failure."
+  },
+  {
+    "project": "keel",
+    "function": "kl_anon_pipe_create",
+    "source": "src/pipe_stream.c",
+    "line": 381,
+    "capability": "handle_transfer",
+    "obligation": "Publish a stream and transfer the other pipe end to the peer handle; account for partial construction and registration."
+  },
+  {
+    "project": "keel",
+    "function": "kl_plat_open_read",
+    "source": "src/platform_posix.c",
+    "line": 36,
+    "capability": "handle_transfer",
+    "obligation": "Return either a negative error or ownership of an opened descriptor."
+  },
+  {
+    "project": "keel",
+    "function": "kl_http_client_start_s",
+    "source": "src/protocols/http/http_client_async.c",
+    "line": 1445,
+    "capability": "asynchronous_resource",
+    "obligation": "Track nullable client construction, provider selection, timers and connect attempts, including failure cleanup."
+  },
+  {
+    "project": "keel",
+    "function": "kl_plat_file_close",
+    "source": "src/platform_posix.c",
+    "line": 105,
+    "capability": "handle_discharge",
+    "obligation": "Conditionally close a nonnegative descriptor; contract must specify the platform close policy."
+  },
+  {
+    "project": "keel",
+    "function": "wsc_build_upgrade",
+    "source": "src/protocols/websocket/websocket_client.c",
+    "line": 237,
+    "capability": "allocation_and_ranges",
+    "obligation": "Bound the constructed upgrade text and pair each temporary with its allocator on all exits."
+  },
+  {
+    "project": "keel",
+    "function": "kl_comp_life_target",
+    "source": "src/completion_life.c",
+    "line": 65,
+    "capability": "borrowed_projection",
+    "obligation": "Return a nullable borrowed target conditional on a live completion token; preserve its lifetime."
+  },
+  {
+    "project": "keel",
+    "function": "kl_udp_send_family",
+    "source": "src/udp_cmsg.c",
+    "line": 181,
+    "capability": "handle_inspection",
+    "obligation": "Read optional address structures; establish getsockname output storage and descriptor contract."
+  },
+  {
+    "project": "keel",
+    "function": "kl_datagram_gso_active",
+    "source": "src/datagram.c",
+    "line": 776,
+    "capability": "indirect_dispatch",
+    "obligation": "Inspect optional datagram state and its provider operations while the receiver stays live."
+  },
+  {
+    "project": "keel",
+    "function": "kl_event_init_builtin",
+    "source": "src/event_poll.c",
+    "line": 111,
+    "capability": "partial_construction",
+    "obligation": "Install backend state in the loop only with appropriate ownership and unwind partial allocation failures."
+  },
+  {
+    "project": "keel",
+    "function": "kl_http_response_init",
+    "source": "src/protocols/http/http_response.c",
+    "line": 195,
+    "capability": "partial_construction",
+    "obligation": "Initialize the response and install its nullable header buffer with matching allocator provenance."
+  },
+  {
+    "project": "keel",
+    "function": "comp_grow_headers_or_431",
+    "source": "src/protocols/http/completion_http_server.c",
+    "line": 866,
+    "capability": "conditional_replacement",
+    "obligation": "Use pre-state read length and capacity to justify replacement, then restore connection and request metadata."
+  },
+  {
+    "project": "keel",
+    "function": "dns_tcp_send_leg",
+    "source": "src/protocols/dns/dns_resolver.c",
+    "line": 1129,
+    "capability": "asynchronous_resource",
+    "obligation": "Bind the resized query storage, leg, timers and readiness registrations to their pending operations."
+  },
+  {
+    "project": "keel",
+    "function": "kl_anon_pipe_end_close",
+    "source": "src/pipe_stream.c",
+    "line": 423,
+    "capability": "handle_discharge",
+    "obligation": "An optional endpoint can be released without consuming the caller's endpoint record."
+  },
+  {
+    "project": "keel",
+    "function": "cache_free",
+    "source": "src/resolver_cache.c",
+    "line": 120,
+    "capability": "aggregate_destruction",
+    "obligation": "Release the entries and root with the allocator and byte counts derived from the same cache."
+  },
+  {
+    "project": "keel",
+    "function": "cli_co_start_attempt",
+    "source": "src/protocols/http/http_client_async.c",
+    "line": 264,
+    "capability": "asynchronous_resource",
+    "obligation": "Account for socket setup, attempt state, output error and immediate or deferred completion."
+  },
+  {
+    "project": "keel",
+    "function": "kl_http_response_body_compress",
+    "source": "src/protocols/http/http_compress.c",
+    "line": 28,
+    "capability": "indirect_dispatch",
+    "obligation": "Verify compressor factory, method table, temporary/output allocation and each destruction path."
+  },
+  {
+    "project": "keel",
+    "function": "comp_stream_edge_idle",
+    "source": "src/protocols/http/completion_http_server.c",
+    "line": 1581,
+    "capability": "field_inspection",
+    "obligation": "Read connection and response state through a live operation without transferring ownership."
+  },
+  {
+    "project": "keel",
+    "function": "kl_listener_close",
+    "source": "src/listener.c",
+    "line": 299,
+    "capability": "asynchronous_resource",
+    "obligation": "Invoke the close protocol on an initialized listener; returning success does not prove physical retirement."
+  },
+  {
+    "project": "keel",
+    "function": "recv_arm",
+    "source": "src/datagram_recv.c",
+    "line": 131,
+    "capability": "asynchronous_resource",
+    "obligation": "Prove receive-arm/rearm state across synchronous reentry and pending completion."
+  },
+  {
+    "project": "hull",
+    "function": "hl_arena_create",
+    "source": "src/hull/utils/alloc.c",
+    "line": 144,
+    "capability": "nullable_creation",
+    "obligation": "Create an arena with accounting and reverse the accounting charge when creation fails."
+  },
+  {
+    "project": "hull",
+    "function": "lua_crypto_secretbox_open",
+    "source": "src/hull/runtime/lua/mod_crypto.c",
+    "line": 664,
+    "capability": "vm_effects",
+    "obligation": "Track Lua string loans, result buffer lifetime and publication through the VM; open here denotes decryption."
+  },
+  {
+    "project": "hull",
+    "function": "hl_smtp_op_create",
+    "source": "src/hull/cap/smtp_op.c",
+    "line": 120,
+    "capability": "partial_construction",
+    "obligation": "Copy message-owned data into a new operation and unwind partially initialized state on allocation failure."
+  },
+  {
+    "project": "hull",
+    "function": "lld_is_available",
+    "source": "src/hull/linker_lld.c",
+    "line": 49,
+    "capability": "temporary_allocation",
+    "obligation": "Consume the nullable output from the tool subprocess and preserve the linker context."
+  },
+  {
+    "project": "hull",
+    "function": "resolve_entry_and_runtime",
+    "source": "src/hull/app_context.c",
+    "line": 275,
+    "capability": "conditional_outputs",
+    "obligation": "Account for entry-path allocation and runtime selection on each early return and publication branch."
+  },
+  {
+    "project": "hull",
+    "function": "js_gpu_load",
+    "source": "src/hull/runtime/js/mod_gpu.c",
+    "line": 319,
+    "capability": "vm_effects",
+    "obligation": "Track temporary JS C strings, source buffer ownership and shader compilation cleanup."
+  },
+  {
+    "project": "hull",
+    "function": "invoke_id",
+    "source": "src/hull/frontend/js_generation.c",
+    "line": 95,
+    "capability": "synchronization",
+    "obligation": "Hold the session lock while selecting and invoking the session and bind any JSON outputs to that call."
+  },
+  {
+    "project": "hull",
+    "function": "hl_tool_spawn_self",
+    "source": "src/hull/cap/tool.c",
+    "line": 1251,
+    "capability": "handle_and_process",
+    "obligation": "Account for child process execution, waiting and timeout/cancellation on each platform path."
+  },
+  {
+    "project": "hull",
+    "function": "sp_get_so_error",
+    "source": "src/hull/cap/db_transport.c",
+    "line": 227,
+    "capability": "indirect_dispatch",
+    "obligation": "Bind the active socket provider, socket handle and writable error output to its method contract."
+  },
+  {
+    "project": "hull",
+    "function": "hl_exec_stream_stub",
+    "source": "src/hull/cap/exec_broker.c",
+    "line": 3421,
+    "capability": "nullable_creation",
+    "obligation": "Return a nullable owned stream initialized with the declared capacity metadata."
+  },
+  {
+    "project": "hull",
+    "function": "js_blob_writer_new",
+    "source": "src/hull/runtime/js/mod_blob.c",
+    "line": 430,
+    "capability": "vm_effects",
+    "obligation": "Compose VM object, writer handle, retained reference and failure cleanup before exposing JS ownership."
+  },
+  {
+    "project": "hull",
+    "function": "embed_seal_base_dir",
+    "source": "src/hull/embed.c",
+    "line": 176,
+    "capability": "protected_region",
+    "obligation": "Bind the published path to the live sealed mapping and discharge the region on failed initialization."
+  },
+  {
+    "project": "hull",
+    "function": "dup_comps",
+    "source": "src/hull/cap/fs_policy.c",
+    "line": 55,
+    "capability": "partial_construction",
+    "obligation": "Return the array of owned component copies; discharge the initialized subset on failure."
+  },
+  {
+    "project": "hull",
+    "function": "dev_types_start",
+    "source": "src/hull/commands/dev.c",
+    "line": 945,
+    "capability": "handle_and_process",
+    "obligation": "Transfer pipe ends and child identity into the dev state and account for both fork outcomes."
+  },
+  {
+    "project": "hull",
+    "function": "keel_free",
+    "source": "src/hull/async/keel.c",
+    "line": 109,
+    "capability": "aggregate_destruction",
+    "obligation": "Release each box and the array, distinguishing borrowed from owned event context before final free."
+  },
+  {
+    "project": "hull",
+    "function": "feed",
+    "source": "src/hull/cap/exec_broker.c",
+    "line": 1844,
+    "capability": "external_io",
+    "obligation": "Relate partial input writes, credit accounting, queued buffer ownership and closing stdin."
+  },
+  {
+    "project": "hull",
+    "function": "hl_embed_platform",
+    "source": "src/hull/embed.c",
+    "line": 297,
+    "capability": "static_borrow",
+    "obligation": "Delegate to the platform-string provider; establish storage lifetime of its returned string."
+  },
+  {
+    "project": "hull",
+    "function": "hl_smtp_transport_dop_expired",
+    "source": "src/hull/cap/smtp_transport.c",
+    "line": 1254,
+    "capability": "field_inspection",
+    "obligation": "Read a scalar from an optional live transport, preserving all external permissions."
+  },
+  {
+    "project": "hull",
+    "function": "plan_add",
+    "source": "src/hull/sandbox_tool.c",
+    "line": 159,
+    "capability": "aggregate_update",
+    "obligation": "Transfer a duplicated path into a bounded plan slot along with its associated metadata."
+  },
+  {
+    "project": "hull",
+    "function": "hl_cap_fs_mmap",
+    "source": "src/hull/cap/fs.c",
+    "line": 1341,
+    "capability": "mapping",
+    "obligation": "Return a nullable owned mapping wrapper; track descriptor, guarded mapping and error cleanup."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_moe_cache_create",
+    "source": "src/moe_cache.c",
+    "line": 183,
+    "capability": "partial_construction",
+    "obligation": "Establish each cache allocation, chosen layout and initialized metadata or unwind before failure."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_gguf_open",
+    "source": "src/gguf.c",
+    "line": 176,
+    "capability": "partial_construction",
+    "obligation": "Relate borrowed file bytes to parsed tables and cleanup of a partially constructed file object."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_gguf_open_file_resident",
+    "source": "src/gguf.c",
+    "line": 491,
+    "capability": "constructor_delegation",
+    "obligation": "Return ownership and backing storage guaranteed by the resident-file constructor."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_transformer_gpu_debug_compare_routed_moe_raw",
+    "source": "src/transformer/gpu_fallback.c",
+    "line": 655,
+    "capability": "device_retention",
+    "obligation": "Track host temporaries and GPU readback/flush completion before comparison and release."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_transformer_gpu_debug_compare_routed_moe_mid",
+    "source": "src/transformer/gpu_fallback.c",
+    "line": 757,
+    "capability": "device_retention",
+    "obligation": "Track GPU activation readback and CPU temporaries through flush and cleanup."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_sampler_free",
+    "source": "src/sampler.c",
+    "line": 32,
+    "capability": "aggregate_update",
+    "obligation": "Release nullable child arrays and clear metadata while preserving the sampler root."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_transformer_gpu_debug_compare_argmax",
+    "source": "src/transformer/gpu_fallback.c",
+    "line": 2713,
+    "capability": "device_retention",
+    "obligation": "Check GPU activation read length and temporary CPU buffer lifetime before scalar comparisons."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_tp_cpu_policy",
+    "source": "src/threadpool.c",
+    "line": 164,
+    "capability": "borrowed_projection",
+    "obligation": "Return null or a subobject of the live thread pool; the pointer lifetime depends on the pool."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "prepare_q4_0",
+    "source": "src/quant/prepared.c",
+    "line": 72,
+    "capability": "region_and_ranges",
+    "obligation": "Relate packed input blocks, unpacked output dimensions and arena workspace lifetime."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "make_shard_path",
+    "source": "src/gguf.c",
+    "line": 341,
+    "capability": "nullable_creation",
+    "obligation": "Return a newly allocated path with checked size and initialized string contents."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "upload_moe_router_diff2",
+    "source": "src/model_gpu.c",
+    "line": 233,
+    "capability": "device_retention",
+    "obligation": "Verify scaled staging-buffer extent and whether uploads may retain the pointer past release."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_transformer_gpu_fallback_shared_expert_output",
+    "source": "src/transformer/gpu_fallback.c",
+    "line": 2016,
+    "capability": "buffer_and_ranges",
+    "obligation": "Check temporary extents, quantized matrix accesses and output accumulation across helper calls."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "read_gguf_string",
+    "source": "src/gguf.c",
+    "line": 85,
+    "capability": "nullable_creation",
+    "obligation": "Advance the reader over initialized bytes and publish an owned initialized string on success."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_backend_session_release_gpu_graph",
+    "source": "src/backend_session.c",
+    "line": 19,
+    "capability": "aggregate_update",
+    "obligation": "Release nested graph and operation storage, clear the session field and retain the session itself."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_gguf_free",
+    "source": "src/gguf.c",
+    "line": 269,
+    "capability": "aggregate_destruction",
+    "obligation": "Release nested parsed storage and unload the appropriate file backing exactly once."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "cpu_debug_dump_attn_weights",
+    "source": "src/transformer/cpu.c",
+    "line": 265,
+    "capability": "buffer_and_ranges",
+    "obligation": "Establish copied attention-weight spans and temporary storage lifetime through debug dumping."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_moe_prefetch_create",
+    "source": "src/moe_io.c",
+    "line": 281,
+    "capability": "aggregate_update",
+    "obligation": "Install prefetch resources conditionally and undo partially initialized state on failure."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "bn_quant_format_has_embedded_tensor_scale",
+    "source": "src/quant/registry.c",
+    "line": 84,
+    "capability": "borrowed_inspection",
+    "obligation": "Use the format table entry while valid and read its layout discriminator."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "hash_remove",
+    "source": "src/gpu_moe_cache.c",
+    "line": 58,
+    "capability": "aggregate_update",
+    "obligation": "Check bounded hash probing, occupancy and updates under the cache's mask invariant."
+  },
+  {
+    "project": "bitnet.c",
+    "function": "cpu_apply_ffn_activation_neon",
+    "source": "src/transformer/cpu_backend.c",
+    "line": 421,
+    "capability": "optimized_kernel",
+    "obligation": "Prove vector and tail access footprints against run-state buffers and the selected activation layout."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_infer_request_create",
+    "source": "src/infer_request.c",
+    "line": 312,
+    "capability": "conditional_outputs",
+    "obligation": "Build request state under session lock and publish an owned request only on success."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_safetensors_open",
+    "source": "src/safetensors.c",
+    "line": 232,
+    "capability": "conditional_outputs",
+    "obligation": "Construct file data and publish it through the success output, cleaning partially built state on error."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_tokenizer_open_verified",
+    "source": "src/tokenizer_load.c",
+    "line": 395,
+    "capability": "conditional_outputs",
+    "obligation": "Keep checked model mapping alive through delegated tokenizer construction and release at the proper boundary."
+  },
+  {
+    "project": "inkleberry",
+    "function": "main",
+    "source": "cli/generate.c",
+    "line": 32,
+    "capability": "multiple_resources",
+    "obligation": "Compose tokenizer, checkpoint, GPU weights, session and temporary buffers with cleanup on every executed path."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_prefix_allocate",
+    "source": "src/engine_prefix.c",
+    "line": 114,
+    "capability": "partial_construction",
+    "obligation": "Account for each prefix-cache allocation and initialization before setting enabled."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_http_request",
+    "source": "src/serving/http/server.c",
+    "line": 725,
+    "capability": "asynchronous_resource",
+    "obligation": "Keep submitted job and request data alive through transport and serving callbacks and conditional rejection."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_safetensors_local_hash_name",
+    "source": "src/safetensors.c",
+    "line": 21,
+    "capability": "borrowed_span",
+    "obligation": "Read exactly length characters under the input span's lifetime with defined unsigned hash arithmetic."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_http_final",
+    "source": "src/serving/http/server.c",
+    "line": 919,
+    "capability": "buffer_and_ranges",
+    "obligation": "Compose result fields with bounded append operations and initialized response length updates."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_http_port",
+    "source": "src/serving/http/server.c",
+    "line": 1385,
+    "capability": "indirect_dispatch",
+    "obligation": "Bind output port computation to a live transport and its selected network interface."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_session_prefix_cache",
+    "source": "src/engine_runtime.c",
+    "line": 647,
+    "capability": "synchronization",
+    "obligation": "Prove prefix-cache allocation or cleanup under the session lock and restore its state on return."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_keel_body_create",
+    "source": "src/serving/transports/keel/transport.c",
+    "line": 143,
+    "capability": "owning_projection",
+    "obligation": "Allocate using the caller's allocator and return the embedded reader interface with compatible destruction."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_gpu_cuda_local_allocate",
+    "source": "src/gpu_cuda.c",
+    "line": 22,
+    "capability": "conditional_outputs",
+    "obligation": "Establish device-allocation effects on the output pointer according to status and request size."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_foundation_local_default_allocate",
+    "source": "src/foundation.c",
+    "line": 87,
+    "capability": "nullable_creation",
+    "obligation": "Bind nullable default-family allocation to the requested byte count, including its zero-size policy."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_keel_create",
+    "source": "src/serving/transports/keel/transport.c",
+    "line": 300,
+    "capability": "asynchronous_resource",
+    "obligation": "Compose transport construction with server, watcher and wakeup/timer registration failure paths."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_session_destroy",
+    "source": "src/engine_runtime.c",
+    "line": 696,
+    "capability": "device_retention",
+    "obligation": "Establish retirement of GPU execution before discharging session fields and releasing the caller's handle."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_inkling_checkpoint_open",
+    "source": "src/inkling.c",
+    "line": 225,
+    "capability": "partial_construction",
+    "obligation": "Publish the checkpoint after opening and validating constituent model files, unwinding on failure."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_http_destroy",
+    "source": "src/serving/http/server.c",
+    "line": 1405,
+    "capability": "conditional_consumption",
+    "obligation": "Consume and clear a nonnull server handle only on the admitted idle branch; preserve ownership when busy."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_engine_adaptive_local_draft",
+    "source": "src/engine_adaptive.c",
+    "line": 63,
+    "capability": "device_retention",
+    "obligation": "Bind graph launch to its stream and maintain session state until retirement."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_weights_recipe_local_block",
+    "source": "src/weights_recipe.c",
+    "line": 33,
+    "capability": "aggregate_update",
+    "obligation": "Check offset alignment, overflow and span count before writing the next weight layout record."
+  },
+  {
+    "project": "inkleberry",
+    "function": "ifn_engine_runtime_local_prefilled",
+    "source": "src/engine_runtime.c",
+    "line": 260,
+    "capability": "indirect_dispatch",
+    "obligation": "Dispatch a conditional callback with its resource context and establish its effects and retention policy."
+  },
+  {
+    "project": "otto",
+    "function": "sh_hashmap_i64u32_create_ex",
+    "source": "shared/src/sh_hashmap.c",
+    "line": 226,
+    "capability": "partial_construction",
+    "obligation": "Allocate and initialize a map with separate key and value arrays and checked capacity on success."
+  },
+  {
+    "project": "otto",
+    "function": "vl_graph_builder_create",
+    "source": "velo/src/vl_graph.c",
+    "line": 42,
+    "capability": "partial_construction",
+    "obligation": "Construct a builder with its subordinate tables and release partial state before returning failure."
+  },
+  {
+    "project": "otto",
+    "function": "ralph_core_create",
+    "source": "ralph/src/ralph.c",
+    "line": 923,
+    "capability": "partial_construction",
+    "obligation": "Account for nested model allocations, initialization, error paths and thread-local error effects."
+  },
+  {
+    "project": "otto",
+    "function": "tableau_free",
+    "source": "ralph/src/simplex.c",
+    "line": 1123,
+    "capability": "aggregate_destruction",
+    "obligation": "Release the tableau and its inventory of optional factorization and workspace allocations."
+  },
+  {
+    "project": "otto",
+    "function": "nx_wasm_emit_csv",
+    "source": "nexus/wasm/src/nx_wasm.c",
+    "line": 618,
+    "capability": "global_transfer",
+    "obligation": "Track temporary arena lifetime and transfer the emitted CSV buffer into persistent globals."
+  },
+  {
+    "project": "otto",
+    "function": "ct_boundary_query",
+    "source": "carta/src/ct_boundary.c",
+    "line": 385,
+    "capability": "conditional_outputs",
+    "obligation": "Track temporary query storage and the result array, count and ownership published through outputs."
+  },
+  {
+    "project": "otto",
+    "function": "sg_solution_get_route_total_work",
+    "source": "surge/src/sg_context.c",
+    "line": 3216,
+    "capability": "borrowed_inspection",
+    "obligation": "Relate the validated route/vehicle index to initialized solution work data."
+  },
+  {
+    "project": "otto",
+    "function": "ct_render_labels",
+    "source": "carta/src/ct_render.c",
+    "line": 1829,
+    "capability": "buffer_and_ranges",
+    "obligation": "Read placed labels while writing bounded render destinations via the halo renderer."
+  },
+  {
+    "project": "otto",
+    "function": "place_glyphs_along_path",
+    "source": "carta/src/ct_label.c",
+    "line": 479,
+    "capability": "buffer_and_ranges",
+    "obligation": "Relate input path coordinates, text and metrics to bounded glyph placement outputs."
+  },
+  {
+    "project": "otto",
+    "function": "presolve_scp_row_dominance",
+    "source": "ralph/src/presolve.c",
+    "line": 2376,
+    "capability": "temporary_allocation",
+    "obligation": "Size temporary constraint-coverage arrays correctly and release them around model mutation."
+  },
+  {
+    "project": "otto",
+    "function": "compute_median_height",
+    "source": "nexus/src/nx_pdf.c",
+    "line": 156,
+    "capability": "region_and_ranges",
+    "obligation": "Allocate arena scratch for heights, sort initialized elements and return an in-bounds scalar."
+  },
+  {
+    "project": "otto",
+    "function": "adaptive_recalc_locked",
+    "source": "shared/src/sh_capacity.c",
+    "line": 491,
+    "capability": "synchronization",
+    "obligation": "Relate the held lock, copied samples, temporary arrays and invoked callback to tracker updates."
+  },
+  {
+    "project": "otto",
+    "function": "vl_graph_compute_core",
+    "source": "velo/src/vl_graph.c",
+    "line": 1067,
+    "capability": "aggregate_update",
+    "obligation": "Check graph scratch extents and transfer the completed core bitmap into the graph."
+  },
+  {
+    "project": "otto",
+    "function": "vl_api_parse_route_params",
+    "source": "velo/src/vl_api.c",
+    "line": 195,
+    "capability": "region_and_ranges",
+    "obligation": "Prevent parsed query and JSON-derived views from escaping temporary arena teardown via result fields."
+  },
+  {
+    "project": "otto",
+    "function": "sg_load_li_lim_pdptw",
+    "source": "surge/src/sg_reader.c",
+    "line": 346,
+    "capability": "handle_and_process",
+    "obligation": "Pair the input file handle with close and clean temporary arrays across parse exits."
+  },
+  {
+    "project": "otto",
+    "function": "ct_render_free",
+    "source": "carta/src/ct_render.c",
+    "line": 98,
+    "capability": "aggregate_destruction",
+    "obligation": "Discharge optional child buffers before consuming the render context root."
+  },
+  {
+    "project": "otto",
+    "function": "ar_remove_random",
+    "source": "arbor/src/ar_operators.c",
+    "line": 88,
+    "capability": "indirect_dispatch",
+    "obligation": "Prove callback footprints and lifetimes, temporary ID storage and bounded removed-ID output."
+  },
+  {
+    "project": "otto",
+    "function": "ralph_lap_warm_start",
+    "source": "ralph/src/lap.c",
+    "line": 335,
+    "capability": "buffer_and_ranges",
+    "obligation": "Establish matrix/workspace extents and initialized ranges for all copied warm-start inputs."
+  },
+  {
+    "project": "otto",
+    "function": "cut_pool_create",
+    "source": "ralph/src/cuts.c",
+    "line": 139,
+    "capability": "partial_construction",
+    "obligation": "Create the pool and its cuts array with capacity-related allocation and rollback on failure."
+  },
+  {
+    "project": "otto",
+    "function": "cs_soft_headless_should_close",
+    "source": "clayshards/clay-shards-soft/src/cs_soft.c",
+    "line": 93,
+    "capability": "borrowed_inspection",
+    "obligation": "Read optional platform-specific state under a valid conversion and preserve its lifetime."
+  }
+]

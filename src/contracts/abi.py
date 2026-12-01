@@ -1,6 +1,9 @@
 """Resolve declarations and ABI types on the fixed native C11 profile."""
 from schema import need
 
+CHARACTER_TYPES = ("char", "signed char", "unsigned char")
+BYTE_POINTERS = {t + " *" for t in CHARACTER_TYPES}
+
 def kids(n):
     return [c for c in n.get("inner", []) if c.get("kind") != "FullComment"]
 
@@ -97,7 +100,10 @@ class ABI:
         need(self.size in ("unsigned long", "unsigned int", "unsigned long long"), "unknown size_t")
         for name,t in self.field_types.items():
             f=spec.fields[name]
-            need(t == {"owned_bytes":"unsigned char *","owned_array":"void **","size":self.size,"scalar":self.size,
+            if f["kind"] == "owned_bytes" or f.get("element") == "byte":
+                need(t in BYTE_POINTERS, "field type incompatible with obligation: " + name)
+                continue
+            need(t == {"owned_array":"void **","size":self.size,"scalar":self.size,
                        "callback":"callback", "first_member":"struct " + str(spec.interface)}[f["kind"]], "field type incompatible with obligation: " + name)
         self.signatures = {}
         wanted = [spec.roles["construct"], spec.roles["consume"]]
@@ -125,12 +131,22 @@ class ABI:
             self.signatures[name] = next(iter(sigs))
             if name in spec.primitives:
                 need(not any(body(f) for f in decls), "primitive contract hides a local definition")
-                expected = {"allocate_nullable": ("void *",(self.size,)), "replace_positive": ("void *",("void *", self.size)),
+                expected = {"resize_nullable_positive": ("void *",("void *", self.size)), "allocate_nullable": ("void *",(self.size,)), "replace_positive": ("void *",("void *", self.size)),
                             "release": ("void",("void *",))}[spec.primitives[name]["effect"]]
             else:
                 role = spec.functions[name]["effect"]
-                expected = ({"borrow_bytes":"const unsigned char *","construct":self.public_type,"client":"void","consume":"void","mutate":"int"}[role],
-                            (self.public_type,) if role in ("consume","borrow_bytes") else tuple(self.signature_type(t) for t in spec.functions[name]["parameters"]))
+                if role == "borrow_bytes":
+                    field = spec.functions[name]["field"]
+                    if provider:
+                        self.byte_view_type = "const " + self.field_types[field]
+                    else:
+                        self.byte_view_type = self.signatures[name][0]
+                    need(self.byte_view_type.removeprefix("const ") in BYTE_POINTERS and
+                         self.byte_view_type.startswith("const "), "expected a const character view")
+                    expected = (self.byte_view_type, (self.public_type,) + tuple(self.signature_type(t) for t in spec.functions[name].get("parameters", [])))
+                else:
+                    expected = ({"construct":self.public_type,"client":"void","consume":"void","mutate":"int"}[role],
+                                (self.public_type,) if role == "consume" else tuple(self.signature_type(t) for t in spec.functions[name]["parameters"]))
             need(self.signatures[name]==expected, "contract disagrees with ABI: " + name)
         self.entry = self.definition(spec.roles["construct" if provider else "client"])
         if not provider:

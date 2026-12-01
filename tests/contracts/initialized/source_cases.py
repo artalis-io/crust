@@ -1,10 +1,14 @@
 """Checked C postconditions and linked public-client negative/positive cases."""
+import argparse
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("driver", type=Path)
+parser.add_argument("--nullable-replay", type=Path, help="independently replay the nullable getter lifecycle")
+args = parser.parse_args()
 here = Path(__file__).resolve().parent
 producer = (here / "provider.c").read_text()
 consumer = (here / "client.c").read_text()
@@ -15,7 +19,10 @@ def trial(folder, label, impl, client, contract, expected):
     files = [folder / name for name in ("provider.c","client.c","contract.json")]
     for path, contents in zip(files,(impl,client,contract)):
         path.write_text(contents)
-    run = subprocess.run([sys.argv[1],"--source",files[0],"--client",files[1],"--contracts",files[2]],
+    command = [args.driver.resolve(),"--source",files[0],"--client",files[1],"--contracts",files[2]]
+    if args.nullable_replay and label == "nullable verified shared result":
+        command.extend(["--lean", args.nullable_replay.resolve()])
+    run = subprocess.run(command,
                          capture_output=True,text=True,timeout=60)
     receipt = json.loads(run.stdout)
     assert receipt["status"] in expected, (label,receipt.get("reason"),receipt["status"])
@@ -24,6 +31,9 @@ def trial(folder, label, impl, client, contract, expected):
         assert receipt["public_contract"]["borrowed_result"]["definition_checked"]
         assert receipt["trusted"]["destructor"] == {}
         assert set(receipt["trusted"]["primitives"]) == {"allocate_bytes","release_bytes"}
+        if args.nullable_replay and label == "nullable verified shared result":
+            assert receipt["independent_witness_checking"]["functions"]["client"]["verdict"] == "accepted"
+            print("nullable public client ownership witness accepted", flush=True)
         return receipt["established"]["client"]["public_operations"]
     return None
 
@@ -86,6 +96,24 @@ fields["second_count"] = {"kind":"size"}
 cases.extend([("two distinct child allocations",double,consumer,json.dumps(multiple),good),
               ("writing another allocation",double.replace("p->second[0] = 4","p->data[0] = 4"),
                consumer,json.dumps(multiple),invalid)])
+
+nullable = json.loads(spec)
+nullable["functions"]["packet_bytes"].update(nullable=True, parameters=["size"])
+nullable["functions"]["run"]["parameters"] = ["size"]
+conditional_provider = producer.replace("packet_bytes(struct packet *p)",
+    "packet_bytes(struct packet *p, size_t request)").replace("return p->data;", "if (!request) return 0; return p->data;")
+conditional_client = ("#include <stddef.h>\n" + consumer).replace("packet_bytes(struct packet *);",
+    "packet_bytes(struct packet *, size_t);").replace("run(void)", "run(size_t request)").replace(
+    "packet_bytes(p);", "packet_bytes(p, request);").replace("(void)view[0];", "if (view) (void)view[0];")
+cases.extend([
+    ("nullable verified shared result", conditional_provider, conditional_client, json.dumps(nullable), good),
+    ("unchecked nullable result", conditional_provider, conditional_client.replace("if (view) ", ""), json.dumps(nullable), invalid),
+    ("null branch read", conditional_provider, conditional_client.replace("if (view)", "if (!view)"), json.dumps(nullable), invalid),
+    ("nonnull branch outstanding at destruction", conditional_provider,
+     conditional_client.replace("if (view) (void)view[0];", "if (view) packet_drop(p);"), json.dumps(nullable), outside),
+    ("provider returned wrong allocation", conditional_provider.replace("return p->data;", "return (const unsigned char *)p;"),
+     conditional_client, json.dumps(nullable), outside),
+])
 
 with tempfile.TemporaryDirectory() as work:
     operations = None

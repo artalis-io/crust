@@ -5,6 +5,8 @@ constructor and destructor graphs already checked by the kernel. A public
 client uses only the getter's guaranteed prefix, even if a provider establishes
 more bytes on a particular path.
 """
+from copy import copy
+
 from arithmetic import Scalars
 from abi import ABI, body, kids, only, params, typ
 from lower import binding, wrapper
@@ -47,20 +49,50 @@ def get_contract(tx, source, spec, width, audit):
     ast, deps = tx.parse(source, audit, [name], resource_operands=True)
     abi = ABI(ast, spec, True, width)
     fn = abi.definition(name)
-    ret = only(body(fn))
+    returns = kids(body(fn))
+    nullable = spec.functions[name].get("nullable", False)
+    receiver, *scalar_inputs = params(fn)
+    if nullable and len(returns) == 2:
+        guard, ret = returns
+        need(guard["kind"] == "IfStmt" and len(kids(guard)) == 2,
+             "expected conditional null return")
+        predicate, failure = kids(guard)
+        need(tx.branch_operands[str(source.resolve())][name].get(guard["id"]) ==
+             [predicate["id"], failure["id"], None], "unconfirmed getter successors")
+        guard_value = wrapper(predicate)
+        if guard_value["kind"] == "UnaryOperator" and guard_value.get("opcode") == "!":
+            guard_value = only(guard_value)
+        field = implicit(guard_value, "LValueToRValue")
+        if field["kind"] == "DeclRefExpr":
+            need(binding(field) in {v["id"] for v in scalar_inputs} and abi.canon(typ(field)) == abi.size,
+                 "unbound borrowed-result predicate")
+        else:
+            need(field["kind"] == "MemberExpr" and field.get("isArrow") and
+                 direct(only(field)) == receiver["id"], "unsupported getter condition")
+            decl = abi.fields.get(field.get("referencedMemberDecl"), {})
+            need(spec.fields.get(decl.get("name"), {}).get("kind") == "size" and
+                 abi.canon(typ(field)) == abi.size, "condition requires initialized size metadata")
+        if failure["kind"] == "CompoundStmt":
+            failure = only(failure)
+        need(failure["kind"] == "ReturnStmt", "expected null-returning getter arm")
+        null = implicit(only(failure), "NullToPointer")
+        need(null["kind"] == "IntegerLiteral" and int(null["value"]) == 0,
+             "unsupported null result")
+    else:
+        ret = only(body(fn))
     need(ret["kind"] == "ReturnStmt", "getter must directly return its declared borrowed field")
     member = implicit(implicit(only(ret), "NoOp"), "LValueToRValue")
-    receiver, = params(fn)
     need(member["kind"] == "MemberExpr" and member.get("isArrow") and
          direct(only(member)) == receiver["id"], "getter uses a different owner or projection")
     field = spec.functions[name]["field"]
     field_decl = abi.fields.get(member.get("referencedMemberDecl"), {})
-    obligation(field_decl.get("name") == field and abi.canon(typ(member)) == "unsigned char *",
+    obligation(field_decl.get("name") == field and abi.canon(typ(member)) == abi.field_types[field],
                "getter result is not the contracted byte field")
-    need(abi.signatures[name] == ("const unsigned char *", (abi.public_type,)), "unexpected getter ABI")
+    need(abi.signatures[name] == ("const " + abi.field_types[field], (abi.public_type,) + (abi.size,) * len(scalar_inputs)), "unexpected getter ABI")
     return {"function": name, "status": "verified", "signature": abi.signatures[name],
             "effect": "shared_result_from_receiver", "bytes": spec.fields[field]["initialized_prefix"],
-            "definition_checked": "direct declaration-bound field return", "dependencies": deps,
+            "backing_field": field, "receiver_parameter": 0,
+            "nullable": nullable, "definition_checked": "declaration-bound getter exits", "dependencies": deps,
             "native_operands": tx.operand_coverage[str(source.resolve())]}
 
 
@@ -80,7 +112,7 @@ def split_graph(graph):
 
 
 def shift_terminator(words, base):
-    counts = {"present": 2, "try_alloc_with": 2, "try_alloc_sized": 2, "try_alloc": 2}
+    counts = {"present": 2, "try_alloc_with": 2, "try_alloc_sized": 2, "try_resize": 2, "try_alloc": 2}
     count = len(words)-1 if words[0] == "edges" else counts.get(words[0])
     need(count is not None, "unsupported constructor or destructor control transfer")
     return words[:-count] + [str(base+int(i)) for i in words[-count:]]
@@ -90,7 +122,7 @@ class LinkedClient:
     def __init__(self, ctor, drop, backing, prefix):
         self.header, self.blocks = split_graph(ctor)
         self.header = [row for row in self.header if row[0] not in
-                       ("aggregate_result","prefix_result","extent_relation")]
+                       ("aggregate_result","prefix_result","extent_relation","metadata_result","initialized_through")]
         self.slot_count = sum(row[0] == "slot" for row in self.header)
         dheader,self.drop = split_graph(drop)
         slots = [row for row in self.header if row[0]=="slot"]
@@ -136,13 +168,14 @@ class LinkedClient:
 
 
 class ClientPath:
-    def __init__(self, abi, spec, owner, linked, present, branches, scalars):
+    def __init__(self, abi, spec, owner, linked, present, branches, scalars, nullable=False):
         self.abi = abi
         self.scalars = scalars
         self.roles = spec.roles
         self.owner = owner
         self.linked = linked
         self.present = present
+        self.nullable = nullable
         self.consumed = False
         self.block = linked.success if present else linked.failure
         self.active = {}
@@ -158,21 +191,26 @@ class ClientPath:
 
     def statements(self, nodes):
         before = set(self.active)
+        paths = [self]
         for n in nodes:
-            if self.block is None:
-                break
-            self.statement(n)
-        for key in list(self.active):
-            if key not in before:
-                if self.block is not None:
-                    self.op("end",self.active[key],"@0")
-                del self.active[key]
+            next_paths = []
+            for path in paths:
+                next_paths.extend(path.statement(n) if path.block is not None else [path])
+            paths = next_paths
+            need(len(paths) <= 128, "nullable call path limit exceeded")
+        for path in paths:
+            for key in list(path.active):
+                if key not in before:
+                    slot = path.active.pop(key)
+                    if path.block is not None and slot is not None:
+                        path.op("end",slot,"@0")
+        return paths
 
     def statement(self,n):
         children = kids(n)
         kind = n["kind"]
         if kind == "CompoundStmt":
-            self.statements(children)
+            return self.statements(children)
         elif kind == "IfStmt":
             need(len(children) in (2,3) and self.branches.get(n["id"]) ==
                  [children[0]["id"],children[1]["id"],children[2]["id"] if len(children)==3 else None],
@@ -180,34 +218,59 @@ class ClientPath:
             cond = wrapper(children[0])
             negate = cond["kind"] == "UnaryOperator" and cond.get("opcode")=="!"
             operand = only(cond) if negate else cond
-            need(direct(operand) == self.owner, "only branching on the nullable result is admitted")
-            obligation(not self.consumed, "condition evaluates consumed pointer")
-            arm = 1 if self.present != negate else 2
+            key = direct(operand)
+            if key == self.owner:
+                obligation(not self.consumed, "condition evaluates consumed pointer")
+                live = self.present
+            else:
+                need(key in self.active, "unknown nullable binding")
+                live = self.active[key] is not None
+            arm = 1 if live != negate else 2
             self.events.append(["nullable_branch",arm])
             if arm < len(children):
-                self.statement(children[arm])
+                return self.statement(children[arm])
         elif kind == "ReturnStmt":
             need(not children, "unexpected client return value")
             for slot in self.active.values():
-                self.op("end",slot,"@0")
+                if slot is not None:
+                    self.op("end",slot,"@0")
             self.op("return")
             self.block = None
         elif kind == "DeclStmt":
-            var,call = automatic(n,"const unsigned char *",self.abi)
+            var,call = automatic(n,self.abi.byte_view_type,self.abi)
             args = called(self.abi,call,self.roles["borrow_bytes"])
-            need(len(args)==1,"invalid getter call")
+            roles = self.abi.spec.functions[self.roles["borrow_bytes"]].get("parameters", [])
+            need(len(args) == 1 + len(roles), "invalid getter call")
+            for arg in args[1:]:
+                need(direct(arg) in {v["id"] for v in params(self.abi.entry)}
+                     and self.abi.canon(typ(arg)) == self.abi.size,
+                     "getter scalar argument requires a direct size_t parameter")
             self.receiver(args[0])
             slot = self.linked.add_view()
+            if self.nullable:
+                need(len(self.linked.blocks) < 4096, "linked nullable borrow graph limit exceeded")
+                absent = copy(self)
+                absent.active = dict(self.active)
+                absent.events = list(self.events)
+                success = len(self.linked.blocks)
+                self.linked.blocks.extend([[], []])
+                self.op("edges", str(success), str(success + 1))
+                self.block, absent.block = success, success + 1
+                absent.active[var["id"]] = None
+                absent.events.append(["null_borrow_result"])
             self.active[var["id"]] = slot
             self.op("view_bind",str(self.linked.backing),slot,"@0")
             self.events.append(["shared_view",self.linked.prefix])
+            if self.nullable:
+                return [self, absent]
         elif kind == "CStyleCastExpr" and n.get("castKind")=="ToVoid":
             read = implicit(only(n),"LValueToRValue")
-            need(read["kind"]=="ArraySubscriptExpr" and typ(read)=="const unsigned char",
+            need(read["kind"]=="ArraySubscriptExpr" and self.abi.canon(typ(read))==self.abi.byte_view_type.removesuffix(" *"),
                  "expected a byte read through the borrowed result")
             ptr,index = kids(read)
             local = direct(ptr)
             need(local in self.active, "read requires an in-scope borrowed result")
+            obligation(self.active[local] is not None, "read through nullable result without a nonnull guarantee")
             index = wrapper(index)
             need(index["kind"]=="IntegerLiteral" and typ(index) in
                  ("int","unsigned int","long","unsigned long","long long","unsigned long long"),
@@ -225,6 +288,7 @@ class ClientPath:
             self.events.append(["consume"])
         else:
             need(kind == "NullStmt", "unsupported public client statement: "+kind)
+        return [self]
 
 
 def link_client(tx,source,spec,width,audit,p,d,getter):
@@ -237,17 +301,18 @@ def link_client(tx,source,spec,width,audit,p,d,getter):
     owner,call = automatic(decl,abi.public_type,abi)
     need(not called(abi,call,spec.roles["construct"]), "unexpected constructor arguments")
     # Both graph units number root and fields by the same declarative schema.
-    field = spec.functions[spec.roles["borrow_bytes"]]["field"]
-    backing = p["field_slots"][field]
+    from borrow_import import check_borrow_import
+    backing = check_borrow_import(spec, p, getter, linkage)
     graph = LinkedClient(p["ir"],d["ir"],backing,getter["bytes"])
     operations = {}
     for succeeds in (True,False):
         path = ClientPath(abi,spec,owner["id"],graph,succeeds,tx.branch_operands[str(source.resolve())][name],
-                          Scalars(tx.integer_profile()))
-        path.statements(rest)
-        if path.block is not None:
-            path.op("return")
-        operations["nonnull" if succeeds else "null"] = path.events
+                          Scalars(tx.integer_profile()), nullable=getter["nullable"])
+        paths = path.statements(rest)
+        for path in paths:
+            if path.block is not None:
+                path.op("return")
+        operations["nonnull" if succeeds else "null"] = ([path.events for path in paths] if getter["nullable"] else paths[0].events)
     ir = graph.serialize()
     return abi, {"status":"verified_with_trust","function":name,"signature":abi.signatures[name],
                  "linkage":linkage, "dependencies":deps, "ir":ir,"ir_sha256":sha(ir.encode()),

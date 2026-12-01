@@ -1,0 +1,1008 @@
+{
+  "engine": "1a0f6fec47b92079b2d8818160421bffa02a79776812d93f92d2c688633a44eb",
+  "groups": {
+    "corpus": {
+      "count": 17,
+      "whole_function_funnel": {
+        "native_compilation": 17,
+        "header_preprocessing": 7,
+        "declaration_abi": 4,
+        "contract_admission": 4,
+        "typed_cfg": 3,
+        "source_correspondence": 3,
+        "ownership_analysis": 3,
+        "arithmetic_analysis": 3,
+        "independent_witness": 3,
+        "final_whole_function": 3
+      },
+      "configured_source_audited": 15,
+      "rows": [
+        {
+          "function": "array_list_new2",
+          "result": "verified_with_trust",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission",
+            "typed_cfg",
+            "source_correspondence",
+            "ownership_analysis",
+            "arithmetic_analysis",
+            "independent_witness",
+            "final_whole_function"
+          ],
+          "proof_status": "accepted",
+          "reason": "restricted public package assumptions",
+          "verification_ms": 15348,
+          "proposed_contracts": {
+            "functions": {
+              "array_list_free": {
+                "effect": "consume",
+                "evidence": "definition",
+                "resource": "list"
+              },
+              "array_list_new2": {
+                "effect": "construct",
+                "parameters": [
+                  "callback",
+                  "int"
+                ],
+                "resource": "list"
+              },
+              "array_list_shrink": {
+                "effect": "mutate",
+                "parameters": [
+                  "package",
+                  "size"
+                ],
+                "resource": "list"
+              },
+              "use_list": {
+                "effect": "client",
+                "parameters": [
+                  "callback",
+                  "int"
+                ]
+              }
+            },
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "resources": {
+              "list": {
+                "family": "heap",
+                "fields": {
+                  "array": {
+                    "count": "size",
+                    "kind": "owned_array"
+                  },
+                  "free_fn": {
+                    "from_parameter": 0,
+                    "kind": "callback"
+                  },
+                  "length": {
+                    "equals": 0,
+                    "kind": "scalar"
+                  },
+                  "size": {
+                    "kind": "size"
+                  }
+                },
+                "record": "array_list"
+              }
+            },
+            "version": 2
+          },
+          "assumed_contracts": {
+            "destructor": {},
+            "environment": [
+              "synchronous no-escape normal returns, no concurrent interference",
+              "linked implementations match checked external declarations",
+              "fresh aligned allocation of requested extent under each primitive's declared size policy",
+              "same-family release discharges exactly one live allocation",
+              "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+            ],
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap",
+                "size_policy": "zero_allowed"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            }
+          },
+          "source_designations": 0,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "array_list_shrink",
+          "result": "verified_with_trust",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission",
+            "typed_cfg",
+            "source_correspondence",
+            "ownership_analysis",
+            "arithmetic_analysis",
+            "independent_witness",
+            "final_whole_function"
+          ],
+          "proof_status": "accepted",
+          "reason": "restricted public package assumptions",
+          "verification_ms": 15348,
+          "proposed_contracts": {
+            "functions": {
+              "array_list_free": {
+                "effect": "consume",
+                "evidence": "definition",
+                "resource": "list"
+              },
+              "array_list_new2": {
+                "effect": "construct",
+                "parameters": [
+                  "callback",
+                  "int"
+                ],
+                "resource": "list"
+              },
+              "array_list_shrink": {
+                "effect": "mutate",
+                "parameters": [
+                  "package",
+                  "size"
+                ],
+                "resource": "list"
+              },
+              "use_list": {
+                "effect": "client",
+                "parameters": [
+                  "callback",
+                  "int"
+                ]
+              }
+            },
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "resources": {
+              "list": {
+                "family": "heap",
+                "fields": {
+                  "array": {
+                    "count": "size",
+                    "kind": "owned_array"
+                  },
+                  "free_fn": {
+                    "from_parameter": 0,
+                    "kind": "callback"
+                  },
+                  "length": {
+                    "equals": 0,
+                    "kind": "scalar"
+                  },
+                  "size": {
+                    "kind": "size"
+                  }
+                },
+                "record": "array_list"
+              }
+            },
+            "version": 2
+          },
+          "assumed_contracts": {
+            "destructor": {},
+            "environment": [
+              "synchronous no-escape normal returns, no concurrent interference",
+              "linked implementations match checked external declarations",
+              "fresh aligned allocation of requested extent under each primitive's declared size policy",
+              "same-family release discharges exactly one live allocation",
+              "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+            ],
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap",
+                "size_policy": "zero_allowed"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            }
+          },
+          "source_designations": 0,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "array_list_free",
+          "result": "verified_with_trust",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission",
+            "typed_cfg",
+            "source_correspondence",
+            "ownership_analysis",
+            "arithmetic_analysis",
+            "independent_witness",
+            "final_whole_function"
+          ],
+          "proof_status": "accepted",
+          "reason": "restricted public package assumptions",
+          "verification_ms": 15348,
+          "proposed_contracts": {
+            "functions": {
+              "array_list_free": {
+                "effect": "consume",
+                "evidence": "definition",
+                "resource": "list"
+              },
+              "array_list_new2": {
+                "effect": "construct",
+                "parameters": [
+                  "callback",
+                  "int"
+                ],
+                "resource": "list"
+              },
+              "array_list_shrink": {
+                "effect": "mutate",
+                "parameters": [
+                  "package",
+                  "size"
+                ],
+                "resource": "list"
+              },
+              "use_list": {
+                "effect": "client",
+                "parameters": [
+                  "callback",
+                  "int"
+                ]
+              }
+            },
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "resources": {
+              "list": {
+                "family": "heap",
+                "fields": {
+                  "array": {
+                    "count": "size",
+                    "kind": "owned_array"
+                  },
+                  "free_fn": {
+                    "from_parameter": 0,
+                    "kind": "callback"
+                  },
+                  "length": {
+                    "equals": 0,
+                    "kind": "scalar"
+                  },
+                  "size": {
+                    "kind": "size"
+                  }
+                },
+                "record": "array_list"
+              }
+            },
+            "version": 2
+          },
+          "assumed_contracts": {
+            "destructor": {},
+            "environment": [
+              "synchronous no-escape normal returns, no concurrent interference",
+              "linked implementations match checked external declarations",
+              "fresh aligned allocation of requested extent under each primitive's declared size policy",
+              "same-family release discharges exactly one live allocation",
+              "positive-size replacement failure preserves the old allocation, success ends the old lifetime and produces a fresh same-family base preserving the prefix"
+            ],
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap",
+                "size_policy": "zero_allowed"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            }
+          },
+          "source_designations": 0,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "ks_str",
+          "result": "conditional_call_site",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing",
+            "declaration_abi",
+            "contract_admission"
+          ],
+          "proof_status": "accepted",
+          "reason": "call-site specialization for the declared acquired inventory and named initialized prefixes",
+          "verification_ms": 7128,
+          "proposed_contracts": {
+            "entry": "consume_string",
+            "family": "heap",
+            "fields": {
+              "l": {
+                "entry": 1,
+                "kind": "scalar"
+              },
+              "m": {
+                "entry": 8,
+                "kind": "size"
+              },
+              "s": {
+                "count": "m",
+                "initialized_prefix": 1,
+                "kind": "owned_bytes"
+              }
+            },
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "profile": "acquired_byte_views",
+            "record": "kstring_t",
+            "version": 3,
+            "views": {
+              "ks_str": {
+                "backing": "s",
+                "length": 1,
+                "offset": 0,
+                "permission": "shared"
+              }
+            }
+          },
+          "assumed_contracts": {
+            "applied_primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "entry": "exclusive fully initialized heap record, distinct compatible live child allocation for every field",
+            "environment": "no allocator reentry, escape, asynchronous access or concurrent interference; positive-size replacement failure preserves the original and success preserves the retained byte prefix",
+            "family": "heap",
+            "fields": {
+              "l": {
+                "entry": 1,
+                "kind": "scalar"
+              },
+              "m": {
+                "entry": 8,
+                "kind": "size"
+              },
+              "s": {
+                "count": "m",
+                "initialized_prefix": 1,
+                "kind": "owned_bytes"
+              }
+            }
+          },
+          "source_designations": 0,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "kputc",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing"
+          ],
+          "proof_status": "no independent witness",
+          "reason": "assignment used as an expression is unsupported",
+          "verification_ms": 6732,
+          "proposed_contracts": {
+            "fixture": "tests/g3/hts/construction/probe_closed.py",
+            "sha256": "9cba2af20785062f4d15db4fe903e1fbdfaa555e0b02e3a3f58eb7fcfc6ec956"
+          },
+          "assumed_contracts": [],
+          "source_designations": 0,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "Curl_get_line",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing"
+          ],
+          "proof_status": "no independent witness",
+          "reason": "missing function definition or primitive contract: __builtin_object_size",
+          "verification_ms": 7615,
+          "proposed_contracts": {
+            "entry": "Curl_get_line",
+            "family": "heap",
+            "fields": {
+              "allc": {
+                "entry": 32,
+                "kind": "size"
+              },
+              "bufr": {
+                "count": "allc",
+                "initialized_prefix": 31,
+                "kind": "owned_bytes"
+              },
+              "leng": {
+                "entry": 30,
+                "kind": "scalar"
+              },
+              "toobig": {
+                "entry": 128,
+                "kind": "scalar"
+              }
+            },
+            "primitives": {
+              "free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "profile": "acquired_byte_views",
+            "record": "dynbuf",
+            "version": 3,
+            "views": {
+              "curlx_dyn_ptr": {
+                "backing": "bufr",
+                "length": 1,
+                "offset": 0,
+                "permission": "shared"
+              }
+            }
+          },
+          "assumed_contracts": [],
+          "source_designations": 0,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "kl_http_body_reader_buffer",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation",
+            "header_preprocessing"
+          ],
+          "proof_status": "no independent witness",
+          "reason": "expected matching resource record",
+          "verification_ms": 7731,
+          "proposed_contracts": {
+            "functions": {
+              "buf_destroy": {
+                "effect": "consume",
+                "evidence": "definition",
+                "resource": "pkg"
+              },
+              "buf_on_data": {
+                "effect": "mutate",
+                "parameters": [
+                  "package",
+                  "size"
+                ],
+                "resource": "pkg"
+              },
+              "kl_http_body_reader_buffer": {
+                "effect": "construct",
+                "parameters": [],
+                "resource": "pkg"
+              },
+              "probe": {
+                "effect": "client",
+                "parameters": []
+              }
+            },
+            "primitives": {
+              "kl_free": {
+                "effect": "release",
+                "family": "heap"
+              },
+              "kl_malloc": {
+                "effect": "allocate_nullable",
+                "family": "heap"
+              },
+              "kl_realloc": {
+                "effect": "replace_positive",
+                "family": "heap"
+              }
+            },
+            "resources": {
+              "pkg": {
+                "family": "heap",
+                "fields": {
+                  "base": {
+                    "kind": "first_member",
+                    "record": "KlHttpBodyReader"
+                  },
+                  "cap": {
+                    "kind": "size"
+                  },
+                  "data": {
+                    "count": "cap",
+                    "kind": "owned_array"
+                  }
+                },
+                "record": "KlHttpBufReader"
+              }
+            },
+            "version": 2
+          },
+          "assumed_contracts": [],
+          "source_designations": 0,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "kl_realloc",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing directive",
+          "verification_ms": 1606,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "buf_on_data",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing directive",
+          "verification_ms": 584,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "buf_destroy",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing directive",
+          "verification_ms": 560,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "hl_arena_rewind",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: expected a lowercase sibling header basename",
+          "verification_ms": 435,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "lua_get_buffer",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 421,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "mp_park_and_yield",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 397,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "stbi_load_from_memory",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 315,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "stbi_image_free",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 274,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "mz_zip_reader_extract_to_heap",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 312,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "unsupported",
+          "configured_diagnostic": "AST exceeds admission budget"
+        },
+        {
+          "function": "mz_zip_reader_end",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 279,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "unsupported",
+          "configured_diagnostic": "AST exceeds admission budget"
+        }
+      ]
+    },
+    "holdout_next": {
+      "count": 6,
+      "whole_function_funnel": {
+        "native_compilation": 6,
+        "header_preprocessing": 0,
+        "declaration_abi": 0,
+        "contract_admission": 0,
+        "typed_cfg": 0,
+        "source_correspondence": 0,
+        "ownership_analysis": 0,
+        "arithmetic_analysis": 0,
+        "independent_witness": 0,
+        "final_whole_function": 0
+      },
+      "configured_source_audited": 5,
+      "rows": [
+        {
+          "function": "stdlib_malloc",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing directive",
+          "verification_ms": 732,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "stdlib_free",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing directive",
+          "verification_ms": 251,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "hl_arena_mark",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: expected a lowercase sibling header basename",
+          "verification_ms": 249,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "hl_arena_memdup",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: expected a lowercase sibling header basename",
+          "verification_ms": 246,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "stbi_info_from_memory",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 253,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "mz_free",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 394,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "unsupported",
+          "configured_diagnostic": "AST exceeds admission budget"
+        }
+      ]
+    },
+    "f1_holdout": {
+      "count": 6,
+      "whole_function_funnel": {
+        "native_compilation": 6,
+        "header_preprocessing": 0,
+        "declaration_abi": 0,
+        "contract_admission": 0,
+        "typed_cfg": 0,
+        "source_correspondence": 0,
+        "ownership_analysis": 0,
+        "arithmetic_analysis": 0,
+        "independent_witness": 0,
+        "final_whole_function": 0
+      },
+      "configured_source_audited": 6,
+      "rows": [
+        {
+          "function": "log_set_level",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 749,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "log_level_string",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 259,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "log_add_callback",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 273,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "sh_json_string_len",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 253,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "sh_json_as_string",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 247,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        },
+        {
+          "function": "sh_json_array_get",
+          "result": "unsupported",
+          "whole_function_stages": [
+            "native_compilation"
+          ],
+          "proof_status": "no independent ownership witness",
+          "reason": "CR901: unsupported preprocessing or implementation extension",
+          "verification_ms": 269,
+          "proposed_contracts": [],
+          "assumed_contracts": [],
+          "source_designations": 1,
+          "upstream_edits": 0,
+          "configured_source_admission": "source_audited",
+          "configured_diagnostic": ""
+        }
+      ]
+    }
+  }
+}

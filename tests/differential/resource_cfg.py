@@ -66,6 +66,17 @@ def main():
         module = "formal/lean/ResourceCFG.lean"
         subprocess.run([lean,"-o",tmp/"Ownership.olean","formal/lean/Ownership.lean"],cwd=ROOT,check=True)
         env = dict(os.environ,LEAN_PATH=str(tmp))
+        subprocess.run([lean, "-o", tmp/"ResourceCFG.olean", module], cwd=ROOT, env=env,
+                       check=True)
+        subprocess.run([lean, "tests/contracts/shared_field/FieldCases.lean"], cwd=ROOT, env=env,
+                       check=True, timeout=30)
+        subprocess.run([lean, "tests/contracts/shared_field/LifetimeCases.lean"], cwd=ROOT, env=env,
+                       check=True, timeout=30)
+        import runpy
+        runpy.run_path(str(ROOT / "tests/contracts/shared_field/return_witness.py"))["exercise"](
+            lean, tmp, env, kernel)
+        runner = tmp/"Run.lean"
+        runner.write_text("import ResourceCFG\n")
         inputs, expected = [], []
 
         def trial(ir, witness, verdict):
@@ -149,11 +160,11 @@ def main():
             assert cpp.returncode in (0,1),cpp
             corpora.append(path)
             decisions.append("accepted" if cpp.returncode == 0 else "rejected")
-        reference = subprocess.run([lean,"--run",module,"decisions",*corpora],cwd=ROOT,env=env,
+        reference = subprocess.run([lean,"--run",runner,"decisions",*corpora],cwd=ROOT,env=env,
                                    capture_output=True,text=True,check=True,timeout=120)
         assert reference.stdout.splitlines() == decisions, reference.stdout
         print(f"{len(corpora)} CFGs agreed on independent exploration, {decisions.count('accepted')} accepted")
-        runs = subprocess.run([lean,"--run",module,"batch",*inputs],cwd=ROOT,env=env,
+        runs = subprocess.run([lean,"--run",runner,"batch",*inputs],cwd=ROOT,env=env,
                               capture_output=True,text=True,check=True,timeout=120)
         actual = runs.stdout.splitlines()
         assert actual == expected,(actual,expected,runs.stderr)

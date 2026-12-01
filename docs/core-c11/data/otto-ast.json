@@ -1,0 +1,2128 @@
+{
+  "SG_HAS_THREADS": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:152",
+        "surge/api/src/main.c:153",
+        "surge/api/src/main.c:154"
+      ],
+      "files": 19,
+      "functions": 290,
+      "sites": 2692
+    },
+    "AtomicExpr": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_context.c:2700",
+        "surge/src/sg_context.c:2800",
+        "surge/src/sg_context.c:344"
+      ],
+      "files": 2,
+      "functions": 6,
+      "sites": 9
+    },
+    "CompoundLiteralExpr": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_neighbor.c:41",
+        "surge/src/sg_neighbor.c:54"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 2
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:368",
+        "surge/api/src/main.c:405",
+        "surge/api/src/main.c:477"
+      ],
+      "files": 21,
+      "functions": 153,
+      "sites": 415
+    },
+    "DesignatedInitExpr": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:244",
+        "surge/api/src/main.c:348",
+        "surge/api/src/main.c:399"
+      ],
+      "files": 3,
+      "functions": 3,
+      "sites": 34
+    },
+    "DoStmt": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:161",
+        "surge/api/src/main.c:478",
+        "surge/api/src/main.c:512"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 3
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:152",
+        "surge/api/src/main.c:368",
+        "surge/src/sg_api.c:1030"
+      ],
+      "files": 18,
+      "functions": 177,
+      "sites": 638
+    },
+    "GotoStmt": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_cost.c:1041",
+        "surge/src/sg_cost.c:1124",
+        "surge/src/sg_destroy.c:1363"
+      ],
+      "files": 9,
+      "functions": 15,
+      "sites": 169
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:149",
+        "surge/api/src/main.c:244",
+        "surge/api/src/main.c:245"
+      ],
+      "files": 4,
+      "functions": 5,
+      "sites": 56
+    },
+    "LabelStmt": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_cost.c:1150",
+        "surge/src/sg_destroy.c:1393",
+        "surge/src/sg_feasibility.c:1224"
+      ],
+      "files": 9,
+      "functions": 15,
+      "sites": 19
+    },
+    "SwitchStmt": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_api.c:1508",
+        "surge/src/sg_api.c:1634",
+        "surge/src/sg_api.c:1687"
+      ],
+      "files": 3,
+      "functions": 6,
+      "sites": 9
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_api.c:1742",
+        "surge/src/sg_construct.c:321",
+        "surge/src/sg_construct_cfrs.c:220"
+      ],
+      "files": 13,
+      "functions": 39,
+      "sites": 57
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:112",
+        "surge/api/src/main.c:120",
+        "surge/api/src/main.c:123"
+      ],
+      "files": 20,
+      "functions": 206,
+      "sites": 1219
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:52",
+        "surge/api/src/main.c:89",
+        "surge/src/sg_parallel.c:21"
+      ],
+      "files": 3,
+      "functions": 0,
+      "sites": 5
+    },
+    "arithmetic": {
+      "details": {
+        "%": 13,
+        "*": 719,
+        "+": 863,
+        "-": 534,
+        "/": 131
+      },
+      "examples": [
+        "surge/api/src/main.c:152",
+        "surge/api/src/main.c:315",
+        "surge/api/src/main.c:416"
+      ],
+      "files": 20,
+      "functions": 228,
+      "sites": 2260
+    },
+    "assignment": {
+      "details": {
+        "&=": 9,
+        "*=": 12,
+        "+=": 327,
+        "-=": 41,
+        "/=": 14,
+        "=": 4493,
+        "|=": 11
+      },
+      "examples": [
+        "surge/api/src/main.c:100",
+        "surge/api/src/main.c:101",
+        "surge/api/src/main.c:102"
+      ],
+      "files": 24,
+      "functions": 408,
+      "sites": 4907
+    },
+    "bitwise": {
+      "details": {
+        "&": 44,
+        "<<": 30,
+        ">>": 2,
+        "^": 4,
+        "|": 3
+      },
+      "examples": [
+        "surge/src/sg_construct.c:110",
+        "surge/src/sg_context.c:2022",
+        "surge/src/sg_context.c:2040"
+      ],
+      "files": 8,
+      "functions": 19,
+      "sites": 83
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:153",
+        "surge/api/src/main.c:154",
+        "surge/api/src/main.c:232"
+      ],
+      "files": 21,
+      "functions": 209,
+      "sites": 1288
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_concat.c:311",
+        "surge/src/sg_construct.c:110",
+        "surge/src/sg_construct.c:43"
+      ],
+      "files": 14,
+      "functions": 76,
+      "sites": 414
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:109",
+        "surge/api/src/main.c:138",
+        "surge/api/src/main.c:171"
+      ],
+      "files": 24,
+      "functions": 561,
+      "sites": 561
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_api.c:1230",
+        "surge/src/sg_api.c:1240",
+        "surge/src/sg_api.c:1243"
+      ],
+      "files": 18,
+      "functions": 137,
+      "sites": 340
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:112",
+        "surge/api/src/main.c:114",
+        "surge/api/src/main.c:115"
+      ],
+      "files": 23,
+      "functions": 395,
+      "sites": 4356
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:152",
+        "surge/api/src/main.c:368",
+        "surge/api/src/main.c:370"
+      ],
+      "files": 19,
+      "functions": 197,
+      "sites": 822
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_repair.c:165",
+        "surge/src/sg_solve.c:123",
+        "surge/src/sg_solve.c:20"
+      ],
+      "files": 2,
+      "functions": 5,
+      "sites": 7
+    },
+    "integer_conversion": {
+      "details": {
+        "ARAcceptType -> unsigned int": 2,
+        "ARStatus -> unsigned int": 141,
+        "SGAcceptType -> ARAcceptType": 2,
+        "SGAcceptType -> unsigned int": 5,
+        "SGConstructMethod -> unsigned int": 2,
+        "SGDemandSignConvention -> unsigned int": 7,
+        "SGPDPolicy -> unsigned char": 1,
+        "SGPDPolicy -> unsigned int": 4,
+        "SGPenaltyTypePublic -> int": 1,
+        "SGPenaltyTypePublic -> unsigned int": 1,
+        "SGPriorityRemovalPolicy -> unsigned int": 3,
+        "SGProfile -> int": 6,
+        "SGProfile -> unsigned int": 1,
+        "SGRequestKind -> unsigned int": 92,
+        "SGRequestLock -> unsigned char": 1,
+        "SGRequestLock -> unsigned int": 6,
+        "SGScale -> int": 4,
+        "SGScale -> unsigned int": 2,
+        "SGSolvePhase -> unsigned int": 4,
+        "SGStatus -> int": 15,
+        "SGStatus -> unsigned int": 166,
+        "SGStopType -> unsigned int": 2,
+        "SGTaskType -> unsigned int": 21,
+        "SGViolationType -> unsigned int": 1,
+        "ShJsonStatus -> unsigned int": 2,
+        "ShJsonType -> unsigned int": 64,
+        "_Bool -> int": 19,
+        "char -> int": 7,
+        "char -> unsigned char": 1,
+        "double -> int": 8,
+        "double -> unsigned int": 3,
+        "double -> unsigned long long": 3,
+        "enum (unnamed at /Users/mark/artalis.io/src/otto/surge/src/sg_reader.c:153:5) -> unsigned int": 1,
+        "int -> ARStatus": 214,
+        "int -> SGAcceptType": 4,
+        "int -> SGConstructMethod": 26,
+        "int -> SGDemandSignConvention": 3,
+        "int -> SGPDPolicy": 3,
+        "int -> SGPriorityRemovalPolicy": 1,
+        "int -> SGProfile": 1,
+        "int -> SGRequestKind": 3,
+        "int -> SGRequestLock": 3,
+        "int -> SGScale": 7,
+        "int -> SGSolvePhase": 7,
+        "int -> SGStatus": 519,
+        "int -> SGStopType": 2,
+        "int -> SGTaskType": 12,
+        "int -> SGViolationType": 19,
+        "int -> ShApiType": 1,
+        "int -> ShLogFormat": 1,
+        "int -> ShLogLevel": 4,
+        "int -> _Bool": 17,
+        "int -> char": 1,
+        "int -> double": 255,
+        "int -> enum (unnamed at /Users/mark/artalis.io/src/otto/surge/src/sg_reader.c:153:5)": 4,
+        "int -> long": 9,
+        "int -> long long": 42,
+        "int -> unsigned char": 156,
+        "int -> unsigned int": 2321,
+        "int -> unsigned long": 208,
+        "int -> unsigned long long": 19,
+        "int -> unsigned short": 16,
+        "long -> unsigned int": 2,
+        "long -> unsigned long": 4,
+        "long long -> double": 13,
+        "long long -> unsigned int": 1,
+        "unsigned char -> SGRequestLock": 1,
+        "unsigned char -> _Bool": 1,
+        "unsigned char -> double": 1,
+        "unsigned char -> int": 379,
+        "unsigned char -> unsigned int": 1,
+        "unsigned char -> unsigned long": 2,
+        "unsigned int -> SGRequestKind": 1,
+        "unsigned int -> double": 62,
+        "unsigned int -> int": 67,
+        "unsigned int -> long long": 40,
+        "unsigned int -> unsigned long": 701,
+        "unsigned int -> unsigned long long": 6,
+        "unsigned int -> unsigned short": 2,
+        "unsigned long -> double": 2,
+        "unsigned long -> int": 4,
+        "unsigned long -> long": 1,
+        "unsigned long -> unsigned int": 14,
+        "unsigned long long -> double": 1,
+        "unsigned long long -> int": 2,
+        "unsigned long long -> long long": 2,
+        "unsigned long long -> unsigned int": 1,
+        "unsigned long long -> unsigned long": 2,
+        "unsigned short -> int": 41,
+        "unsigned short -> unsigned long": 4
+      },
+      "examples": [
+        "surge/api/src/main.c:103",
+        "surge/api/src/main.c:112",
+        "surge/api/src/main.c:152"
+      ],
+      "files": 24,
+      "functions": 460,
+      "sites": 5834
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:161",
+        "surge/api/src/main.c:161",
+        "surge/api/src/main.c:161"
+      ],
+      "files": 24,
+      "functions": 0,
+      "sites": 2278
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:100",
+        "surge/api/src/main.c:100",
+        "surge/api/src/main.c:101"
+      ],
+      "files": 23,
+      "functions": 455,
+      "sites": 7525
+    },
+    "nested_assignment": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_solution.c:1855",
+        "surge/src/sg_solution.c:1855",
+        "surge/src/sg_solution.c:1855"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 3
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:129",
+        "surge/api/src/main.c:152",
+        "surge/api/src/main.c:154"
+      ],
+      "files": 23,
+      "functions": 393,
+      "sites": 3611
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_api.c:1614",
+        "surge/src/sg_concat.c:1008",
+        "surge/src/sg_concat.c:1009"
+      ],
+      "files": 10,
+      "functions": 33,
+      "sites": 83
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:142",
+        "surge/api/src/main.c:154",
+        "surge/api/src/main.c:154"
+      ],
+      "files": 19,
+      "functions": 227,
+      "sites": 1439
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 725,
+        "function": 5,
+        "object_or_void": 1119
+      },
+      "examples": [
+        "surge/api/src/main.c:109",
+        "surge/api/src/main.c:110",
+        "surge/api/src/main.c:138"
+      ],
+      "files": 25,
+      "functions": 536,
+      "sites": 1849
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 1
+      },
+      "examples": [
+        "surge/api/src/main.c:315"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "scalar_decl": {
+      "details": {
+        "ARStatus": 61,
+        "SGConstructMethod": 1,
+        "SGDemandSignConvention": 7,
+        "SGPDPolicy": 2,
+        "SGPenaltyTypePublic": 1,
+        "SGPriorityRemovalPolicy": 2,
+        "SGProfile": 3,
+        "SGRequestKind": 4,
+        "SGRequestLock": 1,
+        "SGScale": 4,
+        "SGSolvePhase": 1,
+        "SGStatus": 18,
+        "SGTaskType": 3,
+        "SGViolationType": 1,
+        "ShJsonStatus": 2,
+        "_Bool": 4,
+        "double": 1006,
+        "enum (unnamed at /Users/mark/artalis.io/src/otto/surge/src/sg_reader.c:153:5)": 1,
+        "int": 528,
+        "long": 3,
+        "long long": 16,
+        "unsigned char": 23,
+        "unsigned int": 1554,
+        "unsigned long": 195,
+        "unsigned long long": 10,
+        "unsigned short": 16
+      },
+      "examples": [
+        "surge/api/src/main.c:152",
+        "surge/api/src/main.c:153",
+        "surge/api/src/main.c:192"
+      ],
+      "files": 25,
+      "functions": 438,
+      "sites": 3467
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:154",
+        "surge/api/src/main.c:247",
+        "surge/api/src/main.c:272"
+      ],
+      "files": 20,
+      "functions": 354,
+      "sites": 1962
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "surge/api/src/main.c:51",
+        "surge/api/src/main.c:88",
+        "surge/src/sg_api.c:21"
+      ],
+      "files": 9,
+      "functions": 1,
+      "sites": 15
+    },
+    "variadic": {
+      "details": {},
+      "examples": [
+        "surge/src/sg_context.c:7"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    }
+  },
+  "mingw-x64": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:488",
+        "shared/src/sh_pal_windows.c:503",
+        "shared/src/sh_pal_windows.c:538"
+      ],
+      "files": 2,
+      "functions": 10,
+      "sites": 22
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:151",
+        "shared/src/sh_pal_windows.c:155",
+        "shared/src/sh_pal_windows.c:213"
+      ],
+      "files": 2,
+      "functions": 16,
+      "sites": 24
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:504",
+        "shared/src/sh_worker_pool.c:117",
+        "shared/src/sh_worker_pool.c:154"
+      ],
+      "files": 2,
+      "functions": 3,
+      "sites": 3
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:656",
+        "shared/src/sh_worker_pool.c:47"
+      ],
+      "files": 2,
+      "functions": 2,
+      "sites": 2
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:102",
+        "shared/src/sh_pal_windows.c:103",
+        "shared/src/sh_pal_windows.c:112"
+      ],
+      "files": 2,
+      "functions": 24,
+      "sites": 29
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:45",
+        "shared/src/sh_pal_windows.c:46",
+        "shared/src/sh_pal_windows.c:47"
+      ],
+      "files": 2,
+      "functions": 0,
+      "sites": 5
+    },
+    "arithmetic": {
+      "details": {
+        "%": 1,
+        "*": 4,
+        "+": 7,
+        "-": 10,
+        "/": 4
+      },
+      "examples": [
+        "shared/src/sh_pal_windows.c:151",
+        "shared/src/sh_pal_windows.c:151",
+        "shared/src/sh_pal_windows.c:279"
+      ],
+      "files": 1,
+      "functions": 10,
+      "sites": 26
+    },
+    "assignment": {
+      "details": {
+        "&=": 1,
+        "=": 80,
+        "|=": 1
+      },
+      "examples": [
+        "shared/src/sh_pal_windows.c:101",
+        "shared/src/sh_pal_windows.c:110",
+        "shared/src/sh_pal_windows.c:151"
+      ],
+      "files": 2,
+      "functions": 30,
+      "sites": 82
+    },
+    "bitwise": {
+      "details": {
+        "&": 2,
+        "|": 4
+      },
+      "examples": [
+        "shared/src/sh_pal_windows.c:392",
+        "shared/src/sh_pal_windows.c:392",
+        "shared/src/sh_pal_windows.c:393"
+      ],
+      "files": 1,
+      "functions": 3,
+      "sites": 6
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:120",
+        "shared/src/sh_pal_windows.c:190",
+        "shared/src/sh_pal_windows.c:250"
+      ],
+      "files": 2,
+      "functions": 14,
+      "sites": 25
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:392",
+        "shared/src/sh_pal_windows.c:397"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 2
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:106",
+        "shared/src/sh_pal_windows.c:117",
+        "shared/src/sh_pal_windows.c:129"
+      ],
+      "files": 2,
+      "functions": 60,
+      "sites": 60
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:120",
+        "shared/src/sh_pal_windows.c:190",
+        "shared/src/sh_pal_windows.c:195"
+      ],
+      "files": 1,
+      "functions": 12,
+      "sites": 16
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:102",
+        "shared/src/sh_pal_windows.c:103",
+        "shared/src/sh_pal_windows.c:112"
+      ],
+      "files": 2,
+      "functions": 53,
+      "sites": 106
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:504",
+        "shared/src/sh_pal_windows.c:602",
+        "shared/src/sh_pal_windows.c:604"
+      ],
+      "files": 2,
+      "functions": 5,
+      "sites": 7
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:170",
+        "shared/src/sh_pal_windows.c:227",
+        "shared/src/sh_worker_pool.c:57"
+      ],
+      "files": 2,
+      "functions": 3,
+      "sites": 3
+    },
+    "integer_conversion": {
+      "details": {
+        "char -> int": 5,
+        "char -> unsigned char": 1,
+        "int -> char": 7,
+        "int -> long": 1,
+        "int -> long long": 10,
+        "int -> unsigned int": 9,
+        "int -> unsigned long": 35,
+        "int -> unsigned long long": 17,
+        "long -> unsigned long": 2,
+        "long long -> unsigned long long": 5,
+        "short -> int": 4,
+        "unsigned char -> int": 10,
+        "unsigned int -> unsigned long": 5,
+        "unsigned int -> unsigned long long": 1,
+        "unsigned long -> int": 2,
+        "unsigned long -> unsigned long long": 4,
+        "unsigned long long -> unsigned long": 5
+      },
+      "examples": [
+        "shared/src/sh_pal_windows.c:135",
+        "shared/src/sh_pal_windows.c:140",
+        "shared/src/sh_pal_windows.c:151"
+      ],
+      "files": 2,
+      "functions": 32,
+      "sites": 123
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:101",
+        "shared/src/sh_pal_windows.c:110",
+        "shared/src/sh_pal_windows.c:121"
+      ],
+      "files": 2,
+      "functions": 0,
+      "sites": 107
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:101",
+        "shared/src/sh_pal_windows.c:102",
+        "shared/src/sh_pal_windows.c:102"
+      ],
+      "files": 2,
+      "functions": 38,
+      "sites": 154
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:151",
+        "shared/src/sh_pal_windows.c:155",
+        "shared/src/sh_pal_windows.c:194"
+      ],
+      "files": 2,
+      "functions": 28,
+      "sites": 71
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:504"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:101",
+        "shared/src/sh_pal_windows.c:110",
+        "shared/src/sh_pal_windows.c:120"
+      ],
+      "files": 2,
+      "functions": 27,
+      "sites": 52
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 16,
+        "function": 6,
+        "object_or_void": 79
+      },
+      "examples": [
+        "shared/src/sh_pal_windows.c:106",
+        "shared/src/sh_pal_windows.c:108",
+        "shared/src/sh_pal_windows.c:117"
+      ],
+      "files": 2,
+      "functions": 50,
+      "sites": 101
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 8
+      },
+      "examples": [
+        "shared/src/sh_pal_windows.c:266",
+        "shared/src/sh_pal_windows.c:354",
+        "shared/src/sh_pal_windows.c:384"
+      ],
+      "files": 1,
+      "functions": 8,
+      "sites": 8
+    },
+    "scalar_decl": {
+      "details": {
+        "int": 13,
+        "long long": 4,
+        "unsigned char": 1,
+        "unsigned int": 1,
+        "unsigned long": 9,
+        "unsigned long long": 9,
+        "volatile int": 1
+      },
+      "examples": [
+        "shared/src/sh_pal_windows.c:129",
+        "shared/src/sh_pal_windows.c:143",
+        "shared/src/sh_pal_windows.c:145"
+      ],
+      "files": 2,
+      "functions": 21,
+      "sites": 38
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:140",
+        "shared/src/sh_pal_windows.c:147",
+        "shared/src/sh_pal_windows.c:170"
+      ],
+      "files": 2,
+      "functions": 24,
+      "sites": 50
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:164",
+        "shared/src/sh_pal_windows.c:218",
+        "shared/src/sh_pal_windows.c:236"
+      ],
+      "files": 2,
+      "functions": 0,
+      "sites": 7
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:44"
+      ],
+      "files": 1,
+      "functions": 0,
+      "sites": 1
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_pal_windows.c:101",
+        "shared/src/sh_pal_windows.c:102",
+        "shared/src/sh_pal_windows.c:103"
+      ],
+      "files": 1,
+      "functions": 21,
+      "sites": 44
+    },
+    "volatile_read": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_worker_pool.c:47"
+      ],
+      "files": 1,
+      "functions": 1,
+      "sites": 1
+    },
+    "volatile_write": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_worker_pool.c:106",
+        "shared/src/sh_worker_pool.c:140"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 2
+    }
+  },
+  "native-survey": {
+    "ArraySubscriptExpr": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:114",
+        "arbor/src/ar_alns.c:115",
+        "arbor/src/ar_alns.c:127"
+      ],
+      "files": 185,
+      "functions": 1686,
+      "sites": 14631
+    },
+    "AtomicExpr": {
+      "details": {},
+      "examples": [
+        "ralph/src/detect.c:37",
+        "ralph/src/detect.c:41",
+        "ralph/src/detect.c:579"
+      ],
+      "files": 5,
+      "functions": 19,
+      "sites": 21
+    },
+    "CompoundLiteralExpr": {
+      "details": {},
+      "examples": [
+        "carta/src/ct_mvt.c:473",
+        "carta/src/ct_mvt.c:478",
+        "carta/src/ct_mvt.c:484"
+      ],
+      "files": 26,
+      "functions": 50,
+      "sites": 250
+    },
+    "ConditionalOperator": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:272",
+        "arbor/src/ar_alns.c:288",
+        "arbor/src/ar_alns.c:400"
+      ],
+      "files": 191,
+      "functions": 1038,
+      "sites": 2197
+    },
+    "DesignatedInitExpr": {
+      "details": {},
+      "examples": [
+        "carta/api/src/main.c:1203",
+        "carta/api/src/main.c:1447",
+        "carta/api/src/main.c:1497"
+      ],
+      "files": 54,
+      "functions": 73,
+      "sites": 1620
+    },
+    "DoStmt": {
+      "details": {},
+      "examples": [
+        "carta/api/src/main.c:1071",
+        "carta/api/src/main.c:1459",
+        "carta/api/src/main.c:1608"
+      ],
+      "files": 38,
+      "functions": 139,
+      "sites": 576
+    },
+    "ForStmt": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:113",
+        "arbor/src/ar_alns.c:126",
+        "arbor/src/ar_alns.c:150"
+      ],
+      "files": 173,
+      "functions": 1106,
+      "sites": 3375
+    },
+    "GotoStmt": {
+      "details": {},
+      "examples": [
+        "carta/src/ct_metatile.c:852",
+        "carta/src/ct_multipolygon.c:376",
+        "carta/src/ct_multipolygon.c:415"
+      ],
+      "files": 31,
+      "functions": 56,
+      "sites": 381
+    },
+    "InitListExpr": {
+      "details": {},
+      "examples": [
+        "carta/api/src/main.c:104",
+        "carta/api/src/main.c:105",
+        "carta/api/src/main.c:1060"
+      ],
+      "files": 109,
+      "functions": 180,
+      "sites": 1138
+    },
+    "LabelStmt": {
+      "details": {},
+      "examples": [
+        "carta/src/ct_metatile.c:887",
+        "carta/src/ct_multipolygon.c:460",
+        "carta/src/ct_pbf.c:1169"
+      ],
+      "files": 31,
+      "functions": 56,
+      "sites": 69
+    },
+    "SwitchStmt": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:186",
+        "arbor/src/ar_alns.c:239",
+        "carta/api/src/main.c:1325"
+      ],
+      "files": 83,
+      "functions": 180,
+      "sites": 197
+    },
+    "WhileStmt": {
+      "details": {},
+      "examples": [
+        "carta/api/src/main.c:306",
+        "carta/api/src/main.c:309",
+        "carta/api/src/main.c:320"
+      ],
+      "files": 114,
+      "functions": 355,
+      "sites": 528
+    },
+    "address_of": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:151",
+        "arbor/src/ar_alns.c:165",
+        "arbor/src/ar_alns.c:394"
+      ],
+      "files": 189,
+      "functions": 1123,
+      "sites": 5502
+    },
+    "aggregate_field": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:23",
+        "arbor/src/ar_alns.c:34",
+        "arbor/src/ar_alns.c:38"
+      ],
+      "files": 39,
+      "functions": 0,
+      "sites": 87
+    },
+    "arithmetic": {
+      "details": {
+        "%": 102,
+        "*": 4760,
+        "+": 4489,
+        "-": 3248,
+        "/": 1440
+      },
+      "examples": [
+        "arbor/src/ar_alns.c:106",
+        "arbor/src/ar_alns.c:120",
+        "arbor/src/ar_alns.c:124"
+      ],
+      "files": 208,
+      "functions": 1799,
+      "sites": 14039
+    },
+    "assignment": {
+      "details": {
+        "&=": 18,
+        "*=": 108,
+        "+=": 1657,
+        "-=": 272,
+        "/=": 38,
+        "<<=": 1,
+        "=": 23408,
+        ">>=": 2,
+        "^=": 39,
+        "|=": 48
+      },
+      "examples": [
+        "arbor/src/ar_alns.c:113",
+        "arbor/src/ar_alns.c:115",
+        "arbor/src/ar_alns.c:126"
+      ],
+      "files": 223,
+      "functions": 2568,
+      "sites": 25591
+    },
+    "atomic_type": {
+      "details": {},
+      "examples": [
+        "ralph/src/detect.c:34",
+        "ralph/src/detect.c:576",
+        "ralph/src/lap.c:67"
+      ],
+      "files": 3,
+      "functions": 0,
+      "sites": 6
+    },
+    "attribute": {
+      "details": {
+        "format": 3,
+        "noinline": 1,
+        "packed": 12,
+        "unused": 2
+      },
+      "examples": [
+        "carta/src/ct_serialize.c:116",
+        "carta/src/ct_serialize.c:136",
+        "carta/src/ct_serialize.c:151"
+      ],
+      "files": 6,
+      "functions": 5,
+      "sites": 18
+    },
+    "bitwise": {
+      "details": {
+        "&": 300,
+        "<<": 271,
+        ">>": 158,
+        "^": 40,
+        "|": 222
+      },
+      "examples": [
+        "carta/api/src/main.c:832",
+        "carta/api/src/main.c:874",
+        "carta/api/src/main.c:896"
+      ],
+      "files": 69,
+      "functions": 184,
+      "sites": 991
+    },
+    "builtin": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:191",
+        "arbor/src/ar_alns.c:275",
+        "arbor/src/ar_alns.c:291"
+      ],
+      "files": 207,
+      "functions": 1692,
+      "sites": 10244
+    },
+    "compound_assignment": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:115",
+        "arbor/src/ar_alns.c:128",
+        "arbor/src/ar_alns.c:617"
+      ],
+      "files": 129,
+      "functions": 592,
+      "sites": 2183
+    },
+    "definition": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:109",
+        "arbor/src/ar_alns.c:139",
+        "arbor/src/ar_alns.c:179"
+      ],
+      "files": 239,
+      "functions": 4810,
+      "sites": 4810
+    },
+    "dereference": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:188",
+        "arbor/src/ar_alns.c:191",
+        "arbor/src/ar_alns.c:197"
+      ],
+      "files": 168,
+      "functions": 760,
+      "sites": 2758
+    },
+    "direct_call": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:120",
+        "arbor/src/ar_alns.c:124",
+        "arbor/src/ar_alns.c:191"
+      ],
+      "files": 232,
+      "functions": 3449,
+      "sites": 26421
+    },
+    "inc_dec": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:113",
+        "arbor/src/ar_alns.c:126",
+        "arbor/src/ar_alns.c:150"
+      ],
+      "files": 189,
+      "functions": 1567,
+      "sites": 5830
+    },
+    "indirect_call": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:366",
+        "arbor/src/ar_alns.c:479",
+        "arbor/src/ar_alns.c:480"
+      ],
+      "files": 33,
+      "functions": 64,
+      "sites": 109
+    },
+    "integer_conversion": {
+      "details": {
+        "ARAcceptType -> unsigned int": 7,
+        "ARStatus -> unsigned int": 148,
+        "BranchDir -> unsigned int": 2,
+        "CTAsciiCharset -> unsigned int": 3,
+        "CTBoundaryType -> unsigned char": 1,
+        "CTBoundaryType -> unsigned int": 3,
+        "CTGeomType -> unsigned int": 13,
+        "CTGeomType -> unsigned long long": 1,
+        "CTLabelAnchor -> unsigned int": 1,
+        "CTLayer -> unsigned int": 11,
+        "CTMemberType -> unsigned int": 2,
+        "CTOSMFeatureClass -> unsigned char": 2,
+        "CTOSMFeatureClass -> unsigned int": 19,
+        "CTPlaceType -> unsigned char": 1,
+        "CTPlaceType -> unsigned int": 5,
+        "CTRailwayType -> unsigned int": 2,
+        "CTRoadType -> unsigned int": 2,
+        "CTStatus -> unsigned int": 39,
+        "CTWaterwayType -> unsigned int": 2,
+        "Clay_RenderCommandType -> int": 3,
+        "ColType -> unsigned int": 13,
+        "CsAlign -> unsigned int": 8,
+        "CsButtonVariant -> unsigned int": 1,
+        "CsSoftPlatform -> unsigned int": 2,
+        "CsTuiBoxStyle -> unsigned int": 3,
+        "CsTuiColorMode -> unsigned int": 3,
+        "FWDedupStrategy -> unsigned int": 6,
+        "FWStatus -> double": 6,
+        "FWStatus -> int": 2,
+        "FWStatus -> unsigned int": 7,
+        "GLPKOOPStatus -> unsigned int": 17,
+        "GMICutRejectReason -> unsigned int": 3,
+        "LCEntityType -> unsigned char": 1,
+        "LCEntityType -> unsigned int": 5,
+        "LCFeatureClass -> unsigned char": 1,
+        "LCFeatureClass -> unsigned int": 19,
+        "LCStatus -> unsigned int": 13,
+        "LODPreset -> unsigned int": 4,
+        "LPBFCPRefactorReason -> unsigned int": 2,
+        "LPBasisAction -> int": 1,
+        "LPBasisAction -> unsigned int": 1,
+        "LPConflictMemberTypeInternal -> int": 2,
+        "LPConflictMemberTypeInternal -> unsigned int": 10,
+        "LPDispatchBackend -> int": 2,
+        "LPDispatchBackend -> unsigned int": 11,
+        "LPExternalBackendKind -> unsigned int": 6,
+        "LPExternalProvider -> int": 1,
+        "LPExternalProvider -> unsigned int": 11,
+        "LPGLPKPerturbEvent -> unsigned int": 3,
+        "LPGLPKPerturbState -> unsigned int": 1,
+        "LPGLPKSMCPBasis -> unsigned int": 1,
+        "LPPeriodicCostDampenReason -> int": 2,
+        "LPPeriodicCostDampenReason -> unsigned int": 4,
+        "LPPhase1ComputeContext -> unsigned int": 2,
+        "LPPhase1NoPivotForceReason -> int": 2,
+        "LPPhase1NoPivotForceReason -> unsigned int": 11,
+        "LPPhase1RecomputeReason -> unsigned int": 2,
+        "LPReinvertDecision -> int": 1,
+        "LPReinvertDecision -> unsigned int": 8,
+        "LPReinvertReason -> int": 1,
+        "LPReinvertReason -> unsigned int": 1,
+        "LPSection -> unsigned int": 14,
+        "LPSolverStage -> unsigned int": 1,
+        "LPTokenType -> unsigned int": 121,
+        "LUFailureReason -> int": 7,
+        "LUFailureReason -> unsigned int": 13,
+        "LUNumericBackend -> int": 1,
+        "LUNumericBackend -> unsigned int": 6,
+        "LUNumericMode -> unsigned int": 2,
+        "LUSparseFallbackReason -> unsigned int": 1,
+        "LUSparseNumericFailureReason -> unsigned int": 2,
+        "LUUpdateBackend -> unsigned int": 1,
+        "MIPLPDualFailReason -> unsigned int": 1,
+        "MPSSection -> unsigned int": 1,
+        "MVTValType -> unsigned int": 5,
+        "MultiTransformType -> unsigned int": 3,
+        "NodeSelectStrategy -> unsigned int": 2,
+        "NxCsvStatus -> unsigned int": 2,
+        "NxDiffStatus -> unsigned int": 2,
+        "NxDiscoverStatus -> unsigned int": 2,
+        "NxEmitStatus -> unsigned int": 3,
+        "NxIngestFormat -> unsigned int": 2,
+        "NxIngestStatus -> unsigned int": 5,
+        "NxIssueSeverity -> int": 1,
+        "NxIssueSeverity -> unsigned int": 1,
+        "NxMergeStatus -> unsigned int": 3,
+        "NxPdfStatus -> unsigned int": 2,
+        "NxRuleType -> unsigned int": 5,
+        "NxSeverity -> unsigned int": 6,
+        "NxStage -> int": 2,
+        "NxStage -> unsigned int": 2,
+        "NxValidateStatus -> unsigned int": 4,
+        "NxVerifyStatus -> unsigned int": 1,
+        "NxXformStatus -> unsigned int": 4,
+        "NxXlsxStatus -> unsigned int": 2,
+        "P1DirDeferReason -> unsigned int": 3,
+        "P1DirSkipFollowupKind -> unsigned int": 1,
+        "P1FollowupEvent -> unsigned int": 3,
+        "P1RecoveryProfile -> unsigned int": 2,
+        "P1ZoneResult -> unsigned int": 15,
+        "P2ZoneResult -> unsigned int": 12,
+        "PdfFontType -> unsigned int": 4,
+        "PdfObjType -> unsigned int": 84,
+        "PostsolveOpType -> unsigned int": 1,
+        "RalphBasisStatus -> RalphLPBasisStatus": 2,
+        "RalphBasisStatus -> unsigned int": 1,
+        "RalphErrorAPIId -> unsigned int": 1,
+        "RalphErrorCode -> unsigned int": 1,
+        "RalphErrorDomain -> unsigned int": 1,
+        "RalphLPAlgorithm -> unsigned int": 4,
+        "RalphLPBasisStatus -> RalphBasisStatus": 2,
+        "RalphLPCrossoverMode -> unsigned int": 1,
+        "RalphLPExternalAdapterResult -> int": 1,
+        "RalphLPExternalBackendKind -> unsigned int": 1,
+        "RalphLPExternalProvider -> int": 12,
+        "RalphLPExternalProvider -> unsigned int": 7,
+        "RalphLPFallbackReason -> int": 1,
+        "RalphLPFallbackReason -> unsigned int": 2,
+        "RalphLPObjSense -> RalphObjSense": 1,
+        "RalphLPSense -> RalphSense": 2,
+        "RalphLPStatus -> RalphStatus": 3,
+        "RalphLPStatus -> int": 23,
+        "RalphLPVarType -> RalphVarType": 3,
+        "RalphLagrangianType -> unsigned int": 5,
+        "RalphLapAlgorithm -> unsigned int": 1,
+        "RalphLapCostType -> unsigned int": 4,
+        "RalphLapObjective -> unsigned int": 17,
+        "RalphLapStatus -> unsigned int": 17,
+        "RalphMIPBranchDirection -> int": 1,
+        "RalphMIPStartRepairMode -> RalphMIPStartRepairPolicy": 2,
+        "RalphMIPStartRepairMode -> int": 4,
+        "RalphMIPStartRepairMode -> unsigned int": 2,
+        "RalphMIPStartRepairPolicy -> RalphMIPStartRepairMode": 2,
+        "RalphMIPStartState -> RalphMIPStartStatus": 1,
+        "RalphMIPStartStatus -> RalphMIPStartState": 1,
+        "RalphNetflowAlgorithm -> unsigned int": 1,
+        "RalphNetflowObjective -> unsigned int": 2,
+        "RalphNetflowPricing -> unsigned int": 1,
+        "RalphNetflowStatus -> unsigned int": 10,
+        "RalphNetworkType -> unsigned int": 7,
+        "RalphObjSense -> RalphLPObjSense": 1,
+        "RalphObjSense -> int": 1,
+        "RalphParamId -> int": 55,
+        "RalphParamId -> unsigned int": 8,
+        "RalphParamScope -> int": 8,
+        "RalphParamScope -> unsigned int": 4,
+        "RalphParamValueType -> int": 12,
+        "RalphParamValueType -> unsigned int": 12,
+        "RalphRefactorReason -> unsigned int": 2,
+        "RalphSense -> RalphLPSense": 1,
+        "RalphSense -> char": 5,
+        "RalphSense -> int": 2,
+        "RalphSense -> unsigned int": 5,
+        "RalphSetCoverType -> unsigned int": 6,
+        "RalphSolveMode -> int": 2,
+        "RalphSolveMode -> unsigned int": 4,
+        "RalphStatus -> RalphLPStatus": 5,
+        "RalphStatus -> int": 114,
+        "RalphStepStrategy -> unsigned int": 3,
+        "RalphVarType -> RalphLPVarType": 2,
+        "RalphVarType -> char": 3,
+        "RalphVarType -> unsigned int": 5,
+        "RenderPreset -> unsigned int": 1,
+        "SGAcceptType -> ARAcceptType": 2,
+        "SGAcceptType -> unsigned int": 5,
+        "SGConstructMethod -> unsigned int": 2,
+        "SGDemandSignConvention -> unsigned int": 7,
+        "SGPDPolicy -> unsigned char": 1,
+        "SGPDPolicy -> unsigned int": 4,
+        "SGPenaltyTypePublic -> int": 1,
+        "SGPenaltyTypePublic -> unsigned int": 1,
+        "SGPriorityRemovalPolicy -> unsigned int": 3,
+        "SGProfile -> int": 6,
+        "SGProfile -> unsigned int": 1,
+        "SGRequestKind -> unsigned int": 92,
+        "SGRequestLock -> unsigned char": 1,
+        "SGRequestLock -> unsigned int": 6,
+        "SGScale -> int": 4,
+        "SGScale -> unsigned int": 1,
+        "SGSolvePhase -> unsigned int": 4,
+        "SGStatus -> int": 15,
+        "SGStatus -> unsigned int": 153,
+        "SGStopType -> unsigned int": 2,
+        "SGTaskType -> unsigned int": 21,
+        "SGViolationType -> unsigned int": 1,
+        "SHHashmapStatus -> unsigned int": 5,
+        "SHHeapStatus -> unsigned int": 1,
+        "SHPwlExtrapolation -> unsigned int": 2,
+        "SHRngType -> unsigned int": 5,
+        "SHStatus -> unsigned int": 14,
+        "SHUnitSystem -> unsigned int": 1,
+        "SPPCutKind -> unsigned int": 1,
+        "ShApiStreamStatus -> int": 3,
+        "ShApiType -> unsigned int": 2,
+        "ShCircuitState -> unsigned int": 2,
+        "ShCsvStatus -> unsigned int": 1,
+        "ShCsvTokenType -> unsigned int": 3,
+        "ShJsonStatus -> unsigned int": 28,
+        "ShJsonType -> unsigned char": 1,
+        "ShJsonType -> unsigned int": 113,
+        "ShLogFormat -> unsigned int": 2,
+        "ShLogLevel -> unsigned int": 9,
+        "ShMetricType -> unsigned int": 3,
+        "ShPdf2strucEmitMode -> unsigned int": 1,
+        "ShPdf2strucStatus -> unsigned int": 2,
+        "ShXmlTokenType -> unsigned int": 19,
+        "VLAlgorithm -> unsigned int": 1,
+        "VLProfile -> int": 3,
+        "VLProfile -> unsigned int": 2,
+        "VLStatus -> int": 1,
+        "VLStatus -> unsigned int": 29,
+        "VLWeightType -> unsigned int": 6,
+        "VarSelectStrategy -> unsigned int": 1,
+        "VarStatus -> int": 5,
+        "VarStatus -> unsigned int": 200,
+        "XformTransform -> unsigned int": 1,
+        "XformType -> unsigned int": 3,
+        "_Bool -> int": 146,
+        "char -> RalphSense": 1,
+        "char -> int": 780,
+        "char -> unsigned char": 122,
+        "double -> int": 136,
+        "double -> long": 5,
+        "double -> long long": 4,
+        "double -> unsigned int": 9,
+        "double -> unsigned long": 4,
+        "double -> unsigned long long": 5,
+        "double -> unsigned short": 1,
+        "enum (unnamed at /Users/mark/artalis.io/src/otto/surge/src/sg_reader.c:153:5) -> unsigned int": 1,
+        "enum LPPhase1DualRescueExitReason -> unsigned int": 1,
+        "float -> int": 74,
+        "float -> unsigned char": 44,
+        "float -> unsigned int": 13,
+        "float -> unsigned long": 4,
+        "float -> unsigned short": 53,
+        "int -> ARAcceptType": 2,
+        "int -> ARStatus": 269,
+        "int -> ARStopReason": 9,
+        "int -> BranchDir": 7,
+        "int -> CTAsciiCharset": 5,
+        "int -> CTBoundaryType": 2,
+        "int -> CTGeomType": 5,
+        "int -> CTLabelAnchor": 9,
+        "int -> CTLayer": 124,
+        "int -> CTMemberType": 1,
+        "int -> CTOSMFeatureClass": 18,
+        "int -> CTPlaceType": 15,
+        "int -> CTRailwayType": 1,
+        "int -> CTRoadType": 1,
+        "int -> CTStatus": 127,
+        "int -> CTWaterwayType": 1,
+        "int -> Clay_FloatingAttachPointType": 2,
+        "int -> Clay_FloatingAttachToElement": 1,
+        "int -> Clay_LayoutAlignmentX": 12,
+        "int -> Clay_LayoutAlignmentY": 11,
+        "int -> Clay_LayoutDirection": 7,
+        "int -> Clay__SizingType": 41,
+        "int -> ColType": 8,
+        "int -> CsButtonVariant": 1,
+        "int -> CsErrorCode": 18,
+        "int -> CsHitZone": 10,
+        "int -> CsProviderStatus": 18,
+        "int -> CsRouteMode": 1,
+        "int -> CsRouteProfile": 1,
+        "int -> CsSoftEventType": 1,
+        "int -> CsSoftPlatform": 2,
+        "int -> CsTuiBoxStyle": 1,
+        "int -> CsTuiColorMode": 4,
+        "int -> CutType": 8,
+        "int -> FWDedupStrategy": 1,
+        "int -> FWStatus": 33,
+        "int -> GLPKOOPStatus": 28,
+        "int -> GMICutRejectReason": 7,
+        "int -> LCEntityType": 3,
+        "int -> LCFeatureClass": 42,
+        "int -> LCStatus": 50,
+        "int -> LODPreset": 7,
+        "int -> LPBFCPRefactorReason": 2,
+        "int -> LPBasisAction": 6,
+        "int -> LPConflictMemberTypeInternal": 3,
+        "int -> LPDispatchBackend": 14,
+        "int -> LPExternalBackendKind": 3,
+        "int -> LPExternalProvider": 23,
+        "int -> LPGLPKPerturbEvent": 3,
+        "int -> LPGLPKPerturbState": 1,
+        "int -> LPGLPKSMCPBasis": 1,
+        "int -> LPPeriodicCostDampenReason": 14,
+        "int -> LPPhase1ComputeContext": 2,
+        "int -> LPPhase1NoPivotForceReason": 34,
+        "int -> LPPhase1RecomputeReason": 22,
+        "int -> LPReinvertDecision": 12,
+        "int -> LPReinvertReason": 10,
+        "int -> LPSection": 17,
+        "int -> LPSolverStage": 9,
+        "int -> LPTokenType": 27,
+        "int -> LUFailureReason": 39,
+        "int -> LUNumericBackend": 4,
+        "int -> LUNumericMode": 4,
+        "int -> LUSparseFallbackReason": 1,
+        "int -> LUSparseNumericFailureReason": 2,
+        "int -> LUUpdateBackend": 1,
+        "int -> MIPLPDualFailReason": 5,
+        "int -> MPSSection": 9,
+        "int -> MVTValType": 9,
+        "int -> MultiTransformType": 5,
+        "int -> NodeSelectStrategy": 3,
+        "int -> NxCsvStatus": 6,
+        "int -> NxDiffStatus": 9,
+        "int -> NxDiscoverStatus": 10,
+        "int -> NxEmitStatus": 12,
+        "int -> NxIngestFormat": 4,
+        "int -> NxIngestStatus": 11,
+        "int -> NxIssueSeverity": 45,
+        "int -> NxMergeStatus": 9,
+        "int -> NxPdfStatus": 10,
+        "int -> NxRuleType": 4,
+        "int -> NxSeverity": 2,
+        "int -> NxStage": 48,
+        "int -> NxValidateStatus": 10,
+        "int -> NxVerifyStatus": 4,
+        "int -> NxXformStatus": 10,
+        "int -> NxXlsxStatus": 7,
+        "int -> P1DirDeferReason": 3,
+        "int -> P1DirSkipFollowupKind": 3,
+        "int -> P1FollowupEvent": 5,
+        "int -> P1RecoveryProfile": 1,
+        "int -> P1ZoneResult": 64,
+        "int -> P2ZoneResult": 20,
+        "int -> PdfFontType": 5,
+        "int -> PdfObjType": 14,
+        "int -> PostsolveOpType": 3,
+        "int -> RalphBasisStatus": 5,
+        "int -> RalphConflictMemberType": 3,
+        "int -> RalphErrorAPIId": 274,
+        "int -> RalphErrorCode": 274,
+        "int -> RalphErrorDomain": 274,
+        "int -> RalphLPAlgorithm": 11,
+        "int -> RalphLPCrossoverMode": 4,
+        "int -> RalphLPExternalAdapterResult": 1,
+        "int -> RalphLPExternalBackendKind": 12,
+        "int -> RalphLPExternalFailureReason": 14,
+        "int -> RalphLPExternalFailureStage": 3,
+        "int -> RalphLPExternalProvider": 13,
+        "int -> RalphLPFallbackReason": 9,
+        "int -> RalphLPObjSense": 7,
+        "int -> RalphLPProgressPhase": 7,
+        "int -> RalphLPSense": 34,
+        "int -> RalphLPStatus": 2,
+        "int -> RalphLPVarType": 19,
+        "int -> RalphLagrangianType": 1,
+        "int -> RalphLapAlgorithm": 5,
+        "int -> RalphLapCostType": 7,
+        "int -> RalphLapObjective": 4,
+        "int -> RalphLapStatus": 97,
+        "int -> RalphMIPBranchDirection": 3,
+        "int -> RalphMIPStartRepairMode": 4,
+        "int -> RalphMIPStartStatus": 10,
+        "int -> RalphNetflowAlgorithm": 2,
+        "int -> RalphNetflowObjective": 4,
+        "int -> RalphNetflowPricing": 2,
+        "int -> RalphNetflowStatus": 66,
+        "int -> RalphNetworkType": 5,
+        "int -> RalphParamId": 65,
+        "int -> RalphParamScope": 65,
+        "int -> RalphParamValueType": 65,
+        "int -> RalphRefactorReason": 2,
+        "int -> RalphSetCoverType": 5,
+        "int -> RalphSolveMode": 3,
+        "int -> RalphStatus": 376,
+        "int -> RalphStepStrategy": 2,
+        "int -> RalphSubgradientStatus": 5,
+        "int -> RenderPreset": 4,
+        "int -> SGAcceptType": 4,
+        "int -> SGConstructMethod": 26,
+        "int -> SGDemandSignConvention": 3,
+        "int -> SGPDPolicy": 3,
+        "int -> SGPriorityRemovalPolicy": 1,
+        "int -> SGProfile": 1,
+        "int -> SGRequestKind": 3,
+        "int -> SGRequestLock": 3,
+        "int -> SGScale": 7,
+        "int -> SGSolvePhase": 7,
+        "int -> SGStatus": 494,
+        "int -> SGStopType": 2,
+        "int -> SGTaskType": 12,
+        "int -> SGViolationType": 19,
+        "int -> SHGridStatus": 5,
+        "int -> SHHashmapStatus": 16,
+        "int -> SHHeapStatus": 18,
+        "int -> SHPwlExtrapolation": 1,
+        "int -> SHRngType": 1,
+        "int -> SHStatus": 32,
+        "int -> SHUnitSystem": 3,
+        "int -> SPPCutKind": 1,
+        "int -> ShApiStreamStatus": 2,
+        "int -> ShApiType": 5,
+        "int -> ShCircuitState": 7,
+        "int -> ShCsvStatus": 3,
+        "int -> ShCsvTokenType": 9,
+        "int -> ShJsonStatus": 43,
+        "int -> ShJsonType": 7,
+        "int -> ShLogFormat": 10,
+        "int -> ShLogLevel": 309,
+        "int -> ShMetricType": 4,
+        "int -> ShPdf2strucEmitMode": 2,
+        "int -> ShPdf2strucStatus": 29,
+        "int -> ShXmlTokenType": 24,
+        "int -> SimplexPhase": 10,
+        "int -> VLAlgorithm": 3,
+        "int -> VLProfile": 9,
+        "int -> VLStatus": 144,
+        "int -> VLWeightType": 7,
+        "int -> VarSelectStrategy": 2,
+        "int -> VarStatus": 46,
+        "int -> XformTransform": 5,
+        "int -> XformType": 5,
+        "int -> _Bool": 501,
+        "int -> char": 586,
+        "int -> clockid_t": 2,
+        "int -> double": 1534,
+        "int -> enum (unnamed at /Users/mark/artalis.io/src/otto/surge/src/sg_reader.c:153:5)": 4,
+        "int -> enum LPPhase1DualRescueExitReason": 8,
+        "int -> float": 592,
+        "int -> long": 60,
+        "int -> long long": 331,
+        "int -> short": 17,
+        "int -> signed char": 4,
+        "int -> unsigned char": 613,
+        "int -> unsigned int": 5267,
+        "int -> unsigned long": 5240,
+        "int -> unsigned long long": 248,
+        "int -> unsigned short": 850,
+        "long -> double": 6,
+        "long -> int": 25,
+        "long -> long long": 2,
+        "long -> unsigned int": 2,
+        "long -> unsigned long": 77,
+        "long -> unsigned long long": 10,
+        "long long -> double": 31,
+        "long long -> int": 23,
+        "long long -> long": 2,
+        "long long -> unsigned long": 10,
+        "long long -> unsigned long long": 7,
+        "short -> int": 12,
+        "signed char -> int": 12,
+        "unsigned char -> CTBoundaryType": 1,
+        "unsigned char -> CTOSMFeatureClass": 2,
+        "unsigned char -> CTPlaceType": 1,
+        "unsigned char -> LCEntityType": 2,
+        "unsigned char -> LCFeatureClass": 2,
+        "unsigned char -> SGRequestLock": 1,
+        "unsigned char -> _Bool": 1,
+        "unsigned char -> char": 7,
+        "unsigned char -> double": 1,
+        "unsigned char -> int": 1065,
+        "unsigned char -> long": 3,
+        "unsigned char -> unsigned int": 51,
+        "unsigned char -> unsigned long": 4,
+        "unsigned char -> unsigned long long": 15,
+        "unsigned char -> unsigned short": 3,
+        "unsigned int -> CTMemberType": 1,
+        "unsigned int -> CsTuiBoxStyle": 2,
+        "unsigned int -> LUFailureReason": 1,
+        "unsigned int -> RalphVarType": 1,
+        "unsigned int -> SGRequestKind": 1,
+        "unsigned int -> ShJsonType": 1,
+        "unsigned int -> VLProfile": 1,
+        "unsigned int -> char": 33,
+        "unsigned int -> double": 73,
+        "unsigned int -> float": 3,
+        "unsigned int -> int": 92,
+        "unsigned int -> long": 2,
+        "unsigned int -> long long": 44,
+        "unsigned int -> unsigned char": 65,
+        "unsigned int -> unsigned long": 1016,
+        "unsigned int -> unsigned long long": 24,
+        "unsigned int -> unsigned short": 7,
+        "unsigned long -> double": 68,
+        "unsigned long -> float": 9,
+        "unsigned long -> int": 161,
+        "unsigned long -> long": 2,
+        "unsigned long -> long long": 19,
+        "unsigned long -> unsigned int": 64,
+        "unsigned long -> unsigned long long": 107,
+        "unsigned long -> unsigned short": 4,
+        "unsigned long long -> double": 19,
+        "unsigned long long -> int": 13,
+        "unsigned long long -> long": 4,
+        "unsigned long long -> long long": 55,
+        "unsigned long long -> unsigned char": 18,
+        "unsigned long long -> unsigned int": 18,
+        "unsigned long long -> unsigned long": 118,
+        "unsigned short -> float": 9,
+        "unsigned short -> int": 143,
+        "unsigned short -> unsigned char": 3,
+        "unsigned short -> unsigned int": 12,
+        "unsigned short -> unsigned long": 21
+      },
+      "examples": [
+        "arbor/src/ar_alns.c:153",
+        "arbor/src/ar_alns.c:167",
+        "arbor/src/ar_alns.c:186"
+      ],
+      "files": 233,
+      "functions": 2672,
+      "sites": 27538
+    },
+    "macro_expansion": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:155",
+        "arbor/src/ar_alns.c:156",
+        "arbor/src/ar_alns.c:169"
+      ],
+      "files": 228,
+      "functions": 0,
+      "sites": 17065
+    },
+    "member": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:106",
+        "arbor/src/ar_alns.c:113",
+        "arbor/src/ar_alns.c:114"
+      ],
+      "files": 218,
+      "functions": 3233,
+      "sites": 48380
+    },
+    "nested_assignment": {
+      "details": {},
+      "examples": [
+        "carta/src/ct_ascii.c:124",
+        "carta/src/ct_ascii.c:124",
+        "carta/src/ct_boundary.c:34"
+      ],
+      "files": 7,
+      "functions": 9,
+      "sites": 20
+    },
+    "other_binary": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:100",
+        "arbor/src/ar_alns.c:113",
+        "arbor/src/ar_alns.c:114"
+      ],
+      "files": 231,
+      "functions": 2951,
+      "sites": 22070
+    },
+    "pointer_arithmetic": {
+      "details": {},
+      "examples": [
+        "carta/api/src/main.c:306",
+        "carta/api/src/main.c:308",
+        "carta/api/src/main.c:309"
+      ],
+      "files": 88,
+      "functions": 255,
+      "sites": 933
+    },
+    "pointer_cast": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:275",
+        "arbor/src/ar_alns.c:276",
+        "arbor/src/ar_alns.c:291"
+      ],
+      "files": 195,
+      "functions": 1504,
+      "sites": 7803
+    },
+    "pointer_decl": {
+      "details": {
+        "const_pointee": 4254,
+        "function": 73,
+        "object_or_void": 7919
+      },
+      "examples": [
+        "arbor/src/ar_alns.c:109",
+        "arbor/src/ar_alns.c:139",
+        "arbor/src/ar_alns.c:151"
+      ],
+      "files": 261,
+      "functions": 4055,
+      "sites": 12246
+    },
+    "pointer_integer": {
+      "details": {
+        "IntegralToPointer": 6,
+        "PointerToIntegral": 2
+      },
+      "examples": [
+        "carta/src/ct_rtree.c:364",
+        "fuelwise/api/src/main.c:322",
+        "ralph/api/src/main.c:316"
+      ],
+      "files": 7,
+      "functions": 7,
+      "sites": 8
+    },
+    "scalar_decl": {
+      "details": {
+        "ARStatus": 68,
+        "ARStopReason": 1,
+        "BranchDir": 2,
+        "CTAsciiCharset": 1,
+        "CTBoundaryType": 1,
+        "CTLabelAnchor": 2,
+        "CTLayer": 11,
+        "CTOSMFeatureClass": 4,
+        "CTPlaceType": 3,
+        "CTRailwayType": 1,
+        "CTRoadType": 1,
+        "CTStatus": 26,
+        "CTWaterwayType": 2,
+        "ColType": 3,
+        "CsErrorCode": 3,
+        "CsHitZone": 2,
+        "CsProviderStatus": 3,
+        "CsRouteMode": 2,
+        "CsRouteProfile": 2,
+        "CsSoftPlatform": 1,
+        "CsTuiBoxStyle": 4,
+        "CsTuiColorMode": 1,
+        "FWDedupStrategy": 1,
+        "FWStatus": 1,
+        "GLPKOOPStatus": 9,
+        "GMICutRejectReason": 1,
+        "LCEntityType": 4,
+        "LCFeatureClass": 5,
+        "LCStatus": 12,
+        "LODPreset": 1,
+        "LPBasisAction": 1,
+        "LPDispatchBackend": 12,
+        "LPExternalBackendKind": 6,
+        "LPExternalProvider": 26,
+        "LPPeriodicCostDampenReason": 5,
+        "LPPhase1ComputeContext": 2,
+        "LPPhase1NoPivotForceReason": 14,
+        "LPPhase1RecomputeReason": 5,
+        "LPReinvertDecision": 1,
+        "LPReinvertReason": 2,
+        "LPSection": 6,
+        "LPSolverStage": 2,
+        "LPTokenType": 2,
+        "LUFailureReason": 1,
+        "LUNumericBackend": 1,
+        "LUNumericMode": 1,
+        "MIPLPDualFailReason": 1,
+        "MPSSection": 1,
+        "MVTValType": 1,
+        "MultiTransformType": 1,
+        "NodeSelectStrategy": 2,
+        "NxCsvStatus": 2,
+        "NxDiffStatus": 2,
+        "NxDiscoverStatus": 2,
+        "NxEmitStatus": 3,
+        "NxIngestFormat": 2,
+        "NxIngestStatus": 3,
+        "NxIssueSeverity": 6,
+        "NxMergeStatus": 3,
+        "NxPdfStatus": 2,
+        "NxRuleType": 2,
+        "NxSeverity": 2,
+        "NxStage": 4,
+        "NxValidateStatus": 3,
+        "NxVerifyStatus": 1,
+        "NxXformStatus": 3,
+        "NxXlsxStatus": 2,
+        "P1DirDeferReason": 1,
+        "P1DirSkipFollowupKind": 1,
+        "P1FollowupEvent": 3,
+        "P1RecoveryProfile": 1,
+        "P1ZoneResult": 7,
+        "P2ZoneResult": 1,
+        "PdfFontType": 1,
+        "PdfObjType": 1,
+        "RalphBasisStatus": 1,
+        "RalphErrorAPIId": 11,
+        "RalphErrorCode": 11,
+        "RalphErrorDomain": 11,
+        "RalphLPAlgorithm": 7,
+        "RalphLPCrossoverMode": 2,
+        "RalphLPExternalBackendKind": 5,
+        "RalphLPExternalFailureReason": 2,
+        "RalphLPExternalProvider": 13,
+        "RalphLPFallbackReason": 2,
+        "RalphLPObjSense": 1,
+        "RalphLPProgressPhase": 2,
+        "RalphLPSense": 4,
+        "RalphLPStatus": 7,
+        "RalphLPVarType": 5,
+        "RalphLagrangianType": 1,
+        "RalphLapObjective": 20,
+        "RalphLapStatus": 17,
+        "RalphMIPStartRepairMode": 3,
+        "RalphMIPStartRepairPolicy": 1,
+        "RalphMIPStartStatus": 1,
+        "RalphNetflowStatus": 8,
+        "RalphNetworkType": 3,
+        "RalphObjSense": 2,
+        "RalphParamId": 31,
+        "RalphParamScope": 3,
+        "RalphParamValueType": 1,
+        "RalphSense": 4,
+        "RalphSetCoverType": 1,
+        "RalphSolveMode": 1,
+        "RalphStatus": 20,
+        "RalphSubgradientStatus": 1,
+        "RalphVarType": 5,
+        "RenderPreset": 1,
+        "SGConstructMethod": 1,
+        "SGDemandSignConvention": 7,
+        "SGPDPolicy": 2,
+        "SGPenaltyTypePublic": 1,
+        "SGPriorityRemovalPolicy": 2,
+        "SGProfile": 3,
+        "SGRequestKind": 4,
+        "SGRequestLock": 1,
+        "SGScale": 3,
+        "SGSolvePhase": 1,
+        "SGStatus": 15,
+        "SGTaskType": 3,
+        "SGViolationType": 1,
+        "SHHashmapStatus": 4,
+        "SHHeapStatus": 1,
+        "SHPwlExtrapolation": 1,
+        "SHRngType": 2,
+        "SHStatus": 12,
+        "SHUnitSystem": 1,
+        "ShApiStreamStatus": 2,
+        "ShApiType": 2,
+        "ShCircuitState": 2,
+        "ShCsvStatus": 1,
+        "ShCsvTokenType": 1,
+        "ShJsonStatus": 12,
+        "ShLogLevel": 9,
+        "ShMetricType": 1,
+        "ShPdf2strucStatus": 2,
+        "ShXmlTokenType": 1,
+        "VLProfile": 7,
+        "VLStatus": 24,
+        "VLWeightType": 3,
+        "VarStatus": 15,
+        "XformTransform": 1,
+        "XformType": 2,
+        "_Bool": 118,
+        "char": 77,
+        "const VLProfile": 6,
+        "const double": 10,
+        "const float": 3,
+        "const int": 43,
+        "const unsigned int": 1,
+        "const unsigned long": 4,
+        "const unsigned long long": 2,
+        "const unsigned short": 6,
+        "double": 4778,
+        "enum (unnamed at /Users/mark/artalis.io/src/otto/surge/src/sg_reader.c:153:5)": 1,
+        "enum LPPhase1DualRescueExitReason": 1,
+        "float": 558,
+        "int": 10648,
+        "long": 34,
+        "long long": 104,
+        "short": 12,
+        "signed char": 1,
+        "unsigned char": 211,
+        "unsigned int": 2311,
+        "unsigned long": 1804,
+        "unsigned long long": 280,
+        "unsigned short": 66,
+        "volatile int": 1
+      },
+      "examples": [
+        "arbor/src/ar_alns.c:110",
+        "arbor/src/ar_alns.c:111",
+        "arbor/src/ar_alns.c:124"
+      ],
+      "files": 257,
+      "functions": 3313,
+      "sites": 21767
+    },
+    "short_circuit": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:206",
+        "arbor/src/ar_alns.c:206",
+        "arbor/src/ar_alns.c:206"
+      ],
+      "files": 219,
+      "functions": 2195,
+      "sites": 9828
+    },
+    "struct": {
+      "details": {},
+      "examples": [
+        "arbor/src/ar_alns.c:15",
+        "arbor/src/ar_alns.c:26",
+        "arbor/src/ar_alns.c:37"
+      ],
+      "files": 109,
+      "functions": 4,
+      "sites": 226
+    },
+    "thread_local": {
+      "details": {},
+      "examples": [
+        "clayshards/clay-shards/src/cs_common.c:52",
+        "clayshards/clay-shards/src/cs_common.c:608",
+        "clayshards/clay-shards/src/cs_common.c:609"
+      ],
+      "files": 6,
+      "functions": 2,
+      "sites": 15
+    },
+    "union": {
+      "details": {},
+      "examples": [
+        "clayshards/clay-shards/src/cs_map_internal.h:47",
+        "shared/src/sh_dist.c:39",
+        "shared/src/sh_pdf2struc_internal.h:92"
+      ],
+      "files": 3,
+      "functions": 0,
+      "sites": 3
+    },
+    "union_member": {
+      "details": {},
+      "examples": [
+        "clayshards/clay-shards-soft/src/cs_soft.c:479",
+        "clayshards/clay-shards-soft/src/cs_soft.c:492",
+        "clayshards/clay-shards-soft/src/cs_soft.c:505"
+      ],
+      "files": 15,
+      "functions": 116,
+      "sites": 269
+    },
+    "variadic": {
+      "details": {},
+      "examples": [
+        "clayshards/clay-shards-tui/src/cs_tui.c:139",
+        "clayshards/clay-shards-tui/src/cs_tui_internal.h:141",
+        "nexus/src/nx_issue.c:70"
+      ],
+      "files": 15,
+      "functions": 20,
+      "sites": 22
+    },
+    "vector_type": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_render.c:139",
+        "shared/src/sh_render.c:141",
+        "shared/src/sh_render.c:229"
+      ],
+      "files": 1,
+      "functions": 2,
+      "sites": 22
+    },
+    "volatile_read": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_completion.c:88",
+        "shared/src/sh_worker_pool.c:47"
+      ],
+      "files": 2,
+      "functions": 2,
+      "sites": 2
+    },
+    "volatile_write": {
+      "details": {},
+      "examples": [
+        "shared/src/sh_completion.c:16",
+        "shared/src/sh_completion.c:72",
+        "shared/src/sh_worker_pool.c:106"
+      ],
+      "files": 2,
+      "functions": 4,
+      "sites": 4
+    }
+  }
+}

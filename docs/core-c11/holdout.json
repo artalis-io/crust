@@ -1,0 +1,124 @@
+{
+  "selection": "Independent reviewer selected five positive targets before measuring inventory reachability. Candidate conformance under the stated contracts. Registry contains exact upstream function bodies and no existing frozen adoption entry. Boundary examples only.",
+  "prologue": "#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n#include <stdlib.h>\n#include <string.h>\n#include <assert.h>\n",
+  "cases": [
+    {
+      "project": "keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "entry": "kl_parse_u16_decimal",
+      "source_parts": [
+        {
+          "file": "src/kl_cstr.c",
+          "lines": [
+            40,
+            51
+          ],
+          "file_sha256": "551053c0a944bc22dc29d5e5c0290c05261685284495cd776206d0154f02c511",
+          "section_sha256": "551a8b8a49f9285b891b292c313a26e97c23f3cedf96b35d1e4f96b634d3bcfd"
+        }
+      ],
+      "proposed_contract": "If len is positive and input is nonnull, the span is live, shared and initialized. Nonnull output points to writable uint16_t storage disjoint from the input. Failure leaves output unchanged. Success initializes it. The loop entry value is at most 65535 before the next multiply.",
+      "native_scope": "extracted whole definition and listed dependencies compiled with a fixture main",
+      "crust_judgment": "not_attempted",
+      "test_main": "\nint main(void) {\n    uint16_t out = 9;\n    assert(kl_parse_u16_decimal(\"65535\",5,&out)==0 && out==65535);\n    assert(kl_parse_u16_decimal(\"65536\",5,&out)==-1 && out==65535);\n    assert(kl_parse_u16_decimal(NULL,0,&out)==-1);\n    return 0;\n}\n"
+    },
+    {
+      "project": "hull",
+      "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+      "entry": "hl_hex_encode",
+      "source_parts": [
+        {
+          "file": "src/hull/utils/hex.c",
+          "lines": [
+            11,
+            31
+          ],
+          "file_sha256": "2ccc417a9a8764721d020ea4506bde84d659d791884d6fb7f95a1a01c0466c15",
+          "section_sha256": "644ffbe68b3e110f69021dc5bae5bb26859418f699b6426870b37bc5b3768018"
+        }
+      ],
+      "proposed_contract": "Initialized input span when nonnull, exclusive output span when nonnull, disjoint if both accessed. On success 2*in_len+1 bytes initialized. Some failures write byte zero before returning. Source table is immutable static storage.",
+      "native_scope": "extracted whole definition and listed dependencies compiled with a fixture main",
+      "crust_judgment": "not_attempted",
+      "test_main": "\nint main(void) {\n    uint8_t input[] = {0, 0xAF};\n    char output[5] = {'x','x','x','x','x'};\n    assert(hl_hex_encode(input,2,output,sizeof output)==0 && !strcmp(output,\"00af\"));\n    assert(hl_hex_encode(input,2,output,4)==-1 && output[0]==0);\n    assert(hl_hex_encode(NULL,0,output,1)==0 && output[0]==0);\n    return 0;\n}\n"
+    },
+    {
+      "project": "bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+      "entry": "checked_mul3_size",
+      "source_parts": [
+        {
+          "file": "src/model_session.c",
+          "lines": [
+            16,
+            26
+          ],
+          "file_sha256": "8a0cb9aeaf2ca2d941ab852af8ea7ee52083094a0c2d944212652744fc977763",
+          "section_sha256": "4aa1257aa87410c9774c872f34d832ca8d65e2bfbbb61d8d081f3db3fc91f1cd"
+        }
+      ],
+      "proposed_contract": "Exclusive size_t output for successful evaluation. On failure it remains unchanged. Each multiply is guarded with an unsigned quotient prior to execution. A successful first call initializes the temporary read by the second call.",
+      "native_scope": "extracted whole definition and listed dependencies compiled with a fixture main",
+      "crust_judgment": "not_attempted",
+      "test_main": "\nint main(void) {\n    size_t out = 17;\n    assert(checked_mul3_size(SIZE_MAX,2,0,&out)==-1 && out==17);\n    assert(checked_mul3_size(0,SIZE_MAX,SIZE_MAX,&out)==0 && out==0);\n    assert(checked_mul3_size(SIZE_MAX,1,2,&out)==-1 && out==0);\n    return 0;\n}\n"
+    },
+    {
+      "project": "inkleberry",
+      "revision": "33d774f443aa9766ed2c1ab9ad884caa286eb591",
+      "entry": "ifn_size_align",
+      "source_parts": [
+        {
+          "file": "src/foundation.c",
+          "lines": [
+            64,
+            69
+          ],
+          "file_sha256": "efb2790e2a9df19e1afd794710a5fb7c18a974f9262f468c25b3c8f716063a60",
+          "section_sha256": "3dbbdd57b453816eebbf0941169ca670d53a019e54a8dcd003d3284b337b5bbd"
+        },
+        {
+          "file": "src/foundation.c",
+          "lines": [
+            78,
+            85
+          ],
+          "file_sha256": "efb2790e2a9df19e1afd794710a5fb7c18a974f9262f468c25b3c8f716063a60",
+          "section_sha256": "51b1e9be83e89c6b4da8f85e67f752a8e9205c955ff11e93a84cd06706c0798a"
+        }
+      ],
+      "proposed_contract": "Exclusive writable size_t output or null. Failure preserves output. Success initializes it. Alignment precondition is established in the function; total is initialized only on successful checked addition. Result is a numeric size; placement still requires aligned backing.",
+      "native_scope": "extracted whole definition and listed dependencies compiled with a fixture main",
+      "crust_judgment": "not_attempted",
+      "test_main": "\nint main(void) {\n    size_t out = 19;\n    assert(!ifn_size_align(1,3,&out) && out==19);\n    assert(!ifn_size_align(SIZE_MAX,2,&out) && out==19);\n    assert(ifn_size_align(17,8,&out) && out==24);\n    assert(!ifn_size_align(17,8,NULL));\n    return 0;\n}\n"
+    },
+    {
+      "project": "otto",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+      "entry": "sh_step_free",
+      "source_parts": [
+        {
+          "file": "shared/include/sh_stepfunc.h",
+          "lines": [
+            30,
+            36
+          ],
+          "file_sha256": "791f3a9c88bbfbc1fb7220822d4dc4a11e39291464a18fabb3034d13258cf18d",
+          "section_sha256": "7815cd05b200ca0cc898fec6709143387ea0d08b364f50ebcc046748e1b0f90b"
+        },
+        {
+          "file": "shared/src/sh_stepfunc.c",
+          "lines": [
+            41,
+            48
+          ],
+          "file_sha256": "812bbc96013d907838de1279887db42bf7904fb67db7df474b79abe0d3612cec",
+          "section_sha256": "5929cfb924f0d32ff917b4cfa9bbee02ea293c9fad3dd885b20422e238bec2fa"
+        }
+      ],
+      "proposed_contract": "Input is null, or a uniquely owned malloc-family struct base with initialized x and y fields. Each child is null or a unique malloc-family allocation base distinct from the root and its sibling. No aliases permitting use survive consumption. Other metadata can remain uninitialized because the body never reads it.",
+      "native_scope": "extracted whole definition and listed dependencies compiled with a fixture main",
+      "crust_judgment": "not_attempted",
+      "test_main": "\nint main(void) {\n    SHStepFunc *s = malloc(sizeof *s);\n    if (!s) return 0;\n    s->x = malloc(sizeof *s->x);\n    s->y = NULL;\n    sh_step_free(s);\n    sh_step_free(NULL);\n    return 0;\n}\n"
+    }
+  ]
+}

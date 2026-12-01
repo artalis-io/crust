@@ -1,0 +1,360 @@
+[
+  {
+    "project": "Keel",
+    "classification": "B",
+    "pattern": "Allocator families and instances",
+    "locations": [
+      "include/keel/allocator.h:15",
+      "src/allocator.c:18",
+      "src/allocator_default_stdlib.c:23"
+    ],
+    "identity_owner_aliases": "Caller owns the allocation; copied table and context select compatible operations.",
+    "effects_obligations": "Require allocation base, compatible provenance and contractual size. The stdlib adapter ignores size and context; other providers may use them. A null release need not dispatch."
+  },
+  {
+    "project": "Keel",
+    "classification": "A",
+    "pattern": "Nullable first-member body reader",
+    "locations": [
+      "src/protocols/http/http_body_reader_buffer.c:15",
+      "src/protocols/http/http_body_reader_buffer.c:56"
+    ],
+    "identity_owner_aliases": "Reader owns a separately allocated byte buffer. Public base aliases the same live containing object.",
+    "effects_obligations": "Constructor cleans the parent on child failure. Append preserves or replaces the allocation; destructor releases buffer by capacity then parent. Unbounded configuration supplies no addition-overflow proof."
+  },
+  {
+    "project": "Keel",
+    "classification": "E",
+    "pattern": "Sliding buffer and conditional borrowed output",
+    "locations": [
+      "src/protocols/http/http_body_reader_multipart.c:165",
+      "src/protocols/http/http_body_reader_multipart.c:466",
+      "src/protocols/http/http_body_reader_multipart.c:703"
+    ],
+    "identity_owner_aliases": "Reader owns input base, header storage and three nullable metadata strings; advancing input pointer is a dependent view. PART_DATA grants a pointer/length pair tied to reader storage.",
+    "effects_obligations": "Deferred consumption, compaction, metadata replacement, additional input and destruction have distinct effects. A non-data result grants no fresh view. Destructor must use bases and account for partially initialized fields."
+  },
+  {
+    "project": "Keel",
+    "classification": "B",
+    "pattern": "Reader installation and indirect delivery",
+    "locations": [
+      "src/protocols/http/http1_parser_llhttp.c:156",
+      "src/protocols/http2/http2_server.c:787",
+      "src/protocols/http2/http2_server.c:898"
+    ],
+    "identity_owner_aliases": "Connection or stream stores the reader; parser and request callbacks may borrow it. Stable callback table selects provider.",
+    "effects_obligations": "Prove installation, propagation of errors and unique final release at each teardown. Error and completion signals alone do not release allocation ownership."
+  },
+  {
+    "project": "Keel",
+    "classification": "E",
+    "pattern": "Reentrant output callbacks",
+    "locations": [
+      "src/drain.c:140",
+      "src/drain.c:159"
+    ],
+    "identity_owner_aliases": "Writable and drain handlers receive a reference into connection state. Contracts differ in ability to enqueue or destroy.",
+    "effects_obligations": "A destructive tail callback can invalidate the object before returning. Reading the object afterward needs separate proof. A const-qualified argument does not bound retention."
+  },
+  {
+    "project": "Keel",
+    "classification": "B",
+    "pattern": "Event-loop timer slot",
+    "locations": [
+      "src/timer.c:54",
+      "src/timer.c:116",
+      "src/timer.c:149"
+    ],
+    "identity_owner_aliases": "Loop stores callback and context until removal or fire. Registration identity must resist slot reuse.",
+    "effects_obligations": "Remove matching registration before freeing context. Reentrant scheduling and watermark delimit delivery. A timer deletion proves only its own registration effect."
+  },
+  {
+    "project": "Keel",
+    "classification": "E",
+    "pattern": "Posted I/O and lifetime token",
+    "locations": [
+      "src/completion_life.c:18",
+      "src/completion_life.c:45",
+      "src/event_iouring.c:1118",
+      "src/event_iocp.c:1815"
+    ],
+    "identity_owner_aliases": "Loop owner and posted operations share a counted token; backend may hold payload after logical connection death.",
+    "effects_obligations": "Clearing target prevents dispatch. Matching completions discharge operation capabilities; final release runs storage finalizer. A successful cancel request alone is insufficient."
+  },
+  {
+    "project": "Keel",
+    "classification": "D",
+    "pattern": "Readiness and raw network backends",
+    "locations": [
+      "src/event_epoll.c:46",
+      "src/event_kqueue.c:88",
+      "integrations/platform/lwip/event_lwip_raw.c:505"
+    ],
+    "identity_owner_aliases": "Watch identifiers, socket handles, packet chains and callback contexts have backend-specific lifetimes.",
+    "effects_obligations": "Registration deletion and buffer retirement need separate summaries. Reused descriptor numbers are not resource identities. Pending raw callbacks must be quiesced before context release."
+  },
+  {
+    "project": "Keel",
+    "classification": "E",
+    "pattern": "Cross-thread work delivery",
+    "locations": [
+      "src/thread_pool.c:178",
+      "src/thread_pool.c:266",
+      "src/thread_pool.c:316"
+    ],
+    "identity_owner_aliases": "Pool owns thread slots and work state, workers and done callbacks share payload under synchronization.",
+    "effects_obligations": "Partial startup leaves a smaller initialized count than allocated capacity. Wait for worker retirement; callback reentry may initiate shutdown. Release storage at its contractual extent."
+  },
+  {
+    "project": "Hull",
+    "classification": "E",
+    "pattern": "Arena suffix rollback",
+    "locations": [
+      "src/hull/utils/alloc.c:121",
+      "src/hull/utils/alloc.c:158",
+      "src/hull/utils/alloc.c:179"
+    ],
+    "identity_owner_aliases": "Arena owns backing bytes; mark is a numerical frontier; slices may alias surviving prefix.",
+    "effects_obligations": "Rewind expires only suffix objects. Numeric comparison with current usage cannot establish arena and lifetime origin. Reset and destroy expire dependent borrows; later address reuse gives fresh lifetime."
+  },
+  {
+    "project": "Hull",
+    "classification": "B",
+    "pattern": "Allocator quota and accounting",
+    "locations": [
+      "src/hull/utils/alloc.c:83",
+      "src/hull/utils/alloc.c:105"
+    ],
+    "identity_owner_aliases": "Allocation belongs to compatible context and its byte budget; wrappers route requests through allocator table.",
+    "effects_obligations": "Verify accounting after alloc failure, resize and sized release. Arithmetic establishes quota facts separately from provenance."
+  },
+  {
+    "project": "Hull",
+    "classification": "E",
+    "pattern": "Reader wrapper and parked continuation",
+    "locations": [
+      "src/hull/cap/body.c:48",
+      "src/hull/cap/body.c:85",
+      "src/hull/cap/body.c:112"
+    ],
+    "identity_owner_aliases": "Wrapper owns inner reader and stores a one-shot callback/context; first-member interface exposes dispatch.",
+    "effects_obligations": "Detach callback before invoking because it may repark. On destruction account for parked waiter and release the inner reader. Notification and driver retirement are distinct."
+  },
+  {
+    "project": "Hull",
+    "classification": "B",
+    "pattern": "Multipart byte copies and VM strings",
+    "locations": [
+      "src/hull/runtime/lua/mod_request.c:239",
+      "src/hull/runtime/lua/mod_request.c:291",
+      "src/hull/runtime/lua/mod_request.c:536"
+    ],
+    "identity_owner_aliases": "Parser publishes a borrowed pair; consumer either copies into part accumulator or publishes Lua-owned bytes.",
+    "effects_obligations": "Establish source validity through the copy, destination allocation/length, VM copy contract and nonlocal error behavior. A later yield may retain independent storage; no raw pair may escape."
+  },
+  {
+    "project": "Hull",
+    "classification": "E",
+    "pattern": "GC roots and request continuations",
+    "locations": [
+      "src/hull/runtime/lua/async.c:49",
+      "src/hull/runtime/lua/async.c:190",
+      "src/hull/runtime/js/async.c:37",
+      "src/hull/shared/async.c:129"
+    ],
+    "identity_owner_aliases": "Continuation owns registry reference or JS handles and holds native request dependencies; intrusive teardown hook aliases embedded storage.",
+    "effects_obligations": "Unlink before destructive dispatch; release handles under valid VM context. Resolve, cancel or unroot need separate native-operation retirement. Enclosing-object recovery needs field-origin and layout evidence."
+  },
+  {
+    "project": "Hull",
+    "classification": "E",
+    "pattern": "Native HTTP clients and detached work",
+    "locations": [
+      "src/hull/cap/http_async.c:64",
+      "src/hull/cap/http_async.c:128",
+      "src/hull/cap/http_async.c:347"
+    ],
+    "identity_owner_aliases": "Request, timer and driver may independently refer to a context during redirection or cancellation.",
+    "effects_obligations": "Account for callback delivery, stop, timer unlink and physical cleanup on each exit. An async operation can survive the initiating call."
+  },
+  {
+    "project": "Hull",
+    "classification": "D",
+    "pattern": "Process broker resources",
+    "locations": [
+      "src/hull/cap/exec_broker.c:258",
+      "src/hull/cap/exec_broker.c:585",
+      "src/hull/cap/exec_broker.c:965"
+    ],
+    "identity_owner_aliases": "Broker jobs own descriptors, buffers and child-process identity across framed requests and replies.",
+    "effects_obligations": "Partial transfer, cancellation, child death, terminal reply and reaping are different events. Release each job and FD once; close is not evidence that child is reaped."
+  },
+  {
+    "project": "Hull",
+    "classification": "D",
+    "pattern": "Sealed mappings",
+    "locations": [
+      "src/hull/cap/policy_seal.c:40",
+      "src/hull/cap/policy_seal.c:77",
+      "src/hull/cap/policy_seal.c:111"
+    ],
+    "identity_owner_aliases": "Policy page mapping has page extent, retained internal references and hardware access protections.",
+    "effects_obligations": "mprotect success changes page permission; failure cannot confer it. Exclusive writable epoch required to alter sealed policy. Const alone is insufficient."
+  },
+  {
+    "project": "Hull",
+    "classification": "D",
+    "pattern": "Database hooks",
+    "locations": [
+      "src/hull/cap/db_sqlite.c:66",
+      "src/hull/cap/db_sqlite.c:235"
+    ],
+    "identity_owner_aliases": "Database connection registers callbacks retaining application context. Statements may outlive local calls.",
+    "effects_obligations": "Require evidence that teardown precludes future callbacks before releasing context. Inventory clean close and deferred close separately."
+  },
+  {
+    "project": "bitnet.c",
+    "classification": "A",
+    "pattern": "Session and arena",
+    "locations": [
+      "src/session.c:43",
+      "src/session.c:74",
+      "src/session.c:101"
+    ],
+    "identity_owner_aliases": "Session borrows live model and owns request-local backend state and storage; custom and default allocators differ.",
+    "effects_obligations": "Account for nullable partial creation and release through matching allocator. Concurrency cannot be inferred from session-local state when model/backend is shared."
+  },
+  {
+    "project": "bitnet.c",
+    "classification": "B",
+    "pattern": "Mapped checkpoint shards and immutable weights",
+    "locations": [
+      "src/gguf.c:269",
+      "src/gguf.c:299",
+      "src/gguf.c:452",
+      "src/model.c:81"
+    ],
+    "identity_owner_aliases": "GGUF owner holds shard maps, metadata and subsidiary buffers; model weights may be interior views.",
+    "effects_obligations": "Validated offsets, encoded lengths, alignment and mapping lifetime govern access. All borrowers must retire before unmapping; individual tensor views cannot be freed as allocation bases."
+  },
+  {
+    "project": "bitnet.c",
+    "classification": "E",
+    "pattern": "Queued host/device accesses",
+    "locations": [
+      "src/gpu_cuda.cu:17202",
+      "src/gpu_cuda.cu:17746",
+      "src/gpu_cuda.cu:21517",
+      "src/gpu_metal.m:4538"
+    ],
+    "identity_owner_aliases": "Stream commands, transfers and command buffers can retain device buffers or host copy endpoints across return.",
+    "effects_obligations": "Establish exact stream/event ordering or host-observed completion before reuse, release or visibility. Cancellation and queued cross-stream dependency are not host retirement."
+  },
+  {
+    "project": "Inkleberry",
+    "classification": "E",
+    "pattern": "Checkpoint and device upload",
+    "locations": [
+      "src/infer_model.c:220",
+      "src/infer_model.c:251",
+      "src/infer_model.c:302"
+    ],
+    "identity_owner_aliases": "Model owns checkpoint mapping and GPU weights; device setup can retain mapping during asynchronous upload.",
+    "effects_obligations": "Close mapped checkpoint only after backend permits host release. A failed operation may retain resources for later cleanup and cannot be summarized as rollback."
+  },
+  {
+    "project": "Inkleberry",
+    "classification": "E",
+    "pattern": "Parent/child close and retry",
+    "locations": [
+      "src/infer_session.c:146",
+      "src/infer_session.c:165",
+      "src/infer_request.c:529"
+    ],
+    "identity_owner_aliases": "Model/session/request hierarchy counts live children; atomic state and access flags constrain concurrent access.",
+    "effects_obligations": "Busy refusal and cleanup failure are distinct from successful destruction. Preserve pointer and closing state when cleanup fails. Cancel flag alone does not release parent or device state."
+  },
+  {
+    "project": "Inkleberry",
+    "classification": "B",
+    "pattern": "Packed storage views",
+    "locations": [
+      "src/safetensors.c:163"
+    ],
+    "identity_owner_aliases": "Validated descriptor describes dtype, element count, shape and byte interval within an externally mapped payload.",
+    "effects_obligations": "Prove element scaling/packed extent, alignment where needed, range validity and stable mapping independently. Memory bounds say nothing about numerical inference accuracy."
+  },
+  {
+    "project": "OTTO",
+    "classification": "A",
+    "pattern": "Routing graph builder and mapped graph",
+    "locations": [
+      "velo/src/vl_graph.c:41",
+      "velo/src/vl_graph.c:90",
+      "velo/src/vl_graph.c:1364"
+    ],
+    "identity_owner_aliases": "Graph can own components separately or alias mapped storage. Builder, reverse and spatial indices have distinct lifetimes.",
+    "effects_obligations": "On construction failure release acquired subsets. Preserve old base on realloc failure. Validate file-backed counts, offsets and alignment before typed access. Check capacity doubling before scaling."
+  },
+  {
+    "project": "OTTO",
+    "classification": "B",
+    "pattern": "Cache outputs and eviction",
+    "locations": [
+      "carta/src/ct_cache.c:50",
+      "carta/src/ct_cache.c:98",
+      "carta/src/ct_cache.c:154"
+    ],
+    "identity_owner_aliases": "Cache owns entries and byte payloads; a hit lends the matching bytes and size while mutating access metadata.",
+    "effects_obligations": "Only the hit branch exports a fresh pair. Eviction or cache destruction retires the view. A miss cannot assign an arbitrary caller binding a valid result."
+  },
+  {
+    "project": "OTTO",
+    "classification": "A",
+    "pattern": "Nested result transfer",
+    "locations": [
+      "fuelwise/src/fuelwise.c:153",
+      "fuelwise/src/fuelwise.c:160"
+    ],
+    "identity_owner_aliases": "Solver response receives separately owned solution arrays. Caller ultimately owns destruction obligation.",
+    "effects_obligations": "Retire source owning places after transfer and free each held array on final destruction; copying a response does not duplicate ownership."
+  },
+  {
+    "project": "OTTO",
+    "classification": "E",
+    "pattern": "Solver workers and shared cancellation",
+    "locations": [
+      "surge/src/sg_parallel.c:51",
+      "surge/src/sg_parallel.c:166",
+      "shared/src/sh_worker_pool.c:47",
+      "shared/src/sh_worker_pool.c:148"
+    ],
+    "identity_owner_aliases": "Worker clones mix private mutable storage with shared problem data and cancel flags. Pool owns workers and queues.",
+    "effects_obligations": "Byte-copy of aggregate is insufficient evidence of independent ownership. Shared volatile stop flag is no synchronization proof. Establish interthread happens-before, completion and join before freeing shared state."
+  },
+  {
+    "project": "OTTO",
+    "classification": "D",
+    "pattern": "External solver and child reaping",
+    "locations": [
+      "ralph/src/lp_external_glpk_oop.c:544",
+      "ralph/src/lp_external_oop.c:548",
+      "ralph/src/lp_external_oop.c:574"
+    ],
+    "identity_owner_aliases": "Parent owns process and pipe descriptors; temporary callback context may be stack-bounded.",
+    "effects_obligations": "Bound callback lifetime to synchronous solver call or pin longer-lived storage. Sending kill and observing/reaping child exit discharge different obligations."
+  },
+  {
+    "project": "OTTO",
+    "classification": "D",
+    "pattern": "Portable file mapping and borrowed tables",
+    "locations": [
+      "shared/src/sh_pal_posix.c:563",
+      "shared/src/sh_pal_posix.c:596",
+      "locus/src/lc_serialize.c:1180"
+    ],
+    "identity_owner_aliases": "Platform layer owns mapping; typed tables borrow ranges of it and do not own file descriptor.",
+    "effects_obligations": "Closing fd after mmap leaves mapping live. Stable file contents, layout, bounds and alignment remain separate obligations; concurrent truncation needs an environment contract."
+  }
+]

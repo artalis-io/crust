@@ -4,7 +4,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-BLOCKED = re.compile(r"\b(?:keel|hull|lua|json[-_]?c|ffmpeg|multipart|htslib|bitnet|kstring_t|BnBackendSession)\b|\b(?:kl_http_|hl_cap_|luaS_|mp_on_|array_list_new2|av_dict_|ks_(?:str|resize|free|initialize)\b|bn_backend_session_)|(?:src/|\.\./)production/", re.I)
+BLOCKED = re.compile(r"\b(?:keel|hull|lua|json[-_]?c|ffmpeg|multipart|htslib|bitnet|inkleberry|otto|kstring_t|BnBackendSession)\b|\b(?:kl_[a-z]|hl_cap_|luaS_|mp_on_|array_list_new2|av_dict_|ks_(?:str|resize|free|initialize)\b|bn_backend_session_)|(?:src/|\.\./)production/", re.I)
 FILES = [ROOT / "formal/lean" / (name + ".lean") for name in
          ("Ownership", "Construction", "Interface", "Package", "PackageWitness",
           "Mutation", "View", "Range", "Temporal", "ResourceCFG")]
