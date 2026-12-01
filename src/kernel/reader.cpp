@@ -224,6 +224,14 @@ Result parse(std::istream &stream, Program &output) {
         }
       } else if (w.size() == 3 && !number(w[1],i.a)) return bad();
       parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "not_equal_int") {
+      Instruction i{Op::NotEqualInt,0};
+      std::array<DefinitionSite,2> sites{};
+      if (w.size() != 6 || !number(w[1],sites[0].block) || !number(w[2],sites[0].instruction) ||
+          !number(w[3],sites[1].block) || !number(w[4],sites[1].instruction) ||
+          w[5].front() != '@' || !number(std::string_view(w[5]).substr(1),i.line)) return bad();
+      i.operands = sites;
+      parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "define_int") {
       Instruction i{Op::DefineInt,0};
       std::int64_t value;
@@ -276,6 +284,14 @@ Result parse(std::istream &stream, Program &output) {
       if (!parsed.scalars || w.size()!=1 || !parsed.blocks.back().instructions.empty()) return bad();
       parsed.blocks.back().unreachable=true;
       terminated=true;
+    } else if (w[0] == "branch_value") {
+      DefinitionSite condition{};
+      unsigned yes,no;
+      if (w.size() != 5 || !number(w[1],condition.block) || !number(w[2],condition.instruction) ||
+          !number(w[3],yes) || !number(w[4],no)) return bad();
+      parsed.blocks.back().valueCondition = condition;
+      parsed.blocks.back().successors = {yes,no};
+      terminated = true;
     } else if (w[0] == "scalar_branch") {
       if (!parsed.scalars || w.size() != 7) return bad();
       ScalarBranch b{w[1],0,0,0,0,w[6]};

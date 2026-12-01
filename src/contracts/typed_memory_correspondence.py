@@ -46,10 +46,16 @@ def check(tx, ast, source, name, graph, *, external=None):
         for other in decls.values():
             if other["kind"] != "FunctionDecl" or other.get("name") != primitive:
                 continue
-            need(other.get("storageClass") != "static" and other.get("mangledName") == decl.get("mangledName")
-                 and all(c["kind"] == "ParmVarDecl" or (c.get("implicit") and c["kind"] in
-                 ("BuiltinAttr","AllocSizeAttr","NoThrowAttr","RestrictAttr")) for c in other.get("inner", [])),
-                 "unsupported allocator redeclaration, definition or linkage")
+            parameters = [c for c in other.get("inner", []) if c["kind"] == "ParmVarDecl"]
+            # The only admissible alloc_size parameter in this unary prototype
+            # is the size argument. Clang validates the index and its type.
+            attrs = [c for c in other.get("inner", []) if c["kind"] != "ParmVarDecl"]
+            need(len(parameters) == 1 and other.get("storageClass") != "static" and
+                 other.get("mangledName") == decl.get("mangledName") and
+                 all(c["kind"] == "WarnUnusedResultAttr" or
+                     (primitive == "malloc" and c["kind"] == "AllocSizeAttr") or
+                     (c.get("implicit") and c["kind"] in ("BuiltinAttr","AllocSizeAttr","NoThrowAttr","RestrictAttr"))
+                     for c in attrs), "unsupported allocator redeclaration, definition or linkage")
         return arg
 
     # Function entries follow first evaluated call-site order in the caller.
@@ -59,14 +65,24 @@ def check(tx, ast, source, name, graph, *, external=None):
     def collect(n):
         for c in n.get("inner", []):
             collect(c)
-        if n["kind"] == "CallExpr":
+        if n.get("kind") == "CallExpr":
             target = ref(n["inner"][0])
             decl = decls[target]
             if any(c["kind"] == "CompoundStmt" for c in decl.get("inner", [])) and target not in providers:
                 providers.append(target)
     collect(body)
 
-    def source_path(present):
+    class MoreChoices(Exception):
+        pass
+
+    def choice(choices):
+        value = next(choices, None)
+        if value is None:
+            raise MoreChoices()
+        return value
+
+    def source_path(present, choices):
+        loans = {}
         events, locals_ = [], {}
         owner = record = None
         fields = []
@@ -84,17 +100,38 @@ def check(tx, ast, source, name, graph, *, external=None):
         def scalar(n):
             need(n["type"]["qualType"] == "int", "unsupported converted scalar type")
             if n["kind"] == "CallExpr":
-                callee, actual = n["inner"]
+                callee, *actuals = n["inner"]
                 target = ref(callee)
                 if external and target == external["declaration"]:
+                    actual, = actuals
                     if actual.get("castKind") == "NoOp":
                         actual = child(actual)
-                    need(owner is not None and ref(actual) == owner and
-                         record["id"] == external["record_declaration"],
-                         "imported actual differs from live allocation declaration")
-                    events.append(("external",target,line(n)))
+                    if actual.get("castKind") == "NullToPointer":
+                        node = child(actual)
+                        while node["kind"] == "ParenExpr":
+                            node = child(node)
+                        if node["kind"] == "CStyleCastExpr" and node.get("castKind") == "NullToPointer" and node["type"]["qualType"] == "void *":
+                            node = child(node)
+                        need(node["kind"] == "IntegerLiteral" and int(node["value"]) == 0,
+                             "unsupported null pointer constant")
+                        actual_id = len(events)
+                        events.append(("null",line(n)))
+                    else:
+                        declaration = ref(actual)
+                        need(owner is not None and record["id"] == external["record_declaration"],
+                             "imported actual differs from live allocation declaration")
+                        actual_id = "owner" if declaration == owner else loans[declaration]
+                    events.append(("external",target,actual_id,line(n)))
                 else:
-                    events.append(("call",providers.index(target),scalar(actual),line(n)))
+                    events.append(("call",providers.index(target),tuple(scalar(a) for a in actuals),line(n)))
+            elif n["kind"] == "BinaryOperator" and n["opcode"] == "!=":
+                left,right = n["inner"]
+                def contains_call(expr):
+                    return expr.get("kind") == "CallExpr" or any(contains_call(c) for c in expr.get("inner", []))
+                need((not contains_call(left) or right["kind"] == "IntegerLiteral") and
+                     (not contains_call(right) or left["kind"] == "IntegerLiteral"),
+                     "unsequenced comparison operands outside admitted profile")
+                events.append(("ne",scalar(left),scalar(right),line(n)))
             elif n["kind"] == "IntegerLiteral":
                 events.append(("literal",int(n["value"]),line(n)))
             else:
@@ -112,8 +149,16 @@ def check(tx, ast, source, name, graph, *, external=None):
                 return any(visit(c) for c in n.get("inner", []))
             if k == "DeclStmt":
                 v = child(n)
+                need(v["kind"] == "VarDecl" and not v.get("storageClass"), "unsupported automatic declaration")
                 value = child(v)
-                if value.get("castKind") != "BitCast":
+                if value.get("castKind") == "NoOp":
+                    need(owner is not None and ref(child(value)) == owner and
+                         v["type"]["qualType"] == "const struct "+record["name"]+" *",
+                         "incorrect shared initializer")
+                    loans[v["id"]] = len(events)
+                    events.append(("shared",line(v)))
+                elif value.get("castKind") != "BitCast":
+                    need(v["type"]["qualType"] == "int","unsupported local scalar type or qualifier")
                     locals_[v["id"]] = scalar(value)
                 else:
                     need(owner is None, "correspondence supports one allocated record")
@@ -151,6 +196,9 @@ def check(tx, ast, source, name, graph, *, external=None):
                 events.append(("store",i,scalar(rhs),line(dst)))
             elif k == "IfStmt":
                 test,yes,*no = n["inner"]
+                if test["type"]["qualType"] == "int" and test.get("opcode") != "!":
+                    events.append(("branch",scalar(test)))
+                    return any(visit(c) for c in ([yes] if choice(choices) else no))
                 neg = test["kind"] == "UnaryOperator" and test["opcode"] == "!"
                 need(ref(child(test) if neg else test) == owner, "branch tests another resource")
                 events.append(("test",line(test)))
@@ -159,18 +207,57 @@ def check(tx, ast, source, name, graph, *, external=None):
                 ptr = call(n,"free")
                 need(ptr.get("castKind") == "BitCast" and ref(child(ptr)) == owner, "release operand mismatch")
                 events.append(("free",line(n)))
+            elif k == "GenericSelectionExpr":
+                control,typ,assoc = n["inner"]
+                need(typ["kind"] == "PointerType" and assoc.get("associationKind") == "default"
+                     and assoc.get("selected") and child(assoc).get("castKind") == "ToVoid"
+                     and child(child(assoc)).get("kind") == "IntegerLiteral" and child(child(assoc)).get("value") == "0", "unsupported loan end marker")
+                pos = n["range"]["begin"].get("expansionLoc", n["range"]["begin"])
+                events.append(("end",loans[ref(control)],data.count(b"\n",0,pos["offset"])+1))
             elif k == "ReturnStmt":
-                events.append(("return",scalar(child(n))))
+                expr = child(n)
+                while expr["kind"] == "ConditionalOperator":
+                    cond,yes,no = expr["inner"]
+                    if cond["type"]["qualType"] == "int":
+                        events.append(("branch",scalar(cond)))
+                        taken = choice(choices)
+                    else:
+                        need(ref(cond) == owner,"conditional tests another resource")
+                        events.append(("test",line(cond)))
+                        taken = present
+                    expr = yes if taken else no
+                if expr.get("opcode") == "||":
+                    def truth(term):
+                        if term.get("opcode") == "||":
+                            lhs,rhs = term["inner"]
+                            return truth(lhs) or truth(rhs)
+                        events.append(("branch",scalar(term)))
+                        return choice(choices)
+                    events.append(("return_int",int(truth(expr))))
+                else:
+                    events.append(("return",scalar(expr)))
                 return True
             else:
                 raise ValueError("unaccounted executable source operation " + k)
             return False
-        need(visit(body) and header is not None, "incomplete closed function path")
+        need(visit(body), "incomplete closed function path")
         return events,header
 
-    success,layout = source_path(True)
-    failure,failed_layout = source_path(False)
-    need(layout == failed_layout, "allocation varies by path")
+    paths = []
+    def explore(present, choices):
+        try:
+            events,header = source_path(present, iter(choices))
+        except MoreChoices:
+            need(len(choices) < 8, "too many independent source branch choices")
+            for flag in (False,True):
+                explore(present, choices + (flag,))
+        else:
+            paths.append((present,choices,events,header))
+    for present in (False,True):
+        explore(present, ())
+    layouts_seen = [header for _,_,_,header in paths if header is not None]
+    need(all(h == layouts_seen[0] for h in layouts_seen), "allocation varies by path")
+    layout = layouts_seen[0] if layouts_seen else None
     blocks,headers = [],[]
     for raw in graph.splitlines():
         words = raw.split()
@@ -190,23 +277,25 @@ def check(tx, ast, source, name, graph, *, external=None):
              ["slot",str(formal),"loan"] in headers and headers.index(imported) == 2,
              "incorrect external relocation or formal place")
         headers.remove(imported)
-    entries = [int(h[1]) for h in headers if h[:1] == ["local_entry"] and len(h) == 2]
+    entry_rows = [h for h in headers if h[:1] == ["local_entry"]]
+    entries = [int(h[1]) for h in entry_rows]
     need(entries == sorted(set(entries)) and len(entries) == len(providers) and
-         headers[2:2+len(entries)] == [["local_entry",str(pc)] for pc in entries],
-         "local declarations differ from selected call targets")
+         headers[2:2+len(entries)] == entry_rows, "local declarations differ from selected call targets")
     headers = headers[:2] + headers[2+len(entries):]
 
     for ordinal,(target,pc) in enumerate(zip(providers,entries)):
         decl = decls[target]
-        param,code = decl["inner"]
+        *params,code = decl["inner"]
+        need(len(params) <= 1 and entry_rows[ordinal][2:] == ([] if params else ["params"]), "incorrect formal signature")
         need(decl.get("storageClass") == "static" and not decl.get("inline") and
              not decl.get("variadic") and not decl.get("previousDecl") and
              sum(d.get("name") == decl["name"] and d["kind"] == "FunctionDecl" for d in decls.values()) == 1 and
-             decl["type"]["qualType"] == "int (int)" and param["kind"] == "ParmVarDecl" and
-             param["type"]["qualType"] == "int" and not param.get("inner") and code["kind"] == "CompoundStmt",
+             decl["type"]["qualType"] == ("int (int)" if params else "int (void)") and
+             all(p["kind"] == "ParmVarDecl" and p["type"]["qualType"] == "int" and not p.get("inner") for p in params)
+             and code["kind"] == "CompoundStmt",
              "unsupported local function declaration")
-        expected = [["argument_int","@"+str(line(param))]]
-        local = {param["id"]: 0}
+        expected = [["argument_int","@"+str(line(p))] for p in params]
+        local = {p["id"]: i for i,p in enumerate(params)}
         def definition(expr):
             need(expr["type"]["qualType"] == "int", "unsupported local return conversion")
             if expr["kind"] == "IntegerLiteral":
@@ -232,15 +321,26 @@ def check(tx, ast, source, name, graph, *, external=None):
         records = [d["id"] for d in ast["inner"] if d.get("kind") == "RecordDecl" and
                    d.get("completeDefinition") and not d.get("isImplicit")]
         record_id = str(records.index(external["record_declaration"]))
-    size,align,int_align_bytes,offsets = layout
-    need(headers[:6] == [["crust-ir","1"],["scalar_function","int",str(bits)],
-         ["integer_record",record_id,*map(str,[size,align,int_align_bytes,*offsets])],
-         ["allocator_alignment","0",str(int_align_bytes)],["size_bits",str(tx.size_width())],
-         ["extent_literal","2",str(size)]], "configured record, extent or allocator premise differs")
-    kinds = ["allocator","owner","symbol"] + ["loan"]*(len(headers)-9)
-    need(headers[6:] == [["slot",str(n),k] for n,k in enumerate(kinds)], "unexpected invocation slots")
+    if layout is None:
+        need(not external and headers == [["crust-ir","1"],["scalar_function","int",str(bits)]],
+             "unexpected resource prerequisites in scalar-only function")
+        offsets,base,family,key = [],None,None,None
+    else:
+        size,align,int_align_bytes,offsets = layout
+        kinds = [row[2] for row in headers[6:] if len(row) == 3 and row[0] == "slot"]
+        family = kinds.index("allocator")
+        base,key = str(family+1),str(family+2)
+        need(kinds == ["loan"]*family + ["allocator","owner","symbol"] + ["loan"]*(len(kinds)-family-3),
+             "unexpected invocation slot kinds")
+        family = str(family)
+        need(headers[:6] == [["crust-ir","1"],["scalar_function","int",str(bits)],
+             ["integer_record",record_id,*map(str,[size,align,int_align_bytes,*offsets])],
+             ["allocator_alignment",family,str(int_align_bytes)],["size_bits",str(tx.size_width())],
+             ["extent_literal",key,str(size)]], "configured record, extent or allocator premise differs")
+        need(headers[6:] == [["slot",str(n),k] for n,k in enumerate(kinds)], "unexpected invocation slots")
 
-    def graph_path(present):
+    def graph_path(present, choices):
+        places = {}
         events,defs = [],{}
         pc = 0
         while True:
@@ -249,18 +349,26 @@ def check(tx, ast, source, name, graph, *, external=None):
             while j < len(ops):
                 w = ops[j]
                 op = w[0]
-                if op in ("try_alloc_sized","present","edges"):
+                if op in ("try_alloc_sized","present","edges","branch_value"):
                     need(j == len(ops)-1, "misplaced control transfer")
                     if op == "edges":
                         _,target = w
+                    elif op == "branch_value":
+                        _,b,i,yes,no = w
+                        events.append(("branch",defs[(b,i)]))
+                        target = yes if choice(choices) else no
                     else:
-                        need(w[:-3] == (["present","1"] if op == "present" else ["try_alloc_sized","1","0","2"]),
+                        need(w[:-3] == (["present",base] if op == "present" else ["try_alloc_sized",base,family,key]),
                              "wrong guarded resource")
                         events.append(("test" if op == "present" else "alloc",int(w[-3].removeprefix("@"))))
                         target = w[-2] if present else w[-1]
                     need(pc < int(target) < len(blocks), "unsupported control edge")
                     pc = int(target)
                     break
+                if op == "return_int":
+                    need(j == len(ops)-1 and len(w) == 2, "malformed integer exit")
+                    events.append(("return_int",int(w[1])))
+                    return events
                 if op == "return_value":
                     _,block,index = w
                     events.append(("return",defs[(block,index)]))
@@ -270,42 +378,66 @@ def check(tx, ast, source, name, graph, *, external=None):
                 if op == "define_int":
                     defs[(str(pc),str(j))] = len(events)
                     events.append(("literal",int(w[1]),loc))
-                elif op == "call_local":
-                    _,target,b,k,_ = w
+                elif op == "not_equal_int":
+                    _,a,b,c,d,_ = w
                     defs[(str(pc),str(j))] = len(events)
-                    events.append(("call",entries.index(int(target)),defs[(b,k)],loc))
+                    events.append(("ne",defs[a,b],defs[c,d],loc))
+                elif op == "set_null":
+                    _,slot,_ = w
+                    places[slot] = len(events)
+                    events.append(("null",loc))
+                elif op == "end":
+                    _,loan,_ = w
+                    events.append(("end",places.pop(loan),loc))
+                elif op == "call_local" and external:
+                    _,target,args,kind,slot,_ = w
+                    need([target,args,kind] == [str(external_entry),"args","place"],"incorrect imported argument")
+                    defs[(str(pc),str(j))] = len(events)
+                    events.append(("external",external["declaration"],places[slot],loc))
+                elif op == "call_local":
+                    args = () if w[2:-1] == ["args"] else (defs[tuple(w[2:-1])],)
+                    defs[(str(pc),str(j))] = len(events)
+                    events.append(("call",entries.index(int(w[1])),args,loc))
                 elif op == "store_member":
                     idx = int(w[3])
-                    need(w[:7] == ["store_member","1",record_id,str(idx),"int",str(bits),str(offsets[idx]*8)],
+                    need(w[:7] == ["store_member",base,record_id,str(idx),"int",str(bits),str(offsets[idx]*8)],
                          "wrong store place")
                     events.append(("store",idx,defs[tuple(w[7:9])],loc))
                 elif op == "shared":
                     _,backing,loan,site = w
-                    if external and ops[j+1][:1] == ["call_local"]:
-                        need(backing == "1" and ops[j+1] == ["call_local",str(external_entry),"args","place",loan,site]
+                    if external and ops[j+1:j+3] == [["call_local",str(external_entry),"args","place",loan,site],["end",loan,site]]:
+                        need(backing == base and ops[j+1] == ["call_local",str(external_entry),"args","place",loan,site]
                              and ops[j+2] == ["end",loan,site], "imported argument or call-site mismatch")
                         j += 1
                         defs[(str(pc),str(j))] = len(events)
-                        events.append(("external",external["declaration"],loc))
+                        events.append(("external",external["declaration"],"owner",loc))
                         j += 2
+                        continue
+                    if ops[j+1][:1] != ["load_member"]:
+                        need(backing == base,"incorrect loan backing")
+                        places[loan] = len(events)
+                        events.append(("shared",loc))
+                        j += 1
                         continue
                     load,end = ops[j+1:j+3]
                     idx = int(load[3])
-                    need(backing == "1" and load == ["load_member",loan,record_id,str(idx),"int",str(bits),
+                    need(backing == base and load == ["load_member",loan,record_id,str(idx),"int",str(bits),
                          str(offsets[idx]*8),site] and end == ["end",loan,site], "incorrect load authority or projection")
                     j += 1
                     defs[(str(pc),str(j))] = len(events)
                     events.append(("load",idx,loc))
                     j += 1
                 elif op == "destroy_with":
-                    need(w[1:-1] == ["1","0"], "incorrect release base or allocator")
+                    need(w[1:-1] == [base,family], "incorrect release base or allocator")
                     events.append(("free",loc))
                 else:
                     raise ValueError("unaccounted typed invocation operation " + op)
                 j += 1
             else:
                 raise ValueError("missing control transfer")
-    need(graph_path(True) == success and graph_path(False) == failure,
+    need(all(graph_path(present,iter(choices)) == expected for present,choices,expected,_ in paths),
          "source and CFG execution sites, operands or control flow differ")
+    if layout is None:
+        return "scalar definitions, local call bindings and returns compared to source"
     checked = "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked"
     return checked + (", including internal scalar callees and call-result bindings" if providers else "")

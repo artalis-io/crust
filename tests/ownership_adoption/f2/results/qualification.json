@@ -1,0 +1,118 @@
+{
+  "candidate_manifest_sha256": "fb82644bb302801cc01036b7ba8bf0b5926895440cde56b58dee597e9bfeca11",
+  "manifest_files": 590,
+  "sanitizer": [
+    "100% tests passed, 0 tests failed out of 89",
+    "",
+    "Total Test time (real) = 378.12 sec"
+  ],
+  "consumer_free": [
+    "100% tests passed, 0 tests failed out of 65",
+    "",
+    "Total Test time (real) = 139.65 sec"
+  ],
+  "lean_models": [
+    "Ownership",
+    "ResourceCFG",
+    "Construction",
+    "InputComposition",
+    "Interface",
+    "MultipartLedger",
+    "Mutation",
+    "Package",
+    "PackageWitness",
+    "ParserCFG",
+    "Range",
+    "SearchPrefix",
+    "Temporal",
+    "View"
+  ],
+  "differential_suites": [
+    "tests/differential/compare.py",
+    "tests/differential/resource_cfg.py",
+    "tests/differential/reborrows.py",
+    "tests/differential/initialization.py",
+    "tests/kernel/conditional.py",
+    "tests/differential/conditional_resize_review.py",
+    "tests/differential/scalar_graph_review.py",
+    "tests/differential/consumer_completeness.py",
+    "tests/differential/symbolic_room.py",
+    "tests/differential/bound_extents.py",
+    "tests/differential/c_integer_arithmetic.py",
+    "tests/differential/arithmetic_entry_environments.py",
+    "tests/differential/resource_views.py",
+    "tests/differential/resource_mutation.py",
+    "tests/differential/construction.py",
+    "tests/differential/package.py",
+    "tests/differential/package_seal.py",
+    "tests/differential/mutation.py",
+    "tests/differential/range.py",
+    "tests/differential/temporal.py",
+    "tests/differential/package_witness.py",
+    "tests/differential/parser_cfg_witness.py"
+  ],
+  "local_call_cases": 44,
+  "typed_memory": "Two source receipts, copied values checked after destruction, semantic and correspondence mutations refused",
+  "linked": {
+    "r5": {
+      "ownership": "native-invocation-checked",
+      "caller_replay": "accepted",
+      "caller_graph_sha256": "4b2be6057fa1931142f36dbc34002865e0cb3634b30e8225428178fec7961e80",
+      "trust": [
+        "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base",
+        "no unmodeled interfering writer",
+        "controlled configured compile and link"
+      ]
+    },
+    "r6": {
+      "ownership": "native-invocation-checked",
+      "caller_replay": "accepted",
+      "caller_graph_sha256": "8b16c485007d24eef30c7eeb4e59ab79422753f2fd137ca67251ee94f69d429c",
+      "trust": [
+        "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base",
+        "no unmodeled interfering writer",
+        "controlled configured compile and link"
+      ]
+    }
+  },
+  "probes": [
+    [
+      "kl_http_client_pool_idle_count",
+      "verified_provider",
+      "accepted"
+    ],
+    [
+      "hl_smtp_transport_dop_expired",
+      "verified_provider",
+      "accepted"
+    ],
+    [
+      "bn_moe_cache_capacity_internal",
+      "verified_provider",
+      "accepted"
+    ],
+    [
+      "ifn_inkling_checkpoint_count",
+      "unsupported",
+      null
+    ],
+    [
+      "sh_worker_pool_size",
+      "verified_provider",
+      "accepted"
+    ]
+  ],
+  "corpora": {
+    "r7": "784ef1e84efcc4b2f21c2f297c6975c10a6f626bd6b77ac66ad231b39d3355a6",
+    "holdout": "4b7e9998fe15dcb69825a8cf7dbf1a8e5dcdbeaadd9d7b681c097866128d79cf"
+  },
+  "additional_heapfree": {
+    "engine": "Lean ResourceCFG.checkLocalBlocks",
+    "graph_sha256": "ec119b5d6cca58223a334b83478ced055aa54fa16ef0e15cd3ba4bf47169ddbf",
+    "model_sha256": "e343fd916f48abb62c460d9a6e63fc4298e144cf5074688d7540bfcd9494c77e",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "closed single-program invocation under bound allocator premises",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

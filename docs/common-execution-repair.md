@@ -157,3 +157,27 @@ allocator premises and the interference boundary are the same as for R3.
 An altered, safe graph can pass both graph checkers and still fail comparison
 with the selected C source. The historical Keel provider judgment remains
 parametric. Cross-unit typed-cell imports and the separate caller stay closed.
+
+### Executed scalar conditions
+
+In the closed signed-int call profile, `not_equal_int` reads two executed
+definition sites and defines the C comparison result. `branch_value` selects
+one of two forward successors using a definition in the current invocation.
+The store-only projection includes both targets. The invocation transition
+requires the actual value. Missing definitions fail execution. Short-circuit
+returns place each later operand in a distinct false continuation.
+
+The source validator compares evaluation traces for both allocation outcomes
+and both truth assignments at each reached comparison, including assignments
+infeasible under the verified provider. It checks which call, comparison and
+return each operand belongs to. The controlled arm64 link audit matches an
+unambiguous source line to its caller-object relocation and the final linked
+call destination. This relies on configured Clang line information, the object
+tools, the selected linker and the existing declaration compatibility checker.
+It excludes ambiguous same-line calls in this profile.
+
+The optional signed-int return postcondition applies to every feasible caller
+exit in addition to the vacant ownership frame. Provider return values still
+come from execution. The invocation budget bounds callee work and the number
+of return continuations separately. A value test or presence test selects at
+most one edge per state, while allocation failure and success both contribute.

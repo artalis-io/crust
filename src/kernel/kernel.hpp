@@ -25,7 +25,7 @@ struct FormalArgument {
     unsigned slot = 0;
 };
 using CallArgument = std::variant<DefinitionSite,unsigned>;
-enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, CallLocal, ArgumentInt };
+enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, CallLocal, ArgumentInt, NotEqualInt };
 struct Instruction {
     Op op;
     unsigned a; // operand, or source for binary operations
@@ -37,6 +37,7 @@ struct Instruction {
     std::optional<std::int64_t> literal = {}; // Executed signed int definition.
     std::optional<DefinitionSite> value = {}; // Executed operand for sized release.
     std::optional<IntProjection> projection = {};
+    std::optional<std::array<DefinitionSite,2>> operands = {};
     std::vector<CallArgument> arguments = {}; // Evaluated scalar sites or resource places in prototype order.
 };
 enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize };
@@ -76,6 +77,7 @@ struct Block {
     std::optional<ScalarBranch> scalarBranch = {};
     std::variant<std::monostate, std::int64_t, DefinitionSite> scalarReturn = {};
     bool unreachable = false;
+    std::optional<DefinitionSite> valueCondition = {};
     bool positiveRequest = false; // Typed nullable creation primitive precondition.
     ResizeFailure resizeFailure = ResizeFailure::Preserve;
 };
@@ -167,7 +169,7 @@ struct Result {
     unsigned line = 0;
 };
 Result checkInstructionForms(const Program&);
-Result verify(const Program&);
+Result verify(const Program&, std::optional<std::int64_t> expected = {});
 // Resource judgment conditional on any supplied scalar pruning claims.
 Result verifyOwnership(const Program&);
 Result verifyWithWitness(const Program&, std::string& witness);

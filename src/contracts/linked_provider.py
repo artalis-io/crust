@@ -23,7 +23,7 @@ def linked_definition(mapping, symbol):
     return int(address, 16), int(size, 16), Path(files[index]).resolve(strict=True)
 
 
-def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None):
+def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None, expected_return=None):
     caller, provider = Path(caller).resolve(), Path(provider).resolve()
     symbol = contract["function"]
     if (caller == provider or entry == symbol or contract["linkage"] != "external" or
@@ -83,7 +83,7 @@ def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None):
         raise ValueError("unsupported static link audit target")
     work = tx.work.resolve()
     for source, output in [(caller, "caller.o"), (provider, "provider.o")]:
-        subprocess.run([*tx.compile_args(), "-O0", "-g0", "-fno-lto", "-c", source,
+        subprocess.run([*tx.compile_args(), "-O0", "-gline-tables-only" if kernel and source == caller else "-g0", "-fno-lto", "-c", source,
                         "-o", work / output], cwd=work, env=tx.env, check=True)
     sdk = subprocess.check_output(["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"],
                                   cwd=work, env=tx.env, text=True).strip()
@@ -117,16 +117,46 @@ def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None):
             raise ValueError("unavailable import stub table")
         stubs = {int(address,16): name for address,name in re.findall(
             r"^(0x[0-9a-fA-F]+)\s+\d+\s+(\w+)$",tables[1].split("Indirect symbols for")[0],re.M)}
-        if len(branches) != 3 or [b[1] for b in branches] != ["bl"] * 3 or [
-                stubs.get(int(branches[i][2].split()[0],16)) for i in (0,2)] != ["_malloc","_free"]:
-            raise ValueError("unsupported caller link sites")
-        branches = branches[1:2]
-    branches = [(pc, op, operands.split()[0]) for pc, op, operands in branches]
-    if len(branches) != 1 or branches[0][1:] != ("bl", hex(destination)):
+        expected = {}
+        for row in module["ir"].splitlines():
+            words = row.split()
+            if words[0] in ("call_local","try_alloc_sized","destroy_with"):
+                site, = [int(w[1:]) for w in words if w.startswith("@")]
+                if site in expected:
+                    raise ValueError("ambiguous call sites on one source line")
+                expected[site] = {"call_local":"_"+symbol,"try_alloc_sized":"_malloc","destroy_with":"_free"}[words[0]]
+        symbols = subprocess.check_output([tx.clang.parent/"llvm-nm","-n",work/"caller.o"],
+                                          env=tx.env,text=True)
+        origin, = re.findall(r"^([0-9a-fA-F]+) T "+re.escape("_"+entry)+r"$",symbols,re.M)
+        origin = int(origin,16)
+        obj = subprocess.check_output([objdump,"-drl","--no-show-raw-insn",work/"caller.o"],env=tx.env,text=True)
+        line = None
+        relocations = {}
+        for row in obj.splitlines():
+            if marker := re.fullmatch(r"; (.+):(\d+)",row):
+                line = int(marker[2]) if Path(marker[1]) == caller else None
+            if target := re.fullmatch(r"\s*([0-9a-fA-F]+):\s+ARM64_RELOC_BRANCH26\s+(\w+)",row):
+                offset = int(target[1],16)-origin
+                if 0 <= offset < size:
+                    relocations[offset] = (line,target[2])
+        resolved = []
+        for address,op,operand in branches:
+            target = int(operand.split()[0],16)
+            line,sym = relocations.pop(address-start,(None,None))
+            if op != "bl" or line not in expected or expected.pop(line) != sym:
+                raise ValueError("incorrect object call site or relocation")
+            if sym == "_"+symbol and target == destination:
+                resolved.append((address,op,operand))
+            elif sym not in {"_malloc","_free"} or stubs.get(target) != sym:
+                raise ValueError("incorrect linked call target")
+        if expected or relocations or not resolved:
+            raise ValueError("unaccounted source or object call site")
+        branches = resolved
+    elif len(branches) != 1 or branches[0][1] != "bl" or branches[0][2].split()[0] != hex(destination):
         raise ValueError("linked call does not directly reach verified input object")
     proof = replay_function(lean, bound)
     result = dict(provider=symbol, call_offset=branches[0][0] - start, source=provider_deps,
-                caller_source=caller_deps, profile=tx.profile, link_sdk=sdk,
+                call_offsets=[pc-start for pc,_,_ in branches], caller_source=caller_deps, profile=tx.profile, link_sdk=sdk,
                 tool_digests={str(p): sha(p.read_bytes()) for p in (linker, objdump)},
                 link_map_sha256=sha((work / "link.map").read_bytes()),
                 contract=contract, provider_proof=proof, linked_objects={
@@ -141,7 +171,7 @@ def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None):
         source_place = ["0",str(ordinal),"int",str(bound["width_bits"]),str(bound["offset_bits"])]
         target_place = [caller_record,str(caller_member),"int",str(field["width"]),str(field["offset"])]
         image = relocate_reader(module["ir"], provider_entry, bound["ir"], source_place, target_place)
-        native = subprocess.run([kernel], input=image, text=True, capture_output=True, timeout=30)
+        native = subprocess.run([kernel,*(["--expect-return",str(expected_return)] if expected_return is not None else [])], input=image, text=True, capture_output=True, timeout=30)
         if native.returncode or native.stdout != "native-invocation-checked\n":
             raise ValueError("native linked invocation refused: " + native.stderr)
         formal, ownership, model, env, _ = model_environment(lean)
@@ -152,10 +182,12 @@ def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None):
             (directory/"provider.ir").write_text(bound["ir"])
             (directory/"image.ir").write_text(image)
             checked = subprocess.run([lean,"--run","Run.lean","linked-invocation","provider.ir","image.ir",
-                                      str(provider_entry),caller_record,str(caller_member)],
+                                      str(provider_entry),caller_record,str(caller_member),*([str(expected_return)] if expected_return is not None else [])],
                                      cwd=directory,env=env,capture_output=True,text=True,timeout=60)
             if checked.returncode or checked.stdout != "accepted\n":
                 raise ValueError("independent linked replay refused: " + checked.stdout + checked.stderr)
+        if expected_return is not None:
+            result["all_feasible_returns_equal"] = expected_return
         result.update(cross_unit_import="checked", ownership="native-invocation-checked", caller_replay="accepted",
                       caller_graph=image, provider_graph=bound["ir"], provider_entry=provider_entry,
                       caller_graph_sha256=sha(image.encode()), caller_record=int(caller_record),

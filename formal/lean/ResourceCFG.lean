@@ -236,6 +236,7 @@ inductive Exit | scalar (value : CInt.Expr) | plain | null | package (parent : S
 inductive FailureEffect | preserve | consume deriving DecidableEq, BEq, Repr
 inductive Term
   | impossible | ret (result : Exit) | edges (targets : List Nat)
+  | branchValue (id yes no : Nat)
   | present (src yes no : Nat) | create (dst : Slot) (via : Family) (yes no : Nat)
   | resize (old tmp allocator key : Slot) (failure : FailureEffect) (yes no : Nat)
   | createSized (dst allocator extentKey yes no : Nat)
@@ -615,6 +616,7 @@ def resizeBytes (p : Program) (s : Store) (old tmp a key : Slot) (failure : Fail
 
 def successors (p : Program) (s : Store) : Term → Option (List Fact)
   | .ret _ | .impossible => none
+  | .branchValue _ yes no => some [⟨yes,s⟩,⟨no,s⟩]
   | .edges targets => some (targets.map fun pc => ⟨pc,s⟩)
   | .create dst fam yes no => do
     guard (!rootOfOpen p dst && (s[dst]?).any vacant && fieldAccess p s dst && permitted s dst false)
@@ -1410,7 +1412,7 @@ def afterEdge (h : AllocationHistory) (outcome : Nat) : Term → AllocationHisto
   | .resize old tmp _ _ policy .. =>
     if outcome = 0 then (h.retire old).fresh tmp else
       if policy = .consume then h.retire old else h
-  | .present .. | .edges .. | .ret .. | .impossible => h
+  | .branchValue .. | .present .. | .edges .. | .ret .. | .impossible => h
 
 theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect op).Bounded := by
   cases op
@@ -1865,11 +1867,34 @@ private theorem observed_fold (p : Program) (ops : List Effect) (frame after : B
       simp [List.foldlM,h] at ok
       simpa [List.foldlM, observed_store h] using ih next ok
 
+-- The resource-only projection admits both edges. Invocation execution narrows
+-- this set using the actual definition in the current frame.
+def frameTargets (p : Program) (f : BlockValues) : Term → Option (List Fact)
+  | .branchValue id yes no => do
+    let sig ← p.scalarSignature
+    let d ← executedOperand f id
+    guard (d.value.ty == sig.result && CInt.fits sig.result d.value.z)
+    return [⟨if d.value.z == 0 then no else yes,f.store⟩]
+  | t => successors p f.store t
+
+private theorem frameTargets_project {p f t ns n} (ok : frameTargets p f t = some ns)
+    (member : n ∈ ns) : ∃ targets, successors p f.store t = some targets ∧ n ∈ targets := by
+  cases t with
+  | branchValue id yes no =>
+    simp only [frameTargets,bind,Option.bind_eq_some] at ok
+    obtain ⟨_,_,d,_,_,_,out⟩ := ok
+    cases out
+    simp only [List.mem_singleton] at member
+    subst n
+    by_cases h : d.value.z = 0 <;> simp [successors,h]
+  | _ => exact ⟨_,ok,member⟩
+
 def nextPoint (p : Program) (point : ExecutionPoint) (outcome : Nat) : Option ExecutionPoint := do
   let block ← p.blocks[point.pc]?
   let f ← evaluateEffects p point block.ops
-  let (next,h) ← successorWithHistory p f.store f.history block.term outcome
-  return ⟨next.pc,point.visit+1,next.store,h,f.definitions,point.invocation⟩
+  let choices ← frameTargets p f block.term
+  let next ← choices[outcome]?
+  return ⟨next.pc,point.visit+1,next.store,f.history.afterEdge outcome block.term,f.definitions,point.invocation⟩
 
 inductive InvocationReach (p : Program) (s : Store) (incoming : AllocationHistory) : ExecutionPoint → Prop
   | start : InvocationReach p s incoming ⟨0,0,s,incoming,[],0⟩
@@ -1887,7 +1912,7 @@ theorem nextPoint_resource_edge {p point i after}
     | none => simp [nextPoint, hb, hf] at ok
     | some f =>
       have effects := observed_fold p block.ops _ _ hf
-      cases ht : successors p f.store block.term with
+      cases ht : frameTargets p f block.term with
       | none => simp [nextPoint, hb, hf, successorWithHistory, ht] at ok
       | some targets =>
         cases hn : targets[i]? with
@@ -1895,7 +1920,8 @@ theorem nextPoint_resource_edge {p point i after}
         | some n =>
           simp [nextPoint, hb, hf, successorWithHistory, ht, hn] at ok
           subst after
-          refine ⟨targets, ?_, List.mem_of_getElem? hn⟩
+          obtain ⟨all,hall,member⟩ := frameTargets_project ht (List.mem_of_getElem? hn)
+          refine ⟨all, ?_, member⟩
           cases term : block.term <;> simp [execute,hb,effects,term] <;> simp_all [successors]
 
 theorem InvocationReach.erase {p s incoming point} (reach : InvocationReach p s incoming point)
@@ -1961,7 +1987,7 @@ def InvocationReturns (p : Program) (s : Store)
 -- Finite execution evidence. Each nonterminal case checks the
 -- *entire* successor list of the underlying resource terminator.
 private def frameSuccessors (p : Program) (point : ExecutionPoint) (t : Term) (f : BlockValues) : Option (List ExecutionPoint) := do
-  let choices ← successors p f.store t
+  let choices ← frameTargets p f t
   return choices.zipIdx.map fun (n,i) =>
     ⟨n.pc,point.visit+1,n.store,f.history.afterEdge i t,f.definitions,point.invocation⟩
 
@@ -1978,7 +2004,7 @@ theorem next_in_all {p q i n} (run : nextPoint p q i = some n) :
     cases hf : evaluateEffects p q b.ops with
     | none => simp [nextPoint,hb,hf] at run
     | some f =>
-      cases hs : successors p f.store b.term with
+      cases hs : frameTargets p f b.term with
       | none => simp [nextPoint,hb,hf,successorWithHistory,hs] at run
       | some targets =>
         cases hi : targets[i]? with
@@ -2058,7 +2084,7 @@ theorem all_member_next {p q ns n} (run : allNextPoints p q = some ns) (mem : n 
     cases hf : evaluateEffects p q b.ops with
     | none => simp [allNextPoints,frameSuccessors,hb,hf] at run
     | some f =>
-      cases hs : successors p f.store b.term with
+      cases hs : frameTargets p f b.term with
       | none => simp [allNextPoints,frameSuccessors,hb,hf,hs] at run
       | some targets =>
         simp [allNextPoints,frameSuccessors,hb,hf,hs] at run
@@ -2149,12 +2175,8 @@ theorem nextPoint_history {p point i after} (inv : AllocationHistory → Prop)
     (initial : inv point.history) (ok : nextPoint p point i = some after) : inv after.history := by
   unfold nextPoint at ok
   simp only [bind,Option.bind_eq_some] at ok
-  obtain ⟨b,_,fr,run,⟨next,h⟩,transfer,last⟩ := ok
+  obtain ⟨b,_,fr,run,_,_,_,_,last⟩ := ok
   cases last
-  unfold successorWithHistory at transfer
-  simp only [bind,Option.bind_eq_some] at transfer
-  obtain ⟨_,_,_,_,same⟩ := transfer
-  cases same
   exact onEdge _ _ _ (updates_preserved p b.ops _ _ inv onEffect initial run)
 
 private theorem install_live (got : (installRecord h slot r).live i = some a) :
@@ -2639,6 +2661,7 @@ private def allowedTerm (p : Program) : Term → Bool
   | _ => true
 
 private def dests : Term → List Nat
+  | .branchValue _ yes no => [yes,no]
   | .edges targets => targets
   | .resize _ _ _ _ _ yes no | .createSized _ _ _ yes no | .create _ _ yes no | .present _ yes no | .replace _ _ _ _ yes no => [yes,no]
   | .ret _ | .impossible => []
@@ -2648,6 +2671,10 @@ theorem resource_successor_target {p s t fs f} (ok : successors p s t = some fs)
     (member : f ∈ fs) : f.pc ∈ dests t := by
   cases t with
   | ret | impossible => simp [successors] at ok
+  | branchValue id yes no =>
+    cases ok
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at member
+    rcases member with rfl | rfl <;> simp [dests]
   | edges targets =>
     simp [successors] at ok
     cases ok
@@ -2869,6 +2896,12 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         ops := []
         exported := none
       | _ => none
+    else if line.head? == some "branch_value" then
+      let [_,pc,k,yes,no] := line | none
+      guard (functionBoundary && exported.isNone && !p.localEntries.isEmpty && p.sharedFormal.isNone)
+      let id ← decodedDefinition p ops (← natural pc) (← natural k)
+      p := {p with blocks := p.blocks ++ [⟨ops.reverse,.branchValue id (← natural yes) (← natural no)⟩]}
+      inBlock := false
     else if line.head? == some "return_int" || line.head? == some "return_value" then
       let sig ← p.scalarSignature
       guard (exported.isNone)
@@ -2899,6 +2932,12 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
     else
       guard exported.isNone
       match line with
+      | ["not_equal_int",ab,ai,bb,bi,loc] => do
+        let sig ← p.scalarSignature
+        guard (functionBoundary && p.sharedFormal.isNone && location loc)
+        let a ← decodedDefinition p ops (← natural ab) (← natural ai)
+        let b ← decodedDefinition p ops (← natural bb) (← natural bi)
+        ops := .defineScalar (.two .ne sig.result (.input sig.result a) (.input sig.result b)) :: ops
       | ["define_int",literal,loc] => do
         let signature ← p.scalarSignature
         let value ← literal.toInt?
@@ -4639,7 +4678,7 @@ def DefinedAt (g : Graph) (env : Nat → Int) (id : Nat) : Prop :=
 def NumericalTerm (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Term → Prop
   | .create .. => CreationAt p g env pc
   | .replace child _ _ count .. => ReplacementAt p g env pc child count
-  | .resize .. | .createSized .. | .impossible => False
+  | .branchValue .. | .resize .. | .createSized .. | .impossible => False
   | .edges _ | .ret _ | .present .. => True
 
 def NumericalAt (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Prop :=
@@ -4665,7 +4704,7 @@ private def termCertificate (p : Program) (g : Graph) (ctx : Context) (pc : Nat)
     (t : Term) → Option (Evidence (∀ env, Holds ctx env → NumericalTerm p g env pc t))
   | .create .. => creation p g ctx pc
   | .replace child _ _ count .. => request p g ctx pc child count
-  | .resize .. | .createSized .. | .impossible => none
+  | .branchValue .. | .resize .. | .createSized .. | .impossible => none
   | .edges _ | .ret _ | .present .. => some ⟨fun _ _ => True.intro⟩
 
 private def checkNumbers (p : Program) (g : Graph) (ctx : Context) (pc : Nat) (b : Block) :
@@ -4939,7 +4978,7 @@ private def constructDests (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
   | .present .. =>
     return (← successors p s.store term).map
       (fun f => (f.pc,ctx,prior,some {s with store := f.store}))
-  | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ => none
+  | .branchValue .. | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ => none
 
 private def stepContinue (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
     (prior : List Nat) (entry : Option Snapshot) (b : Block) : Option (List Pending) := do
@@ -5197,7 +5236,7 @@ private def validBlock (p : Program) (g : Graph) (entry : Block × Nat) : Bool :
   | .create _ (some _) .. =>
     let some (i,_) := p.scalarCreations.lookup pc | return false
     return (g.terms[i]?).any (·.ty == g.size)
-  | .create _ none .. | .edges _ | .resize .. | .createSized .. => return false
+  | .branchValue .. | .create _ none .. | .edges _ | .resize .. | .createSized .. => return false
   | .impossible => return b.ops.isEmpty && !p.scalarEvals.any (·.1 == pc)
   | .replace _ _ _ k .. =>
     let some t := p.scalarRequests.lookup pc >>= (g.terms[·]?) | return false
@@ -6413,6 +6452,7 @@ theorem successor_known (arithmetic : NumericalTerm p g env pc term)
     (known : KnownStore (concreteToken g env) s) : KnownStore (concreteToken g env) f.store := by
   cases term with
   | ret | impossible => simp [successors] at run
+  | branchValue => exact False.elim arithmetic
   | createSized | resize => exact False.elim arithmetic
   | edges _ =>
     cases run
@@ -6646,18 +6686,26 @@ private def compatibleMetadataProfile (p : Program) (i : ScalarInput) : Option P
 -- Forward-only closed scalar replay visits at most this many block occurrences.
 -- Count both outcomes even if they target the same block.
 private def withinInvocationBudget (p : Program) : Bool := Id.run do
-  let mut costs := Array.replicate p.blocks.length 0
+  let mut costs := Array.replicate p.blocks.length (0,0)
   for (b,pc) in p.blocks.zipIdx.reverse do
-    let mut cost := 1
+    let mut suffix := 0
+    let mut leaves := 0
+    let single := match b.term with | .branchValue .. | .present .. => true | _ => false
     for target in dests b.term do
       if target ≤ pc || target ≥ p.blocks.length then return false
-      cost := min 8193 (cost + costs[target]!)
-    for op in b.ops do
+      let (work,returns) := costs[target]!
+      suffix := if single then max suffix work else min 8193 (suffix+work)
+      leaves := if single then max leaves returns else min 8193 (leaves+returns)
+    let mut cost := min 8193 (suffix+1)
+    leaves := max 1 leaves
+    for op in b.ops.reverse do
       if let .callLocal entry .. := op then
         if entry ≤ pc || entry ≥ p.blocks.length then return false
-        cost := min 8193 ((cost+1)*(costs[entry]!+1))
-    costs := costs.set! pc cost
-  return costs[0]! ≤ 8192
+        let (work,returns) := costs[entry]!
+        cost := min 8193 (1+work+returns*cost)
+        leaves := min 8193 (leaves*returns)
+    costs := costs.set! pc (cost,leaves)
+  return costs[0]!.1 ≤ 8192
 
 -- Within a single module, allocation families and extent symbols denote
 -- immutable declarations. Only owner/loan places are instantiated at a call.
@@ -6734,9 +6782,12 @@ private def localForms (p : Program) : Bool := Id.run do
     let entry := enclosingEntry p pc
     let first := definitionBase p.blocks entry
     if !(b.ops.all fun op => match op with
+      | .defineScalar e => e.inputs.all (first ≤ ·)
       | .destroySized _ _ id | .storeMember _ _ id => first ≤ id
       | .callLocal _ args => args.all fun a => match a with | .scalar i => first ≤ i | .place _ => true
       | _ => true) then return false
+    if let .branchValue _ .. := b.term then
+      if entry != 0 then return false
     if let .ret (.scalar e) := b.term then
       if !(e.inputs.all (first ≤ ·)) then return false
     if !(dests b.term).all (fun d => enclosingEntry p d == entry) then return false
@@ -6790,6 +6841,7 @@ def decodeFunctionGraph (source : String) : Option Program := do
       | _ => false)
     let admitted : Bool := match b.term with
       | .ret (.scalar _) | .ret .plain => true
+      | .branchValue .. => !p.localEntries.isEmpty && p.sharedFormal.isNone
       | .edges targets => !targets.isEmpty
       | .present slot .. => p.sharedFormal.any (fun f => slot == f.slot) || (!p.localEntries.isEmpty && hasKind p slot .loan) || ((p.integerRecord.isSome || !p.localEntries.isEmpty) && hasKind p slot .owner)
       | .createSized .. => sized
@@ -6811,7 +6863,7 @@ private theorem terminal_has_no_successors (terminal : atReturn p q = true) :
   | none => simp [atReturn,hb] at terminal
   | some b =>
     cases ht : b.term <;> simp [atReturn,hb,ht] at terminal
-    cases hf : evaluateEffects p q b.ops <;> simp [allNextPoints,frameSuccessors,hb,hf,ht,successors]
+    cases hf : evaluateEffects p q b.ops <;> simp [allNextPoints,frameSuccessors,frameTargets,hb,hf,ht,successors]
 
 def checkContinuations (p : Program) (params : List CInt.Val)
     (resume : BlockValues → ReturnEvidence → Bool) : Nat → ExecutionPoint → Bool
@@ -6885,7 +6937,7 @@ theorem local_call_covers_provider {p finish entry arg rest f}
     exact ⟨provider,rfl,checkContinuations_sound (fuel := p.blocks.length+1)
       (by simpa [Id.run,checkLocalInstructions,hp] using checked)⟩
 
-private def checkLocalBlocks (p : Program) : Nat → ExecutionPoint → Bool
+private def checkLocalBlocks (p : Program) (expected : Option Int) : Nat → ExecutionPoint → Bool
   | 0,_ => false
   | fuel+1,q => Id.run do
     let some block := p.blocks[q.pc]? | return false
@@ -6895,10 +6947,10 @@ private def checkLocalBlocks (p : Program) : Nat → ExecutionPoint → Bool
     return checkLocalInstructions p (fun f => Id.run do
       match block.term with
       | .ret (.scalar expr) =>
-        return (returnFromFrame sig [] expr f).any (fun (out,r) => cleanReturn out r)
+        return (returnFromFrame sig [] expr f).any (fun (out,r) => cleanReturn out r && expected.all (· == r.value.z))
       | t =>
         let some ns := frameSuccessors p q t f | return false
-        return !ns.isEmpty && ns.all (checkLocalBlocks p fuel))
+        return !ns.isEmpty && ns.all (checkLocalBlocks p expected fuel))
       block.ops start
 
 -- Closed single-function qualification is the clean-frame instance.
@@ -7093,7 +7145,7 @@ private def symbolicTerm (p : Program) (pc : Nat) : Term → Bool
   | .create .. => (p.scalarCreations.lookup pc).isSome
   | .replace .. => (p.scalarRequests.lookup pc).isSome
   | .edges _ => (p.scalarBranches.lookup pc).isSome
-  | .resize .. | .createSized .. => false
+  | .branchValue .. | .resize .. | .createSized .. => false
   | .ret _ | .present .. | .impossible => true
 
 private def compatibleElementUnits (p : Program) : Bool :=
@@ -7119,7 +7171,7 @@ private def literalEffect : Effect → Bool
 
 private def literalTerm : Term → Bool
   | .resize .. | .createSized .. | .present .. | .ret _ => true
-  | .replace .. | .edges _ | .create .. | .impossible => false
+  | .branchValue .. | .replace .. | .edges _ | .create .. | .impossible => false
 
 -- A manually assembled Program must carry the same final point check as
 -- the parser inserts for a resize_size header in a serialized CFG.
@@ -7308,7 +7360,7 @@ def printFacts (p : Program) (fs : List Fact) : String := String.intercalate "\n
 
 -- Keep the existing provider proof interface definitionally transparent
 -- after sharing these operations with suspended caller frames.
-attribute [simp] frameSuccessors returnFromFrame
+attribute [simp] frameTargets frameSuccessors returnFromFrame
 
 end CRust.ResourceCFG
 
@@ -7380,20 +7432,26 @@ def main (args : List String) : IO UInt32 := do
       return 2
     let store := initialStore p
     let start := ExecutionPoint.mk 0 0 store (AllocationHistory.entry store (fun _ => none)) [] 0
-    let run := if p.localEntries.isEmpty then safeInvocation p else checkLocalBlocks p
+    let run := if p.localEntries.isEmpty then safeInvocation p else checkLocalBlocks p none
     if run (p.blocks.length+1) start then
       IO.println "accepted"
       return 0
     IO.println "rejected"
     return 1
-  | ["linked-invocation",providerFile,imageFile,entryId,recordId,memberId] => do
+  | "linked-invocation" :: providerFile :: imageFile :: entryId :: recordId :: memberId :: post => do
+    let expected : Option Int ← match post with
+      | [] => pure none
+      | [z] => do
+        let some v := z.toInt? | throw (IO.userError "invalid return postcondition")
+        pure (some v)
+      | _ => throw (IO.userError "invalid linked invocation arguments")
     let some provider := decodeFunctionGraph (← IO.FS.readFile providerFile) | IO.println "unsupported"; return 2
     let some p := decodeFunctionGraph (← IO.FS.readFile imageFile) | IO.println "unsupported"; return 2
     let some entry := entryId.toNat? | return 2
     let some record := recordId.toNat? | return 2
     let some member := memberId.toNat? | return 2
     let s := initialStore p
-    if linkedReadBody provider p entry record member && checkLocalBlocks p (p.blocks.length+1)
+    if linkedReadBody provider p entry record member && checkLocalBlocks p expected (p.blocks.length+1)
         ⟨0,0,s,AllocationHistory.entry s (fun _ => none),[],0⟩ then
       IO.println "accepted"
       return 0

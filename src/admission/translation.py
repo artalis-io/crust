@@ -52,15 +52,27 @@ def configuration_flags(defines, target, flags, native_target):
     if target is not None and target != native_target:
         raise ValueError("only the pinned driver's native target is admitted")
     selected = list(flags)
-    if len(selected) > 1 or any(x not in ("-fsigned-char", "-funsigned-char") for x in selected):
-        raise ValueError("unsupported or conflicting compilation flags")
+    kinds = set()
+    for flag in selected:
+        if flag in ("-fsigned-char", "-funsigned-char"):
+            kind = "plain-char"
+        elif native_target.startswith(("arm64-", "aarch64-")) and re.fullmatch(r"-mcpu=[a-z][a-z0-9-]{0,40}",flag) and flag != "-mcpu=native":
+            # Clang validates the named CPU and supplies its predefined macros.
+            kind = "cpu"
+        else:
+            raise ValueError("unsupported compilation flag: " + flag)
+        if kind in kinds:
+            raise ValueError("conflicting compilation flags for " + kind)
+        kinds.add(kind)
     options = ["--target=" + native_target] if target is not None else []
     names = set()
     for definition in defines:
-        sdk_feature = definition == "_DARWIN_C_SOURCE" and "-apple-" in native_target
+        sdk_feature = "-apple-" in native_target and definition in ("_DARWIN_C_SOURCE","_FILE_OFFSET_BITS=64")
+        # A quoted replacement is a single literal token. No escape sequences,
+        # token pasting, directives or shell interpretation enter this grammar.
         if not sdk_feature and (not isinstance(definition, str) or not re.fullmatch(
-                r"[A-Za-z][A-Za-z0-9_]*(?:=(?:0|[1-9][0-9]{0,8}))?", definition)):
-            raise ValueError("expected an application macro with an optional decimal value")
+                r'[A-Za-z][A-Za-z0-9_]*(?:=(?:0|[1-9][0-9]{0,8}|"[A-Za-z0-9._/-]{0,128}"))?', definition)):
+            raise ValueError("unsupported configuration macro: " + str(definition))
         name = definition.partition("=")[0]
         if name.startswith(("CR_", "CRUST_")) or name in names:
             raise ValueError("reserved or repeated configuration macro: " + name)
@@ -212,7 +224,18 @@ class Translation:
         self.scoped_admission = scoped_admission
         roots = lambda values: [Path(v).resolve(strict=True) for v in values]
         self.sources = roots(sources)
-        self.includes = roots(includes)
+        self.includes = []
+        absent_includes = []
+        for value in includes:
+            path = Path(value)
+            if scoped_admission and not path.exists() and not path.is_symlink():
+                # Clang searches past a missing -I directory. Keep its spelling
+                # in argv and freeze that empty search location in the VFS.
+                missing = path.resolve()
+                self.includes.append(missing)
+                absent_includes.append(missing)
+            else:
+                self.includes.extend(roots([path]))
         self.systems = roots([Path(query("-print-resource-dir")) / "include", *systems])
         self.direct_returns = {}
         self.audit_events = {}
@@ -231,6 +254,8 @@ class Translation:
         for source in self.sources:
             self.snapshot(source)
         for directory in dict.fromkeys(self.includes + roots(headers) + self.systems):
+            if directory in absent_includes:
+                continue
             if not directory.is_dir():
                 raise ValueError(f"expected header directory {directory}")
             for base, _, names in os.walk(directory, followlinks=False):
@@ -247,7 +272,7 @@ class Translation:
         self.profile = {"clang":version, "target":native_target,
                         "driver_sha256":sha(self.clang.read_bytes()),
                         "namespace_sha256":sha(json.dumps(sorted(self.files.items())).encode()),
-                        "include_dirs":list(map(str,self.includes)), "system_dirs":list(map(str,self.systems)),
+                        "include_dirs":list(map(str,self.includes)), "absent_include_dirs":list(map(str,absent_includes)), "system_dirs":list(map(str,self.systems)),
                         "flags":["--no-default-config", "-std=c11","-nostdinc","-fno-modules",
                                  "-pedantic-errors","-Werror", *configured], "environment":"fixed native C11"}
 

@@ -92,6 +92,7 @@ const char* name(Op op) {
     case Op::Shared: return "shared";
     case Op::Exclusive: return "exclusive";
     case Op::End: return "end";
+    case Op::NotEqualInt: return "not_equal_int";
     case Op::DefineInt: return "define_int";
     case Op::CallLocal: return "call_local";
     case Op::ArgumentInt: return "argument_int";
@@ -141,7 +142,7 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::DestroySizedValue: case Op::DestroyWith: case Op::ExportWith: return a == Kind::Owner && b == Kind::Allocator;
     case Op::Export: case Op::ExportAggregate: return a == Kind::Owner;
     case Op::ExtentSet: return (a == Kind::Extent || a == Kind::Symbol) && b == Kind::Extent;
-    case Op::ArgumentInt: case Op::CallLocal: case Op::DefineInt: case Op::ScalarEval: case Op::ScalarStore: case Op::ScalarLoad: case Op::ExportNull: return false; // no slot operands
+    case Op::ArgumentInt: case Op::CallLocal: case Op::NotEqualInt: case Op::DefineInt: case Op::ScalarEval: case Op::ScalarStore: case Op::ScalarLoad: case Op::ExportNull: return false; // no slot operands
     }
     return false;
 }
@@ -378,7 +379,7 @@ Result validate(const Program& p) {
                     return {"CR900", "scalar access differs from result field type", i.line};
                 continue;
             }
-            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::DestroySizedValue || i.op == Op::LoadMember || i.op == Op::StoreMember) continue; // Operand schema validated on entry.
+            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::LoadMember || i.op == Op::StoreMember) continue; // Operand schema validated on entry.
             if (i.op == Op::SetNull) {
                 if (p.scalars || !(kind(i.a, Kind::Owner) || (!p.localEntries.empty() && kind(i.a,Kind::Loan))) || i.b || (opened && i.a == p.aggregate->root))
                     return {"CR900", "invalid null initialization", i.line};
@@ -515,6 +516,15 @@ State entryState(const Program& p) {
 }
 Result step(const Program& p, const Instruction& i, State& current,
             std::optional<DefinitionSite> site = {}) {
+    if (i.op == Op::NotEqualInt) {
+        const auto [left,right] = *i.operands;
+        auto a = current.definitions.find({left.block,left.instruction});
+        auto b = current.definitions.find({right.block,right.instruction});
+        if (!site || a == current.definitions.end() || b == current.definitions.end())
+            return {"CR008","comparison uses an unexecuted definition",i.line};
+        current.definitions[{site->block,site->instruction}] = a->second != b->second;
+        return {};
+    }
     if (i.op == Op::DefineInt) {
         if (!site || !i.literal) return {"CR900", "missing executed scalar definition", i.line};
         current.definitions[{site->block,site->instruction}] = *i.literal;
@@ -822,7 +832,7 @@ Result checkInstructionForms(const Program& p) {
     const unsigned signature = p.sharedInput ? p.sharedInput->resultField.bits : p.scalarSignatureBits;
     if ((p.sharedInput && p.scalarSignatureBits) || (p.scalarSignatureBits && !fits(signature,0)))
         return {"CR900", "invalid function signature"};
-    auto producesScalar = [](Op op) { return op == Op::CallLocal || op == Op::ArgumentInt || op == Op::ReadField || op == Op::DefineInt || op == Op::LoadMember; };
+    auto producesScalar = [](Op op) { return op == Op::CallLocal || op == Op::ArgumentInt || op == Op::ReadField || op == Op::NotEqualInt || op == Op::DefineInt || op == Op::LoadMember; };
     for (const auto& entry : p.localEntries) {
         const auto& formals = entry.second;
         if (!p.scalarSignatureBits || !entry.first || entry.first >= p.blocks.size())
@@ -927,7 +937,7 @@ Result checkInstructionForms(const Program& p) {
                         if (p.integerRecord && (i.op == Op::LoadMember || i.op == Op::StoreMember ||
                             (i.op == Op::Shared && i.a < p.slots.size() && p.slots[i.a].kind == Kind::Owner) ||
                             i.op == Op::End || i.op == Op::DestroyWith)) return false;
-                        return i.op != Op::DefineInt && i.op != Op::ReadField && i.op != Op::DestroySizedValue; }))
+                        return i.op != Op::DefineInt && i.op != Op::NotEqualInt && i.op != Op::ReadField && i.op != Op::DestroySizedValue; }))
                 return {"CR900", "unsupported instruction in shared-entry profile", block.line};
         }
         if (typedRequest != block.byteTerm.has_value())
@@ -951,6 +961,15 @@ Result checkInstructionForms(const Program& p) {
             return {"CR900", "contradictory block terminators", block.line};
         if (block.unreachable && (!block.instructions.empty() || !p.scalars))
             return {"CR900", "invalid unreachable block", block.line};
+        if (block.valueCondition) {
+            const auto site = *block.valueCondition;
+            if (!signature || p.localEntries.empty() || fn || block.guard != Guard::None ||
+                block.scalarBranch || returns || block.unreachable || block.successors.size() != 2 ||
+                site.block > pc || functionAt(site.block) != fn ||
+                site.instruction >= p.blocks[site.block].instructions.size() ||
+                !producesScalar(p.blocks[site.block].instructions[site.instruction].op))
+                return {"CR900","invalid scalar condition or definition",block.line};
+        }
         if (block.scalarBranch) {
             const auto& branch = *block.scalarBranch;
             if (!p.scalars || !validScalarBranch(*p.scalars, branch) || block.guard != Guard::None)
@@ -974,11 +993,23 @@ Result checkInstructionForms(const Program& p) {
         for (const auto& i : block.instructions) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
             const bool bytes = i.op == Op::ScalarByteRead || i.op == Op::ScalarByteWrite;
-            if (i.op < Op::Alloc || i.op > Op::ArgumentInt || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
+            if (i.op < Op::Alloc || i.op > Op::NotEqualInt || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
                 (!binary(i.op) && !slice && !bytes && i.b) ||
                 (!slice && !bytes && i.endTerm) || (!slice && i.lengthTerm) ||
                 (i.op != Op::ScalarSliceRead && i.indexTerm))
                 return {"CR900", "operand outside instruction schema", i.line};
+            if (i.operands.has_value() != (i.op == Op::NotEqualInt))
+                return {"CR900","comparison operand schema mismatch",i.line};
+            if (i.operands) {
+                if (!signature || p.sharedInput || i.a) return {"CR900","comparison outside scalar invocation",i.line};
+                for (auto site : *i.operands) {
+                    const auto use = static_cast<unsigned>(&i - block.instructions.data());
+                    if (site.block > pc || (site.block == pc && site.instruction >= use) ||
+                        functionAt(site.block) != fn || site.instruction >= p.blocks[site.block].instructions.size() ||
+                        !producesScalar(p.blocks[site.block].instructions[site.instruction].op))
+                        return {"CR900","comparison lacks its defining operand",i.line};
+                }
+            }
             if (i.literal.has_value() != (i.op == Op::DefineInt) ||
                 (i.literal && (i.a || !signature || !fits(signature,*i.literal))))
                 return {"CR900", "invalid scalar definition", i.line};
@@ -1004,7 +1035,7 @@ Result checkInstructionForms(const Program& p) {
                     }
                 }
             }
-            if (fn && i.op != Op::DefineInt && i.op != Op::ArgumentInt &&
+            if (fn && i.op != Op::NotEqualInt && i.op != Op::DefineInt && i.op != Op::ArgumentInt &&
                 (!bound(i.a) || (i.op == Op::Shared && !bound(i.b))))
                 return {"CR900","undeclared resource in local function instruction",i.line};
             if (i.value.has_value() != (i.op == Op::DestroySizedValue || i.op == Op::StoreMember))
@@ -1045,12 +1076,22 @@ Result checkInstructionForms(const Program& p) {
     if (p.scalarSignatureBits) {
         if (p.blocks.empty()) return {"CR900", "missing invocation entry"};
         std::vector<unsigned> costs(p.blocks.size(),1);
+        std::vector<unsigned> exits(p.blocks.size(),1);
         for (size_t pc = p.blocks.size(); pc-- > 0;) {
-            for (unsigned target : p.blocks[pc].successors)
-                costs[pc] = std::min(maxStates+1,costs[pc]+costs[target]);
-            for (const auto& instruction : p.blocks[pc].instructions)
-                if (instruction.op == Op::CallLocal)
-                    costs[pc] = std::min(maxStates+1,(costs[pc]+1)*(costs[instruction.a]+1));
+            const auto& block = p.blocks[pc];
+            unsigned suffix = 0, leaves = 0;
+            const bool selectsOne = block.valueCondition || block.guard == Guard::Present;
+            for (unsigned target : block.successors) {
+                suffix = selectsOne ? std::max(suffix,costs[target]) : std::min(maxStates+1,suffix+costs[target]);
+                leaves = selectsOne ? std::max(leaves,exits[target]) : std::min(maxStates+1,leaves+exits[target]);
+            }
+            costs[pc] = std::min(maxStates+1,suffix+1);
+            exits[pc] = std::max(1u,leaves);
+            for (auto it = block.instructions.rbegin(); it != block.instructions.rend(); ++it) {
+                if (it->op != Op::CallLocal) continue;
+                costs[pc] = std::min(maxStates+1,1+costs[it->a]+exits[it->a]*costs[pc]);
+                exits[pc] = std::min(maxStates+1,exits[it->a]*exits[pc]);
+            }
         }
         if (costs.front() > maxStates)
             return {"CR901", "invocation proof search budget exceeded"};
@@ -1058,7 +1099,7 @@ Result checkInstructionForms(const Program& p) {
     return {};
 }
 
-static Result analyze(const Program& p, std::string* witness) {
+static Result analyze(const Program& p, std::string* witness, std::optional<std::int64_t> expected = {}) {
     if (auto form = checkInstructionForms(p); !form.code.empty()) return form;
     if (p.sharedInput || (witness && p.scalarSignatureBits))
         return {"CR902", "nullable shared entry and scalar return require typed witness replay"};
@@ -1142,7 +1183,7 @@ static Result analyze(const Program& p, std::string* witness) {
                 current.definitions[{index,ordinal}] = current.call->arguments.at(i.a);
                 continue;
             }
-            if (current.call && i.op != Op::DefineInt) {
+            if (current.call && i.op != Op::NotEqualInt && i.op != Op::DefineInt) {
                 i.a = actual(i.a);
                 if (i.op == Op::Shared) i.b = actual(i.b);
             }
@@ -1178,6 +1219,13 @@ static Result analyze(const Program& p, std::string* witness) {
                 schedule(caller.block,std::move(current));
                 if (seen.size() > maxStates) return {"CR901","reachable state limit exceeded"};
                 continue;
+            }
+            if (expected) {
+                if (!p.scalarSignatureBits) return {"CR900","scalar postcondition requires a signed int invocation"};
+                auto literal = std::get_if<std::int64_t>(&block.scalarReturn);
+                auto site = std::get_if<DefinitionSite>(&block.scalarReturn);
+                if ((literal ? *literal : current.definitions.at({site->block,site->instruction})) != *expected)
+                    return explain({"CR008","return value violates its postcondition",block.line},witness);
             }
             if ((!p.interfaceLayout.empty() || (p.aggregate && p.aggregate->mode != PackageMode::Consume)) &&
                 (block.instructions.empty() || !exports(block.instructions.back().op)))
@@ -1232,7 +1280,16 @@ static Result analyze(const Program& p, std::string* witness) {
             if (current.extents[slot] == unknownExtent || extentValue(p, current, block.extent) == unknownExtent)
                 return explain({"CR008", "unestablished replacement extent", block.line}, witness);
         }
+        std::optional<unsigned> selected;
+        if (block.valueCondition) {
+            const auto site = *block.valueCondition;
+            auto value = current.definitions.find({site.block,site.instruction});
+            if (value == current.definitions.end())
+                return explain({"CR008","condition uses an unexecuted definition",block.line},witness);
+            selected = value->second ? 0u : 1u;
+        }
         for (size_t edge = 0; edge < block.successors.size(); ++edge) {
+            if (selected && *selected != edge) continue;
             unsigned target = block.successors[edge];
             if (block.guard == Guard::Present &&
                 ((state[slot] != knownNull) != (edge == 0))) continue;
@@ -1347,9 +1404,9 @@ Result verifyOwnership(const Program& p) {
     return analyze(p, nullptr);
 }
 
-Result verify(const Program& p) {
+Result verify(const Program& p, std::optional<std::int64_t> expected) {
     if (p.scalars) return {"CR902", "typed numerical obligations require independent replay"};
-    return verifyOwnership(p);
+    return analyze(p,nullptr,expected);
 }
 
 Result verifyWithWitness(const Program& p, std::string& witness) {
@@ -1452,6 +1509,12 @@ std::string dump(const Program& p) {
                 out << " @" << i.line << '\n';
                 continue;
             }
+            if (i.op == Op::NotEqualInt) {
+                out << "  not_equal_int";
+                for (auto site : *i.operands) out << ' ' << site.block << ' ' << site.instruction;
+                out << " @" << i.line << '\n';
+                continue;
+            }
             if (i.op == Op::DefineInt) {
                 out << "  define_int " << *i.literal << " @" << i.line << '\n';
                 continue;
@@ -1489,6 +1552,12 @@ std::string dump(const Program& p) {
             continue;
         }
         if (p.blocks[n].unreachable) { out << "  unreachable\n"; continue; }
+        if (auto condition = p.blocks[n].valueCondition) {
+            out << "  branch_value " << condition->block << ' ' << condition->instruction;
+            for (auto target : p.blocks[n].successors) out << ' ' << target;
+            out << '\n';
+            continue;
+        }
         if (p.blocks[n].scalarBranch) {
             const auto& b = *p.blocks[n].scalarBranch;
             out << "  scalar_branch " << b.comparison << ' ' << b.left << ' ' << b.right

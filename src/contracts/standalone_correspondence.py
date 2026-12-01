@@ -45,7 +45,25 @@ def check(ast, name, declarations, graph):
             if not isinstance(effect, list):
                 return "native/JSON operand audit only"
             for j,arg in enumerate(actuals):
-                binding = reference(arg)
+                source = arg
+                if j in effect and arg.get("kind") == "ImplicitCastExpr" and arg.get("castKind") == "BitCast":
+                    formal = [n for n in defs[0].get("inner",[]) if n["kind"] == "ParmVarDecl"][j]
+                    def canonical(n):
+                        ty = n["type"]
+                        return ty.get("desugaredQualType",ty["qualType"])
+                    need(canonical(formal) == canonical(arg) == "void *","unsupported resource conversion target")
+                    source, = arg["inner"]
+                    param = next((p for p in body_fn["inner"] if p.get("id") == reference(source)),None)
+                    pointee = canonical(source).removesuffix(" *")
+                    integers = {"_Bool","char","signed char","unsigned char","short","unsigned short",
+                                "int","unsigned int","long","unsigned long","long long","unsigned long long"}
+                    incomplete = (re.fullmatch(r"struct [A-Za-z_]\w*",pointee) and
+                                  not any(d.get("kind") == "RecordDecl" and d.get("completeDefinition") and
+                                          d.get("name") == pointee[7:] for d in ast["inner"]))
+                    need(param and canonical(param) == canonical(source) and canonical(source).endswith(" *")
+                         and (pointee in integers or incomplete),
+                         "conversion does not preserve a declared unqualified base")
+                binding = reference(source)
                 if j in effect:
                     need(binding in slots, "consumed argument does not resolve to an owning formal")
                     expected.append("destroy " + str(slots[binding]))
@@ -127,6 +145,11 @@ def check_inspection(ast, name, contract, bound, layouts, int_range):
             return bool(branch) and source_trace(branch[0], present, out)
         need(kind == "ReturnStmt" and len(n.get("inner", [])) == 1, "unvalidated inspection statement")
         value = strip(n["inner"][0], set())
+        while value["kind"] == "ConditionalOperator":
+            cond,yes,no = value["inner"]
+            need(value["type"]["qualType"] == "int" and is_param(cond),"unsupported conditional result")
+            out.append("test")
+            value = strip(yes if present else no,set())
         if value["kind"] == "IntegerLiteral" and value["type"]["qualType"] == "int":
             out.append("return_int " + value["value"])
         else:

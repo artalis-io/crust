@@ -20,10 +20,15 @@ def main():
                           '_Static_assert(VALUE == CONFIG_VALUE, "configured definition");\n'
                           '_Static_assert((char)-1 > 0, "configured character ABI");\n'
                           'int check(void) { return VALUE; }\n')
+        source.write_text(source.read_text().replace("int check",'static const char label[] = BUILD_LABEL;\nint check'))
+        missing = directory / "not-generated"
         frozen = {str(f): sha(f.read_bytes()) for f in (source, header)}
-        tx = Translation(clang, [source], [directory], [], [],
-                         defines=["CONFIG_VALUE=11"], flags=["-funsigned-char"])
+        tx = Translation(clang, [source], [missing,directory], [], [], scoped_admission=True,
+                         defines=["CONFIG_VALUE=11",'BUILD_LABEL="sdk.v2"'], flags=["-funsigned-char"])
         try:
+            missing.mkdir()
+            (missing / header.name).write_text("#error late header\n")
+            assert tx.profile["absent_include_dirs"] == [str(missing)]
             header.write_text("#error snapshot changed\n")
             _, deps = tx.parse(source, audit, ["check"])
             assert deps == frozen, deps
@@ -38,6 +43,10 @@ def main():
             (["CR_BORROW=1"], None, []),
             (["X=1", "X=2"], None, []),
             (["X\n#undef X"], None, []),
+            (['X="a" b'],None,[]),
+            (["_IMPL=12"],None,[]),
+            ([],None,["-mcpu=native"]),
+            ([],None,["-mcpu=x","-mcpu=y"]),
             ([], "unbound-target", []),
             ([], None, ["-fwrapv"]),
             ([], None, ["-include", "unmodeled.h"]),
@@ -47,7 +56,7 @@ def main():
         except ValueError:
             continue
         raise AssertionError((defines, target, flags))
-    print("Configured AST and target agree; exact frozen dependency identities checked; nine invalid profiles refused.")
+    print("Configured AST and target agree; exact frozen dependency identities checked; invalid profiles refused.")
 
 
 if __name__ == "__main__":

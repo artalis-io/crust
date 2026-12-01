@@ -67,6 +67,10 @@ def main():
             return decls + sig + " { " + body + " }\n"
 
         run("consumes-middle-parameter", unit_with(clean), rows, True)
+        char_owner = signature.replace("void *owner","char *owner")
+        run("erased-object-base",unit_with(clean,sig=char_owner),rows,True)
+        run("erased-interior",unit_with(clean.replace("release_leaf(owner)","release_leaf(owner+1)"),sig=char_owner),rows)
+        run("explicit-erasure",unit_with(clean.replace("release_leaf(owner)","release_leaf((void *)owner)"),sig=char_owner),rows)
         run("consumes-untracked-context", unit_with(clean.replace("release_leaf(owner)",
                                                                   "release_leaf(ctx)")), rows)
         run("wrong-declared-ordinal", unit_with(clean), [rows[0], contract("provider","definition",0)])

@@ -1,12 +1,21 @@
 #include "reader.hpp"
 #include <iostream>
+#include <charconv>
 
 int main(int argc, char** argv) {
   const bool emitWitness = argc == 2 && std::string(argv[1]) == "--witness";
   const bool ownershipOnly = argc == 2 && std::string(argv[1]) == "--ownership";
   const bool roundTrip = argc == 2 && std::string(argv[1]) == "--dump";
-  if (argc != 1 && !emitWitness && !ownershipOnly && !roundTrip) {
-    std::cerr << "usage: crust-ir [--ownership|--witness|--dump]\n";
+  std::optional<std::int64_t> expected;
+  if (argc == 3 && std::string_view(argv[1]) == "--expect-return") {
+    std::string_view digits(argv[2]);
+    std::int64_t value;
+    auto parsed = std::from_chars(digits.begin(),digits.end(),value);
+    if (parsed.ec != std::errc{} || parsed.ptr != digits.end()) return 2;
+    expected = value;
+  }
+  if (!expected && argc != 1 && !emitWitness && !ownershipOnly && !roundTrip) {
+    std::cerr << "usage: crust-ir [--ownership|--witness|--dump|--expect-return INTEGER]\n";
     return 2;
   }
   std::string witness;
@@ -18,7 +27,7 @@ int main(int argc, char** argv) {
   }
   if (result.code.empty())
     result = emitWitness ? crust::verifyWithWitness(program, witness) :
-        ownershipOnly ? crust::verifyOwnership(program) : crust::verify(program);
+        ownershipOnly ? crust::verifyOwnership(program) : crust::verify(program,expected);
   if (result.code.empty()) {
     if (emitWitness) std::cout << witness;
     else if (program.scalarSignatureBits) std::cout << "native-invocation-checked\n";

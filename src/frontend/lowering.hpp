@@ -376,8 +376,13 @@ struct Lower {
       return false;
     for (auto *decl : fn->redecls()) {
       if (!decl->getType()->getAs<FunctionProtoType>()) return false;
-      for (auto *attr : decl->getAttrs())
-        if (!attr->isImplicit() || isa<AsmLabelAttr,AliasAttr,WeakAttr>(attr)) return false;
+      for (auto *attr : decl->getAttrs()) {
+        if (isa<AsmLabelAttr,AliasAttr,WeakAttr>(attr)) return false;
+        if (attr->isImplicit() || isa<WarnUnusedResultAttr>(attr)) continue;
+        if (const auto *size = dyn_cast<AllocSizeAttr>(attr); alloc && size &&
+            size->getElemSizeParam().getASTIndex() == 0 && !size->getNumElemsParam().isValid()) continue;
+        return false;
+      }
     }
     return true;
   }
@@ -455,6 +460,21 @@ struct Lower {
     expr = expr->IgnoreParens();
     const auto loc = expr->getExprLoc();
     auto definition = [&]() { return DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())}; };
+    if (const auto *binary = dyn_cast<BinaryOperator>(expr); binary && binary->getOpcode() == BO_NE) {
+      // Only impose a lowering order when both operands are pure or the other
+      // operand is a literal. Side effects can change an ordinary lvalue read.
+      const Expr *lhs = binary->getLHS(), *rhs = binary->getRHS();
+      if ((lhs->HasSideEffects(ctx) && !isa<IntegerLiteral>(rhs->IgnoreParens())) ||
+          (rhs->HasSideEffects(ctx) && !isa<IntegerLiteral>(lhs->IgnoreParens()))) return {};
+      auto left = scalarValue(lhs);
+      if (!left) return {};
+      auto right = scalarValue(rhs);
+      if (!right) return {};
+      auto site = definition();
+      emit(Op::NotEqualInt,0,0,loc);
+      program.blocks[current].instructions.back().operands = std::array{*left,*right};
+      return site;
+    }
     if (auto *call = dyn_cast<CallExpr>(expr)) {
       const auto *callee = call->getDirectCallee();
       const auto *ref = dyn_cast<DeclRefExpr>(operand(call->getCallee()));
@@ -462,40 +482,53 @@ struct Lower {
         if (!ref || ref->getDecl() != callee || call->getNumArgs() != 1 || callee->getNumParams() != 1)
           return {};
         const auto formal = callee->getParamDecl(0)->getOriginalType();
-        if (!formal->isPointerType() || !formal->getPointeeType().isConstQualified() ||
-            formal->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
-        auto *arg = call->getArg(0)->IgnoreParens();
-        if (auto *conversion = dyn_cast<ImplicitCastExpr>(arg); conversion && conversion->getCastKind() == CK_NoOp)
-          arg = conversion->getSubExpr();
-        const auto *actual = binding(arg);
-        if (!actual || !slots.count(actual) || !actual->getType()->isPointerType() ||
-            actual->getType()->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
-        unsigned owner = slots.at(actual), loan = program.slots.size();
-        if (program.slots[owner].kind != Kind::Owner) return {};
-        program.slots.push_back({"reader",Kind::Loan});
-        emit(Op::Shared,owner,loan,loc);
+        if (!formal->isPointerType() || !formal->getPointeeType().isConstQualified()) return {};
+        const auto *arg = call->getArg(0)->IgnoreParens();
+        unsigned loan = program.slots.size();
+        bool temporary = false;
+        if (!arg->HasSideEffects(ctx) && arg->isNullPointerConstant(ctx,Expr::NPC_ValueDependentIsNotNull)) {
+          program.slots.push_back({"null",Kind::Loan});
+          emit(Op::SetNull,loan,0,loc);
+        } else {
+          if (!integerRecord || formal->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
+          if (auto *conversion = dyn_cast<ImplicitCastExpr>(arg); conversion && conversion->getCastKind() == CK_NoOp)
+            arg = conversion->getSubExpr();
+          const auto *actual = binding(arg);
+          if (!actual || !slots.count(actual) || !actual->getType()->isPointerType() ||
+              actual->getType()->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
+          auto slot = slots.at(actual);
+          if (program.slots[slot].kind == Kind::Loan) loan = slot;
+          else if (program.slots[slot].kind == Kind::Owner) {
+            program.slots.push_back({"reader",Kind::Loan});
+            emit(Op::Shared,slot,loan,loc);
+            temporary = true;
+          } else return {};
+        }
         auto site = definition();
         emit(Op::CallLocal,0,0,loc);
         program.blocks[current].instructions.back().arguments.emplace_back(loan);
         localCalls.push_back({site,callee});
-        emit(Op::End,loan,0,loc);
+        if (temporary) emit(Op::End,loan,0,loc);
         return site;
       }
       if (inLocalProvider || !ref || ref->getDecl() != callee || !callee ||
           callee->getPreviousDecl() || callee->getMostRecentDecl() != callee ||
           !callee->doesThisDeclarationHaveABody() || callee->getStorageClass() != SC_Static ||
           callee->hasAttrs() || callee->isInlineSpecified() || callee->isVariadic() ||
-          !callee->getType()->getAs<FunctionProtoType>() || call->getNumArgs() != 1 ||
-          callee->getNumParams() != 1 || !ctx.hasSameType(callee->getReturnType(),ctx.IntTy) ||
+          !callee->getType()->getAs<FunctionProtoType>() || call->getNumArgs() != callee->getNumParams() ||
+          callee->getNumParams() > 1 || !ctx.hasSameType(callee->getReturnType(),ctx.IntTy) ||
           !ctx.getSourceManager().isWrittenInMainFile(callee->getLocation())) return {};
-      const auto *param = callee->getParamDecl(0);
-      if (!plainParameter(param) || param->hasAttrs() ||
-          !ctx.hasSameType(param->getOriginalType(),ctx.IntTy)) return {};
-      auto actual = scalarValue(call->getArg(0));
-      if (!actual) return {};
+      std::optional<DefinitionSite> actual;
+      if (callee->getNumParams()) {
+        const auto *param = callee->getParamDecl(0);
+        if (!plainParameter(param) || param->hasAttrs() ||
+            !ctx.hasSameType(param->getOriginalType(),ctx.IntTy)) return {};
+        actual = scalarValue(call->getArg(0));
+        if (!actual) return {};
+      }
       auto site = definition();
       emit(Op::CallLocal,0,0,loc);
-      program.blocks[current].instructions.back().arguments.emplace_back(*actual);
+      if (actual) program.blocks[current].instructions.back().arguments.emplace_back(*actual);
       localCalls.push_back({site,callee});
       return site;
     }
@@ -519,6 +552,98 @@ struct Lower {
     program.blocks[current].instructions.back().projection = project(field);
     emit(Op::End,loan,0,loc);
     return site;
+  }
+  // Branch to a normalized true result immediately. Lower the right operand
+  // only in the false continuation, including for left-associated OR chains.
+  bool returnDisjunction(const Expr *expr) {
+    std::vector<const Expr *> terms;
+    while (const auto *binary = dyn_cast<BinaryOperator>(expr->IgnoreParens())) {
+      if (binary->getOpcode() != BO_LOr) break;
+      terms.push_back(binary->getRHS());
+      expr = binary->getLHS();
+    }
+    terms.push_back(expr);
+    std::reverse(terms.begin(),terms.end());
+    for (auto *term : terms) {
+      auto definition = scalarValue(term);
+      if (!definition) return fail(term->getExprLoc(),"unsupported short-circuit operand");
+      const auto pc = current;
+      const auto yes = fresh(), no = fresh();
+      program.blocks[pc].valueCondition = *definition;
+      program.blocks[pc].successors = {yes,no};
+      program.blocks[yes].scalarReturn = std::int64_t{1};
+      current = no;
+    }
+    program.blocks[current].scalarReturn = std::int64_t{0};
+    current = fresh();
+    return true;
+  }
+  bool branchOn(const Expr *predicate, unsigned yes, unsigned no) {
+    auto &branch = program.blocks[current];
+    branch.successors = {yes,no};
+    const Expr *test = operand(predicate);
+    bool negated = false;
+    if (auto *neg = dyn_cast<UnaryOperator>(test); neg && neg->getOpcode()==UO_LNot) {
+      test = neg->getSubExpr();
+      negated = true;
+    }
+    const VarDecl *owner = binding(test);
+    if (slots.count(owner) && (program.slots[slots.at(owner)].kind == Kind::Owner ||
+        (inspection && owner == inspection->source))) {
+      branch.guard = Guard::Present;
+      branch.slot = slots.at(owner);
+      branch.line = line(predicate->getExprLoc());
+      if (negated) branch.successors = {no,yes};
+    } else if (closedScalar() && !inLocalProvider) {
+      const auto id = scalarValue(predicate);
+      if (!id) return fail(predicate->getExprLoc(),"unsupported scalar condition operands");
+      program.blocks[current].valueCondition = *id;
+    } else if (!condition(predicate)) {
+      return fail(predicate->getExprLoc(),"unsupported conditional expression");
+    }
+    return true;
+  }
+  bool scalarExit(const Expr *value, SourceLocation loc) {
+    value = value->IgnoreParens();
+    if (const auto *select = dyn_cast<ConditionalOperator>(value)) {
+      const auto yes = fresh(), no = fresh();
+      if (!branchOn(select->getCond(),yes,no)) return false;
+      current = yes;
+      if (!scalarExit(select->getTrueExpr(),loc)) return false;
+      current = no;
+      return scalarExit(select->getFalseExpr(),loc);
+    }
+    if (closedScalar()) {
+        if (const auto *binary = dyn_cast<BinaryOperator>(value->IgnoreParens());
+            binary && binary->getOpcode() == BO_LOr)
+          return returnDisjunction(binary);
+        auto result = scalarValue(value);
+        if (!result) return fail(loc,"unsupported scalar return");
+        program.blocks[current].scalarReturn = *result;
+    } else {
+        if (!ctx.hasSameType(value->getType(), ctx.IntTy))
+          return fail(loc, "unsupported inspection result conversion");
+        if (const auto *literal = dyn_cast<IntegerLiteral>(value)) {
+          program.blocks[current].scalarReturn = literal->getValue().getSExtValue();
+        } else {
+          const auto *load = dyn_cast<ImplicitCastExpr>(value);
+          const auto *member = load && load->getCastKind() == CK_LValueToRValue ?
+              dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+          const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+          if (!field || !member->isArrow() || binding(member->getBase()) != inspection->source ||
+              field->getParent() != inspection->field->getParent() || field->isBitField() ||
+              field->hasAttrs() || !ctx.hasSameType(field->getType(), ctx.IntTy) ||
+              member->getType().isVolatileQualified())
+            return fail(loc, "unsupported scalar result place or load");
+          auto& block = program.blocks[current];
+          auto definition = static_cast<unsigned>(block.instructions.size());
+          emit(Op::ReadField, slots.at(inspection->source), 0, load->getExprLoc());
+          block.instructions.back().projection = project(field);
+          block.scalarReturn = DefinitionSite{current,definition};
+        }
+    }
+    current = fresh();
+    return true;
   }
   IntProjection project(const FieldDecl *field) const {
     // This profile introduces exactly one record, designated by the formal.
@@ -552,11 +677,14 @@ struct Lower {
           program.blocks[call.site.block].instructions[call.site.instruction].a = entry;
           continue;
         }
-        program.localEntries.emplace(entry,std::vector<FormalArgument>{{FormalUse::Int}});
+        auto &formals = program.localEntries[entry];
         scalarLocals.clear();
-        const auto *arg = call.provider->getParamDecl(0);
-        emit(Op::ArgumentInt,0,0,arg->getLocation());
-        scalarLocals.emplace(arg,DefinitionSite{entry,0});
+        if (call.provider->getNumParams()) {
+          formals.push_back({FormalUse::Int});
+          const auto *arg = call.provider->getParamDecl(0);
+          emit(Op::ArgumentInt,0,0,arg->getLocation());
+          scalarLocals.emplace(arg,DefinitionSite{entry,0});
+        }
         if (!body(call.provider)) return false;
       }
       program.blocks[call.site.block].instructions[call.site.instruction].a = entry;
@@ -835,11 +963,18 @@ struct Lower {
         contract.parameter->getDeclContext() != callee || call->getDirectCallee() != callee)
       return fail(call->getExprLoc(), "consuming call does not match the bound declaration");
     auto *actual = call->getArg(contract.position());
+    QualType sourceType = contract.parameter->getType();
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(actual->IgnoreParens());
+        cast && cast->getCastKind() == CK_BitCast && ctx.hasSameType(sourceType,ctx.VoidPtrTy) &&
+        ctx.hasSameType(cast->getType(),sourceType) && basePointer(cast->getSubExpr()->getType())) {
+      actual = cast->getSubExpr();
+      sourceType = actual->getType();
+    }
     const VarDecl *arg = moveSource(actual);
     if (!arg && !incomingOwners.empty()) arg = binding(actual);
     auto slot = slots.find(arg);
     if (slot == slots.end() || program.slots[slot->second].kind != Kind::Owner ||
-        !ctx.hasSameType(arg->getType(), contract.parameter->getType()))
+        !ctx.hasSameType(arg->getType(),sourceType))
       return fail(call->getExprLoc(), "expected tracked owner of exact contract type");
     emit(Op::Destroy, slot->second, 0, call->getExprLoc());
     return true;
@@ -1098,7 +1233,7 @@ struct Lower {
   }
   bool stmt(const Stmt *s, bool outer = false) {
     auto loc = s->getBeginLoc();
-    if (closedScalar() && !isa<CompoundStmt,DeclStmt,BinaryOperator,CallExpr,IfStmt,ReturnStmt>(s))
+    if (closedScalar() && !isa<CompoundStmt,DeclStmt,BinaryOperator,CallExpr,IfStmt,ReturnStmt,GenericSelectionExpr>(s))
       return fail(loc,"unsupported executable statement in closed invocation");
     if (auto *cast = dyn_cast<CStyleCastExpr>(s); cast && cast->getCastKind() == CK_ToVoid) {
       auto *p = dyn_cast_or_null<ParmVarDecl>(binding(cast->getSubExpr()));
@@ -1123,7 +1258,24 @@ struct Lower {
       if (closedScalar()) {
         if (!v || v->hasAttrs() || v->getStorageClass()!=SC_None || !v->hasInit())
           return fail(loc,"expected plain initialized automatic declaration");
-        if (v->getType()->isPointerType()) return recordAllocation(v);
+        if (v->getType()->isPointerType()) {
+          const auto pointee = v->getType()->getPointeeType();
+          if (!pointee.isConstQualified()) return recordAllocation(v);
+          const auto *conversion = dyn_cast<ImplicitCastExpr>(v->getInit()->IgnoreParens());
+          const auto *source = conversion && conversion->getCastKind() == CK_NoOp ?
+              binding(conversion->getSubExpr()) : nullptr;
+          if (!integerRecord || pointee.getQualifiers() != Qualifiers::fromCVRMask(Qualifiers::Const) ||
+              pointee->getAsRecordDecl() != integerRecord || !slots.count(source) ||
+              program.slots[slots.at(source)].kind != Kind::Owner ||
+              !source->getType()->isPointerType() ||
+              source->getType()->getPointeeType()->getAsRecordDecl() != integerRecord)
+            return fail(loc,"shared initializer requires a compatible live owner");
+          const auto loan = static_cast<unsigned>(program.slots.size());
+          program.slots.push_back({"reader",Kind::Loan});
+          slots.emplace(v,loan);
+          emit(Op::Shared,slots.at(source),loan,loc);
+          return true;
+        }
         auto val = scalarValue(v->getInit());
         if (!val || !ctx.hasSameType(v->getType(),ctx.IntTy)) return fail(loc,"unsupported scalar initializer");
         scalarLocals.emplace(v,*val);
@@ -1220,24 +1372,7 @@ struct Lower {
     }
     if (auto *i = dyn_cast<IfStmt>(s)) {
       unsigned yes = fresh(), no = fresh(), join = closedScalar() ? 0 : fresh();
-      auto &branch = program.blocks[current];
-      branch.successors = {yes,no};
-      if (!condition(i->getCond())) {
-        const Expr *test = operand(i->getCond());
-        bool negated = false;
-        if (auto *neg = dyn_cast<UnaryOperator>(test); neg && neg->getOpcode()==UO_LNot) {
-          test = neg->getSubExpr();
-          negated = true;
-        }
-        const VarDecl *owner = binding(test);
-        if (!slots.count(owner) || (program.slots[slots.at(owner)].kind != Kind::Owner &&
-            (!inspection || owner != inspection->source)))
-          return fail(loc, "condition requires an int parameter or owner presence test");
-        branch.guard = Guard::Present;
-        branch.slot = slots.at(owner);
-        branch.line = line(i->getCond()->getExprLoc());
-        if (negated) branch.successors = {no,yes};
-      }
+      if (!branchOn(i->getCond(),yes,no)) return false;
       current = yes;
       if (!stmt(i->getThen()))
         return false;
@@ -1293,38 +1428,9 @@ struct Lower {
       return stmt(l->getSubStmt());
     }
     if (auto *r = dyn_cast<ReturnStmt>(s)) {
-      if (closedScalar()) {
+      if (closedScalar() || inspection) {
         if (!r->getRetValue()) return fail(loc,"missing scalar return");
-        auto value = scalarValue(r->getRetValue());
-        if (!value) return fail(loc,"unsupported scalar return");
-        program.blocks[current].scalarReturn = *value;
-        current = fresh();
-        return true;
-      }
-      if (inspection && r->getRetValue()) {
-        const Expr *value = r->getRetValue()->IgnoreParens();
-        if (!ctx.hasSameType(value->getType(), ctx.IntTy))
-          return fail(loc, "unsupported inspection result conversion");
-        if (const auto *literal = dyn_cast<IntegerLiteral>(value)) {
-          program.blocks[current].scalarReturn = literal->getValue().getSExtValue();
-        } else {
-          const auto *load = dyn_cast<ImplicitCastExpr>(value);
-          const auto *member = load && load->getCastKind() == CK_LValueToRValue ?
-              dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
-          const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
-          if (!field || !member->isArrow() || binding(member->getBase()) != inspection->source ||
-              field->getParent() != inspection->field->getParent() || field->isBitField() ||
-              field->hasAttrs() || !ctx.hasSameType(field->getType(), ctx.IntTy) ||
-              member->getType().isVolatileQualified())
-            return fail(loc, "unsupported scalar result place or load");
-          auto& block = program.blocks[current];
-          auto definition = static_cast<unsigned>(block.instructions.size());
-          emit(Op::ReadField, slots.at(inspection->source), 0, load->getExprLoc());
-          block.instructions.back().projection = project(field);
-          block.scalarReturn = DefinitionSite{current,definition};
-        }
-        current = fresh();
-        return true;
+        return scalarExit(r->getRetValue(),loc);
       }
       if (exportingFunction) return returnInterface(r);
       if (!r->getRetValue()) {

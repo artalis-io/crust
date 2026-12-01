@@ -409,8 +409,8 @@ def main():
                     proof = replay_invocation(args.lean.resolve(),lowered["ir"])
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
-                                  requires=["linked allocator and release implement the ISO C allocation contract",
-                                            "no external interference"],arithmetic="no_whole_cfg_arithmetic_claim",
+                                  requires=(["linked allocator and release implement the ISO C allocation contract",
+                                             "no external interference"] if lowered["trust"] else []),arithmetic="no_whole_cfg_arithmetic_claim",
                                   production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(contract_bytes))
                 elif configured:
                     lowered = tx.lowered[args.admit_function]
