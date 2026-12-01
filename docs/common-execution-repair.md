@@ -110,3 +110,50 @@ finite checked executions. Exhausted fuel, failed evaluation and missing
 successors cannot discharge a continuation. A serialized call instruction,
 result binding in an ordinary caller graph and cross-unit import still require
 separate qualification.
+
+### Same-program calls in R4
+
+A scalar invocation module has one root and zero or more local definitions. A
+`local_entry block formal...` declaration starts a contiguous provider body.
+Ordinary edges stay in their own function and move forward. Each function
+returns the module's target signed C int. The R4 spelling implies an initial scalar parameter. R5 also admits explicit ordered signatures with scalar and permission parameters.
+`argument_int @site` defines a copy of scalar parameter zero. An explicit ordinal selects another scalar formal.
+`call_local entry definingBlock definingInstruction actual... @site` selects
+a definition in this module and consumes an executed caller definition.
+Resource formals designate owner or loan **places**. Binding is injective and
+kind preserving. Operations in a provider can address only bound places and
+the module's immutable allocator and extent declarations. An owner place may
+be an output destination. Permission to release, read or write follows from
+the operation on the current state. A C pointer passed by value cannot serve
+as an implicit by-reference output place.
+
+The native worklist keys a suspended call by caller site, saved definitions,
+actual value and formal bindings along with the entire resource state. The
+provider starts with an empty scalar environment. Each reached return restores
+the caller definitions, adds a definition at that call site and continues from
+the next instruction with that outcome's resource state. Lean instantiates
+places in the provider and checks its ordinary CFG with `checkContinuations`.
+The theorem `local_call_covers_provider` gives a `CheckedPath` for the
+instantiated provider whose return condition is the remaining caller
+instructions applied to that exact output and result. Both paths use the
+common resource and typed-memory instructions. All allocations draw from the
+whole executing state. The Lean history's fresh counter crosses call and return.
+
+This admission covers a single frame of direct calls from an acyclic root.
+Nested provider dispatch, recursion and potentially non-returning loops receive
+an unsupported result. Reaching a missing scalar return or an invalid access
+rejects the graph. Every feasible edge in an admitted graph must pass. Proof
+discovery bounds the expanded continuation tree before execution. Separate
+native states may coalesce only with equal resources, values and continuation.
+Typed-cell access combined with resize stays excluded.
+
+The configured C experiment binds internal, directly called `int (int)`
+definitions in the selected translation unit. Its independent validator
+checks scalar automatic declarations, literals, copies, argument origin,
+returned definition, call order and provider bodies. The entry and exit of a
+conditional resource-place provider currently have graph-level qualification.
+The source experiment consumes copied integers across a release. External
+allocator premises and the interference boundary are the same as for R3.
+An altered, safe graph can pass both graph checkers and still fail comparison
+with the selected C source. The historical Keel provider judgment remains
+parametric. Cross-unit typed-cell imports and the separate caller stay closed.

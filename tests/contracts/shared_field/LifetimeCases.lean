@@ -82,7 +82,7 @@ example : (evaluateReturnAt scalar point [⟨ty,2147483647⟩]).isNone := by dec
 private def formal : SharedFormal := ⟨0,0,place,32,0⟩
 private def two : Store := [.owner none,.loan .shared 0,.loan .shared 0,.owner none]
 private def localCall (args : List CRust.Slot) :=
-  bindSharedCall base base formal two (AllocationHistory.entry two cells) args
+  bindSharedCall base formal two (AllocationHistory.entry two cells) args
 
 -- Both readers can supply formal 0, even when caller slot 0 holds the owner.
 -- The other reader and the unrelated owner stay in the renamed frame.
@@ -93,7 +93,7 @@ example : (localCall [1] >>= fun b => (b.localHistory.live 1).map (·.identity))
 example : (localCall [0]).isNone := by decide
 example : (localCall [3]).isNone := by decide
 example : (localCall []).isNone := by decide
-example : (reused >>= fun (store,history) => bindSharedCall base base formal store history [1]).isNone := by decide
+example : (reused >>= fun (store,history) => bindSharedCall base formal store history [1]).isNone := by decide
 
 -- The executed definition retains its producer occurrence across the edge.
 private def across := { (graph (.input ty 0)) with

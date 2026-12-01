@@ -1,5 +1,6 @@
 // Runs alongside Clang's JSON dumper in the same CompilerInstance.
 #include "direct_return.hpp"
+#include "link_interface.hpp"
 #include "unused_enum.hpp"
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/ASTContext.h"
@@ -326,13 +327,18 @@ public:
     auto &diags = ctx.getDiagnostics();
     unsigned id = diags.getCustomDiagID(DiagnosticsEngine::Error,
         "CR851: %0");
-    llvm::json::Object directReturns, report, operands, expressions, windowOps, layouts, sizes, branches, scalarTypes, scalarConstants;
+    llvm::json::Object interfaces, directReturns, report, operands, expressions, windowOps, layouts, sizes, branches, scalarTypes, scalarConstants;
     for (auto *decl : ctx.getTranslationUnitDecl()->decls()) {
       if (isa<FileScopeAsmDecl>(decl) || decl->hasAttr<AliasAttr>() || decl->hasAttr<IFuncAttr>()) {
         diags.Report(decl->getLocation(),id) << "translation-unit assembly or linker redirection";
         return;
       }
       auto *fn = dyn_cast<FunctionDecl>(decl);
+      if (fn && selected.count("--interface="+fn->getNameAsString())) {
+        auto descriptor = crust::admission::linkInterface(ctx,fn);
+        if (!descriptor) { diags.Report(fn->getLocation(),id) << "unsupported external resource interface"; return; }
+        interfaces[fn->getNameAsString()] = std::move(*descriptor);
+      }
       if (!fn || !selected.count(fn->getNameAsString())) continue;
       Syntax audit(ctx, selected.count("--literal-array-bounds"), selected.count("--layout-operands"),
                    selected.count("--resource-operands"), selected.count("--scoped-admission"));
@@ -421,11 +427,19 @@ public:
             Summaries summaries;
             std::set<const FunctionDecl *> returns;
             Lower lower(ctx,summaries,returns);
+            for (auto *external : ctx.getTranslationUnitDecl()->decls())
+              if (auto *f = dyn_cast<FunctionDecl>(external); f &&
+                  selected.count("--interface="+f->getNameAsString()) && !f->doesThisDeclarationHaveABody())
+                lower.externalDeclaration = f;
             lower.program.scalarSignatureBits = ctx.getIntWidth(ctx.IntTy);
-            if (!lower.body(fn)) { diags.Report(fn->getLocation(),id) << lower.error.message; return; }
+            if (!lower.body(fn) || !lower.localBodies()) { diags.Report(fn->getLocation(),id) << lower.error.message; return; }
             llvm::json::Array trust;
             for (const auto& t : lower.trust) trust.push_back(t);
-            lowered[name] = llvm::json::Object{{"ir",crust::dump(lower.program)},{"trust",std::move(trust)}};
+            llvm::json::Object imports;
+            for (auto [f,pc] : lower.externalEntries) imports[Syntax::nodeId(f)] = pc;
+            llvm::json::Object module{{"ir",crust::dump(lower.program)},{"trust",std::move(trust)}};
+            if (!imports.empty()) module["unresolved_entries"] = std::move(imports);
+            lowered[name] = std::move(module);
             continue;
           }
           if (effect != contracts.end() && effect->second.inspection) {
@@ -485,7 +499,7 @@ public:
     std::error_code ec;
     llvm::raw_fd_ostream out(path,ec);
     if (ec) { diags.Report(id) << ec.message(); return; }
-    out << llvm::json::Value(llvm::json::Object{{"bound_inspections",std::move(boundInspections)},{"lowered",std::move(lowered)},{"direct_returns",std::move(directReturns)},{"scalar_constants",std::move(scalarConstants)},{"scalar_types",std::move(scalarTypes)},{"sizes",std::move(sizes)},{"branches",std::move(branches)},{"events",std::move(report)},{"layouts",std::move(layouts)},{"expressions",std::move(expressions)},{"window_ops",std::move(windowOps)},{"call_operands",std::move(operands)},{"include_probes",std::move(probes)}});
+    out << llvm::json::Value(llvm::json::Object{{"link_interfaces",std::move(interfaces)},{"bound_inspections",std::move(boundInspections)},{"lowered",std::move(lowered)},{"direct_returns",std::move(directReturns)},{"scalar_constants",std::move(scalarConstants)},{"scalar_types",std::move(scalarTypes)},{"sizes",std::move(sizes)},{"branches",std::move(branches)},{"events",std::move(report)},{"layouts",std::move(layouts)},{"expressions",std::move(expressions)},{"window_ops",std::move(windowOps)},{"call_operands",std::move(operands)},{"include_probes",std::move(probes)}});
 
   }
 private:

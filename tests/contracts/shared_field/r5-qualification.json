@@ -1,0 +1,453 @@
+{
+  "provider": "inspect",
+  "call_offset": 76,
+  "source": {
+    "/private/tmp/crust-r5-linked.LJLfli/crust/tests/contracts/shared_field/inspection.c": "189e1cf855494d7b68935921251cd2f8cae470b439aecbfc16850b96ff619bc4"
+  },
+  "caller_source": {
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e",
+    "/private/tmp/crust-r5-linked.LJLfli/crust/tests/contracts/shared_field/linked_lifecycle.c": "5160b4c59bb8c8356352d745a70c5c3aa16e30243d60505c0d8520ecd95cb81a"
+  },
+  "profile": {
+    "clang": "Homebrew clang version 22.1.8",
+    "target": "arm64-apple-darwin25.6.0",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "namespace_sha256": "f9e5e5dc801f8a29f1afd954df1ed5de1a01a43b54a26dd9faf21054e86d5769",
+    "include_dirs": [],
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "environment": "fixed native C11"
+  },
+  "link_sdk": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+  "tool_digests": {
+    "/Library/Developer/CommandLineTools/usr/bin/ld": "d24bf72261b0a8832fa87e841b8e9a857620bb789c78cef4ad97bb2dbd6e1d29",
+    "/opt/homebrew/Cellar/llvm/22.1.8/bin/llvm-objdump": "8d34812bfab8a85918ad8502890ef1c4dca02273687e0b5e4a18cd6864ce5e78"
+  },
+  "link_map_sha256": "67f1bdc5e24ef963d7669da820aefbc2400515722809ff87a18e2a281844e10d",
+  "contract": {
+    "function": "inspect",
+    "linkage": "external",
+    "effect": "inspect_shared",
+    "evidence": "definition",
+    "parameter": {
+      "source": 0,
+      "member": "accepted",
+      "on_null": 0
+    }
+  },
+  "provider_proof": {
+    "verdict": "accepted",
+    "engine": "Lean ResourceCFG.GraphProof",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+    "judgment": "SatisfiesSharedReturn",
+    "graph_sha256": "675c63b8e8372a020a630967dd62b5ec8a793c65566cea6f24e803d568c4a5a3",
+    "model_sha256": "6b56c125486b621de794ee72e4299da981386f228e856c16455478cbf979635f",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "witness_sha256": "4f7e8fa561eb73d9a75d2363add883f43e8cff8fdd11747dc85f5bc151432884",
+    "certificate": "import ResourceCFG\nopen CRust.ResourceCFG\nset_option autoImplicit false\nset_option maxRecDepth 8192\nset_option maxHeartbeats 3000000\nprivate def ty : CInt.Ty := \u27e8true,32,3\u27e9\nprivate def spec : SharedFormal := \u27e80,0,\u27e80,0,ty\u27e9,0,(0)\u27e9\nprivate def pg : Program :=\n  { slots := [.loan]\n    shape := none\n    blocks := [\u27e8[],.present 0 2 1\u27e9,\u27e8[],.ret (.scalar (.literal ty (0)))\u27e9,\u27e8[],.edges [3]\u27e9,\u27e8[.readField 0 spec.field],.ret (.scalar (.input ty 0))\u27e9,\u27e8[],.edges [3]\u27e9,\u27e8[],.ret .plain\u27e9]\n    scalarSignature := some \u27e8[],ty\u27e9\n    sharedFormal := some spec }\n\nprivate theorem certificate : SatisfiesSharedReturn pg spec := by\n  refine \u27e8rfl,rfl,?_\u27e9\n  intro s h arg invocation pre\n  cases pre with\n  | absent binding fits =>\n    change s[0]? = _ at binding\n    apply CheckedPath.step (next := \u27e81,1,s,h,[],invocation\u27e9)\n    \u00b7 exact \u27e8_,rfl,rfl\u27e9\n    \u00b7 simp [allNextPoints, evaluateEffects, pg, spec, successors, fieldAccess, binding, guard, AllocationHistory.afterEdge, List.zipIdx, List.foldlM]\n    apply CheckedPath.done\n    \u00b7 exact \u27e8_,rfl,rfl\u27e9\n    \u00b7 rfl\n    \u00b7 exact \u27e8rfl,rfl,rfl,rfl,rfl\u27e9\n    \u00b7 rfl\n  | present binding live shared readable cell tyEq fits =>\n    rename_i backing v\n    cases ha : h.live backing with\n    | none => simp [initializedField, AllocationHistory.fieldEnv,ha] at cell\n    | some alloc =>\n      change s[0]? = _ at binding\n      apply CheckedPath.step (next := \u27e82,1,s,h,[],invocation\u27e9)\n      \u00b7 exact \u27e8_,rfl,rfl\u27e9\n      \u00b7 simp [allNextPoints, evaluateEffects, pg, spec, successors, fieldAccess, binding, live, guard, AllocationHistory.afterEdge, List.zipIdx, List.foldlM]\n      apply CheckedPath.step (next := \u27e83,2,s,h,[],invocation\u27e9)\n      \u00b7 exact \u27e8_,rfl,rfl\u27e9\n      \u00b7 rfl\n      change apply pg s (.access 0 false) = some s at readable\n      change initializedField h.fieldEnv backing spec.field = some v at cell\n      change v.ty = ty at tyEq\n      have load : loadSharedField pg s h.fieldEnv 0 spec.field = some v := by\n        simp [loadSharedField,binding,live,shared,readable,cell,tyEq,tyEq \u25b8 fits,guard]\n        rfl\n      let captured : ScalarDefinition := \u27e8v,.field 0 \u27e8alloc.identity,h.contentEpoch,spec.field\u27e9,0,2,3,invocation\u27e9\n      let f : BlockValues := \u27e8s,h,[(0,captured)],1,2,3,invocation\u27e9\n      have observed : apply pg s (.readField 0 spec.field) = some s := readable\n      have step : executeInstruction pg \u27e8s,h,[],0,2,3,invocation\u27e9 (.readField 0 spec.field) = some f := by\n        simp [executeInstruction,scalarResult,resourceTransition,applyWithHistory,readStampedField,\n              binding,ha,load,observed,AllocationHistory.afterEffect,guard,captured,f]\n      have eval : evaluateEffects pg \u27e83,2,s,h,[],invocation\u27e9 [.readField 0 spec.field] = some f := by\n        simpa [evaluateEffects,pg,List.foldlM] using step\n      let expr := CInt.Expr.input ty 0\n      let out : ReturnEvidence := \u27e8expr,[.instruction captured],v\u27e9\n      apply CheckedPath.done (frame := f) (result := out)\n      \u00b7 exact \u27e8_,rfl,rfl\u27e9\n      \u00b7 simp [evaluateReturnAt,pg,evaluateEffects,List.foldlM] at eval \u22a2\n        rw [eval]\n        simp [expr,out,CInt.eval,returnEnvironment,executedOperand,f,captured,tyEq,tyEq \u25b8 fits,CInt.Expr.inputs,guard,List.lookup]\n        simp [show (ty == ty) = true by rfl,tyEq,guard]\n      \u00b7 exact \u27e8rfl,rfl,captured,alloc,rfl,ha,rfl,rfl,rfl\u27e9\n      \u00b7 simp [allNextPoints,pg,evaluateEffects,List.foldlM] at eval \u22a2\n        rw [eval]\n        simp [successors]\n\ndef functionWitness : GraphProof (fun p => SatisfiesSharedReturn p spec) := \u27e8pg,certificate\u27e9\n",
+    "checker_sha256": "985af0750935eda0484272da21f1c9e837a1848926dc02cb4019d660e7a51143",
+    "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]"
+  },
+  "linked_objects": {
+    "caller.o": "b240f9a699252e2833606098b55eb76bec10bc06460e87dd9404e61cba133bed",
+    "provider.o": "4dc5aa2a53085da82aac4a81addabaec86828f6fda88e0bfba8f45d94e2f5a6d",
+    "program": "a8a945532589eaf7fc4ced3fdf6b976a86144c14c24af42a5c04b02bac229905"
+  },
+  "member": "accepted",
+  "cross_unit_import": "checked",
+  "ownership": "native-invocation-checked",
+  "caller_replay": "accepted",
+  "caller_graph": "crust-ir 1\nscalar_function int 32\nlocal_entry 7 params nullable_shared 4\ninteger_record 1 8 4 4 0 4\nallocator_alignment 0 4\nsize_bits 64\nextent_literal 2 8\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nslot 4 loan\nblock 0\n  try_alloc_sized 1 0 2 @11 1 1\nblock 1\n  present 1 @12 3 2\nblock 2\n  define_int 0 @13\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 23 @14\n  store_member 1 1 0 int 32 0 5 0 @14\n  define_int 11 @15\n  store_member 1 1 1 int 32 32 5 2 @15\n  shared 1 3 @16\n  call_local 7 args place 3 @16\n  end 3 @16\n  destroy_with 1 0 @17\n  return_value 5 5\nblock 6\n  return\nblock 7\n  present 4 @8 9 8\nblock 8\n  return_int 0\nblock 9\n  edges 10\nblock 10\n  load_member 4 1 0 int 32 0 @10\n  return_value 10 0\nblock 11\n  return\nblock 12\n  return\n",
+  "provider_graph": "crust-ir 1\nnullable_shared 0 0 0 0 int 32 0 0\nslot 0 loan\nblock 0\n  present 0 @8 2 1\nblock 1\n  return_int 0\nblock 2\n  edges 3\nblock 3\n  read_field 0 0 0 int 32 0 @10\n  return_value 3 0\nblock 4\n  edges 3\nblock 5\n  return\n",
+  "provider_entry": 7,
+  "caller_graph_sha256": "4b2be6057fa1931142f36dbc34002865e0cb3634b30e8225428178fec7961e80",
+  "caller_record": 1,
+  "caller_member": 0,
+  "provider_record": 0,
+  "provider_member": 0,
+  "trust": [
+    "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base",
+    "no unmodeled interfering writer",
+    "controlled configured compile and link"
+  ],
+  "qualification": {
+    "manifest_sha256": "14991a269756717f8357d98ab7609001de3955e7f4166d3959a89c51c3699fb6",
+    "manifest_files": 580,
+    "sanitized_ctest_passed": 89,
+    "consumer_free_ctest_passed": 65,
+    "lean_models": [
+      "Ownership",
+      "ResourceCFG",
+      "Construction",
+      "InputComposition",
+      "Interface",
+      "MultipartLedger",
+      "Mutation",
+      "Package",
+      "PackageWitness",
+      "ParserCFG",
+      "Range",
+      "SearchPrefix",
+      "Temporal",
+      "View"
+    ],
+    "formal_suites": [
+      "tests/differential/compare.py",
+      "tests/differential/resource_cfg.py",
+      "tests/differential/reborrows.py",
+      "tests/differential/initialization.py",
+      "tests/kernel/conditional.py",
+      "tests/differential/conditional_resize_review.py",
+      "tests/differential/scalar_graph_review.py",
+      "tests/differential/consumer_completeness.py",
+      "tests/differential/symbolic_room.py",
+      "tests/differential/bound_extents.py",
+      "tests/differential/c_integer_arithmetic.py",
+      "tests/differential/arithmetic_entry_environments.py",
+      "tests/differential/resource_views.py",
+      "tests/differential/resource_mutation.py",
+      "tests/differential/construction.py",
+      "tests/differential/package.py",
+      "tests/differential/package_seal.py",
+      "tests/differential/mutation.py",
+      "tests/differential/range.py",
+      "tests/differential/temporal.py",
+      "tests/differential/package_witness.py",
+      "tests/differential/parser_cfg_witness.py"
+    ],
+    "native_lean_calls": [
+      "repeated identity calls preserve first result through release",
+      "substituted later snapshot has wrong release extent",
+      "argument from unexecuted path",
+      "callee cannot read caller definition",
+      "undeclared provider",
+      "ordinary edge cannot enter provider",
+      "recursive invocation unsupported",
+      "wrong return conversion unsupported",
+      "both returned values satisfy continuation",
+      "only favorable return satisfies continuation",
+      "missing return on feasible path",
+      "unsupported possible nonreturning outcome",
+      "conditional allocation with result correlated to owner",
+      "swapped return and ownership correlation",
+      "omitted cleanup on allocating branch",
+      "provider targets unrelated resource",
+      "wrong actual resource",
+      "wrong formal kind",
+      "fresh allocation conflicts with live caller owner",
+      "read through remapped shared permissions and preserve both snapshots",
+      "resource-only call checks both live readers",
+      "fabricated scalar for resource-only prototype",
+      "scalar parameter read in resource-only provider",
+      "resource followed by scalar formal",
+      "mixed argument kinds swapped",
+      "read scalar at formal position one",
+      "read scalar at resource position",
+      "explicit null satisfies nullable provider",
+      "vacant loan cannot supply nullable provider",
+      "null does not grant active shared permission",
+      "exclusive permission cannot be supplied by a shared loan",
+      "eager shared precondition on ignored argument",
+      "exclusive actual supplied to exclusive formal",
+      "independently evaluated multiple scalar arguments",
+      "retired actual reader",
+      "missing initialization premise",
+      "provider incorrectly consumes active caller reader",
+      "over-budget repeated branching calls",
+      "preserve resize failure",
+      "preserve caller uses wrong failure policy",
+      "preserve aliasing actuals",
+      "consume resize failure",
+      "consume caller uses wrong failure policy",
+      "consume aliasing actuals"
+    ],
+    "configured_declaration_cases": {
+      "compatible": 1,
+      "incompatible": 6
+    },
+    "incompatible_tag_object_sha256": "62710b0f98fd9d38a1e5d63cbbd302e163af62e0d77e2a080a84038eae771d6e",
+    "extra_configured_source_refusals": [
+      "incompatible record tag",
+      "substituted implementation",
+      "same-width incompatible member",
+      "wrong null postcondition",
+      "incorrect member declaration"
+    ],
+    "regression_receipts": {
+      "inspect_pair": {
+        "status": "verified_with_trust",
+        "ownership": "native-invocation-checked",
+        "arithmetic": "no_whole_cfg_arithmetic_claim",
+        "witness": {
+          "engine": "Lean ResourceCFG.safeInvocation",
+          "graph_sha256": "1bd21b0dc10ee29cae2552ee06ad9d0953929ebf36ca17d01ad6fa66b857fb79",
+          "model_sha256": "6b56c125486b621de794ee72e4299da981386f228e856c16455478cbf979635f",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "closed single-program invocation under bound allocator premises",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        }
+      },
+      "inspect_triple": {
+        "status": "verified_with_trust",
+        "ownership": "native-invocation-checked",
+        "arithmetic": "no_whole_cfg_arithmetic_claim",
+        "witness": {
+          "engine": "Lean ResourceCFG.safeInvocation",
+          "graph_sha256": "76cb08832172078d965a79233e390058338ced8b7a5040afb3efd732128e8cf9",
+          "model_sha256": "6b56c125486b621de794ee72e4299da981386f228e856c16455478cbf979635f",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "closed single-program invocation under bound allocator premises",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        }
+      },
+      "observed": {
+        "status": "verified_with_trust",
+        "ownership": "native-invocation-checked",
+        "arithmetic": "no_whole_cfg_arithmetic_claim",
+        "witness": {
+          "engine": "Lean ResourceCFG.checkLocalBlocks",
+          "graph_sha256": "84e44d2287aad1f9c5ce283e64101b1819c9a976ac8eeb060822fa49c2b921cf",
+          "model_sha256": "6b56c125486b621de794ee72e4299da981386f228e856c16455478cbf979635f",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "closed single-program invocation under bound allocator premises",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        }
+      }
+    },
+    "cohort": {
+      "selection_sha256": "c81ba61ee860e9bb6d0b3aacc8d11133016afde084d953ab733a53d1eda7c46a",
+      "candidate_sha256": "d0f4a24c6d6408b535567bb98374398db807ad3932bd2466f9be173a395dea39",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087",
+      "denominator": 100,
+      "admission": {
+        "passed": 93,
+        "parameter declarator": 2,
+        "configured C dialect": 3,
+        "array declarator": 2
+      },
+      "ownership": "not_run",
+      "independent_replay": "not_run"
+    },
+    "inspection_probes": [
+      {
+        "project": "keel",
+        "source": "src/protocols/http/http_client_pool.c",
+        "function": "kl_http_client_pool_idle_count",
+        "config": "bc3f7246ecb008",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "source_sha256": "9b43cd2553498b485ce64c71c00985cb16366cfe4b7f18cf241ab0bf469dc2ed",
+        "contract": {
+          "function": "kl_http_client_pool_idle_count",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "evidence": "definition",
+          "parameter": {
+            "source": 0,
+            "member": "active",
+            "on_null": 0
+          }
+        },
+        "exit_code": 0,
+        "result": {
+          "arithmetic": "no_whole_cfg_arithmetic_claim",
+          "audit_sha256": "60c8f9644d73627df63e36be05231b8765b61b50b22bf1b3415b42150fbbbd38",
+          "bound_inspection": {
+            "ir": "crust-ir 1\nnullable_shared 0 0 0 2 int 32 96 0\nslot 0 loan\nblock 0\n  present 0 @471 2 1\nblock 1\n  return_int 0\nblock 2\n  edges 3\nblock 3\n  read_field 0 0 2 int 32 96 @473\n  return_value 3 0\nblock 4\n  edges 3\nblock 5\n  return\n",
+            "member": "active",
+            "offset_bits": 96,
+            "on_null": 0,
+            "ordinal": 2,
+            "source": 0,
+            "type": "int",
+            "width_bits": 32
+          },
+          "caller_discharge": "not_established",
+          "contract_binding": "bound",
+          "contracts_sha256": "5ffb2d2374d26972fbec6012d23e3616aa2027c8fff74297e7b15a8af98264a4",
+          "ensures": [
+            "null returns the constant without storage access",
+            "non-null returns the executed load of the declared field",
+            "incoming ownership, lifetime history and permissions are preserved"
+          ],
+          "lowering": "cfg_constructed",
+          "ownership": "parametric_provider_checked",
+          "production_analysis_tokens_sha256": "fd50d4ebff5187fb47ce299f2cd8e19b51782467153c76bf08f185f56e4066e8",
+          "profile": {
+            "clang": "Homebrew clang version 22.1.8",
+            "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+            "environment": "fixed native C11",
+            "flags": [
+              "--no-default-config",
+              "-std=c11",
+              "-nostdinc",
+              "-fno-modules",
+              "-pedantic-errors",
+              "-Werror",
+              "-D_DARWIN_C_SOURCE",
+              "-Wno-gnu-zero-variadic-macro-arguments"
+            ],
+            "include_dirs": [
+              "/Users/mark/artalis.io/src/keel/include",
+              "/Users/mark/artalis.io/src/keel/src",
+              "/Users/mark/artalis.io/src/keel/src/protocols/http",
+              "/Users/mark/artalis.io/src/keel/vendor/llhttp",
+              "/Users/mark/artalis.io/src/keel/integrations/codec/miniz"
+            ],
+            "namespace_sha256": "f6a53041ce09bbce1f921c9d795463ea087573357a30f28a591f00ae4b3692ef",
+            "system_dirs": [
+              "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include",
+              "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include"
+            ],
+            "target": "arm64-apple-darwin25.6.0"
+          },
+          "requires": [
+            "nullable argument; when present, a live shared loan of the declared record",
+            "the selected int subobject is initialized and valid in that lifetime",
+            "no unmodeled interfering writer during the call"
+          ],
+          "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+          "status": "verified_provider",
+          "witness": {
+            "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+            "certificate": "import ResourceCFG\nopen CRust.ResourceCFG\nset_option autoImplicit false\nset_option maxRecDepth 8192\nset_option maxHeartbeats 3000000\nprivate def ty : CInt.Ty := \u27e8true,32,3\u27e9\nprivate def spec : SharedFormal := \u27e80,0,\u27e80,2,ty\u27e9,96,(0)\u27e9\nprivate def pg : Program :=\n  { slots := [.loan]\n    shape := none\n    blocks := [\u27e8[],.present 0 2 1\u27e9,\u27e8[],.ret (.scalar (.literal ty (0)))\u27e9,\u27e8[],.edges [3]\u27e9,\u27e8[.readField 0 spec.field],.ret (.scalar (.input ty 0))\u27e9,\u27e8[],.edges [3]\u27e9,\u27e8[],.ret .plain\u27e9]\n    scalarSignature := some \u27e8[],ty\u27e9\n    sharedFormal := some spec }\n\nprivate theorem certificate : SatisfiesSharedReturn pg spec := by\n  refine \u27e8rfl,rfl,?_\u27e9\n  intro s h arg invocation pre\n  cases pre with\n  | absent binding fits =>\n    change s[0]? = _ at binding\n    apply CheckedPath.step (next := \u27e81,1,s,h,[],invocation\u27e9)\n    \u00b7 exact \u27e8_,rfl,rfl\u27e9\n    \u00b7 simp [allNextPoints, evaluateEffects, pg, spec, successors, fieldAccess, binding, guard, AllocationHistory.afterEdge, List.zipIdx, List.foldlM]\n    apply CheckedPath.done\n    \u00b7 exact \u27e8_,rfl,rfl\u27e9\n    \u00b7 rfl\n    \u00b7 exact \u27e8rfl,rfl,rfl,rfl,rfl\u27e9\n    \u00b7 rfl\n  | present binding live shared readable cell tyEq fits =>\n    rename_i backing v\n    cases ha : h.live backing with\n    | none => simp [initializedField, AllocationHistory.fieldEnv,ha] at cell\n    | some alloc =>\n      change s[0]? = _ at binding\n      apply CheckedPath.step (next := \u27e82,1,s,h,[],invocation\u27e9)\n      \u00b7 exact \u27e8_,rfl,rfl\u27e9\n      \u00b7 simp [allNextPoints, evaluateEffects, pg, spec, successors, fieldAccess, binding, live, guard, AllocationHistory.afterEdge, List.zipIdx, List.foldlM]\n      apply CheckedPath.step (next := \u27e83,2,s,h,[],invocation\u27e9)\n      \u00b7 exact \u27e8_,rfl,rfl\u27e9\n      \u00b7 rfl\n      change apply pg s (.access 0 false) = some s at readable\n      change initializedField h.fieldEnv backing spec.field = some v at cell\n      change v.ty = ty at tyEq\n      have load : loadSharedField pg s h.fieldEnv 0 spec.field = some v := by\n        simp [loadSharedField,binding,live,shared,readable,cell,tyEq,tyEq \u25b8 fits,guard]\n        rfl\n      let captured : ScalarDefinition := \u27e8v,.field 0 \u27e8alloc.identity,h.contentEpoch,spec.field\u27e9,0,2,3,invocation\u27e9\n      let f : BlockValues := \u27e8s,h,[(0,captured)],1,2,3,invocation\u27e9\n      have observed : apply pg s (.readField 0 spec.field) = some s := readable\n      have step : executeInstruction pg \u27e8s,h,[],0,2,3,invocation\u27e9 (.readField 0 spec.field) = some f := by\n        simp [executeInstruction,scalarResult,resourceTransition,applyWithHistory,readStampedField,\n              binding,ha,load,observed,AllocationHistory.afterEffect,guard,captured,f]\n      have eval : evaluateEffects pg \u27e83,2,s,h,[],invocation\u27e9 [.readField 0 spec.field] = some f := by\n        simpa [evaluateEffects,pg,List.foldlM] using step\n      let expr := CInt.Expr.input ty 0\n      let out : ReturnEvidence := \u27e8expr,[.instruction captured],v\u27e9\n      apply CheckedPath.done (frame := f) (result := out)\n      \u00b7 exact \u27e8_,rfl,rfl\u27e9\n      \u00b7 simp [evaluateReturnAt,pg,evaluateEffects,List.foldlM] at eval \u22a2\n        rw [eval]\n        simp [expr,out,CInt.eval,returnEnvironment,executedOperand,f,captured,tyEq,tyEq \u25b8 fits,CInt.Expr.inputs,guard,List.lookup]\n        simp [show (ty == ty) = true by rfl,tyEq,guard]\n      \u00b7 exact \u27e8rfl,rfl,captured,alloc,rfl,ha,rfl,rfl,rfl\u27e9\n      \u00b7 simp [allNextPoints,pg,evaluateEffects,List.foldlM] at eval \u22a2\n        rw [eval]\n        simp [successors]\n\ndef functionWitness : GraphProof (fun p => SatisfiesSharedReturn p spec) := \u27e8pg,certificate\u27e9\n",
+            "checker_sha256": "bfd424eb2bc200fa0b9c674a6acb50aa9375efe17ae069f95b7abc1e34e0ec36",
+            "engine": "Lean ResourceCFG.GraphProof",
+            "graph_sha256": "28a01d0461668c2d6addd9915b3cd344cb8cb4f170cffa1b2c8658570b412dbf",
+            "judgment": "SatisfiesSharedReturn",
+            "model_sha256": "6b56c125486b621de794ee72e4299da981386f228e856c16455478cbf979635f",
+            "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+            "verdict": "accepted",
+            "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+            "witness_sha256": "683d060da6618a58471d33d6eb1c43126534bbc80037bc7e5262c470dda887ac"
+          }
+        }
+      },
+      {
+        "project": "hull",
+        "source": "src/hull/cap/smtp_transport.c",
+        "function": "hl_smtp_transport_dop_expired",
+        "config": "966ba3d4b0fb9e",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "source_sha256": "5461ca6ad1ef71c5caf439c84a7fa482164b0be5d6fcbc3d1f59521ba170359d",
+        "contract": {
+          "function": "hl_smtp_transport_dop_expired",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "evidence": "definition",
+          "parameter": {
+            "source": 0,
+            "member": "dop_expired",
+            "on_null": 0
+          }
+        },
+        "exit_code": 2,
+        "result": {
+          "status": "unsupported",
+          "reason": "expected an application macro with an optional decimal value"
+        }
+      },
+      {
+        "project": "bitnet.c",
+        "source": "src/moe_cache.c",
+        "function": "bn_moe_cache_capacity_internal",
+        "config": "d0b96c94afc971",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "source_sha256": "efafd810d01dbfa9eb48512c6196fab14f869c20d0b8a22d331fcc777e48ea86",
+        "contract": {
+          "function": "bn_moe_cache_capacity_internal",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "evidence": "definition",
+          "parameter": {
+            "source": 0,
+            "member": "n_slots",
+            "on_null": 0
+          }
+        },
+        "exit_code": 2,
+        "result": {
+          "status": "unsupported",
+          "reason": "unsupported or conflicting compilation flags"
+        }
+      },
+      {
+        "project": "inkleberry",
+        "source": "src/inkling.c",
+        "function": "ifn_inkling_checkpoint_count",
+        "config": "e3310a241536c7",
+        "revision": "3b794dbddc438920539447cbe070e562da152688",
+        "source_sha256": "a6bf543d8d07d5ba33e858f0446ebb857484a8efc98130785234febe713250ea",
+        "contract": {
+          "function": "ifn_inkling_checkpoint_count",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "evidence": "definition",
+          "parameter": {
+            "source": 0,
+            "member": "count",
+            "on_null": 0
+          }
+        },
+        "exit_code": 2,
+        "result": {
+          "status": "unsupported",
+          "reason": "expected an application macro with an optional decimal value"
+        }
+      },
+      {
+        "project": "otto",
+        "source": "shared/src/sh_worker_pool.c",
+        "function": "sh_worker_pool_size",
+        "config": "0732b3d7491939",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "source_sha256": "e8c430609ae36050bfeeb90847b016e774ff4ecbc69138c19a5cffde3a00fe55",
+        "contract": {
+          "function": "sh_worker_pool_size",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "evidence": "definition",
+          "parameter": {
+            "source": 0,
+            "member": "num_workers",
+            "on_null": 0
+          }
+        },
+        "exit_code": 2,
+        "result": {
+          "status": "unsupported",
+          "reason": "Clang rejected production TU: /Users/mark/artalis.io/src/otto/shared/src/sh_worker_pool.c:174:5: error: CR851: unsupported scalar result place or load\n  174 | int sh_worker_pool_size(const ShWorkerPool *pool)\n      |     ^\n1 error generated.\n"
+        }
+      }
+    ],
+    "unchanged_caller": {
+      "caller": "19b2f08b60e907ff4fbacdd21edf94da255baab5381fc5500f4bd2cfe21720cf",
+      "reason": "Clang rejected production TU: /private/tmp/crust-r5-linked.LJLfli/crust/tests/contracts/shared_field/caller.c:12:5: error: CR851: condition requires an int parameter or owner presence test\n   12 | int main(void)\n      |     ^\n1 error generated.\n",
+      "ownership": "not_run",
+      "independent_caller_replay": "not_run"
+    },
+    "independent_review": "Reviewed ordered argument identity, eager permission checks, live resource and declaration relocation, universal continuation and controlled provider resolution. Raw graph checks assume the configured source mapping and linked implementation. The source fixture calls on the successful allocation path. Reviewed single-program restriction on the earlier slot-renaming theorem.",
+    "preliminary_runs": "An intermediate cohort launcher and a supplemental refusal harness each started before a required artifact had been built. Both were rerun with the required artifacts. The frozen CTest results are clean full runs.",
+    "whole_cfg_arithmetic": "no additional judgment",
+    "scope": "one direct resource-only provider import in a controlled arm64 Mach-O executable, under the listed assumptions"
+  }
+}

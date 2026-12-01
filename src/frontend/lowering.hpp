@@ -353,6 +353,12 @@ struct Lower {
   const ScalarInspection *inspection = nullptr;
   const RecordDecl *integerRecord = nullptr;
   std::map<const VarDecl *,DefinitionSite> scalarLocals;
+  struct LocalCallSite { DefinitionSite site; const FunctionDecl *provider; };
+  std::vector<LocalCallSite> localCalls;
+  // Provided only while lowering a relocatable configured translation unit.
+  const FunctionDecl *externalDeclaration = nullptr;
+  std::map<const FunctionDecl *,unsigned> externalEntries;
+  bool inLocalProvider = false;
   unsigned heapFamily = 0;
   bool closedScalar() const { return program.scalarSignatureBits != 0; }
 
@@ -408,6 +414,13 @@ struct Lower {
           return fail(f->getLocation(),"unsupported integer record member");
         layout.offsets.push_back(ctx.getFieldOffset(f)/8);
       }
+      if (externalDeclaration) {
+        for (auto *decl : ctx.getTranslationUnitDecl()->decls()) {
+          if (decl == record) break;
+          if (auto *r = dyn_cast<RecordDecl>(decl); r && r->isCompleteDefinition() && !r->isImplicit())
+            ++layout.record;
+        }
+      }
       program.integerRecord = layout;
       heapFamily = program.slots.size();
       program.slots.push_back({"heap",Kind::Allocator});
@@ -442,6 +455,50 @@ struct Lower {
     expr = expr->IgnoreParens();
     const auto loc = expr->getExprLoc();
     auto definition = [&]() { return DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())}; };
+    if (auto *call = dyn_cast<CallExpr>(expr)) {
+      const auto *callee = call->getDirectCallee();
+      const auto *ref = dyn_cast<DeclRefExpr>(operand(call->getCallee()));
+      if (!inLocalProvider && externalDeclaration && callee == externalDeclaration) {
+        if (!ref || ref->getDecl() != callee || call->getNumArgs() != 1 || callee->getNumParams() != 1)
+          return {};
+        const auto formal = callee->getParamDecl(0)->getOriginalType();
+        if (!formal->isPointerType() || !formal->getPointeeType().isConstQualified() ||
+            formal->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
+        auto *arg = call->getArg(0)->IgnoreParens();
+        if (auto *conversion = dyn_cast<ImplicitCastExpr>(arg); conversion && conversion->getCastKind() == CK_NoOp)
+          arg = conversion->getSubExpr();
+        const auto *actual = binding(arg);
+        if (!actual || !slots.count(actual) || !actual->getType()->isPointerType() ||
+            actual->getType()->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
+        unsigned owner = slots.at(actual), loan = program.slots.size();
+        if (program.slots[owner].kind != Kind::Owner) return {};
+        program.slots.push_back({"reader",Kind::Loan});
+        emit(Op::Shared,owner,loan,loc);
+        auto site = definition();
+        emit(Op::CallLocal,0,0,loc);
+        program.blocks[current].instructions.back().arguments.emplace_back(loan);
+        localCalls.push_back({site,callee});
+        emit(Op::End,loan,0,loc);
+        return site;
+      }
+      if (inLocalProvider || !ref || ref->getDecl() != callee || !callee ||
+          callee->getPreviousDecl() || callee->getMostRecentDecl() != callee ||
+          !callee->doesThisDeclarationHaveABody() || callee->getStorageClass() != SC_Static ||
+          callee->hasAttrs() || callee->isInlineSpecified() || callee->isVariadic() ||
+          !callee->getType()->getAs<FunctionProtoType>() || call->getNumArgs() != 1 ||
+          callee->getNumParams() != 1 || !ctx.hasSameType(callee->getReturnType(),ctx.IntTy) ||
+          !ctx.getSourceManager().isWrittenInMainFile(callee->getLocation())) return {};
+      const auto *param = callee->getParamDecl(0);
+      if (!plainParameter(param) || param->hasAttrs() ||
+          !ctx.hasSameType(param->getOriginalType(),ctx.IntTy)) return {};
+      auto actual = scalarValue(call->getArg(0));
+      if (!actual) return {};
+      auto site = definition();
+      emit(Op::CallLocal,0,0,loc);
+      program.blocks[current].instructions.back().arguments.emplace_back(*actual);
+      localCalls.push_back({site,callee});
+      return site;
+    }
     if (const auto *lit = dyn_cast<IntegerLiteral>(expr)) {
       auto site = definition();
       emit(Op::DefineInt,0,0,loc);
@@ -465,7 +522,7 @@ struct Lower {
   }
   IntProjection project(const FieldDecl *field) const {
     // This profile introduces exactly one record, designated by the formal.
-    return {0, field->getFieldIndex(), ctx.getIntWidth(ctx.IntTy), ctx.getFieldOffset(field)};
+    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), ctx.getIntWidth(ctx.IntTy), ctx.getFieldOffset(field)};
   }
   bool body(const FunctionDecl *fn) {
     if (!stmt(fn->getBody(), true)) return false;
@@ -475,6 +532,34 @@ struct Lower {
         block.instructions.push_back({Op::End,loan});
         block.instructions.push_back({Op::Destroy,base});
       }
+    }
+    return true;
+  }
+  bool localBodies() {
+    std::map<const FunctionDecl *,unsigned> entries;
+    inLocalProvider = true;
+    for (const auto& call : localCalls) {
+      auto inserted = entries.emplace(call.provider,program.blocks.size());
+      const unsigned entry = inserted.first->second;
+      if (inserted.second) {
+        current = fresh();
+        if (call.provider == externalDeclaration) {
+          const unsigned formal = program.slots.size();
+          program.slots.push_back({"formal",Kind::Loan});
+          program.localEntries.emplace(entry,std::vector<FormalArgument>{{FormalUse::NullableShared,formal}});
+          externalEntries.emplace(call.provider,entry);
+          // A feasible plain return cannot supply the scalar call result.
+          program.blocks[call.site.block].instructions[call.site.instruction].a = entry;
+          continue;
+        }
+        program.localEntries.emplace(entry,std::vector<FormalArgument>{{FormalUse::Int}});
+        scalarLocals.clear();
+        const auto *arg = call.provider->getParamDecl(0);
+        emit(Op::ArgumentInt,0,0,arg->getLocation());
+        scalarLocals.emplace(arg,DefinitionSite{entry,0});
+        if (!body(call.provider)) return false;
+      }
+      program.blocks[call.site.block].instructions[call.site.instruction].a = entry;
     }
     return true;
   }

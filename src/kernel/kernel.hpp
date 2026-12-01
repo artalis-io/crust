@@ -19,7 +19,13 @@ struct IntProjection {
     }
 };
 struct DefinitionSite { unsigned block, instruction; };
-enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember };
+enum class FormalUse { Int, Place, Shared, NullableShared, Exclusive };
+struct FormalArgument {
+    FormalUse use;
+    unsigned slot = 0;
+};
+using CallArgument = std::variant<DefinitionSite,unsigned>;
+enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, CallLocal, ArgumentInt };
 struct Instruction {
     Op op;
     unsigned a; // operand, or source for binary operations
@@ -30,7 +36,8 @@ struct Instruction {
     unsigned lengthTerm = 0; // captured size_t length for a symbolic slice
     std::optional<std::int64_t> literal = {}; // Executed signed int definition.
     std::optional<DefinitionSite> value = {}; // Executed operand for sized release.
-    std::optional<IntProjection> projection = {}; // Required exclusively by ReadField.
+    std::optional<IntProjection> projection = {};
+    std::vector<CallArgument> arguments = {}; // Evaluated scalar sites or resource places in prototype order.
 };
 enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize };
 enum class ResizeFailure { Preserve, Consume };
@@ -133,6 +140,7 @@ struct IntegerRecordLayout {
 struct Program {
     std::vector<Slot> slots;
     std::vector<Block> blocks;
+    std::map<unsigned,std::vector<FormalArgument>> localEntries = {}; // Entry block -> formal resource slots.
     // Nonempty together for an owning interface result. Spelling is scoped to one TU.
     std::string interfaceLayout = {};
     std::string interfaceMember = {};

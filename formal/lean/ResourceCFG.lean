@@ -202,8 +202,18 @@ structure ScalarPlace where
   deriving DecidableEq, BEq, Repr
 
 
+inductive FormalUse | place | shared | nullableShared | exclusive deriving DecidableEq, BEq, Repr
+abbrev FormalArgument := Option (FormalUse × Slot)
+
+inductive CallArgument
+  | scalar (definition : Nat)
+  | place (slot : Slot)
+  deriving DecidableEq, BEq, Repr
+
 inductive Effect
   | alloc (atSlot : Slot) | move (src dst : Slot) | destroy (src : Slot) (via : Family)
+  | callLocal (entry : Nat) (arguments : List CallArgument)
+  | argumentInt (ordinal : Nat)
   | defineScalar (expr : CInt.Expr)
   | storeMember (owner : Slot) (place : ScalarPlace) (rhs : Nat)
   | loadMember (loan : Slot) (place : ScalarPlace)
@@ -281,6 +291,7 @@ structure Program where
   scalarCreations : List (Nat × Nat × Bool) := [] -- block, byte term, positive-only contract
   -- Block-local typed result definitions. The legacy wire decoder does not
   -- admit these operands until the modular checker also validates its entry.
+  localEntries : List (Nat × List FormalArgument) := []
   integerRecord : Option IntegerRecordLayout := none
   allocatorAlignments : List (Slot × Nat) := []
   sharedFormal : Option SharedFormal := none
@@ -488,6 +499,7 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     | .loan .. | .view .. => return s.set src .empty
     | _ => none
   | .access src write => accessResource p s src write
+  | .argumentInt _ | .callLocal .. => none
   | .scalarEval _ | .defineScalar _ | .storeMember .. | .loadMember .. => some s
   | .readField src _ => accessResource p s src false
   | .initialize v => do
@@ -615,7 +627,7 @@ def successors (p : Program) (s : Store) : Term → Option (List Fact)
     let binding ← s[src]?
     guard (fieldAccess p s src && (match binding with
       | .loan mode backing => mode == .shared && (s[backing]?).any owner &&
-          p.sharedFormal.any (fun formal => formal.slot == src)
+          (p.sharedFormal.any (fun formal => formal.slot == src) || !p.localEntries.isEmpty)
       | _ => true))
     match binding with
     | .null => return [⟨no,s⟩]
@@ -693,7 +705,7 @@ def coherent (p : Program) (s : Store) : Bool :=
 def closedEntryProfile (p : Program) : Bool :=
   p.sharedFormal.isNone && p.scalarSignature.isNone && p.blocks.all fun b =>
     (match b.term with | .ret (.scalar _) => false | _ => true) &&
-    b.ops.all fun op => match op with | .storeMember .. | .loadMember .. | .defineScalar _ | .readField .. | .destroySized .. => false | _ => true
+    b.ops.all fun op => match op with | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .readField .. | .destroySized .. => false | _ => true
 
 def check (p : Program) (w : List Fact) : Bool :=
   (closedEntryProfile p && decide (initial p ∈ w)) && w.all (fun f => coherent p f.store && covered p w f)
@@ -1387,7 +1399,7 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
   | .access _ true | .byteAccess _ _ _ true | .initialize _ | .scalarStore .. | .setExtent .. =>
     h.forgetContents
   | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
-    .storeMember .. | .loadMember .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
+    .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
     .byteAccess _ _ _ false => h
 
 -- The ordinal is the outcome of the resource transition, not its target PC.
@@ -1616,6 +1628,7 @@ theorem retired_cannot_read {p s h arg place stamp value}
 -- static instruction sequence; its observation carries the producing visit.
 inductive DefinitionOrigin where
   | field (argument : Slot) (stamp : FieldStamp)
+  | callResult (provider : Nat) (arguments : List CallArgument) (calleeInvocation returnBlock : Nat)
   | expression (rhs : CInt.Expr)
 
 structure ScalarDefinition where
@@ -1912,15 +1925,11 @@ structure ReturnEvidence where
   origins : List ScalarOrigin
   value : CInt.Val
 
-def evaluateReturnAt (p : Program) (point : ExecutionPoint)
-    (parameters : List CInt.Val) : Option (BlockValues × ReturnEvidence) := do
-  let sig ← p.scalarSignature
+private def returnFromFrame (sig : ScalarSignature) (parameters : List CInt.Val)
+    (expression : CInt.Expr) (f : BlockValues) : Option (BlockValues × ReturnEvidence) := do
   guard (parameters.length = sig.parameters.length)
   guard ((sig.parameters.map Prod.fst).Nodup)
   guard ((parameters.zip sig.parameters).all fun (v,_,t) => v.ty == t && CInt.fits t v.z)
-  let block ← p.blocks[point.pc]?
-  let .ret (.scalar expression) := block.term | none
-  let f ← evaluateEffects p point block.ops
   let v ← CInt.eval (returnEnvironment parameters f) expression
   guard (v.ty = sig.result)
   let origins ← expression.inputs.mapM fun i => do
@@ -1929,6 +1938,14 @@ def evaluateReturnAt (p : Program) (point : ExecutionPoint)
     let load ← executedOperand f (i - sig.parameters.length)
     return ScalarOrigin.instruction load
   return (f,⟨expression,origins,v⟩)
+
+def evaluateReturnAt (p : Program) (point : ExecutionPoint)
+    (parameters : List CInt.Val) : Option (BlockValues × ReturnEvidence) := do
+  let sig ← p.scalarSignature
+  let block ← p.blocks[point.pc]?
+  let .ret (.scalar expression) := block.term | none
+  let f ← evaluateEffects p point block.ops
+  returnFromFrame sig parameters expression f
 
 -- A complete function judgment must cover all outcomes and show totality.
 -- This relation describes *one* executed return and its actual outgoing
@@ -1943,12 +1960,15 @@ def InvocationReturns (p : Program) (s : Store)
 
 -- Finite execution evidence. Each nonterminal case checks the
 -- *entire* successor list of the underlying resource terminator.
+private def frameSuccessors (p : Program) (point : ExecutionPoint) (t : Term) (f : BlockValues) : Option (List ExecutionPoint) := do
+  let choices ← successors p f.store t
+  return choices.zipIdx.map fun (n,i) =>
+    ⟨n.pc,point.visit+1,n.store,f.history.afterEdge i t,f.definitions,point.invocation⟩
+
 def allNextPoints (p : Program) (point : ExecutionPoint) : Option (List ExecutionPoint) := do
   let b ← p.blocks[point.pc]?
   let f ← evaluateEffects p point b.ops
-  let choices ← successors p f.store b.term
-  return choices.zipIdx.map fun (n,i) =>
-    ⟨n.pc,point.visit+1,n.store,f.history.afterEdge i b.term,f.definitions,point.invocation⟩
+  frameSuccessors p point b.term f
 
 theorem next_in_all {p q i n} (run : nextPoint p q i = some n) :
     ∃ ns, allNextPoints p q = some ns ∧ n ∈ ns := by
@@ -1966,7 +1986,7 @@ theorem next_in_all {p q i n} (run : nextPoint p q i = some n) :
         | some t =>
           simp [nextPoint,hb,hf,successorWithHistory,hs,hi] at run
           subst n
-          simp [allNextPoints,hb,hf,hs, List.mem_map]
+          simp [allNextPoints,frameSuccessors,hb,hf,hs, List.mem_map]
           exact ⟨t,i,List.mk_mem_zipIdx_iff_getElem?.mpr hi,rfl,rfl,rfl⟩
 
 -- The certificate ends at a real return and verifies the frame and value
@@ -2033,15 +2053,15 @@ theorem CheckedPath.reachable {p s h point params allowed post}
 theorem all_member_next {p q ns n} (run : allNextPoints p q = some ns) (mem : n ∈ ns) :
     ∃ i, nextPoint p q i = some n := by
   cases hb : p.blocks[q.pc]? with
-  | none => simp [allNextPoints,hb] at run
+  | none => simp [allNextPoints,frameSuccessors,hb] at run
   | some b =>
     cases hf : evaluateEffects p q b.ops with
-    | none => simp [allNextPoints,hb,hf] at run
+    | none => simp [allNextPoints,frameSuccessors,hb,hf] at run
     | some f =>
       cases hs : successors p f.store b.term with
-      | none => simp [allNextPoints,hb,hf,hs] at run
+      | none => simp [allNextPoints,frameSuccessors,hb,hf,hs] at run
       | some targets =>
-        simp [allNextPoints,hb,hf,hs] at run
+        simp [allNextPoints,frameSuccessors,hb,hf,hs] at run
         subst ns
         obtain ⟨⟨t,i⟩,member,rfl⟩ := List.mem_map.mp mem
         exact ⟨i, by simp [nextPoint,hb,hf,successorWithHistory,hs,
@@ -2528,7 +2548,7 @@ private def parseEffect (p : Program) : List String → Option Effect
     | "alloc" => guard (hasKind p i .owner); return .alloc i
     | "destroy" => guard (hasKind p i .owner); return .destroy i none
     | "end" => guard (hasKind p i .loan || hasKind p i .view); return .finish i
-    | "set_null" => guard (hasKind p i .owner); return .setNull i
+    | "set_null" => guard (hasKind p i .owner || (!p.localEntries.isEmpty && hasKind p i .loan)); return .setNull i
     | "init_bytes" => guard (hasKind p i .view); return .initialize i
     | "view_park" => guard (hasKind p i .view); return .park i
     | "view_resume" => guard (hasKind p i .view); return .resume i
@@ -2563,7 +2583,7 @@ private def parseTerm (p : Program) : List String → Option Term
     guard (location loc)
     let a ← natural src
     guard (hasKind p a .owner || (op == "present" && hasKind p a .loan &&
-      p.sharedFormal.any (fun formal => formal.slot == a)))
+      (p.sharedFormal.any (fun formal => formal.slot == a) || !p.localEntries.isEmpty)))
     let y ← natural yes
     let n ← natural no
     if op == "try_alloc" then return .create a none y n
@@ -2683,8 +2703,28 @@ private def identifier (s : String) : Bool :=
 private def decodedDefinition (p : Program) (revOps : List Effect) (pc k : Nat) : Option Nat := do
   let ops ← if pc == p.blocks.length then pure revOps.reverse else (p.blocks[pc]?).map (·.ops)
   let op ← ops[k]?
-  guard (match op with | .readField .. | .loadMember .. | .defineScalar _ => true | _ => false : Bool)
+  guard (match op with | .callLocal .. | .argumentInt _ | .readField .. | .loadMember .. | .defineScalar _ => true | _ => false : Bool)
   return definitionBase p.blocks pc + k
+
+private def typedFormals : List String → Option (List FormalArgument)
+  | [] => some []
+  | "int" :: tail => return none :: (← typedFormals tail)
+  | kind :: n :: tail => do
+    let use ← match kind with
+      | "place" => some FormalUse.place
+      | "shared" => some .shared
+      | "nullable_shared" => some .nullableShared
+      | "exclusive" => some .exclusive
+      | _ => none
+    return some (use,← natural n) :: (← typedFormals tail)
+  | _ => none
+
+private def typedArguments (p : Program) (ops : List Effect) : List String → Option (List CallArgument)
+  | [] => some []
+  | "int" :: pc :: idx :: tail => do
+    return .scalar (← decodedDefinition p ops (← natural pc) (← natural idx)) :: (← typedArguments p ops tail)
+  | "place" :: n :: tail => return .place (← natural n) :: (← typedArguments p ops tail)
+  | _ => none
 
 private def recordHeader (p : Program) (line : List String) : Option Program := do
   guard (p.slots.isEmpty && p.blocks.isEmpty && p.sharedFormal.isNone)
@@ -2730,7 +2770,29 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
   let mut ops : List Effect := []
   let mut exported : Option Exit := none
   for line in lines do
-    if line.head? == some "integer_record" || line.head? == some "allocator_alignment" then
+    if line.head? == some "local_entry" then
+      let _ :: entry :: formals := line | none
+      let pc ← natural entry
+      guard (functionBoundary && !inBlock && p.slots.isEmpty && p.blocks.isEmpty && pc > 0 &&
+             p.scalarSignature.isSome && p.sharedFormal.isNone && (p.localEntries.lookup pc).isNone)
+      let signature ← match formals with
+        | "params" :: tail => typedFormals tail
+        | old => (old.mapM natural).map fun slots => none :: slots.map (fun s => some (.place,s))
+      p := {p with localEntries := (pc,signature) :: p.localEntries}
+    else if line.head? == some "call_local" || line.head? == some "argument_int" then
+      guard (functionBoundary && inBlock && exported.isNone && !p.localEntries.isEmpty)
+      match line with
+      | ["argument_int",loc] => guard (location loc); ops := .argumentInt 0 :: ops
+      | ["argument_int",ordinal,loc] => guard (location loc); ops := .argumentInt (← natural ordinal) :: ops
+      | "call_local" :: entry :: "args" :: tail =>
+        guard ((tail.getLast?).any location)
+        ops := .callLocal (← natural entry) (← typedArguments p ops tail.dropLast) :: ops
+      | "call_local" :: entry :: block :: idx :: tail =>
+        guard ((tail.getLast?).any location)
+        ops := .callLocal (← natural entry) (.scalar (← decodedDefinition p ops (← natural block) (← natural idx)) ::
+          (← tail.dropLast.mapM natural).map CallArgument.place) :: ops
+      | _ => none
+    else if line.head? == some "integer_record" || line.head? == some "allocator_alignment" then
       guard (functionBoundary && !inBlock)
       p ← recordHeader p line
     else if line.head? == some "store_member" || line.head? == some "load_member" then
@@ -4826,7 +4888,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       sizes := s.sizes.filter (·.1 != src)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
-  | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
   return result
 
 private def roomAt (g : Graph) (ctx : Context) (s : Snapshot) (claim : Nat × Nat × Nat) : Bool :=
@@ -5101,7 +5163,7 @@ private def validBlock (p : Program) (g : Graph) (entry : Block × Nat) : Bool :
   let (b,pc) := entry
   for e in b.ops do
     match e with
-    | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ => return false
+    | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ => return false
     | .access src _ | .borrow _ src _ =>
       if p.blocks.any (fun block => block.ops.any (fun op => match op with
         | .slice _ loan _ _ => loan == src
@@ -5419,7 +5481,7 @@ def concreteEffect (p : Program) (d : Nat → Option Int) (s : NumericSnapshot)
   | .destroy src _ =>
     r := {r with initialized := setAt s.initialized src 0, sizes := s.sizes.filter (·.1 != src),
                  fields := if src == root.parent then [] else s.fields}
-  | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. => none
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. => none
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | _ => none
   return r
@@ -6278,6 +6340,7 @@ theorem effect_keys (ok : KnownStore d s)
     clear atobj
     cases obj <;> try (solve | obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last; cases endEq; exact ok)
     case view bk w active => cases active <;> obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last <;> cases endEq <;> exact ok
+  | argumentInt _ | callLocal _ _ => cases run
   | storeMember _ _ _ | loadMember _ _ | defineScalar _ | scalarEval _ => cases run; exact ok
   | scalarLoad f id | scalarStore f id =>
     cases hp : p.shape with
@@ -6589,8 +6652,108 @@ private def withinInvocationBudget (p : Program) : Bool := Id.run do
     for target in dests b.term do
       if target ≤ pc || target ≥ p.blocks.length then return false
       cost := min 8193 (cost + costs[target]!)
+    for op in b.ops do
+      if let .callLocal entry .. := op then
+        if entry ≤ pc || entry ≥ p.blocks.length then return false
+        cost := min 8193 ((cost+1)*(costs[entry]!+1))
     costs := costs.set! pc cost
   return costs[0]! ≤ 8192
+
+-- Within a single module, allocation families and extent symbols denote
+-- immutable declarations. Only owner/loan places are instantiated at a call.
+private def enclosingEntry (p : Program) (pc : Nat) : Nat :=
+  p.localEntries.foldl (fun found e => if e.1 ≤ pc then max found e.1 else found) 0
+
+private def instantiateOp (places : List (Slot × Slot)) (values : Nat → Option CInt.Val) : Effect → Option Effect
+  | .argumentInt n => do
+    let value ← values n
+    return .defineScalar (.literal value.ty value.z)
+  | .defineScalar e => some (.defineScalar e)
+  | .destroy src (some via) => return .destroy (← places.lookup src) (some via)
+  | .destroySized src via id => return .destroySized (← places.lookup src) via id
+  | .borrow .shared src dst => return .borrow .shared (← places.lookup src) (← places.lookup dst)
+  | .finish loan => return .finish (← places.lookup loan)
+  | .storeMember src field id => return .storeMember (← places.lookup src) field id
+  | .loadMember src field => return .loadMember (← places.lookup src) field
+  | _ => none
+
+private def instantiateTerm (places : List (Slot × Slot)) : Term → Option Term
+  | .createSized dst a k yes no => return .createSized (← places.lookup dst) a k yes no
+  | .resize src tmp a k policy yes no =>
+    return .resize (← places.lookup src) (← places.lookup tmp) a k policy yes no
+  | .present src yes no => return .present (← places.lookup src) yes no
+  | t@(.edges _) | t@(.ret (.scalar _)) | t@(.ret .plain) => some t
+  | _ => none
+
+private def localBinding (p : Program) (entry : Nat) (actual : List CallArgument) := do
+  let formal ← p.localEntries.lookup entry
+  guard (actual.length == formal.length)
+  let mut places : List (Slot × Slot) := []
+  for (param,arg) in formal.zip actual do
+    match param,arg with
+    | none,.scalar _ => pure ()
+    | some (_,src),.place dst =>
+      guard ((hasKind p src .owner && hasKind p dst .owner) || (hasKind p src .loan && hasKind p dst .loan))
+      guard (!(places.any fun pair => pair.2 == dst))
+      places := (src,dst) :: places
+    | _,_ => failure
+  return places
+
+private def prepareProvider (p : Program) (entry : Nat) (args : List CallArgument) (frame : BlockValues) :
+    Option Program := do
+  let binding ← localBinding p entry args
+  let sig ← p.scalarSignature
+  let signature ← p.localEntries.lookup entry
+  let values ← (signature.zip args).mapM fun (formal,arg) => do
+    match formal,arg with
+    | some (use,_),.place slot =>
+      if use != .place then
+        match ← frame.store[slot]? with
+        | .null => guard (use == .nullableShared)
+        | .loan mode backing =>
+          guard (mode == (if use == .exclusive then .exclusive else .shared) &&
+            (frame.store[backing]?).any owner && (frame.history.live backing).isSome &&
+            permitted frame.store slot false)
+        | _ => failure
+      pure none
+    | none,.scalar id =>
+      let actual ← executedOperand frame id
+      guard (actual.value.ty == sig.result && CInt.fits sig.result actual.value.z)
+      pure (some actual.value)
+    | _,_ => failure
+  let blocks ← p.blocks.zipIdx.mapM fun (b,pc) => do
+    if enclosingEntry p pc != entry then return b
+    return ⟨← b.ops.mapM (instantiateOp binding (fun n => (values[n]?).join)), ← instantiateTerm binding b.term⟩
+  return {p with blocks := blocks}
+
+private def localForms (p : Program) : Bool := Id.run do
+  for (entry,formal) in p.localEntries do
+    if entry == 0 || entry ≥ p.blocks.length || !(((formal.filterMap id).map Prod.snd).Nodup) ||
+       !((formal.filterMap id).all fun (use,s) => (use == .place && hasKind p s .owner) || hasKind p s .loan) then return false
+  for (b,pc) in p.blocks.zipIdx do
+    let entry := enclosingEntry p pc
+    let first := definitionBase p.blocks entry
+    if !(b.ops.all fun op => match op with
+      | .destroySized _ _ id | .storeMember _ _ id => first ≤ id
+      | .callLocal _ args => args.all fun a => match a with | .scalar i => first ≤ i | .place _ => true
+      | _ => true) then return false
+    if let .ret (.scalar e) := b.term then
+      if !(e.inputs.all (first ≤ ·)) then return false
+    if !(dests b.term).all (fun d => enclosingEntry p d == entry) then return false
+    if entry != 0 then
+      let some formal := p.localEntries.lookup entry | return false
+      let places := (formal.filterMap id).map Prod.snd
+      let id := places.zip places
+      let hasScalar := fun n => if formal[n]? == some none then some (⟨⟨true,32,3⟩,0⟩ : CInt.Val) else none
+      if !(instantiateTerm id b.term).isSome ||
+         !(b.ops.all fun op => (instantiateOp id hasScalar op).isSome) then return false
+    else
+      for op in b.ops do
+        match op with
+        | .callLocal dest actual => if (localBinding p dest actual).isNone then return false
+        | .argumentInt _ => return false
+        | _ => pure ()
+  return true
 
 def decodeFunctionGraph (source : String) : Option Program := do
   let p ← parseProgramCore source true
@@ -6602,10 +6765,12 @@ def decodeFunctionGraph (source : String) : Option Program := do
   guard (p.integerRecord.isNone || (sized && p.sharedFormal.isNone &&
     p.allocatorAlignments.all (fun (a,_) => hasKind p a .allocator && p.blocks.any fun b =>
       match b.term with | .createSized _ via .. => via == a | _ => false)))
+  guard (p.localEntries.isEmpty || (p.sharedFormal.isNone && localForms p))
   let admittedProgram : Program :=
     { slots := p.slots
       shape := none
       blocks := p.blocks
+      localEntries := p.localEntries
       sizeBits := if sized then p.sizeBits else none
       literals := if sized then p.literals else []
       integerRecord := p.integerRecord
@@ -6615,15 +6780,20 @@ def decodeFunctionGraph (source : String) : Option Program := do
   guard (p = admittedProgram)
   for b in p.blocks do
     guard (b.ops.all fun op => match op with
-      | .loadMember .. | .storeMember .. | .destroy _ (some _) | .finish _ => p.integerRecord.isSome
+      | .setNull s => !p.localEntries.isEmpty && hasKind p s .loan
+      | .borrow .exclusive src _ => !p.localEntries.isEmpty && hasKind p src .owner
+      | .callLocal .. | .argumentInt _ => !p.localEntries.isEmpty
+      | .destroy _ (some _) => p.integerRecord.isSome || !p.localEntries.isEmpty
+      | .loadMember .. | .storeMember .. | .finish _ => p.integerRecord.isSome
       | .borrow .shared src _ => p.integerRecord.isSome && hasKind p src .owner
       | .defineScalar _ | .readField .. | .destroySized .. => true
       | _ => false)
     let admitted : Bool := match b.term with
       | .ret (.scalar _) | .ret .plain => true
       | .edges targets => !targets.isEmpty
-      | .present slot .. => p.sharedFormal.any (fun f => slot == f.slot) || (p.integerRecord.isSome && hasKind p slot .owner)
+      | .present slot .. => p.sharedFormal.any (fun f => slot == f.slot) || (!p.localEntries.isEmpty && hasKind p slot .loan) || ((p.integerRecord.isSome || !p.localEntries.isEmpty) && hasKind p slot .owner)
       | .createSized .. => sized
+      | .resize .. => !p.localEntries.isEmpty && p.integerRecord.isNone && sized
       | _ => false
     guard admitted
   return p
@@ -6641,7 +6811,7 @@ private theorem terminal_has_no_successors (terminal : atReturn p q = true) :
   | none => simp [atReturn,hb] at terminal
   | some b =>
     cases ht : b.term <;> simp [atReturn,hb,ht] at terminal
-    cases hf : evaluateEffects p q b.ops <;> simp [allNextPoints,hb,hf,ht,successors]
+    cases hf : evaluateEffects p q b.ops <;> simp [allNextPoints,frameSuccessors,hb,hf,ht,successors]
 
 def checkContinuations (p : Program) (params : List CInt.Val)
     (resume : BlockValues → ReturnEvidence → Bool) : Nat → ExecutionPoint → Bool
@@ -6675,6 +6845,61 @@ theorem checkContinuations_sound {p params resume fuel q} (ok : checkContinuatio
           have all : (n::rest).all (checkContinuations p params resume fuel) = true := by
             simpa [checkContinuations,terminal,hs] using ok
           exact .branches trivial hs (fun v mem => ih ((List.all_eq_true.mp all) v mem))
+
+-- Resume directly on the returned resource history. The caller's scalar
+-- environment is restored and only the executed call site receives a new value.
+private def resumeReturn (caller : BlockValues) (entry : Nat) (arg : List CallArgument) (outgoing : BlockValues)
+    (r : ReturnEvidence) : BlockValues :=
+  let d : ScalarDefinition := ⟨r.value,.callResult entry arg outgoing.invocation outgoing.pc,
+    caller.cursor,caller.visit,caller.pc,caller.invocation⟩
+  {caller with
+    store := outgoing.store, history := outgoing.history, cursor := caller.cursor+1, definitions := (caller.cursor,d) :: caller.definitions}
+
+theorem local_return_frame (caller entry arg out r) :
+    (resumeReturn caller entry arg out r).history = out.history ∧
+    (resumeReturn caller entry arg out r).store = out.store ∧
+    ((resumeReturn caller entry arg out r).definitions.lookup caller.cursor).map ScalarDefinition.value =
+      some r.value := by simp [resumeReturn]
+
+def checkLocalInstructions (p : Program) (finish : BlockValues → Bool) :
+    List Effect → BlockValues → Bool
+  | [],f => finish f
+  | .callLocal entry arg :: rest,f => Id.run do
+    let some provider := prepareProvider p entry arg f | return false
+    -- Unique within the forward-only, non-nested invocation: cursor is the
+    -- global instruction ordinal. The root invocation is zero.
+    let start : ExecutionPoint := ⟨entry,0,f.store,f.history,[],f.cursor+1⟩
+    return checkContinuations provider [] (fun out r =>
+      checkLocalInstructions p finish rest (resumeReturn f entry arg out r)) (p.blocks.length+1) start
+  | op :: rest,f => (executeInstruction p f op).any (checkLocalInstructions p finish rest)
+
+theorem local_call_covers_provider {p finish entry arg rest f}
+    (checked : checkLocalInstructions p finish (.callLocal entry arg :: rest) f = true) :
+    ∃ provider, prepareProvider p entry arg f = some provider ∧
+      CheckedPath provider [] (fun _ => True) (fun out r =>
+        checkLocalInstructions p finish rest (resumeReturn f entry arg out r) = true)
+        ⟨entry,0,f.store,f.history,[],f.cursor+1⟩ := by
+  cases hp : prepareProvider p entry arg f with
+  | none => simp [Id.run,checkLocalInstructions,hp] at checked
+  | some provider =>
+    exact ⟨provider,rfl,checkContinuations_sound (fuel := p.blocks.length+1)
+      (by simpa [Id.run,checkLocalInstructions,hp] using checked)⟩
+
+private def checkLocalBlocks (p : Program) : Nat → ExecutionPoint → Bool
+  | 0,_ => false
+  | fuel+1,q => Id.run do
+    let some block := p.blocks[q.pc]? | return false
+    let some sig := p.scalarSignature | return false
+    let start : BlockValues := ⟨q.store,q.history,q.definitions,definitionBase p.blocks q.pc,
+                                q.visit,q.pc,q.invocation⟩
+    return checkLocalInstructions p (fun f => Id.run do
+      match block.term with
+      | .ret (.scalar expr) =>
+        return (returnFromFrame sig [] expr f).any (fun (out,r) => cleanReturn out r)
+      | t =>
+        let some ns := frameSuccessors p q t f | return false
+        return !ns.isEmpty && ns.all (checkLocalBlocks p fuel))
+      block.ops start
 
 -- Closed single-function qualification is the clean-frame instance.
 def safeInvocation (p : Program) := checkContinuations p [] cleanReturn
@@ -6753,11 +6978,13 @@ structure CallBinding where
   localStore : Store
   localHistory : AllocationHistory
 
-def bindSharedCall (caller provider : Program) (spec : SharedFormal) (s : Store) (h : AllocationHistory)
+-- This renaming is internal to one declaration environment. Cross-unit execution
+-- relocates instructions and checks them against the live caller heap instead.
+def bindSharedCall (provider : Program) (spec : SharedFormal) (s : Store) (h : AllocationHistory)
     (args : List Slot) : Option CallBinding := do
   let pre : IncomingField := ⟨spec.parameter,spec.field,spec.onNull⟩
   let arg ← args[spec.parameter]?
-  let actual ← bindFieldArgument caller s h.fieldEnv args pre
+  let actual ← bindFieldArgument provider s h.fieldEnv args pre
   let ren := exchange arg spec.slot
   let localStore ← exchangeStore s arg spec.slot
   let localHistory := h.exchangeSlots arg spec.slot
@@ -6766,10 +6993,10 @@ def bindSharedCall (caller provider : Program) (spec : SharedFormal) (s : Store)
   guard (localArg = actual.rename ren)
   return ⟨actual,localArg,localStore,localHistory⟩
 
-theorem bindSharedCall_instance {caller provider spec s h args binding}
-    (ok : bindSharedCall caller provider spec s h args = some binding) :
+theorem bindSharedCall_instance {provider spec s h args binding}
+    (ok : bindSharedCall provider spec s h args = some binding) :
     ∃ src, args[spec.parameter]? = some src ∧
-      SatisfiesField caller s h.fieldEnv src ⟨spec.parameter,spec.field,spec.onNull⟩ binding.actual ∧
+      SatisfiesField provider s h.fieldEnv src ⟨spec.parameter,spec.field,spec.onNull⟩ binding.actual ∧
       SatisfiesField provider binding.localStore binding.localHistory.fieldEnv spec.slot
         ⟨spec.parameter,spec.field,spec.onNull⟩ binding.localArg ∧
       binding.localArg = binding.actual.rename (exchange src spec.slot) ∧
@@ -6790,18 +7017,18 @@ theorem bindSharedCall_instance {caller provider spec s h args binding}
   subst j
   exact ⟨src,arg,first,second,eq,transported_lifetime h src _⟩
 
-theorem verified_shared_call {caller spec s h args binding}
+theorem verified_shared_call {spec s h args binding}
     (certificate : GraphProof (fun provider => SatisfiesSharedReturn provider spec))
-    (ok : bindSharedCall caller certificate.graph spec s h args = some binding) (invocation : Nat := 0) :
+    (ok : bindSharedCall certificate.graph spec s h args = some binding) (invocation : Nat := 0) :
     CheckedPath certificate.graph [] (sharedReadFootprint certificate.graph spec binding.localArg)
       (sharedReturnPost spec binding.localStore binding.localHistory binding.localArg)
       ⟨0,0,binding.localStore,binding.localHistory,[],invocation⟩ := by
   obtain ⟨_,_,_,supplied,_,_⟩ := bindSharedCall_instance ok
   exact certificate.establishes.2.2 _ _ _ invocation supplied
 
-theorem verified_shared_call_returns {caller spec s h args binding}
+theorem verified_shared_call_returns {spec s h args binding}
     (certificate : GraphProof (fun provider => SatisfiesSharedReturn provider spec))
-    (ok : bindSharedCall caller certificate.graph spec s h args = some binding) :
+    (ok : bindSharedCall certificate.graph spec s h args = some binding) :
     ∃ result, InvocationReturns certificate.graph binding.localStore binding.localHistory [] result
       (fun _ _ out history value =>
         out = binding.localStore ∧ history = binding.localHistory ∧ value = result) ∧
@@ -6854,7 +7081,7 @@ theorem parsed_numeric_verified {source : String} {p : Program}
 namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
-  | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
       match row with
@@ -6886,7 +7113,7 @@ def symbolicSyntax (p : Program) : Bool :=
 private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
-  | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
 
@@ -6936,7 +7163,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
   | .setExtent src _ => ((token p s src).bind p.literals.lookup).any fun n =>
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
-  | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 
 def opsOK (p : Program) (s : Store) : List Effect → Bool
@@ -7079,6 +7306,10 @@ def printFacts (p : Program) (fs : List Fact) : String := String.intercalate "\n
   ((witnessHeader p).map (String.intercalate " ")) ++ fs.map fun f =>
     String.intercalate " " (["at",toString f.pc] ++ f.store.map printBinding)
 
+-- Keep the existing provider proof interface definitionally transparent
+-- after sharing these operations with suspended caller frames.
+attribute [simp] frameSuccessors returnFromFrame
+
 end CRust.ResourceCFG
 
 open CRust.ResourceCFG in
@@ -7087,6 +7318,42 @@ private def replayFile (program witness : String) : IO UInt32 := do
   let accepted := replayText p (← IO.FS.readFile witness)
   IO.println (if accepted then "accepted" else "rejected")
   return if accepted then 0 else 1
+
+namespace CRust.ResourceCFG
+
+-- The configured source checker supplies the two declaration environments.
+-- Check relocation against the decoded provider, including return definitions
+-- and all successors. Runtime reads still execute against the caller's heap.
+def linkedReadBody (provider image : Program) (entry callerRecord callerMember : Nat) : Bool :=
+  (do
+    let formal ← provider.sharedFormal
+    let layout ← image.integerRecord
+    let [some (.nullableShared,slot)] ← image.localEntries.lookup entry | none
+    guard (image.localEntries.length == 1 && formal.parameter == 0 &&
+      entry + provider.blocks.length == image.blocks.length &&
+      layout.declaration == callerRecord && layout.intType == formal.field.ty &&
+      (layout.offsets[callerMember]?).map (· * 8) == some formal.offsetBits)
+    let target : ScalarPlace := ⟨callerRecord,callerMember,layout.intType⟩
+    let base := definitionBase image.blocks entry
+    for (b,pc) in provider.blocks.zipIdx do
+      let ops ← b.ops.mapM fun op => do
+        let .readField src field := op | none
+        guard (src == formal.slot && field == formal.field)
+        pure (Effect.loadMember slot target)
+      let term ← if pc != 0 && provider.blocks.all (fun pred => !(dests pred.term).contains pc)
+          then pure (.ret .plain)
+        else match b.term with
+        | .present src y n => do
+          guard (src == formal.slot)
+          pure (.present slot (entry+y) (entry+n))
+        | .edges ds => pure (.edges (ds.map (· + entry)))
+        | .ret (.scalar (.input ty id)) => pure (.ret (.scalar (.input ty (base+id))))
+        | .ret (.scalar (.literal ty z)) => pure (.ret (.scalar (.literal ty z)))
+        | _ => none
+      guard (image.blocks[entry+pc]? == some ⟨ops,term⟩)
+    pure () : Option Unit).isSome
+
+end CRust.ResourceCFG
 
 private def batch : List String → IO UInt32
   | [] => pure 0
@@ -7112,7 +7379,22 @@ def main (args : List String) : IO UInt32 := do
       IO.println "entry premises required"
       return 2
     let store := initialStore p
-    if safeInvocation p (p.blocks.length+1) ⟨0,0,store,AllocationHistory.entry store (fun _ => none),[],0⟩ then
+    let start := ExecutionPoint.mk 0 0 store (AllocationHistory.entry store (fun _ => none)) [] 0
+    let run := if p.localEntries.isEmpty then safeInvocation p else checkLocalBlocks p
+    if run (p.blocks.length+1) start then
+      IO.println "accepted"
+      return 0
+    IO.println "rejected"
+    return 1
+  | ["linked-invocation",providerFile,imageFile,entryId,recordId,memberId] => do
+    let some provider := decodeFunctionGraph (← IO.FS.readFile providerFile) | IO.println "unsupported"; return 2
+    let some p := decodeFunctionGraph (← IO.FS.readFile imageFile) | IO.println "unsupported"; return 2
+    let some entry := entryId.toNat? | return 2
+    let some record := recordId.toNat? | return 2
+    let some member := memberId.toNat? | return 2
+    let s := initialStore p
+    if linkedReadBody provider p entry record member && checkLocalBlocks p (p.blocks.length+1)
+        ⟨0,0,s,AllocationHistory.entry s (fun _ => none),[],0⟩ then
       IO.println "accepted"
       return 0
     IO.println "rejected"

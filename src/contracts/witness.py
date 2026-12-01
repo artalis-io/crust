@@ -151,6 +151,7 @@ def replay_invocation(lean, graph):
                                   env=env,capture_output=True,text=True,timeout=60)
         need(replayed.returncode == 0 and replayed.stdout == "accepted\n",
              "independent invocation replay refused")
-    return {"engine":"Lean ResourceCFG.safeInvocation", "version":version, "verdict":"accepted",
+    engine = "Lean ResourceCFG.checkLocalBlocks" if "\nlocal_entry " in graph else "Lean ResourceCFG.safeInvocation"
+    return {"engine":engine, "version":version, "verdict":"accepted",
             "model_sha256":sha(model.read_bytes()), "ownership_sha256":sha(ownership.read_bytes()),
             "graph_sha256":sha(graph.encode()), "scope":"closed single-program invocation under bound allocator premises"}

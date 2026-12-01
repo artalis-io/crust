@@ -8,7 +8,7 @@ from schema import need
 from translation import sha
 
 
-def check(tx, ast, source, name, graph):
+def check(tx, ast, source, name, graph, *, external=None):
     body_fn, = [f for f in ast["inner"] if f["kind"] == "FunctionDecl" and f.get("name") == name
                 and any(c["kind"] == "CompoundStmt" for c in f.get("inner", []))]
     body, = [c for c in body_fn["inner"] if c["kind"] == "CompoundStmt"]
@@ -52,6 +52,20 @@ def check(tx, ast, source, name, graph):
                  "unsupported allocator redeclaration, definition or linkage")
         return arg
 
+    # Function entries follow first evaluated call-site order in the caller.
+    # Resolve each direct designator by declaration ID even if two internal
+    # providers compute the same result. Allocator declarations have no body.
+    providers = []
+    def collect(n):
+        for c in n.get("inner", []):
+            collect(c)
+        if n["kind"] == "CallExpr":
+            target = ref(n["inner"][0])
+            decl = decls[target]
+            if any(c["kind"] == "CompoundStmt" for c in decl.get("inner", [])) and target not in providers:
+                providers.append(target)
+    collect(body)
+
     def source_path(present):
         events, locals_ = [], {}
         owner = record = None
@@ -69,7 +83,19 @@ def check(tx, ast, source, name, graph):
 
         def scalar(n):
             need(n["type"]["qualType"] == "int", "unsupported converted scalar type")
-            if n["kind"] == "IntegerLiteral":
+            if n["kind"] == "CallExpr":
+                callee, actual = n["inner"]
+                target = ref(callee)
+                if external and target == external["declaration"]:
+                    if actual.get("castKind") == "NoOp":
+                        actual = child(actual)
+                    need(owner is not None and ref(actual) == owner and
+                         record["id"] == external["record_declaration"],
+                         "imported actual differs from live allocation declaration")
+                    events.append(("external",target,line(n)))
+                else:
+                    events.append(("call",providers.index(target),scalar(actual),line(n)))
+            elif n["kind"] == "IntegerLiteral":
                 events.append(("literal",int(n["value"]),line(n)))
             else:
                 need(n.get("castKind") == "LValueToRValue", "unsupported scalar conversion")
@@ -154,9 +180,61 @@ def check(tx, ast, source, name, graph):
             blocks[-1].append(words)
         else:
             headers.append(words)
+    external_entry = None
+    if external:
+        imported, = [h for h in headers if h[:1] == ["local_entry"]]
+        need(len(imported) == 5 and imported[2:4] == ["params","nullable_shared"] and not providers,
+             "expected one external resource-only declaration")
+        external_entry,formal = int(imported[1]),int(imported[4])
+        need(0 < external_entry == len(blocks)-1 and blocks[-1] == [["return"]] and
+             ["slot",str(formal),"loan"] in headers and headers.index(imported) == 2,
+             "incorrect external relocation or formal place")
+        headers.remove(imported)
+    entries = [int(h[1]) for h in headers if h[:1] == ["local_entry"] and len(h) == 2]
+    need(entries == sorted(set(entries)) and len(entries) == len(providers) and
+         headers[2:2+len(entries)] == [["local_entry",str(pc)] for pc in entries],
+         "local declarations differ from selected call targets")
+    headers = headers[:2] + headers[2+len(entries):]
+
+    for ordinal,(target,pc) in enumerate(zip(providers,entries)):
+        decl = decls[target]
+        param,code = decl["inner"]
+        need(decl.get("storageClass") == "static" and not decl.get("inline") and
+             not decl.get("variadic") and not decl.get("previousDecl") and
+             sum(d.get("name") == decl["name"] and d["kind"] == "FunctionDecl" for d in decls.values()) == 1 and
+             decl["type"]["qualType"] == "int (int)" and param["kind"] == "ParmVarDecl" and
+             param["type"]["qualType"] == "int" and not param.get("inner") and code["kind"] == "CompoundStmt",
+             "unsupported local function declaration")
+        expected = [["argument_int","@"+str(line(param))]]
+        local = {param["id"]: 0}
+        def definition(expr):
+            need(expr["type"]["qualType"] == "int", "unsupported local return conversion")
+            if expr["kind"] == "IntegerLiteral":
+                expected.append(["define_int",str(int(expr["value"])),"@"+str(line(expr))])
+                return len(expected)-1
+            need(expr.get("castKind") == "LValueToRValue", "unsupported local expression")
+            return local[ref(child(expr))]
+        statements = code.get("inner", [])
+        need(statements and statements[-1]["kind"] == "ReturnStmt", "unsupported local control flow")
+        for stmt in statements[:-1]:
+            need(stmt["kind"] == "DeclStmt", "unsupported local executable effect")
+            v = child(stmt)
+            need(v["kind"] == "VarDecl" and v["type"]["qualType"] == "int" and
+                 not v.get("storageClass"), "unsupported local variable")
+            local[v["id"]] = definition(child(v))
+        result = definition(child(statements[-1]))
+        expected.append(["return_value",str(pc),str(result)])
+        end = entries[ordinal+1] if ordinal+1 < len(entries) else len(blocks)
+        need(blocks[pc:end] == [expected,[["return"]]], "local definition differs from called declaration")
+
+    record_id = "0"
+    if external:
+        records = [d["id"] for d in ast["inner"] if d.get("kind") == "RecordDecl" and
+                   d.get("completeDefinition") and not d.get("isImplicit")]
+        record_id = str(records.index(external["record_declaration"]))
     size,align,int_align_bytes,offsets = layout
     need(headers[:6] == [["crust-ir","1"],["scalar_function","int",str(bits)],
-         ["integer_record","0",*map(str,[size,align,int_align_bytes,*offsets])],
+         ["integer_record",record_id,*map(str,[size,align,int_align_bytes,*offsets])],
          ["allocator_alignment","0",str(int_align_bytes)],["size_bits",str(tx.size_width())],
          ["extent_literal","2",str(size)]], "configured record, extent or allocator premise differs")
     kinds = ["allocator","owner","symbol"] + ["loan"]*(len(headers)-9)
@@ -192,16 +270,28 @@ def check(tx, ast, source, name, graph):
                 if op == "define_int":
                     defs[(str(pc),str(j))] = len(events)
                     events.append(("literal",int(w[1]),loc))
+                elif op == "call_local":
+                    _,target,b,k,_ = w
+                    defs[(str(pc),str(j))] = len(events)
+                    events.append(("call",entries.index(int(target)),defs[(b,k)],loc))
                 elif op == "store_member":
                     idx = int(w[3])
-                    need(w[:7] == ["store_member","1","0",str(idx),"int",str(bits),str(offsets[idx]*8)],
+                    need(w[:7] == ["store_member","1",record_id,str(idx),"int",str(bits),str(offsets[idx]*8)],
                          "wrong store place")
                     events.append(("store",idx,defs[tuple(w[7:9])],loc))
                 elif op == "shared":
                     _,backing,loan,site = w
+                    if external and ops[j+1][:1] == ["call_local"]:
+                        need(backing == "1" and ops[j+1] == ["call_local",str(external_entry),"args","place",loan,site]
+                             and ops[j+2] == ["end",loan,site], "imported argument or call-site mismatch")
+                        j += 1
+                        defs[(str(pc),str(j))] = len(events)
+                        events.append(("external",external["declaration"],loc))
+                        j += 2
+                        continue
                     load,end = ops[j+1:j+3]
                     idx = int(load[3])
-                    need(backing == "1" and load == ["load_member",loan,"0",str(idx),"int",str(bits),
+                    need(backing == "1" and load == ["load_member",loan,record_id,str(idx),"int",str(bits),
                          str(offsets[idx]*8),site] and end == ["end",loan,site], "incorrect load authority or projection")
                     j += 1
                     defs[(str(pc),str(j))] = len(events)
@@ -217,4 +307,5 @@ def check(tx, ast, source, name, graph):
                 raise ValueError("missing control transfer")
     need(graph_path(True) == success and graph_path(False) == failure,
          "source and CFG execution sites, operands or control flow differ")
-    return "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked"
+    checked = "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked"
+    return checked + (", including internal scalar callees and call-result bindings" if providers else "")

@@ -1,0 +1,9 @@
+[
+  {
+    "function": "observed",
+    "linkage": "external",
+    "effect": "scalar_function",
+    "parameter": [],
+    "evidence": "definition"
+  }
+]

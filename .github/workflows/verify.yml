@@ -47,6 +47,10 @@ jobs:
           "$lean" formal/lean/Range.lean
           cmake -S . -B build -DCRUST_FRONTEND=OFF
           cmake --build build --target crust-ir package_trace package_seal_trace mutation_trace range_trace
+          mkdir -p "$RUNNER_TEMP/r4-modules"
+          "$lean" -o "$RUNNER_TEMP/r4-modules/Ownership.olean" formal/lean/Ownership.lean
+          LEAN_PATH="$RUNNER_TEMP/r4-modules" "$lean" -o "$RUNNER_TEMP/r4-modules/ResourceCFG.olean" formal/lean/ResourceCFG.lean
+          LEAN_PATH="$RUNNER_TEMP/r4-modules" python3 tests/contracts/local_calls/qualification.py --lean "$lean" --kernel build/src/kernel/crust-ir
           python3 tests/differential/compare.py "$lean" build/src/kernel/crust-ir
           python3 tests/differential/resource_cfg.py "$lean" build/src/kernel/crust-ir
           python3 tests/differential/reborrows.py --lean "$lean" --kernel build/src/kernel/crust-ir

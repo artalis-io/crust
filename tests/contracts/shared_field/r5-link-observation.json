@@ -1,0 +1,43 @@
+{
+  "compiler": "Homebrew clang version 22.1.8",
+  "target": "arm64-apple-darwin25.6.0",
+  "caller_source_sha256": "19b2f08b60e907ff4fbacdd21edf94da255baab5381fc5500f4bd2cfe21720cf",
+  "caller_object_sha256": "7e4a571f568924153cffd2301b27830a108d89be2eb26b83d45e9e14a30efd60",
+  "results": {
+    "original": {
+      "provider_source_sha256": "189e1cf855494d7b68935921251cd2f8cae470b439aecbfc16850b96ff619bc4",
+      "provider_object_sha256": "62710b0f98fd9d38a1e5d63cbbd302e163af62e0d77e2a080a84038eae771d6e",
+      "direct_call_offsets": [
+        20,
+        120,
+        132,
+        144,
+        176
+      ]
+    },
+    "substituted_member": {
+      "provider_source_sha256": "fdd961324f6e6a1ffb7c45883e707e0e40c938c867a0d22bcfc8c7c2e0c4bffc",
+      "provider_object_sha256": "cb05bc409ea6c51bbf13c0bcd9dfd22b400341861bb52a0d3a78e4fe2433ea9e",
+      "direct_call_offsets": [
+        20,
+        120,
+        132,
+        144,
+        176
+      ]
+    },
+    "incompatible_record_tag": {
+      "provider_source_sha256": "78af0318effa6a1796e06b21ce580c9ad487d3358c59e63177fffe3f929febee",
+      "provider_object_sha256": "62710b0f98fd9d38a1e5d63cbbd302e163af62e0d77e2a080a84038eae771d6e",
+      "direct_call_offsets": [
+        20,
+        120,
+        132,
+        144,
+        176
+      ]
+    }
+  },
+  "scope": "native link observation only",
+  "cross_unit_import": "closed"
+}

@@ -57,6 +57,27 @@ Result parse(std::istream &stream, Program &output) {
       if (w.size() != 3 || w[1] != "int" || parsed.sharedInput || parsed.scalarSignatureBits ||
           !parsed.slots.empty() || !parsed.blocks.empty() || !number(w[2],parsed.scalarSignatureBits) ||
           !parsed.scalarSignatureBits) return bad();
+    } else if (w[0] == "local_entry") {
+      if (!parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          w.size() < 2 || !number(w[1],index) || !index || parsed.localEntries.count(index)) return bad();
+      auto& formals = parsed.localEntries[index];
+      const bool typed = w.size() > 2 && w[2] == "params";
+      if (!typed) formals.push_back({FormalUse::Int});
+      for (size_t j = typed ? 3 : 2; j < w.size(); ++j) {
+        if (typed && w[j] == "int") { formals.push_back({FormalUse::Int}); continue; }
+        FormalUse use = FormalUse::Place;
+        if (typed) {
+          const auto &kind = w[j++];
+          if (j == w.size()) return bad();
+          if (kind == "shared") use = FormalUse::Shared;
+          else if (kind == "nullable_shared") use = FormalUse::NullableShared;
+          else if (kind == "exclusive") use = FormalUse::Exclusive;
+          else if (kind != "place") return bad();
+        }
+        unsigned slot;
+        if (!number(w[j],slot)) return bad();
+        formals.push_back({use,slot});
+      }
     } else if (w[0] == "integer_record") {
       IntegerRecordLayout layout{};
       if (!parsed.scalarSignatureBits || parsed.integerRecord || !parsed.slots.empty() || !parsed.blocks.empty() ||
@@ -179,6 +200,30 @@ Result parse(std::istream &stream, Program &output) {
       terminated = false;
     } else if (terminated) {
       return bad();
+    } else if (w[0] == "call_local" || w[0] == "argument_int") {
+      const bool call = w[0] == "call_local";
+      Instruction i{call ? Op::CallLocal : Op::ArgumentInt,0};
+      if ((call ? w.size() < 4 : (w.size() != 2 && w.size() != 3)) || w.back().front() != '@' ||
+          !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      if (call) {
+        if (!number(w[1],i.a)) return bad();
+        const bool typed = w[2] == "args";
+        size_t j = typed ? 3 : 2;
+        while (j < w.size()-1) {
+          const bool scalar = typed ? w[j++] == "int" : i.arguments.empty();
+          if (scalar) {
+            DefinitionSite site{};
+            if (j+1 >= w.size()-1 || !number(w[j],site.block) || !number(w[j+1],site.instruction)) return bad();
+            j += 2;
+            i.arguments.emplace_back(site);
+          } else {
+            unsigned slot;
+            if ((typed && w[j-1] != "place") || j >= w.size()-1 || !number(w[j++],slot)) return bad();
+            i.arguments.emplace_back(slot);
+          }
+        }
+      } else if (w.size() == 3 && !number(w[1],i.a)) return bad();
+      parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "define_int") {
       Instruction i{Op::DefineInt,0};
       std::int64_t value;

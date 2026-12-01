@@ -364,7 +364,7 @@ class Translation:
             raise ValueError("analysis preprocessing changes tokens; use the restricted inline route")
         return digests[0]
 
-    def parse(self, source, audit=None, selected=(), *, literal_array_bounds=False, layout_operands=False, resource_operands=False, function_contracts=None):
+    def parse(self, source, audit=None, selected=(), *, literal_array_bounds=False, layout_operands=False, resource_operands=False, function_contracts=None, link_interface=None):
         source = Path(source).resolve(strict=True)
         if source not in self.sources:
             raise ValueError("source outside frozen translation")
@@ -380,6 +380,10 @@ class Translation:
             contract_file = self.work / "function-contracts.json"
             contract_file.write_bytes(function_contracts)
             extra = ["--lower=" + str(contract_file)]
+        if link_interface is not None:
+            if not audit or not re.fullmatch(r"[A-Za-z_]\w*",link_interface):
+                raise ValueError("invalid interface audit request")
+            extra.append("--interface="+link_interface)
         if self.scoped_admission:
             extra.append("--scoped-admission")
         if audit is not None:
@@ -414,6 +418,7 @@ class Translation:
             ast = json.load(output)
         if audit is not None:
             record = json.loads(receipt.read_bytes())
+            self.link_interfaces = record.get("link_interfaces", {})
             self.bound_inspections = record.get("bound_inspections", {})
             self.lowered = record.get("lowered", {})
             self.direct_returns[str(source)] = record.get("direct_returns", {})

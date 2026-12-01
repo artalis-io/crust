@@ -99,7 +99,15 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING AND CRUST_EXTERNAL_CONTRACT_TESTS)
+  add_test(NAME configured-local-call-correspondence COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/local_calls/source_faults.py
+    ${LLVM_TOOLS_BINARY_DIR}/clang $<TARGET_FILE:crust-admission-audit> $<TARGET_FILE:crust-ir>)
   add_test(NAME configured-typed-memory-correspondence COMMAND ${Python3_EXECUTABLE}
     ${PROJECT_SOURCE_DIR}/tests/contracts/typed_memory/source_faults.py
     ${LLVM_TOOLS_BINARY_DIR}/clang $<TARGET_FILE:crust-admission-audit> $<TARGET_FILE:crust-ir>)
+endif()
+if(BUILD_TESTING AND CRUST_EXTERNAL_CONTRACT_TESTS)
+  add_test(NAME configured-cross-unit-interface COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/shared_field/interface_cases.py
+    ${LLVM_TOOLS_BINARY_DIR}/clang $<TARGET_FILE:crust-admission-audit>)
 endif()

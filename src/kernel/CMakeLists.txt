@@ -43,3 +43,7 @@ if(BUILD_TESTING)
   add_test(NAME initialized-storage-cfg COMMAND ${Python3_EXECUTABLE}
     ${PROJECT_SOURCE_DIR}/tests/differential/initialization.py --kernel $<TARGET_FILE:crust-ir>)
 endif()
+if(BUILD_TESTING)
+  add_test(NAME local-call-outcomes COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/local_calls/qualification.py --kernel $<TARGET_FILE:crust-ir>)
+endif()
