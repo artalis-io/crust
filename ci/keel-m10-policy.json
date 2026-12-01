@@ -1,0 +1,362 @@
+{
+  "buffer-stream": {
+    "assumed_primitives": {
+      "kl_http_body_reader_buffer": {
+        "nullable_allocate": "KlAllocator.malloc",
+        "nullable_resize": "KlAllocator.realloc",
+        "sized_release": "KlAllocator.free"
+      }
+    },
+    "audit_functions": [
+      "buf_destroy",
+      "buf_on_data",
+      "feed_reader",
+      "kl_allocator_ops_valid",
+      "kl_free",
+      "kl_http_body_reader_buffer",
+      "kl_malloc",
+      "kl_realloc"
+    ],
+    "client": {
+      "function": "feed_reader",
+      "normal_paths": 2,
+      "open_obligations_at_exit": 0,
+      "status": "verified_with_trust"
+    },
+    "method_assumptions": {
+      "kl_http_body_reader_buffer": [
+        "input is a valid readable span of count bytes, disjoint from package and allocator storage, throughout call",
+        "positive-size resize failure retains old allocation; success replaces it, preserves its initialized prefix, and cannot reenter",
+        "SDK checked memcpy and object-size builtins obey the pinned Clang target semantics on normal return"
+      ]
+    },
+    "mutation_assumptions": [
+      "For a nonzero request the selected resize hook on null result preserves the original live allocation, extent and initialized prefix.",
+      "On nonnull result the hook consumes the old generation and returns its unique replacement in the same domain, preserving the smaller extent prefix even at the same address.",
+      "The hook does not retain aliases, reenter, or change the parent or external input. Byte copy follows the selected C implementation."
+    ],
+    "public_contracts": {
+      "kl_http_body_reader_buffer": {
+        "destructor_member": "destroy",
+        "interface": "KlHttpBodyReader",
+        "mutable_method": {
+          "initial_length_bound": 0,
+          "length_bound_on_either_return": "entry_bound + input_count",
+          "limit_argument": 2,
+          "member": "on_data",
+          "permission": "exclusive",
+          "precondition": "representable-append",
+          "size_bits": 64
+        },
+        "signature": "KlHttpBodyReader *(KlAllocator *, const KlHttpRequest *, void *)"
+      }
+    },
+    "scope": "factory, exclusive method, abstract client and destructor on normal return",
+    "status": "verified_with_trust",
+    "trust": [
+      "The linked factory and public declarations correspond to these analyzed translation units and target ABI.",
+      "All input pointers evaluated by the admitted code are valid for their C uses. Allocator instances, contexts and hooks stay initialized and stable through the final release.",
+      "On success the allocation primitive returns fresh disjoint writable storage of the requested extent and suitable fundamental alignment. Failure returns null without a new obligation.",
+      "The release primitive consumes exactly its live allocation base, using the same allocator and size. Neither primitive retains a conflicting capability, reenters the client, nor exits nonlocally.",
+      "Opaque pointer-to-size conversion follows the selected target. Live allocations and the sealed interface receive no concurrent, signal or unverified alias mutation.",
+      "Only the certified client operations are exercised on the package. Other installed callbacks have no verification judgment from this check."
+    ]
+  },
+  "llhttp-forwarder": {
+    "assumed_primitives": {
+      "kl_http_body_reader_buffer": {
+        "nullable_allocate": "KlAllocator.malloc",
+        "nullable_resize": "KlAllocator.realloc",
+        "sized_release": "KlAllocator.free"
+      }
+    },
+    "audit_functions": [
+      "buf_destroy",
+      "buf_on_data",
+      "kl_allocator_ops_valid",
+      "kl_free",
+      "kl_http_body_reader_buffer",
+      "kl_malloc",
+      "kl_realloc",
+      "on_body"
+    ],
+    "client": {
+      "assumptions": [
+        "The context input and its data field denote live initialized objects of the declared context and payload types; the payload's request pointer is live.",
+        "The nullable reader field, if nonnull, denotes a closed package from the checked factory, configured with a positive limit and available for exclusive use with no outstanding loans.",
+        "The input is a valid readable span of the supplied count, disjoint from reader and allocator storage throughout the synchronous invocation.",
+        "The linked objects use the checked declarations. Concurrent and signal mutation and nonlocal exits are outside this judgment."
+      ],
+      "ensures": [
+        "The receiver remains owned by the enclosing request on every normal exit.",
+        "A present reader receives its original pointer, span base and native count once; the proved method closes its invariant on either result.",
+        "No input pointer is stored or returned. Negative method status returns -1; an absent reader or successful call returns zero."
+      ],
+      "function": "on_body",
+      "method_precondition": "positive-limit",
+      "paths": [
+        {
+          "calls": 0,
+          "case": "no_reader",
+          "escaped_loans": 0,
+          "return": 0
+        },
+        {
+          "calls": 1,
+          "case": "method_error",
+          "escaped_loans": 0,
+          "return": -1
+        },
+        {
+          "calls": 1,
+          "case": "method_success",
+          "escaped_loans": 0,
+          "return": 0
+        }
+      ],
+      "status": "verified_with_trust"
+    },
+    "method_assumptions": {
+      "kl_http_body_reader_buffer": [
+        "input is a valid readable span of count bytes, disjoint from package and allocator storage, throughout call",
+        "positive-size resize failure retains old allocation; success replaces it, preserves its initialized prefix, and cannot reenter",
+        "SDK checked memcpy and object-size builtins obey the pinned Clang target semantics on normal return"
+      ]
+    },
+    "mutation_assumptions": [
+      "For a nonzero request the selected resize hook on null result preserves the original live allocation, extent and initialized prefix.",
+      "On nonnull result the hook consumes the old generation and returns its unique replacement in the same domain, preserving the smaller extent prefix even at the same address.",
+      "The hook does not retain aliases, reenter, or change the parent or external input. Byte copy follows the selected C implementation."
+    ],
+    "public_contracts": {
+      "kl_http_body_reader_buffer": {
+        "destructor_member": "destroy",
+        "interface": "KlHttpBodyReader",
+        "mutable_method": {
+          "limit_argument": 2,
+          "member": "on_data",
+          "permission": "exclusive",
+          "precondition": "positive-limit",
+          "size_bits": 64
+        },
+        "signature": "KlHttpBodyReader *(KlAllocator *, const KlHttpRequest *, void *)"
+      }
+    },
+    "scope": "conditional synchronous production forwarding with checked factory, method and destructor",
+    "status": "verified_with_trust",
+    "trust": [
+      "The linked factory and public declarations correspond to these analyzed translation units and target ABI.",
+      "All input pointers evaluated by the admitted code are valid for their C uses. Allocator instances, contexts and hooks stay initialized and stable through the final release.",
+      "On success the allocation primitive returns fresh disjoint writable storage of the requested extent and suitable fundamental alignment. Failure returns null without a new obligation.",
+      "The release primitive consumes exactly its live allocation base, using the same allocator and size. Neither primitive retains a conflicting capability, reenters the client, nor exits nonlocally.",
+      "Opaque pointer-to-size conversion follows the selected target. Live allocations and the sealed interface receive no concurrent, signal or unverified alias mutation.",
+      "Only the certified client operations are exercised on the package. Other installed callbacks have no verification judgment from this check."
+    ]
+  },
+  "multipart-compaction": {
+    "audit_functions": [
+      "mp_input_reserve"
+    ],
+    "ensures": [
+      "old live bytes occupy prefix; cursor=base; offset=0; extent and length preserved",
+      "early reserve success establishes room for additional bytes"
+    ],
+    "function": "mp_input_reserve",
+    "paths": 4,
+    "requires": [
+      "The exclusive, live parent and its backing are distinct allocations, with no outstanding views. The base field identifies the backing allocation base and the capacity field equals its writable byte extent.",
+      "The profiling counter and scalar window fields are initialized size_t values. Offset is positive, offset+length <= capacity, cursor=base+offset, and the live bytes are initialized."
+    ],
+    "scope": "guarded compaction block only",
+    "status": "verified_with_trust",
+    "trusted": [
+      "target fortified memmove implements overlapping snapshot copy on normal return",
+      "input predicate established at block entry"
+    ],
+    "unverified": [
+      "enclosing predicate and its arithmetic",
+      "subsequent growth and its caller"
+    ]
+  },
+  "multipart-construction": {
+    "assumptions": [
+      "At the cut the allocator is valid and stable and the current path has no outstanding construction obligations.",
+      "The parser locals supply an initialized borrowed span readable for its length, disjoint from the fresh parent.",
+      "If supplied, the options pointer denotes a live aligned readable options aggregate.",
+      "On this ABI zero-filled pointer fields represent null; the allocation is fresh, writable and sufficiently aligned.",
+      "The selected builtins and allocator implement their declared effects without reentry; the judgment covers normal returns."
+    ],
+    "audit_functions": [
+      "kl_http_body_reader_multipart",
+      "mp_apply_consume",
+      "mp_destroy",
+      "mp_free_str"
+    ],
+    "exits": [
+      "invalid length: no allocation",
+      "failure: no allocation",
+      "success: empty nullable inventory, live parent"
+    ],
+    "function": "kl_http_body_reader_multipart",
+    "initialized_empty_slots": [
+      "cur_ctype",
+      "cur_filename",
+      "cur_name",
+      "hdr",
+      "input_buf"
+    ],
+    "open": [
+      "prefix before the final length guard including header lookup, pointer subtraction and boundary search",
+      "parser typestate, delimiter contents, subsequent mutation and caller loans"
+    ],
+    "scope": "factory suffix from final span guard to return",
+    "status": "verified_with_trust",
+    "window_at_publication": {
+      "base": null,
+      "capacity": 0,
+      "count": 0,
+      "cursor": null,
+      "length": 0,
+      "loans": 0,
+      "offset": 0
+    }
+  },
+  "multipart-destructor": {
+    "assumptions": [
+      "The incoming interface is the designated first member of its live, aligned concrete parent.",
+      "There are no outstanding loans or external callbacks. Every owned allocation is listed. Other fields hold no ownership obligations.",
+      "Nullable slots are initialized to null or distinct live allocation bases from the indicated live allocator. Each active allocation has exactly its slot's symbolic extent, including a representable bias.",
+      "The named release primitive reclaims the given live base with its matching allocator and extent, without retaining aliases, reentry or nonlocal exit."
+    ],
+    "audit_functions": [
+      "mp_destroy",
+      "mp_free_str"
+    ],
+    "checked_helpers": [
+      "mp_free_str"
+    ],
+    "destructor": "mp_destroy",
+    "presence_masks": 32,
+    "scope": "destructor from a closed exclusive package",
+    "status": "verified_with_trust"
+  },
+  "multipart-errors": {
+    "assumptions": [
+      "The incoming interface is the designated first member of its live, aligned concrete parent.",
+      "There are no outstanding loans or external callbacks. Every owned allocation is listed. Other fields hold no ownership obligations.",
+      "Nullable slots are initialized to null or distinct live allocation bases from the indicated live allocator. Each active allocation has exactly its slot's symbolic extent, including a representable bias.",
+      "The named release primitive reclaims the given live base with its matching allocator and extent, without retaining aliases, reentry or nonlocal exit.",
+      "The parser enters the helper with a valid destruction inventory and initialized protocol scalars."
+    ],
+    "audit_functions": [],
+    "functions": {
+      "mp_fail": {
+        "checked_callees": [],
+        "writes": [
+          "last_error",
+          "state"
+        ]
+      },
+      "mp_fail_or_keep": {
+        "checked_callees": [],
+        "writes": [
+          "last_error",
+          "state"
+        ]
+      },
+      "mp_need_or_eof": {
+        "checked_callees": [
+          "mp_fail"
+        ],
+        "writes": []
+      }
+    },
+    "open": [
+      "Whether every predecessor, including partial string construction, reaches the helper with this predicate.",
+      "Protocol correctness of transitions and event selection."
+    ],
+    "preserved_presence_masks": 32,
+    "scope": "preservation of a closed destruction predicate across normal parser failure returns",
+    "status": "verified_with_trust"
+  },
+  "multipart-growth": {
+    "abstract_exits": 21,
+    "audit_functions": [
+      "mp_grow_buf"
+    ],
+    "ensures": [
+      "error preserves the initial allocation and capacity",
+      "success establishes capacity >= used + additional and satisfies a positive logical input limit",
+      "installed owner is the current generation, and stored capacity equals its extent"
+    ],
+    "function": "mp_grow_buf",
+    "requires": [
+      "exclusive distinct initialized writable owner and size slots; no outstanding child loans",
+      "null with zero extent or live disjoint byte allocation from this live allocator of positive stored extent; used <= extent"
+    ],
+    "requires_resize_hook": [
+      "null input with old extent zero may allocate or fail on positive size",
+      "failure retains old base, extent and bytes; success consumes old lifetime and returns unique aligned live storage with original prefix",
+      "no reentry, retention or unrelated mutation"
+    ],
+    "status": "verified_with_trust",
+    "trusted_primitive": "kl_realloc"
+  },
+  "multipart-slice-export": {
+    "audit_functions": [
+      "kl_http_multipart_next"
+    ],
+    "entry_assumptions": [
+      "At this cut the identified private local denotes an exclusively owned multipart reader satisfying its destructor invariant, with a live backing generation and initialized cursor window.",
+      "At length derivation the delimiter length is at least one. A nonnull match comes from the same backing array in the current initialized window and its distance from cursor fits ptrdiff_t. The counter plus the derived n fits size_t on entry to its update.",
+      "Output parameters are null or valid, writable, disjoint out-places outside all package storage and other retained capabilities. Incoming frame has no conflicting loan or asynchronous access."
+    ],
+    "function": "kl_http_multipart_next",
+    "open": [
+      "Call prefix, loop invariants, pointer provenance and containment of search results, decoded delimiter length and the counter precondition at the cut.",
+      "Nonconstant return expressions or calls before the cuts can have other outcomes. No judgment about those paths or caller loan use."
+    ],
+    "postconditions": [
+      "The admitted count definitions and branch tests give 0 < n <= input_len on both direct returns.",
+      "Every nonnull pointer output receives the current cursor, every nonnull length output receives n, and deferred consumption equals n.",
+      "The part counter increases by n; all allocation identities, capacities, destructor fields and cursor stay unchanged through this suffix.",
+      "The returned range is the initialized prefix [cursor,cursor+n). A nonnull pointer output requires a shared loan to be respected by the caller before the next reader mutation."
+    ],
+    "return_sites": [
+      {
+        "count": "body_len",
+        "event": "KL_HTTP_MP_EVT_PART_DATA",
+        "length_derivation": "positive representable same-object match distance from cursor",
+        "nonnull_masks_checked": 4
+      },
+      {
+        "count": "safe",
+        "event": "KL_HTTP_MP_EVT_PART_DATA",
+        "length_derivation": "window_length - (delimiter_length - 1) on strict-greater branch",
+        "nonnull_masks_checked": 4
+      }
+    ],
+    "scope": "terminal statements starting at the reported counter update",
+    "status": "verified_with_trust"
+  },
+  "multipart-window": {
+    "audit_functions": [
+      "mp_apply_consume"
+    ],
+    "ensures": [
+      "count = 0",
+      "remaining length = entry length - entry count",
+      "nonempty window is the original suffix",
+      "cursor and offset agree within the same storage; allocation identity and capacity preserved"
+    ],
+    "function": "mp_apply_consume",
+    "independently_checked_window_operations": 9,
+    "normal_paths": 3,
+    "requires": [
+      "exclusive live reader; no outstanding public view",
+      "count <= length; offset + length <= capacity",
+      "cursor denotes base plus offset; backing storage live for capacity when nonempty"
+    ],
+    "status": "verified_with_trust"
+  }
+}

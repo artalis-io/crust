@@ -1,0 +1,1 @@
+{"helper":"mp_input_reserve","concrete":"KlHttpMultipartReader","base":"input_buf","cursor":"input","offset":"input_off","length":"input_len","capacity":"input_cap","counter":"work"}

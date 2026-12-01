@@ -1,0 +1,107 @@
+lua_pushlstring
+CompoundStmt
+  var TString * ts
+  ToVoid[void](IntegerLiteral[int](0))
+  =(ts, ConditionalOperator(==(len, IntegralCast[size_t](IntegerLiteral[int](0))), CallExpr(luaS_new, L, NoOp[const char *](ArrayToPointerDecay[char *](StringLiteral[char[1]]("")))), CallExpr(luaS_newlstr, L, s, len)))
+  CompoundStmt
+    var TValue * io = &(L->top.p->val)
+    var TString * x_ = ts
+    =(io->value_.gc, &(BitCast[union GCUnion *](x_)->gc))
+    =(io->tt_, IntegralCast[lu_byte](|(IntegralCast[int](x_->tt), <<(IntegerLiteral[int](1), IntegerLiteral[int](6)))))
+    ,(ToVoid[void](L), ToVoid[void](IntegerLiteral[int](0)))
+  NullStmt()
+  CompoundStmt
+    ++_post(L->top.p)
+    ,(ToVoid[void](L), ToVoid[void](IntegerLiteral[int](0)))
+  NullStmt()
+  CompoundStmt
+    IfStmt
+      >(L->l_G->GCdebt, IntegralCast[l_mem](IntegerLiteral[int](0)))
+      CompoundStmt
+        ToVoid[void](IntegerLiteral[int](0))
+        CallExpr(luaC_step, L)
+        ToVoid[void](IntegerLiteral[int](0))
+    NullStmt()
+    ToVoid[void](IntegerLiteral[int](0))
+  NullStmt()
+  ToVoid[void](IntegerLiteral[int](0))
+  ReturnStmt(NoOp[const char *](ArrayToPointerDecay[char *](ts->contents)))
+
+luaS_newlstr
+CompoundStmt
+  IfStmt
+    <=(l, IntegralCast[size_t](IntegerLiteral[int](40)))
+    ReturnStmt(CallExpr(internshrstr, L, str, l))
+    CompoundStmt
+      var TString * ts
+      IfStmt
+        CallExpr(__builtin_expect, IntegralCast[long](!=(>=(*(l, sizeof(char)), -(ConditionalOperator(<(sizeof(size_t), sizeof(lua_Integer)), NoOp[size_t](~(IntegralCast[size_t](IntegerLiteral[int](0)))), IntegralCast[size_t](IntegerLiteral[long long](9223372036854775807))), sizeof(TString))), IntegerLiteral[int](0))), IntegralCast[long](IntegerLiteral[int](0)))
+        CallExpr(luaM_toobig, L)
+      =(ts, CallExpr(luaS_createlngstrobj, L, l))
+      CallExpr(__builtin___memcpy_chk, BitCast[void *](ArrayToPointerDecay[char *](ts->contents)), BitCast[const void *](str), *(l, sizeof(char)), CallExpr(__builtin_object_size, BitCast[const void *](ArrayToPointerDecay[char *](ts->contents)), IntegerLiteral[int](0)))
+      ReturnStmt(ts)
+
+internshrstr
+CompoundStmt
+  var TString * ts
+  var global_State * g = L->l_G
+  var stringtable * tb = &(g->strt)
+  var unsigned int h = CallExpr(luaS_hash, str, l, g->seed)
+  var TString ** list = &(ArraySubscriptExpr(tb->hash, IntegralCast[int](&(h, IntegralCast[unsigned int](-(tb->size, IntegerLiteral[int](1)))))))
+  ToVoid[void](IntegerLiteral[int](0))
+  ForStmt
+    =(ts, *(list))
+    _
+    !=(ts, BitCast[TString *](NullToPointer[void *](IntegerLiteral[int](0))))
+    =(ts, ts->u.hnext)
+    CompoundStmt
+      IfStmt
+        &&(==(l, IntegralCast[size_t](ts->shrlen)), ==(CallExpr(memcmp, BitCast[const void *](str), BitCast[const void *](ArrayToPointerDecay[char *](ts->contents)), *(l, sizeof(char))), IntegerLiteral[int](0)))
+        CompoundStmt
+          IfStmt
+            &(IntegralCast[int](ts->marked), ^(IntegralCast[int](g->currentwhite), |(<<(IntegerLiteral[int](1), IntegerLiteral[int](3)), <<(IntegerLiteral[int](1), IntegerLiteral[int](4)))))
+            ^=(ts->marked, |(<<(IntegerLiteral[int](1), IntegerLiteral[int](3)), <<(IntegerLiteral[int](1), IntegerLiteral[int](4))))
+          ReturnStmt(ts)
+  IfStmt
+    >=(tb->nuse, tb->size)
+    CompoundStmt
+      CallExpr(growstrtab, L, tb)
+      =(list, &(ArraySubscriptExpr(tb->hash, IntegralCast[int](&(h, IntegralCast[unsigned int](-(tb->size, IntegerLiteral[int](1))))))))
+  =(ts, CallExpr(createstrobj, L, l, |(IntegerLiteral[int](4), <<(IntegerLiteral[int](0), IntegerLiteral[int](4))), h))
+  =(ts->shrlen, IntegralCast[lu_byte](l))
+  CallExpr(__builtin___memcpy_chk, BitCast[void *](ArrayToPointerDecay[char *](ts->contents)), BitCast[const void *](str), *(l, sizeof(char)), CallExpr(__builtin_object_size, BitCast[const void *](ArrayToPointerDecay[char *](ts->contents)), IntegerLiteral[int](0)))
+  =(ts->u.hnext, *(list))
+  =(*(list), ts)
+  ++_post(tb->nuse)
+  ReturnStmt(ts)
+
+luaS_hash
+CompoundStmt
+  var unsigned int h = ^(seed, IntegralCast[unsigned int](l))
+  ForStmt
+    _
+    _
+    >(l, IntegralCast[size_t](IntegerLiteral[int](0)))
+    --_post(l)
+    ^=(h, +(+(<<(h, IntegerLiteral[int](5)), >>(h, IntegerLiteral[int](2))), IntegralCast[unsigned int](IntegralCast[lu_byte](ArraySubscriptExpr(str, -(l, IntegralCast[size_t](IntegerLiteral[int](1))))))))
+  ReturnStmt(h)
+
+luaS_createlngstrobj
+CompoundStmt
+  var TString * ts = CallExpr(createstrobj, L, l, |(IntegerLiteral[int](4), <<(IntegerLiteral[int](1), IntegerLiteral[int](4))), L->l_G->seed)
+  =(ts->u.lnglen, l)
+  =(ts->shrlen, IntegralCast[lu_byte](IntegerLiteral[int](255)))
+  ReturnStmt(ts)
+
+createstrobj
+CompoundStmt
+  var TString * ts
+  var GCObject * o
+  var size_t totalsize
+  =(totalsize, +(offsetof(TString.contents), *(+(l, IntegralCast[size_t](IntegerLiteral[int](1))), sizeof(char))))
+  =(o, CallExpr(luaC_newobj, L, tag, totalsize))
+  =(ts, &(BitCast[union GCUnion *](o)->ts))
+  =(ts->hash, h)
+  =(ts->extra, IntegralCast[lu_byte](IntegerLiteral[int](0)))
+  =(ArraySubscriptExpr(ArrayToPointerDecay[char *](ts->contents), l), IntegralCast[char](CharacterLiteral[int](0)))
+  ReturnStmt(ts)

@@ -1,0 +1,135 @@
+(kl_ascii_strncasecmp (seq
+  (for (var i size_t 0) _ (< i n) (++ i) (seq
+      (var ca "unsigned char" (uchar (at a i)))
+      (var cb "unsigned char" (uchar (at b i)))
+      (if (&& (>= ca ch65) (<= ca ch90)) (= ca (uchar (+ (- ca ch65) ch97))))
+      (if (&& (>= cb ch65) (<= cb ch90)) (= cb (uchar (+ (- cb ch65) ch97))))
+      (if (!= ca cb) (ret (- ca cb)))))
+  (ret 0)))
+
+(mp_memmem (seq
+  (if (== nlen 0) (ret hay))
+  (if (> nlen hlen) (ret NULL))
+  (var h "const char *" hay)
+  (var n "const char *" needle)
+  (for (var i size_t 0) _ (<= i (- hlen nlen)) (++ i) (seq
+      (if (== (memcmp (+ h i) n nlen) 0) (ret (+ h i)))))
+  (ret NULL)))
+
+(mp_strdup (seq
+  (if (> len (- MAX 1)) (ret NULL))
+  (var d "char *" (kl_malloc alloc (+ len 1)))
+  (if (! d) (ret NULL))
+  (if (> len 0) (__builtin___memcpy_chk d s len (__builtin_object_size d 0)))
+  (= (at d len) ch0)
+  (ret d)))
+
+(mp_quote_close (seq
+  (for (var j size_t 0) _ (< j n) (++ j) (seq
+      (if (== (at p j) ch92) (seq
+          (++ j)
+          (continue)))
+      (if (== (at p j) ch34) (ret (+ p j)))))
+  (ret NULL)))
+
+(mp_find_param (seq
+  (if (|| (== nlen 0) (> nlen vlen)) (ret NULL))
+  (for (var i size_t 0) _ (<= i (- vlen nlen)) (++ i) (seq
+      (if (== (at val i) ch34) (seq
+          (var close "const char *" (mp_quote_close (+ (+ val i) 1) (- (- vlen i) 1)))
+          (if (! close) (ret NULL))
+          (= i (distance (- close val)))
+          (continue)))
+      (if (> i 0) (seq
+          (var prev char (at val (- i 1)))
+          (if (&& (&& (!= prev ch59) (!= prev ch32)) (!= prev ch9)) (continue))))
+      (if (== (kl_ascii_strncasecmp (+ val i) needle nlen) 0) (ret (+ (+ val i) nlen)))))
+  (ret NULL)))
+
+(mp_has_ctl (seq
+  (for (var i size_t 0) _ (< i len) (++ i) (seq
+      (var c "unsigned char" (uchar (at s i)))
+      (if (|| (< c 32) (== c 127)) (ret 1))))
+  (ret 0)))
+
+(mp_parse_disposition (seq
+  (mp_free_str .alloc (& .cur_name) (& .cur_name_len))
+  (mp_free_str .alloc (& .cur_filename) (& .cur_filename_len))
+  (var np "const char *" (mp_find_param val vlen "\"name=\"" 5))
+  (if (! np) (ret (- 1)))
+  (var nremain size_t (- vlen (distance (- np val))))
+  (var name_src "const char *")
+  (var name_len size_t)
+  (if (&& (> nremain 0) (== (* np) ch34)) (seq
+      (++ np)
+      (-- nremain)
+      (var end "const char *" (mp_quote_close np nremain))
+      (if (! end) (ret (- 1)))
+      (= name_src np)
+      (= name_len (distance (- end np)))) (seq
+      (var end2 "const char *" (memchr np ch59 nremain))
+      (= name_src np)
+      (= name_len (? end2 (distance (- end2 np)) nremain))
+      (while (&& (> name_len 0) (|| (== (at name_src (- name_len 1)) ch32) (== (at name_src (- name_len 1)) ch9))) (-- name_len))))
+  (if (== name_len 0) (ret (- 1)))
+  (if (mp_has_ctl name_src name_len) (ret (- 1)))
+  (= .cur_name (mp_strdup .alloc name_src name_len))
+  (if (! .cur_name) (seq
+      (= .last_error nomem)
+      (ret (- 1))))
+  (= .cur_name_len name_len)
+  (var fp "const char *" (mp_find_param val vlen "\"filename=\"" 9))
+  (if (! fp) (ret 0))
+  (var fremain size_t (- vlen (distance (- fp val))))
+  (var fn_src "const char *")
+  (var fn_len size_t)
+  (if (&& (> fremain 0) (== (* fp) ch34)) (seq
+      (++ fp)
+      (-- fremain)
+      (var end3 "const char *" (mp_quote_close fp fremain))
+      (if (! end3) (ret (- 1)))
+      (= fn_src fp)
+      (= fn_len (distance (- end3 fp)))) (seq
+      (var end4 "const char *" (memchr fp ch59 fremain))
+      (= fn_src fp)
+      (= fn_len (? end4 (distance (- end4 fp)) fremain))
+      (while (&& (> fn_len 0) (|| (== (at fn_src (- fn_len 1)) ch32) (== (at fn_src (- fn_len 1)) ch9))) (-- fn_len))))
+  (if (mp_has_ctl fn_src fn_len) (ret (- 1)))
+  (= .cur_filename (mp_strdup .alloc fn_src fn_len))
+  (if (! .cur_filename) (seq
+      (= .last_error nomem)
+      (ret (- 1))))
+  (= .cur_filename_len fn_len)
+  (ret 0)))
+
+(mp_parse_headers (seq
+  (var buf "const char *" .hdr)
+  (var len size_t .hdr_len)
+  (var got_disposition int 0)
+  (mp_free_str .alloc (& .cur_ctype) (& .cur_ctype_len))
+  (while (> len 0) (seq
+      (var eol "const char *" (mp_memmem buf len "\"\\r\\n\"" 2))
+      (var line_len size_t (? eol (distance (- eol buf)) len))
+      (if (== line_len 0) (break))
+      (var colon "const char *" (memchr buf ch58 line_len))
+      (if colon (seq
+          (var name_len size_t (distance (- colon buf)))
+          (var val "const char *" (+ colon 1))
+          (var val_len size_t (- (- line_len name_len) 1))
+          (while (&& (> val_len 0) (== (* val) ch32)) (seq
+              (++ val)
+              (-- val_len)))
+          (if (&& (== name_len 19) (== (kl_ascii_strncasecmp buf "\"Content-Disposition\"" 19) 0)) (seq
+              (if (< (mp_parse_disposition mr val val_len) 0) (ret (- 1)))
+              (= got_disposition 1)) (if (&& (== name_len 12) (== (kl_ascii_strncasecmp buf "\"Content-Type\"" 12) 0)) (seq
+                (mp_free_str .alloc (& .cur_ctype) (& .cur_ctype_len))
+                (= .cur_ctype (mp_strdup .alloc val val_len))
+                (if (! .cur_ctype) (seq
+                    (= .last_error nomem)
+                    (ret (- 1))))
+                (= .cur_ctype_len val_len))))))
+      (if eol (seq
+          (= buf (+ eol 2))
+          (-= len (+ line_len 2))) (seq
+          (break)))))
+  (ret (? got_disposition 0 (- 1)))))

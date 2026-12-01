@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "primitives": {
+    "allocate": {"effect": "allocate_nullable", "family": "domain"},
+    "release": {"effect": "release", "family": "domain"}
+  },
+  "resources": {"object": {"record": "owner", "family": "domain", "fields": {
+    "base": {"kind": "first_member", "record": "handle"},
+    "items": {"kind": "owned_array", "count": "count"},
+    "count": {"kind": "size"}
+  }}},
+  "functions": {
+    "create": {"effect": "construct", "resource": "object", "parameters": []},
+    "update": {"effect": "mutate", "resource": "object", "parameters": ["package", "size"]},
+    "discard": {"effect": "consume", "resource": "object", "evidence": "definition"},
+    "client": {"effect": "client", "parameters": []}
+  }
+}

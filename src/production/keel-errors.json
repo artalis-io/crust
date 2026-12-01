@@ -1,0 +1,1 @@
+{"functions":["mp_fail","mp_fail_or_keep","mp_need_or_eof"],"state_fields":["state","last_error","stream_ended"],"scalar_types":["KlHttpMultipartParserState","KlHttpMultipartErrorCode","KlHttpMultipartEvent","int","unsigned int"],"event_type":"KlHttpMultipartEvent"}

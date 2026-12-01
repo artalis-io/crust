@@ -1,0 +1,10 @@
+{
+  "factory":"kl_http_body_reader_multipart",
+  "allocate":"kl_malloc",
+  "allocator_parameter":"alloc",
+  "options_parameter":"user_data",
+  "options_field":"config",
+  "span":"bnd",
+  "count":"bnd_len",
+  "destructor_slot":"destroy"
+}

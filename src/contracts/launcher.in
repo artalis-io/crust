@@ -1,0 +1,12 @@
+#!@Python3_EXECUTABLE@ -I
+from pathlib import Path
+import runpy
+import sys
+
+source = Path(r"@CMAKE_CURRENT_SOURCE_DIR@")
+sys.path.insert(0, str(source))
+sys.dont_write_bytecode = True
+sys.argv[1:1] = ["--clang", r"@LLVM_TOOLS_BINARY_DIR@/clang",
+                 "--kernel", r"@CMAKE_BINARY_DIR@/src/kernel/crust-ir",
+                 "--audit", r"@CMAKE_BINARY_DIR@/src/admission/@CMAKE_SHARED_MODULE_PREFIX@crust-admission-audit@CMAKE_SHARED_MODULE_SUFFIX@"]
+runpy.run_path(str(source / "check.py"), run_name="__main__")

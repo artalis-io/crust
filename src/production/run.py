@@ -30,8 +30,10 @@ def analyze(config, clang, kernel, audit):
             raw = Path(overlay_file).read_bytes()
             if len(raw)>16384: raise ValueError("oversized overlay")
             overlays.append((raw,json.loads(raw,object_pairs_hook=unique)))
+        if config.parser_entry and not config.forwarder:
+            raise ValueError("parser entry requires a verified forwarding callback")
         client_ast, client_deps = tx.parse(config.client[0],audit,
-            [config.client[1],*[spec["factory"] for _,spec in overlays]])
+            [config.client[1],*([config.parser_entry] if config.parser_entry else []),*[spec["factory"] for _,spec in overlays]])
         method = None
         if config.method:
             if len(overlays) != 1 or not config.allocator_source:
@@ -55,7 +57,8 @@ def analyze(config, clang, kernel, audit):
                 raise ValueError("duplicate linked factory")
             abi = public_abi(ast,factory)
             # Compare the effective AST, including field order and nested typedefs.
-            if public_abi(client_ast,factory) != abi:
+            required_abi = public_abi(ast,factory,result_only=True) if config.forwarder else abi
+            if public_abi(client_ast,factory,result_only=bool(config.forwarder)) != required_abi:
                 raise ValueError("incompatible public ABI across translation units: " + factory)
             if config.allocator_source:
                 from allocator import verify_allocator
@@ -101,19 +104,39 @@ def analyze(config, clang, kernel, audit):
             report.update(source=str(Path(path).resolve()), dependencies=deps,
                           overlay_sha256=sha(overlay_bytes), public_abi_sha256=sha(json.dumps(abi,sort_keys=True).encode()),
                           package_checks_verified=len(evidence))
+            if config.forwarder:
+                report["forwarder_link"] = {"comparison":"factory signature and transitive result interface ABI",
+                    "sha256":sha(json.dumps(required_abi,sort_keys=True).encode())}
             reports.append(report)
-        client = check_client(client_ast,config.client[1],contracts)
-        client_ir = client.pop("client_ir")
-        replay = subprocess.run([kernel,"--client"],input="".join(linked_evidence) + client_ir,
-                                text=True,capture_output=True,timeout=10)
-        if replay.returncode or replay.stdout != "verified\n":
-            raise ValueError("C++ linked-client replay rejected: " + replay.stderr[:512])
-        client["client_ir_sha256"] = sha(client_ir.encode())
-        client["post_states_replayed"] = client["checked_transitions"]
+        if config.forwarder:
+            from caller import check_forwarder
+            spec_bytes = Path(config.forwarder).read_bytes()
+            if len(spec_bytes) > 8192:
+                raise ValueError("oversized forwarding overlay")
+            client = check_forwarder(client_ast, config.client[1], contracts,
+                                     json.loads(spec_bytes, object_pairs_hook=unique))
+            if config.parser_entry:
+                from parser_entry import check_entry
+                client["entry_prefix"] = check_entry(client_ast,config.parser_entry,client)
+            client["overlay_sha256"] = sha(spec_bytes)
+        else:
+            client = check_client(client_ast,config.client[1],contracts)
+            client_ir = client.pop("client_ir")
+            replay = subprocess.run([kernel,"--client"],input="".join(linked_evidence) + client_ir,
+                                    text=True,capture_output=True,timeout=10)
+            if replay.returncode or replay.stdout != "verified\n":
+                raise ValueError("C++ linked-client replay rejected: " + replay.stderr[:512])
+            client["client_ir_sha256"] = sha(client_ir.encode())
+            client["post_states_replayed"] = client["checked_transitions"]
         if client["status"] != "verified_with_trust":
             raise ValueError("client did not discharge its interface obligations")
-        return {"status":"verified_with_trust", "scope":("factory, exclusive method, abstract client and destructor on normal return" if method else "factory, abstract client and destructor on normal return"),
-                "configuration":tx.profile,"audited_ast_events":tx.audit_events,
+        scope = "factory, abstract client and destructor on normal return"
+        if config.forwarder:
+            scope = "conditional synchronous production forwarding with checked factory, method and destructor"
+        elif method:
+            scope = "factory, exclusive method, abstract client and destructor on normal return"
+        return {"status":"verified_with_trust", "scope":scope,
+                "configuration":tx.profile,"audited_ast_events":tx.audit_events,"validated_ast_operands":tx.operand_coverage,
                 "include_probes":tx.include_probes,"verified_allocator_wrappers":wrappers,
                 "assumed_primitives":{overlay["factory"]:{**({"nullable_resize":overlay["allocator_type"]+"."+wrappers[overlay["factory"]]["effects"]["resize"]["hook"]} if method else {}),"nullable_allocate":(overlay["allocator_type"]+"."+wrappers[overlay["factory"]]["effects"]["allocate"]["hook"] if config.allocator_source else overlay["allocate"]),
                       "sized_release":(overlay["allocator_type"]+"."+wrappers[overlay["factory"]]["effects"]["release"]["hook"] if config.allocator_source else overlay["release"])} for _,overlay in overlays},"providers":reports,"public_contracts":contracts,
@@ -144,6 +167,8 @@ def main(clang,kernel,audit):
     parser.add_argument("--allocator-source",help="verify exact forwarding by linked sized allocator wrappers")
     parser.add_argument("--method",nargs=2,metavar=("OVERLAY","PRECONDITION"),
                         help="verify exclusive mutation using unrestricted, positive-limit or representable-append admission")
+    parser.add_argument("--forwarder", metavar="OVERLAY", help="check a scoped forwarding callback in --client")
+    parser.add_argument("--parser-entry", metavar="FUNCTION", help="also check the request installation prefix in the forwarding translation unit")
     config=parser.parse_args()
     try:
         report=analyze(config,clang,kernel,audit)

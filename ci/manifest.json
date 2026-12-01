@@ -103,11 +103,44 @@
           "origin_struct": "Wrapper"
         }
       }
+    },
+    "examples/borrowed_result.c": {
+      "functions": {
+        "select_backing": [
+          "verified",
+          []
+        ],
+        "inspect_selected": [
+          "verified_with_trust",
+          [
+            "acquire=crust.trust.create struct Item *(void)",
+            "inspect=crust.trust.inspect void (struct Item *)",
+            "release=crust.trust.destroy void (struct Item *)"
+          ]
+        ]
+      },
+      "declarations": [
+        "acquire=crust.trust.create struct Item *(void)",
+        "inspect=crust.trust.inspect void (struct Item *)",
+        "release=crust.trust.destroy void (struct Item *)"
+      ],
+      "headers": {},
+      "returns": {},
+      "verified_borrowed_returns": {
+        "select_backing": {
+          "call_scoped_shared_parameters": [
+            0
+          ],
+          "permission": "shared",
+          "source_parameter": 1,
+          "source_selection": "explicit"
+        }
+      }
     }
   },
   "required_profile": [
     "crust-c11-v2",
     "22.1.8"
   ],
-  "annotation_header_sha256": "f579c77e94868ca4f4b039db680d6d0ba7a548909f67a4a2c3297a7690e6bc21"
+  "annotation_header_sha256": "a8de19f6b69c7d373a6c5d902c7fe923f0e5252bbd76f0078e862b3c2e291e97"
 }

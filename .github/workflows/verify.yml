@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: python3 ci/general_boundary.py
+      - run: python3 ci/arithmetic_inventory.py
       - name: Install qualified LLVM
         run: |
           prefix="$RUNNER_TEMP/llvm"
@@ -23,7 +25,8 @@ jobs:
           mkdir -p "$prefix"
           tar -xf "$RUNNER_TEMP/$archive" --strip-components=1 -C "$prefix"
           test "$("$prefix/bin/llvm-config" --version)" = 22.1.8
-          cmake -S . -B build -DCMAKE_PREFIX_PATH="$prefix" -DCMAKE_CXX_COMPILER="$prefix/bin/clang++" -DCRUST_SANITIZE=ON
+          python3 tests/generality/separation.py --llvm "$prefix"
+          cmake -S . -B build -DCRUST_PRODUCTION_QUALIFICATION=ON -DCMAKE_PREFIX_PATH="$prefix" -DCMAKE_CXX_COMPILER="$prefix/bin/clang++" -DCRUST_SANITIZE=ON
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
   formal:
@@ -40,10 +43,29 @@ jobs:
           "$lean" formal/lean/Interface.lean
           "$lean" formal/lean/Package.lean
           "$lean" formal/lean/Mutation.lean
+          "$lean" formal/lean/View.lean
+          "$lean" formal/lean/Range.lean
           cmake -S . -B build -DCRUST_FRONTEND=OFF
-          cmake --build build --target crust-ir package_trace package_seal_trace mutation_trace
+          cmake --build build --target crust-ir package_trace package_seal_trace mutation_trace range_trace
           python3 tests/differential/compare.py "$lean" build/src/kernel/crust-ir
+          python3 tests/differential/resource_cfg.py "$lean" build/src/kernel/crust-ir
+          python3 tests/differential/reborrows.py --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/differential/initialization.py --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/differential/scalar_graph_review.py --graph tests/g2/cfg/mutate.ir --kernel build/src/kernel/crust-ir --lean "$lean"
+          python3 tests/differential/consumer_completeness.py --provider-graph tests/g2/cfg/construct.ir --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/differential/bound_extents.py --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/differential/c_integer_arithmetic.py --lean "$lean"
+          python3 tests/differential/arithmetic_entry_environments.py --lean "$lean"
+          python3 tests/differential/resource_views.py --lean "$lean" --kernel build/src/kernel/crust-ir
+          python3 tests/differential/resource_mutation.py --lean "$lean" --kernel build/src/kernel/crust-ir
           python3 tests/differential/construction.py "$lean" build/src/kernel/crust-ir
           python3 tests/differential/package.py "$lean" build/src/package/package_trace --depth 5
           python3 tests/differential/package_seal.py "$lean" build/src/package/package_seal_trace
           python3 tests/differential/mutation.py "$lean" build/src/package/mutation_trace
+          python3 tests/differential/range.py "$lean" build/src/package/range_trace
+          python3 tests/differential/temporal.py "$lean"
+          python3 tests/differential/package_witness.py "$lean" build/src/package/package_trace
+          "$lean" formal/lean/InputComposition.lean
+          "$lean" formal/lean/SearchPrefix.lean
+          "$lean" formal/lean/MultipartLedger.lean
+          python3 tests/differential/parser_cfg_witness.py "$lean"

@@ -1,4 +1,4 @@
-add_library(crust_kernel kernel.cpp reader.cpp)
+add_library(crust_kernel kernel.cpp reader.cpp scalar_cfg.cpp)
 target_include_directories(crust_kernel PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(crust_kernel PUBLIC cxx_std_17)
 target_compile_options(crust_kernel PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -22,4 +22,22 @@ if(BUILD_TESTING)
   add_executable(crust_region_test ../../tests/kernel/region_test.cpp)
   target_link_libraries(crust_region_test PRIVATE crust_kernel)
   add_test(NAME regions COMMAND crust_region_test)
+endif()
+if(BUILD_TESTING)
+  add_test(NAME resource-mutation-cfg COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/differential/resource_mutation.py --kernel $<TARGET_FILE:crust-ir>)
+  add_test(NAME aggregate-return-cfg COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/kernel/aggregate.py $<TARGET_FILE:crust-ir>)
+endif()
+if(BUILD_TESTING)
+  add_test(NAME nested-loans COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/differential/reborrows.py --kernel $<TARGET_FILE:crust-ir>)
+endif()
+if(BUILD_TESTING)
+  add_test(NAME initialized-storage-boundaries COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/adversarial/initialized_storage.py $<TARGET_FILE:crust-ir>)
+endif()
+if(BUILD_TESTING)
+  add_test(NAME initialized-storage-cfg COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/differential/initialization.py --kernel $<TARGET_FILE:crust-ir>)
 endif()

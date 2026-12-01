@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "profile": "acquired_byte_views",
+  "record": "kstring_t",
+  "entry": "consume_string",
+  "family": "heap",
+  "fields": {
+    "l": {"kind":"scalar","entry":1},
+    "m": {"kind":"size","entry":8},
+    "s": {"kind":"owned_bytes","count":"m","initialized_prefix":1}
+  },
+  "views": {
+    "ks_str": {"backing":"s","offset":0,"length":1,"permission":"shared"}
+  },
+  "primitives": {
+    "realloc":{"effect":"replace_positive","family":"heap"},
+    "free":{"effect":"release","family":"heap"}
+  }
+}

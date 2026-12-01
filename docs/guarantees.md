@@ -50,3 +50,100 @@ See [production qualification](m8.md) for the exact verification boundary and re
 | Public length bound across calls | yes | factory, method and client checks | repeated calls, move, overflow and incorrect replay | composition of entry and exit inequalities | independently replayed client bounds | static literal spans in C client |
 | Updated package discharge | yes | parametric destructor replay | old-size and incomplete cleanup mutations | exact child and parent release ledger | native receipt for ordinary destructor operands | post-mutation lowering correspondence open |
 | Multi-field nullable destruction | conditional precondition | generic field and helper interpreter | 32 multipart inventories and source mutations | open | open | establishing entry invariant throughout parser remains open |
+
+## M10 initial qualification
+
+| Guarantee | Specified | Implemented | Tested | Formally established in abstract model | Implementation correspondence | Known limits |
+|---|---|---|---|---|---|---|
+| Deferred consumption preserves the live suffix | yes | actual mp_apply_consume under a bounded exclusive window precondition | 3 entry paths, 6 rejected mutations | abstract consumption preserves bounds | source interpreter checks suffix, offset and extent | production caller must establish exclusivity and pending count |
+| A borrowed prefix excludes mutation and cannot be revived by reborrowing | single-view model | executable Lean model | checked theorem scripts | prefix validity, exclusion, epoch and generation lemmas | C view admission open | no production PART_DATA or caller verdict |
+
+## M10 expanded qualification
+
+| Guarantee | Specified | Implemented | Tested | Formally established in abstract model | Implementation correspondence | Known limits |
+|---|---|---|---|---|---|---|
+| Range exclusivity, scoped reads, subviews and logical expiration | yes | Lean and C++ range IR; restricted C span reader | intermediate-state comparison, independent byte-set oracle and C retention mutations | range and window lemmas | bounded agreement | one backing per instance; multipart protocol imposes earlier expiration |
+| Safe deferred slice handoff | two direct PART_DATA suffixes | actual output fields, length derivation, deferred counter | nullable output masks and handoff mutations | window model separately | branch/operand receipts; source search contracts open | no whole-parser or caller loan theorem |
+| Mutable storage and failure effects | yes, within profile | growth helper, byte-compaction block, scalar-only error helpers | source mutations, native parser tests | old generation and bounded window results | partial independent AST/IR correspondence | open reserve-to-parser joins |
+| Constructor establishes an empty destructible window | from named guard | checked factory suffix and matching helper/destructor configuration | null success/failure branches, adverse initialization | open for these C semantics | operand receipts; ABI zero-fill trusted | prefix before final length guard unverified |
+| Production synchronous forwarding preserves package | explicit caller precondition | complete HTTP/1 llhttp on_body | 3 native cases, static forwarding mutations | no C caller proof in Lean | receiver, count, target and ordered operand checks | conditional route, exclusive reader, live input span; HTTP/2 open |
+
+See [M10 production qualification](m10.md) for evidence boundaries.
+
+## M11
+
+| Guarantee | Specified | Implemented | Tested | Formally established in abstract model | Implementation correspondence | Known limits |
+|---|---|---|---|---|---|---|
+| Input reserve and append preserve the destructible window | yes | checked source and helper composition | source mutations, safe no-op growth variant | six scalar window properties | local branch entailments and bound AST operands | exclusive receiver and stable disjoint input required |
+| Temporal views expire across invalidating transitions | yes | executable single-parser model | independent identity-based interpreter, intermediate snapshots | validity, exclusion, monotone epoch and observation-only suspension | source result and consumer checks have separate entry obligations | scheduler effect inference and arbitrary async retention open |
+| Output borrowing on PART_DATA | defined normal returns | discriminator classification, default clears, checked publications and distinct client slots | changed outputs, helper tags and guard/control mutations | branch output lemmas | linked enum values, operand and statement edges | whole-loop invariant and bounds at cut |
+| Request and span forwarded to parser execution | conditional | three-statement HTTP/1 entry prefix | swapped operands and omitted request store | open | ordered operand and field identities | external llhttp callback contract and request lifetime |
+| Formal discharge from an accepted package witness | fixed program input and entry schema | independent Lean replay | corrupted traces, invalid programs | accepted_discharges | C++ emitter checked on one lifecycle | no production lowering or loop witness |
+
+The [M11 assessment](m11.md) records the checked scope of each production path.
+
+## M12 bounded native multipart profile
+
+| Guarantee | Specified | Implemented | Tested | Abstract proof | Implementation correspondence | Limit |
+|---|---|---|---|---|---|---|
+| All admitted loop edges preserve byte credit and ownership inventory | yes | source-linked parser and metadata contracts | failure, control and operand mutations | ledger induction and CFG projection | resolved operations and selected native operands | bounds on signed count and matched pointer distance |
+| PART_DATA range and temporal lifetime | yes | both publications and linked consumer | source and witness faults | abstract ticket safety | discriminator, view operands and consumer branch checks | caller must discharge the borrow |
+| Copied string survives parser advancement | yes | checked VM normal-return paths | three native copy paths and ten source mutations | abstract independent copy only | Lua source effects and native layout checks | trusted GC, target layout and input stability |
+| Physical retirement during cancellation | boundary specified | wrapper detachment only | callback order mutations | external capability premise | dynamic continuation target open | whole request unverified |
+
+[Revision-bound qualification and reproduction](m12.md)
+
+## G1 general contract frontend
+
+| Guarantee | Specified | Implemented | Tested | Abstract proof | Implementation correspondence | Limit |
+|---|---|---|---|---|---|---|
+| A successful owned return transfers the declared root and every required owned field with the right family | yes | shared typed CFG kernel | partial cleanup, wrong-family releases, distinct private layouts | ResourceCFG package return and frame obligations | Lean replays actual C++ block-entry witnesses | native field placement and caller contract linking remain trusted implementation |
+| Null factory exit retains no live allocation | yes | nullable CFG edges and return check | upstream allocation failures, omitted cleanup, native fault injection | nullable failure discharge | fixed source graph and altered witness tests | normal exits and stated primitive effects |
+| Opaque clients preserve ownership without private field knowledge | yes | linked checked constructor and explicit consuming contract | byte-identical client CFG after private field count change | public CFG permissions and exit inventory | checked ABI and exact CFG replay | actual external destructor is assumed |
+| Stored count matches pointer-vector extent | restricted | native C frontend extent and arithmetic obligations | short allocation, stale initialization, alternate control and helper forms | open | native sizeof identity and operand observations | outside the Lean ownership judgment |
+
+G1 adds general coverage only for the admitted contract/CFG path. Earlier Keel, Hull and Lua receipts are catalogued as specialized evidence. [G1 scope](g1.md)
+
+## General mutable packages
+
+| Guarantee | Specified | Implemented | Tested | Abstract proof | Implementation correspondence | Limit |
+|---|---|---|---|---|---|---|
+| Positive-size replacement failure retains the old allocation and extent | shared CFG | separate failure successor | source fault injection and CFG mutations | ResourceCFG failure-frame theorem | intermediate state replay on supplied CFG | allocator contract and C lowering |
+| Successful replacement consumes the previous owner even on address reuse | shared CFG | transfer into empty temporary; conflicting loans rejected | same-address native allocator and stale-owner regressions | fresh identity observation under stated freshness premise | CFG witness checker compares canonical live permissions | no untracked external aliases |
+| Mutable exits restore the declared child inventory and scalar extent relationships | shared CFG | mutable package close | missing store and wrong-extent mutations | checked return predicate | independent replay on source-derived graphs | symbol identity, path feasibility and units supplied by frontend |
+| Verified consuming method discharges root and children | shared CFG | child-before-parent release and empty exit | actual empty-list destructor | checked consume exit | independent CFG replay | element callback effects on populated containers remain open |
+
+## General views and projections
+
+| Guarantee | Specified | Implemented | Tested | Abstract proof | Implementation correspondence | Limit |
+|---|---|---|---|---|---|---|
+| An active byte view accesses its live backing within its declared range | shared CFG | target-width range validation and active permission checks | unknown capacity, out-of-bounds, conflicts, source reads | bounded access and exclusive-write theorems | Lean replays block-entry states | initialized prefix and source offset require separate admission evidence |
+| Parked descriptors follow moves and survive preserving failure; successful retirement prevents reuse | shared CFG | owner transfer and success/failure edges | slot reuse, same address, retry after failure | non-resurrection under successful replacement | altered descriptor states rejected by replay | no automatic recovery of arbitrary C aliases |
+| A first-member handle transfers the enclosing ownership inventory | declarative effect | source layout and origin checks, existing aggregate transfer | opaque cross-unit mutation and destruction; altered layouts | graph-level transfer and frame discharge | Clang record/field IDs and zero offset checked separately | static direct destruction, opaque integer interface payload |
+
+### Ownership-type consolidation
+
+| Guarantee | Specified | Implemented | Tested | Established in the abstract model | Correspondence | Limits |
+|---|---|---|---|---|---|---|
+| A borrowed result pins the selected input | Yes | Clang parameter ordinal to caller loan | Correct/incorrect provider, multiple inputs, renaming | CFG loan pins lender | Declaration-to-ordinal lowering reviewed and regression tested | One origin, restricted direct-return provider |
+| A derived loan keeps its parent alive | Yes | Shared CFG | Branches, nested exclusives, siblings and corrupted parent links | `live_child_blocks_end`, `shared_cannot_lend_exclusive` | Executable witness replay | Explicit ends, tracked places only |
+| Simultaneous fixed-size byte windows respect permissions | Yes | Shared CFG | Adjacent/disjoint/overlapping ranges | Executable range guard and bounded-use theorem | C++/Lean graph comparison | Checked literal intervals, initialized prefix supplied separately |
+| Lifetime markers erase without a runtime access | Yes | C11 generic selection | Compiler and optimizer matrix | Outside the CFG | Native compiler evidence | Verified operands restricted to direct tracked bindings |
+
+| Initialized construction guarantee | Specified | Implemented | Tested | Abstract formal result | Correspondence | Limits |
+|---|---|---|---|---|---|---|
+| A returned child has the claimed allocation extent and initialized prefix | Yes | Sized nullable CFG creation, exclusive initializing writes and aggregate export | C mutations and witness corruption | Sized success/failure, monotone bounded prefix, checked export | Checked indexed-store operands and trace; full C lowering open | Constant positive extent, contiguous prefix, supported scalar metadata |
+| A separately compiled client reads only promised bytes | Yes | Declaration-bound getter, public range check, linked empty-entry CFG | Out-of-prefix read refused even with extra private writes | Initialized bounded read in shared CFG | Linker and public C index checks outside the theorem | Direct getter, lexical client loan, verified provider available at link |
+
+| Arithmetic guarantee | Specified | Implemented | Tested | Abstract formal result | Correspondence | Limits |
+|---|---|---|---|---|---|---|
+| Closed standard integer operations respect admitted target conversions | Yes | Typed source transfer and native target profile | C11 oracle, signedness and width mutations | Checked expression replay and conversion theorems | Second Clang traversal for admitted operands | Ordinary checked sizes, selected C11 profiles |
+| Symbolic bounds enclose the admitted arithmetic result | Yes | Typed input boxes, addition, subtraction, casts and four-corner products | Exhaustive small boxes and corrupted endpoints | Endpoint, containment and product lemmas | Lean replay relative to supplied boxes | Extraction and scope of input bounds remain correspondence obligations |
+| A reported linear contradiction follows from its supplied inequalities | Yes | Nonnegative premise combination | Valid and corrupted certificates | Affine contradiction soundness | Premise extraction and obligation coverage remain open | Bounded linear elimination |
+| A byte window has a representable endpoint | Yes | Subtraction-based containment and explicit width witness | Overflow and altered window rows | Containment and disjointness theorems | Independent replay relative to supplied CFG | Allocation identity and initialization checked separately |
+| Sized creation and replacement request a positive target-representable extent on the supplied graph | Yes | Additional Lean extent judgment in witness replay | Six operand, store-order and lifecycle cases | Every reachable state satisfies the check, with exact symbol and literal lookup | Derived from typed terminators, replayed block effects and graph width | Opaque symbols remain unestablished. C-expression correspondence and justification of pruned paths remain open. |
+| Symbolic replacement byte requests fit the declared target and match the child's element count | Yes | Common typed expression and branch records for version-two mutable and consuming providers | Four production replacements, early evaluation, target and graph corruptions | Concrete operand and request soundness on all finite prefixes of the supplied arithmetic projection | Actual branch/operand checks and bounded continuation validation; source substitution and omitted operations remain partial | Acyclic numeric subset under validated entry contracts. Other roles and arithmetic consumers retain their previous scope. |
+| Both nullable byte requests and declared numerical export obligations of a typed constructor | Yes | Typed nullable request plus zero policy, field loads/stores and package return checks | Actual constructor, zero-path policy, missing or stale field and child-size substitutions | Concrete constructor snapshot simulation and numerical sealing on every reachable package export | Fixed-source request, ABI, declaration and constructor field checks | Declared child/count and constant scalar postconditions, acyclic typed providers |
+| Numerical preconditions at every reachable literal allocation and view operation | Yes | Mandatory whole-graph eligibility and instruction-by-instruction replay | Initialized view lifecycle and malformed/legacy CFGs | Literal reachability, actual backing capacity, initialized read bounds and incompatible window disjointness | Relative to supplied graph and target width | Separate from C-source completeness, signed or symbolic expression simulation, and legacy package linkage |
+| Every reached symbolic provider site satisfies its numerical obligations | Yes | Typed DAG replay, path refinements and mandatory site checks | Original concrete and symbolic execution of three production graphs, infeasible-mask and back-edge mutations | `expr_sound`, `verified_finite_prefixes` and `original_prefix_safe` over admitted machine inputs | Supplied graph and its retained edges checked independently; external C effects and complete lowering remain assumptions | Checked target arithmetic, declared package entry, no feasible symbolic loop back edge |
+| A mutable package return restores the same defined count to each declared child and its metadata | Yes | Shared resource token updates plus graph-derived count and byte obligations | Actual json-c mutable paths and corrupted extent, token and metadata bindings | `original_mutable_export` on original-control resource execution; `constructor_return_sealed` covers constructor postconditions separately | Independent witness judgment is graph-relative | Successful modeled package returns, declared relations and target ABI; no whole-heap refinement |

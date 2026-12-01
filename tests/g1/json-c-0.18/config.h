@@ -1,0 +1,5 @@
+#define STDC_HEADERS 1
+#define SIZEOF_SIZE_T 8
+#define SIZEOF_INT 4
+#define SIZEOF_LONG 8
+#define SIZEOF_LONG_LONG 8

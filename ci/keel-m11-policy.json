@@ -1,0 +1,447 @@
+{
+  "hull-pull-consumer": {
+    "assumptions": [
+      "live exclusive matching parser at advance; no cross-invocation retained output",
+      "parser writes only the named output cells; it never retains their addresses",
+      "PART_DATA result supplies live initialized bytes at the returned base and length",
+      "lua_pushlstring copies or interns independently without reentry before last input read",
+      "external calls obey their C ABI and do not inspect unpassed activation storage",
+      "hl_lua_async_k_ok accurately labels abandoned waits; Lua error transfer obeys its contract"
+    ],
+    "continuation": "mp_chunks_continue checks the VM, returns an error if abandoned, or enters a fresh driver",
+    "data": "immediate synchronous copy or end before iteration",
+    "function": "mp_chunks_drive",
+    "need_data": "no output capability passed to suspension",
+    "open": [
+      "receiver lifetime after resume",
+      "parser whole-function postcondition",
+      "destruction"
+    ],
+    "outputs": "three distinct automatics",
+    "provider_discriminators": {
+      "KL_HTTP_MP_EVT_DONE": 4,
+      "KL_HTTP_MP_EVT_ERROR": 6,
+      "KL_HTTP_MP_EVT_NEED_DATA": 5,
+      "KL_HTTP_MP_EVT_PART_BEGIN": 1,
+      "KL_HTTP_MP_EVT_PART_DATA": 2,
+      "KL_HTTP_MP_EVT_PART_END": 3
+    },
+    "provider_return_paths": {
+      "assumptions": [
+        "At this cut the identified private local denotes an exclusively owned multipart reader satisfying its destructor invariant, with a live backing generation and initialized cursor window.",
+        "At length derivation the delimiter length is at least one. A nonnull match comes from the same backing array in the current initialized window and its distance from cursor fits ptrdiff_t. When max_part_size == 0 the caller or parser invariant must establish count <= SIZE_MAX - used.",
+        "Output parameters are null or valid, writable, disjoint out-places outside all package storage and other retained capabilities. Incoming frame has no conflicting loan or asynchronous access."
+      ],
+      "checked_return_helpers": [
+        "mp_fail",
+        "mp_fail_or_keep",
+        "mp_need_or_eof"
+      ],
+      "counter_arithmetic": {
+        "frame": "exclusive initialized reader and stable operands from guard through immediately following update",
+        "guarded_counts": [
+          "body_len",
+          "safe"
+        ],
+        "positive_limit": "fallthrough gives count <= limit and used <= limit - count; used + count <= limit <= SIZE_MAX",
+        "zero_limit_residual": "When max_part_size == 0 the caller or parser invariant must establish count <= SIZE_MAX - used."
+      },
+      "data_handoffs": 2,
+      "data_value": 2,
+      "function": "kl_http_multipart_next",
+      "non_data_outputs": "null and zero for supplied disjoint output places on defined normal returns",
+      "other_possible_results": [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "scope": "discriminator on defined executions reaching an explicit return",
+      "unchecked": "parser predecessor invariants, output-place aliasing at caller, and effects of external aliases to output places (excluded by their exclusive frame)"
+    },
+    "provider_search": {
+      "ensures": [
+        "matched result has original hay provenance and offset i satisfying i + nlen <= hlen",
+        "loop increment and wrapper difference are representable; profiling counter may wrap",
+        "on positive matched PART_DATA return the live cursor prefix has the computed length"
+      ],
+      "matched_export": {
+        "count": "body_len",
+        "cut_byte_offset": 27946,
+        "event": "KL_HTTP_MP_EVT_PART_DATA",
+        "length_derivation": "positive representable same-object match distance from cursor",
+        "nonnull_masks_checked": 4
+      },
+      "ptrdiff_max": 9223372036854775807,
+      "requires": [
+        "live exclusive parser and initialized work counter; no outstanding view",
+        "readable initialized character spans, including valid same-array hay origin when nonnull and empty",
+        "mp_find requires hlen <= PTRDIFF_MAX for pointer subtraction on its matched branch",
+        "at BODY entry the private reader satisfies the destruction inventory; state, cursor, input_len, delimiter_len, max_part_size, current_part_size and work are initialized; input and delimiter spans remain stable and disjoint from work",
+        "BODY 1 <= delimiter_len <= inline delimiter capacity and input_len <= PTRDIFF_MAX",
+        "the matched handoff has valid independent output places and no conflicting loan; an unlimited max_part_size requires current_part_size + input_len <= SIZE_MAX"
+      ],
+      "scope": "two search definitions and matched BODY search to handoff",
+      "trusted": [
+        "pinned Clang lowering and C11 implementation; memcmp synchronously reads exactly its permitted byte spans without retention or writes"
+      ],
+      "unverified": [
+        "factory delimiter initialization across all predecessors",
+        "bound on input_len throughout unbounded parser executions",
+        "other parser states, failure exits and functional matching correctness"
+      ]
+    },
+    "scope": "loop-local PART_DATA output lifetime",
+    "verdict": "verified_with_trust"
+  },
+  "llhttp-entry": {
+    "entry": {
+      "assumptions": [
+        "self points at the first member of a live exclusively accessible LlhttpParser",
+        "the request and input span are live and disjoint from the parser",
+        "dispatch into the checked callback requires llhttp.data == payload, the checked callback installation, synchronous delivery of a bounded input subspan, and no intervening reassignment of current_req",
+        "the request reader satisfies the linked forwarding contract on dispatch"
+      ],
+      "establishes": [
+        "payload.current_req == parameter[1]",
+        "execute receives &payload.llhttp, parameter[2], parameter[3]"
+      ],
+      "function": "llhttp_parse",
+      "scope": "first three statements through entry to external execute",
+      "status": "verified_with_trust",
+      "successor": "on_body",
+      "unchecked": "execute internals, parser suffix, routing, persisted request lifetime and retirement"
+    },
+    "forwarding": {
+      "assumed_primitives": {
+        "kl_http_body_reader_buffer": {
+          "nullable_allocate": "KlAllocator.malloc",
+          "nullable_resize": "KlAllocator.realloc",
+          "sized_release": "KlAllocator.free"
+        }
+      },
+      "audit_functions": [
+        "buf_destroy",
+        "buf_on_data",
+        "kl_allocator_ops_valid",
+        "kl_free",
+        "kl_http_body_reader_buffer",
+        "kl_malloc",
+        "kl_realloc",
+        "llhttp_parse",
+        "on_body"
+      ],
+      "client": {
+        "assumptions": [
+          "The context input and its data field denote live initialized objects of the declared context and payload types; the payload's request pointer is live.",
+          "The nullable reader field, if nonnull, denotes a closed package from the checked factory, configured with a positive limit and available for exclusive use with no outstanding loans.",
+          "The input is a valid readable span of the supplied count, disjoint from reader and allocator storage throughout the synchronous invocation.",
+          "The linked objects use the checked declarations. Concurrent and signal mutation and nonlocal exits are outside this judgment."
+        ],
+        "ensures": [
+          "The receiver remains owned by the enclosing request on every normal exit.",
+          "A present reader receives its original pointer, span base and native count once; the proved method closes its invariant on either result.",
+          "No input pointer is stored or returned. Negative method status returns -1; an absent reader or successful call returns zero."
+        ],
+        "function": "on_body",
+        "method_precondition": "positive-limit",
+        "paths": [
+          {
+            "calls": 0,
+            "case": "no_reader",
+            "escaped_loans": 0,
+            "return": 0
+          },
+          {
+            "calls": 1,
+            "case": "method_error",
+            "escaped_loans": 0,
+            "return": -1
+          },
+          {
+            "calls": 1,
+            "case": "method_success",
+            "escaped_loans": 0,
+            "return": 0
+          }
+        ],
+        "status": "verified_with_trust"
+      },
+      "method_assumptions": {
+        "kl_http_body_reader_buffer": [
+          "input is a valid readable span of count bytes, disjoint from package and allocator storage, throughout call",
+          "positive-size resize failure retains old allocation; success replaces it, preserves its initialized prefix, and cannot reenter",
+          "SDK checked memcpy and object-size builtins obey the pinned Clang target semantics on normal return"
+        ]
+      },
+      "mutation_assumptions": [
+        "For a nonzero request the selected resize hook on null result preserves the original live allocation, extent and initialized prefix.",
+        "On nonnull result the hook consumes the old generation and returns its unique replacement in the same domain, preserving the smaller extent prefix even at the same address.",
+        "The hook does not retain aliases, reenter, or change the parent or external input. Byte copy follows the selected C implementation."
+      ],
+      "public_contracts": {
+        "kl_http_body_reader_buffer": {
+          "destructor_member": "destroy",
+          "interface": "KlHttpBodyReader",
+          "mutable_method": {
+            "limit_argument": 2,
+            "member": "on_data",
+            "permission": "exclusive",
+            "precondition": "positive-limit",
+            "size_bits": 64
+          },
+          "signature": "KlHttpBodyReader *(KlAllocator *, const KlHttpRequest *, void *)"
+        }
+      },
+      "scope": "conditional synchronous production forwarding with checked factory, method and destructor",
+      "status": "verified_with_trust",
+      "trust": [
+        "The linked factory and public declarations correspond to these analyzed translation units and target ABI.",
+        "All input pointers evaluated by the admitted code are valid for their C uses. Allocator instances, contexts and hooks stay initialized and stable through the final release.",
+        "On success the allocation primitive returns fresh disjoint writable storage of the requested extent and suitable fundamental alignment. Failure returns null without a new obligation.",
+        "The release primitive consumes exactly its live allocation base, using the same allocator and size. Neither primitive retains a conflicting capability, reenters the client, nor exits nonlocally.",
+        "Opaque pointer-to-size conversion follows the selected target. Live allocations and the sealed interface receive no concurrent, signal or unverified alias mutation.",
+        "Only the certified client operations are exercised on the package. Other installed callbacks have no verification judgment from this check."
+      ]
+    }
+  },
+  "multipart-event-results": {
+    "entry_assumptions": [
+      "At this cut the identified private local denotes an exclusively owned multipart reader satisfying its destructor invariant, with a live backing generation and initialized cursor window.",
+      "At length derivation the delimiter length is at least one. A nonnull match comes from the same backing array in the current initialized window and its distance from cursor fits ptrdiff_t. The counter plus the derived n fits size_t on entry to its update.",
+      "Output parameters are null or valid, writable, disjoint out-places outside all package storage and other retained capabilities. Incoming frame has no conflicting loan or asynchronous access."
+    ],
+    "function": "kl_http_multipart_next",
+    "helper_frames": {
+      "assumptions": [
+        "The incoming interface is the designated first member of its live, aligned concrete parent.",
+        "There are no outstanding loans or external callbacks. Every owned allocation is listed. Other fields hold no ownership obligations.",
+        "Nullable slots are initialized to null or distinct live allocation bases from the indicated live allocator. Each active allocation has exactly its slot's symbolic extent, including a representable bias.",
+        "The named release primitive reclaims the given live base with its matching allocator and extent, without retaining aliases, reentry or nonlocal exit.",
+        "The parser enters the helper with a valid destruction inventory and initialized protocol scalars."
+      ],
+      "functions": {
+        "mp_fail": {
+          "checked_callees": [],
+          "writes": [
+            "last_error",
+            "state"
+          ]
+        },
+        "mp_fail_or_keep": {
+          "checked_callees": [],
+          "writes": [
+            "last_error",
+            "state"
+          ]
+        },
+        "mp_need_or_eof": {
+          "checked_callees": [
+            "mp_fail"
+          ],
+          "writes": []
+        }
+      },
+      "open": [
+        "Whether every predecessor, including partial string construction, reaches the helper with this predicate.",
+        "Protocol correctness of transitions and event selection."
+      ],
+      "preserved_presence_masks": 32,
+      "scope": "preservation of a closed destruction predicate across normal parser failure returns",
+      "status": "verified_with_trust"
+    },
+    "open": [
+      "Call prefix, loop invariants, pointer provenance and containment of search results, decoded delimiter length and the counter precondition at the cut.",
+      "Nonconstant return expressions or calls before the cuts can have other outcomes. No judgment about those paths or caller loan use."
+    ],
+    "overlay_sha256": "56a8a1860f145bd0f1bfbecda0e49d20854cb678398d53ca226bf72bd2a2605d",
+    "postconditions": [
+      "The admitted count definitions and branch tests give 0 < n <= input_len on both direct returns.",
+      "Every nonnull pointer output receives the current cursor, every nonnull length output receives n, and deferred consumption equals n.",
+      "The part counter increases by n; all allocation identities, capacities, destructor fields and cursor stay unchanged through this suffix.",
+      "The returned range is the initialized prefix [cursor,cursor+n). A nonnull pointer output requires a shared loan to be respected by the caller before the next reader mutation."
+    ],
+    "return_discriminators": {
+      "assumptions": [
+        "At this cut the identified private local denotes an exclusively owned multipart reader satisfying its destructor invariant, with a live backing generation and initialized cursor window.",
+        "At length derivation the delimiter length is at least one. A nonnull match comes from the same backing array in the current initialized window and its distance from cursor fits ptrdiff_t. When max_part_size == 0 the caller or parser invariant must establish count <= SIZE_MAX - used.",
+        "Output parameters are null or valid, writable, disjoint out-places outside all package storage and other retained capabilities. Incoming frame has no conflicting loan or asynchronous access."
+      ],
+      "checked_return_helpers": [
+        "mp_fail",
+        "mp_fail_or_keep",
+        "mp_need_or_eof"
+      ],
+      "counter_arithmetic": {
+        "frame": "exclusive initialized reader and stable operands from guard through immediately following update",
+        "guarded_counts": [
+          "body_len",
+          "safe"
+        ],
+        "positive_limit": "fallthrough gives count <= limit and used <= limit - count; used + count <= limit <= SIZE_MAX",
+        "zero_limit_residual": "When max_part_size == 0 the caller or parser invariant must establish count <= SIZE_MAX - used."
+      },
+      "data_handoffs": 2,
+      "data_value": 2,
+      "function": "kl_http_multipart_next",
+      "non_data_outputs": "null and zero for supplied disjoint output places on defined normal returns",
+      "other_possible_results": [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "scope": "discriminator on defined executions reaching an explicit return",
+      "unchecked": "parser predecessor invariants, output-place aliasing at caller, and effects of external aliases to output places (excluded by their exclusive frame)"
+    },
+    "scope": "terminal statements starting at the reported counter update",
+    "sites": [
+      {
+        "count": "body_len",
+        "cut_byte_offset": 27946,
+        "event": "KL_HTTP_MP_EVT_PART_DATA",
+        "length_derivation": "positive representable same-object match distance from cursor",
+        "nonnull_masks_checked": 4
+      },
+      {
+        "count": "safe",
+        "cut_byte_offset": 29093,
+        "event": "KL_HTTP_MP_EVT_PART_DATA",
+        "length_derivation": "window_length - (delimiter_length - 1) on strict-greater branch",
+        "nonnull_masks_checked": 4
+      }
+    ],
+    "status": "verified_with_trust"
+  },
+  "multipart-input-composition": {
+    "arithmetic_edges": [
+      "window -> fast room",
+      "window -> compact",
+      "compacted room -> append",
+      "original -> growth",
+      "original growth failure -> window",
+      "original growth success -> rebind",
+      "original growth -> memcpy",
+      "original room -> memcpy",
+      "compacted -> growth",
+      "compacted growth failure -> window",
+      "compacted growth success -> rebind",
+      "compacted growth -> memcpy",
+      "compacted room -> memcpy",
+      "append -> deferred consume"
+    ],
+    "ensures": [
+      "all exits preserve nullable owned-slot inventory, current extent and valid window",
+      "append success on active nonempty input initializes exactly the appended range and updates both counters",
+      "error may leave the original bytes compacted; deferred count remains within live length"
+    ],
+    "factory_cut_assumptions": [
+      "At the cut the allocator is valid and stable and the current path has no outstanding construction obligations.",
+      "The parser locals supply an initialized borrowed span readable for its length, disjoint from the fresh parent.",
+      "If supplied, the options pointer denotes a live aligned readable options aggregate.",
+      "On this ABI zero-filled pointer fields represent null; the allocation is fresh, writable and sufficiently aligned.",
+      "The selected builtins and allocator implement their declared effects without reentry; the judgment covers normal returns."
+    ],
+    "functions": [
+      "mp_input_reserve",
+      "mp_on_data"
+    ],
+    "local_replays": {
+      "compaction_paths": 4,
+      "deferred_paths": 3,
+      "destructor_masks": 32,
+      "factory_cut": 31774,
+      "growth_exits": 21,
+      "initial_window": {
+        "base": null,
+        "capacity": 0,
+        "count": 0,
+        "cursor": null,
+        "length": 0,
+        "loans": 0,
+        "offset": 0
+      }
+    },
+    "requires": [
+      "exclusive live original first-member reader, destruction inventory, stable allocator",
+      "nullable zero-capacity empty window or live current byte base of stored extent",
+      "initialized contiguous live suffix, matching cursor and offset, pending <= length",
+      "initialized total, limits, state and work counter; no outstanding parser or storage loans",
+      "positive input remains live and initialized throughout the call, disjoint from the reader, allocator state and all private allocations"
+    ],
+    "scope": "conditional complete reserve and append definitions",
+    "status": "verified_with_trust",
+    "trusted": [
+      "null input with old extent zero may allocate or fail on positive size",
+      "failure retains old base, extent and bytes; success consumes old lifetime and returns unique aligned live storage with original prefix",
+      "no reentry, retention or unrelated mutation",
+      "fortified memmove and memcpy implement specified ranges on normal return",
+      "pinned Clang lowering, rule interpretation and symbolic solver"
+    ],
+    "unverified": [
+      "other predecessors of parser advance",
+      "constructor before boundary-length guard",
+      "parser protocol correctness, event order and external suspension"
+    ]
+  },
+  "multipart-search": {
+    "checked_edges": [
+      "zero needle returns original hay",
+      "long needle returns null",
+      "positive iteration compares bytes in both initialized spans",
+      "SIZE_MAX - i is nonnegative and strictly decreases on every back edge",
+      "matched offset and offset plus needle length bounded by hay length",
+      "ptrdiff_t distance representable under the wrapper input bound",
+      "positive configured part limit bounds the matched output counter"
+    ],
+    "counter_guards": {
+      "frame": "exclusive initialized reader and stable operands from guard through immediately following update",
+      "guarded_counts": [
+        "body_len",
+        "safe"
+      ],
+      "positive_limit": "fallthrough gives count <= limit and used <= limit - count; used + count <= limit <= SIZE_MAX",
+      "zero_limit_residual": "When max_part_size == 0 the caller or parser invariant must establish count <= SIZE_MAX - used."
+    },
+    "ensures": [
+      "matched result has original hay provenance and offset i satisfying i + nlen <= hlen",
+      "loop increment and wrapper difference are representable; profiling counter may wrap",
+      "on positive matched PART_DATA return the live cursor prefix has the computed length"
+    ],
+    "functions": [
+      "mp_memmem",
+      "mp_find"
+    ],
+    "inline_delimiter_capacity": 76,
+    "matched_export": {
+      "count": "body_len",
+      "cut_byte_offset": 27946,
+      "event": "KL_HTTP_MP_EVT_PART_DATA",
+      "length_derivation": "positive representable same-object match distance from cursor",
+      "nonnull_masks_checked": 4
+    },
+    "ptrdiff_max": 9223372036854775807,
+    "ptrdiff_width": 64,
+    "requires": [
+      "live exclusive parser and initialized work counter; no outstanding view",
+      "readable initialized character spans, including valid same-array hay origin when nonnull and empty",
+      "mp_find requires hlen <= PTRDIFF_MAX for pointer subtraction on its matched branch",
+      "at BODY entry the private reader satisfies the destruction inventory; state, cursor, input_len, delimiter_len, max_part_size, current_part_size and work are initialized; input and delimiter spans remain stable and disjoint from work",
+      "BODY 1 <= delimiter_len <= inline delimiter capacity and input_len <= PTRDIFF_MAX",
+      "the matched handoff has valid independent output places and no conflicting loan; an unlimited max_part_size requires current_part_size + input_len <= SIZE_MAX"
+    ],
+    "scope": "two search definitions and matched BODY search to handoff",
+    "status": "verified_with_trust",
+    "successor": "kl_http_multipart_next BODY positive matched PART_DATA exit",
+    "trusted": [
+      "pinned Clang lowering and C11 implementation; memcmp synchronously reads exactly its permitted byte spans without retention or writes"
+    ],
+    "unverified": [
+      "factory delimiter initialization across all predecessors",
+      "bound on input_len throughout unbounded parser executions",
+      "other parser states, failure exits and functional matching correctness"
+    ]
+  }
+}

@@ -22,6 +22,9 @@ for source, expected in manifest["units"].items():
         raise SystemExit(f"{source}: project header snapshot changed")
     if inventory["verified_interface_returns"] != expected["returns"]:
         raise SystemExit(f"{source}: exported ownership contract changed")
+    for relationship in ("verified_borrowed_returns", "trusted_borrowed_returns"):
+        if inventory[relationship] != expected.get(relationship, {}):
+            raise SystemExit(f"{source}: {relationship} changed")
     actual = {row["function"]: [row["status"], sorted(row.get("trust", []))]
               for row in rows}
     if len(actual) != len(rows) or actual != expected["functions"]:

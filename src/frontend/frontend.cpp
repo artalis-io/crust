@@ -27,10 +27,37 @@ namespace {
 bool designatesVerification(llvm::StringRef effect) {
   return effect == "crust.verified" || effect == "crust.return.interface";
 }
+struct ReturnPermission { bool shared; bool assumed; };
+std::optional<ReturnPermission> returnPermission(const FunctionDecl *fn) {
+  if (!fn->hasAttrs()) return {};
+  bool verified = false, shared = false, exclusive = false;
+  for (const auto *attr : fn->getAttrs()) {
+    const auto *a = dyn_cast<AnnotateAttr>(attr);
+    if (!a) return {};
+    const auto mode = a->getAnnotation();
+    if (fn->getAttrs().size() == 1) {
+      if (mode == "crust.trust.return.shared") return ReturnPermission{true,true};
+      if (mode == "crust.trust.return.mut") return ReturnPermission{false,true};
+    }
+    if (mode == "crust.verified") verified = true;
+    else if (mode == "crust.borrow") shared = true;
+    else if (mode == "crust.mut") exclusive = true;
+    else return {};
+  }
+  if (fn->getAttrs().size() == 2 && verified && (shared != exclusive))
+    return ReturnPermission{shared,false};
+  return {};
+}
 class ContractScope : public RecursiveASTVisitor<ContractScope> {
 public:
   bool VisitDecl(Decl *d) {
     for (const auto *a : d->specific_attrs<AnnotateAttr>()) {
+      if (a->getAnnotation() == "crust.lifetime.source") {
+        const auto *param = dyn_cast<ParmVarDecl>(d);
+        const auto *fn = param ? dyn_cast<FunctionDecl>(param->getDeclContext()) : nullptr;
+        if (!fn || !fn->getLexicalDeclContext()->isTranslationUnit()) return false;
+        if (!returnPermission(fn)) return false;
+      }
       if (!designatesVerification(a->getAnnotation()) &&
           !a->getAnnotation().starts_with("crust.trust.")) continue;
       if (!isa<FunctionDecl>(d) || !d->getLexicalDeclContext()->isTranslationUnit())
@@ -53,6 +80,60 @@ bool handle(QualType t) {
   return !t.hasQualifiers() && t->isPointerType() &&
          !t->getPointeeType().hasQualifiers() &&
          t->getPointeeType()->isStructureType() && !t->isVariablyModifiedType();
+}
+// C adjusts array and function formals to pointer types. Their written
+// declarators may carry preconditions or evaluation that a pointer CFG omits.
+bool plainParameter(const ParmVarDecl *parameter) {
+  const auto original = parameter->getOriginalType();
+  return !original->isArrayType() && !original->isFunctionType() &&
+         !original->isVariablyModifiedType();
+}
+// A marker belongs to a ParmVarDecl. Its semantic position survives parameter
+// renaming. Secondary pointers are borrowed just for this synchronous call.
+struct BorrowedResult {
+  unsigned source;
+  bool explicitSource;
+  bool shared;
+  std::vector<unsigned> callBorrows;
+};
+std::optional<BorrowedResult> borrowedResult(const FunctionDecl *fn, ASTContext &ctx) {
+  const auto mode = returnPermission(fn);
+  if (!mode || !handle(fn->getReturnType()) || !fn->getNumParams() || fn->isVariadic() ||
+      !fn->getType()->getAs<FunctionProtoType>()) return {};
+  BorrowedResult result{0,false,mode->shared,{}};
+  for (unsigned i = 0; i < fn->getNumParams(); ++i) {
+    const auto *p = fn->getParamDecl(i);
+    if (!plainParameter(p)) return {};
+    const auto mode = annotation(p);
+    if (mode == "crust.lifetime.source") {
+      if (result.explicitSource) return {};
+      result.source = i;
+      result.explicitSource = true;
+    } else if (mode == "crust.borrow") {
+      if (!handle(p->getOriginalType())) return {};
+      result.callBorrows.push_back(i);
+      continue;
+    } else if (mode.empty() && ctx.hasSameType(p->getOriginalType(), ctx.IntTy)) {
+      continue;
+    } else if (!mode.empty() || fn->getNumParams() != 1) {
+      return {};
+    }
+    if (!handle(p->getOriginalType())) return {};
+  }
+  if (!result.explicitSource &&
+      (fn->getNumParams() != 1 || fn->getParamDecl(0)->hasAttrs())) return {};
+  const auto *source = fn->getParamDecl(result.source);
+  if (!handle(source->getOriginalType()) ||
+      !ctx.hasSameType(source->getOriginalType(),fn->getReturnType())) return {};
+  return result;
+}
+std::string trustDescription(const FunctionDecl *fn, llvm::StringRef effect, ASTContext &ctx) {
+  auto text = fn->getNameAsString() + "=" + effect.str() + " " +
+              fn->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy());
+  const auto result = borrowedResult(fn,ctx);
+  if (result && result->explicitSource)
+    text += " [result_from_arg=" + std::to_string(result->source) + "]";
+  return text;
 }
 // Whole-object calls cannot inspect or replace a projected owner's pointer bits.
 bool hasOwnedField(QualType t) {
@@ -78,6 +159,31 @@ const Expr *operand(const Expr *e) {
 const VarDecl *binding(const Expr *e) {
   auto *ref = dyn_cast<DeclRefExpr>(operand(e));
   return ref ? dyn_cast<VarDecl>(ref->getDecl()) : nullptr;
+}
+// A checked identity provider contributes precisely the parameter expression
+// substituted at a call. Checking the complete body prevents trusting a result
+// annotation on an implementation that could return a different allocation.
+enum class ReturnBody { Established, WrongSource, Unsupported };
+ReturnBody checkReturnedSource(const FunctionDecl *fn, const BorrowedResult &result, ASTContext &ctx) {
+  if (!fn->isFirstDecl() || fn->getMostRecentDecl() != fn ||
+      fn->getStorageClass() != SC_Static || !fn->doesThisDeclarationHaveABody()) return ReturnBody::Unsupported;
+  const auto *body = dyn_cast<CompoundStmt>(fn->getBody());
+  if (!body || body->size() != 1) return ReturnBody::Unsupported;
+  const auto *ret = dyn_cast<ReturnStmt>(*body->body_begin());
+  if (!ret || !ret->getRetValue()) return ReturnBody::Unsupported;
+  const auto *value = ret->getRetValue();
+  const auto *param = dyn_cast_or_null<ParmVarDecl>(binding(value));
+  if (!param || param->getDeclContext() != fn || !ctx.hasSameType(value->getType(),fn->getReturnType()))
+    return ReturnBody::Unsupported;
+  return param == fn->getParamDecl(result.source) ? ReturnBody::Established : ReturnBody::WrongSource;
+}
+llvm::json::Object resultContract(const BorrowedResult &result) {
+  llvm::json::Array others;
+  for (auto i : result.callBorrows) others.push_back(static_cast<int64_t>(i));
+  return llvm::json::Object{{"source_parameter",static_cast<int64_t>(result.source)},
+      {"source_selection",result.explicitSource ? "explicit" : "elided"},
+      {"permission",result.shared ? "shared" : "exclusive"},
+      {"call_scoped_shared_parameters",std::move(others)}};
 }
 // Resolve exactly one immutable file-scope dispatch slot. Reading this table
 // cannot evaluate user expressions or observe a replacement callback in C11.
@@ -110,12 +216,15 @@ using Summaries = std::map<const FunctionDecl *, std::set<std::string>>;
 struct Lower {
   ASTContext &ctx;
   const Summaries &summaries;
-  Lower(ASTContext &context, const Summaries &verified) : ctx(context), summaries(verified) {}
+  const std::set<const FunctionDecl *> &returnDefinitions;
+  Lower(ASTContext &context, const Summaries &verified, const std::set<const FunctionDecl *> &returns)
+      : ctx(context), summaries(verified), returnDefinitions(returns) {}
   Program program{{}, {Block{}}};
   std::map<const VarDecl *, unsigned> slots;
   // Allocator capabilities are immutable inputs and have no owning operations.
   std::map<const VarDecl *, unsigned> allocators;
   bool addParameter(const FunctionDecl *f, const ParmVarDecl *p) {
+    if (!plainParameter(p)) return false;
     if (ctx.hasSameType(p->getType(), ctx.IntTy) && !p->hasAttrs())
       return true;
     if (annotation(p) != "crust.allocator" || !handle(p->getOriginalType()) ||
@@ -352,11 +461,14 @@ struct Lower {
     }
     std::string dispatch;
     if (!f) f = deepCallback(c->getCallee(),ctx,dispatch);
+    const bool checkedReturn = returnDefinitions.count(f);
     if (!f || (dispatch.empty() && (!ref || ref->getDecl() != f)) || !f->isFirstDecl() ||
-        f->getMostRecentDecl() != f || f->hasBody() || f->isVariadic() ||
-        !f->getType()->getAs<FunctionProtoType>() ||
-        f->getStorageClass() == SC_Static)
-      return fail(loc, "expected one explicit external contract declaration");
+        f->getMostRecentDecl() != f || f->isVariadic() || !f->getType()->getAs<FunctionProtoType>() ||
+        (!checkedReturn && (f->hasBody() || f->getStorageClass() == SC_Static)))
+      return fail(loc, "expected one checked definition or explicit external contract declaration");
+    for (const auto *param : f->parameters())
+      if (!plainParameter(param))
+        return fail(loc, "array, function and variably modified parameter declarators are unsupported");
     if (!dispatch.empty()) trust.insert(dispatch);
     auto effect = annotation(f);
     if (effect != "crust.trust.alloc.try_create" && effect != "crust.trust.alloc.destroy" &&
@@ -413,20 +525,43 @@ struct Lower {
           emit(Op::DestroyWith, slots.at(owner), domain->second, loc);
         }
       }
-    } else if (effect == "crust.trust.return.shared" || effect == "crust.trust.return.mut") {
-      const bool shared = effect == "crust.trust.return.shared";
-      if (!dest || annotation(dest) != (shared ? "crust.borrow" : "crust.mut") ||
-          c->getNumArgs() != 1 || f->getParamDecl(0)->hasAttrs() ||
-          !ctx.hasSameType(dest->getType(), f->getReturnType()) ||
-          !ctx.hasSameType(f->getReturnType(), f->getParamDecl(0)->getType()))
-        return fail(loc, "borrowed return requires matching loan mode and exact T *(T *) signature");
-      const VarDecl *source = binding(c->getArg(0));
-      if (!slots.count(source) || !ctx.hasSameType(source->getType(),dest->getType()))
-        return fail(loc, "borrowed return requires a direct tracked argument");
-      Kind kind = program.slots[slots.at(source)].kind;
-      if (kind != Kind::Owner && kind != Kind::Child)
-        return fail(loc, "borrowed return requires an owner or region child");
-      emit(shared ? Op::Shared : Op::Exclusive,slots.at(source),slots.at(dest),loc);
+    } else if (checkedReturn || effect == "crust.trust.return.shared" || effect == "crust.trust.return.mut") {
+      const auto result = borrowedResult(f,ctx);
+      if (!result || !dest || c->getNumArgs() != f->getNumParams() ||
+          annotation(dest) != (result->shared ? "crust.borrow" : "crust.mut") ||
+          !ctx.hasSameType(dest->getType(), f->getReturnType()))
+        return fail(loc, "borrowed result requires one lifetime source and an exact loan mode and type");
+      unsigned source = 0;
+      std::vector<unsigned> temporaries;
+      for (unsigned i = 0; i < c->getNumArgs(); ++i) {
+        const auto *arg = c->getArg(i);
+        const auto *param = f->getParamDecl(i);
+        if (ctx.hasSameType(param->getOriginalType(),ctx.IntTy)) {
+          const auto *literal = dyn_cast<IntegerLiteral>(operand(arg));
+          if (!condition(arg) && !(literal && ctx.hasSameType(literal->getType(),ctx.IntTy)))
+            return fail(loc, "borrowed call requires a direct int parameter or int literal");
+          continue;
+        }
+        const auto *place = binding(arg);
+        auto slot = slots.find(place);
+        if (slot == slots.end() || !ctx.hasSameType(place->getType(),param->getOriginalType()))
+          return fail(loc, "borrowed call requires exact direct tracked arguments");
+        const auto kind = program.slots[slot->second].kind;
+        if (kind != Kind::Owner && kind != Kind::Child && kind != Kind::Loan)
+          return fail(loc, "invalid borrowed call permission");
+        if (i == result->source) {
+          source = slot->second;
+        } else {
+          const auto loan = static_cast<unsigned>(program.slots.size());
+          program.slots.push_back({"call_borrow",Kind::Loan});
+          emit(Op::Shared,slot->second,loan,loc);
+          temporaries.push_back(loan);
+        }
+      }
+      emit(result->shared ? Op::Shared : Op::Exclusive,source,slots.at(dest),loc);
+      for (auto loan : temporaries) emit(Op::End,loan,0,loc);
+      if (interfaceLoans.count(binding(c->getArg(result->source))))
+        interfaceLoans.insert(dest);
     } else if (dest && effect == "crust.trust.try.create") {
       if (program.slots[slots.at(dest)].kind != Kind::Owner || c->getNumArgs() != 0 ||
           !ctx.hasSameType(dest->getType(), f->getReturnType()))
@@ -494,9 +629,7 @@ struct Lower {
                                                               "=crust.interface.write_subobject"));
       emit(op, slots.at(arg), 0, loc);
     }
-    trust.insert(
-        f->getNameAsString() + "=" + effect + " " +
-        f->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy()));
+    if (!checkedReturn) trust.insert(trustDescription(f,effect,ctx));
     return true;
   }
   bool init(const VarDecl *dest, const Expr *e) {
@@ -561,21 +694,28 @@ struct Lower {
         auto *owner = v->hasInit() ? binding(v->getInit()) : nullptr;
         if (!slots.count(owner) ||
             (program.slots[slots.at(owner)].kind != Kind::Owner &&
-             program.slots[slots.at(owner)].kind != Kind::Child) ||
+             program.slots[slots.at(owner)].kind != Kind::Child &&
+             program.slots[slots.at(owner)].kind != Kind::Loan) ||
             !ctx.hasSameType(v->getType(), owner->getType()))
           return fail(loc, "loan requires a tracked owner of matching type");
+        if (interfaceLoans.count(owner)) interfaceLoans.insert(v);
         emit(mode == "crust.borrow" ? Op::Shared : Op::Exclusive,
              slots.at(owner), slots.at(v), loc);
         return true;
       }
       return !v->hasInit() || init(v, v->getInit());
     }
-    if (auto *endCast = dyn_cast<CStyleCastExpr>(
-            isa<Expr>(s) ? cast<Expr>(s)->IgnoreParens() : s);
-        endCast && endCast->getCastKind() == CK_ToVoid) {
-      auto *v = binding(endCast->getSubExpr());
-      if (!slots.count(v) || program.slots[slots.at(v)].kind != Kind::Loan)
-        return fail(loc, "end requires a tracked loan");
+    if (auto *marker = dyn_cast<GenericSelectionExpr>(
+            isa<Expr>(s) ? operand(cast<Expr>(s)) : s)) {
+      if (!marker->isExprPredicate() || marker->getNumAssocs() != 1 ||
+          marker->getAssocTypeSourceInfos()[0] != nullptr)
+        return fail(loc, "invalid static end marker");
+      const auto *selected = dyn_cast<CStyleCastExpr>(operand(marker->getResultExpr()));
+      const auto *zero = selected ? dyn_cast<IntegerLiteral>(operand(selected->getSubExpr())) : nullptr;
+      auto *v = binding(marker->getControllingExpr());
+      if (!selected || selected->getCastKind() != CK_ToVoid || !zero || !zero->getValue().isZero() ||
+          !slots.count(v) || program.slots[slots.at(v)].kind != Kind::Loan)
+        return fail(loc, "end requires a tracked loan and an inert result");
       emit(Op::End, slots.at(v), 0, loc);
       return true;
     }
@@ -749,7 +889,8 @@ int main(int argc, char **argv) {
   std::set<std::string> declarations;
   bool good = true;
   Summaries summaries;
-  llvm::json::Object verifiedReturns;
+  std::set<const FunctionDecl *> returnDefinitions;
+  llvm::json::Object verifiedReturns, borrowedReturns, verifiedBorrowedReturns;
   for (auto *decl : ctx.getTranslationUnitDecl()->decls()) {
     auto *f = dyn_cast<FunctionDecl>(decl);
     if (isa<FileScopeAsmDecl>(decl)) {
@@ -760,8 +901,14 @@ int main(int argc, char **argv) {
       continue;
     for (const auto *a : f->specific_attrs<AnnotateAttr>()) {
       if (a->getAnnotation().starts_with("crust.trust."))
-        declarations.insert(f->getNameAsString() + "=" + a->getAnnotation().str() + " " +
-          f->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy()));
+        declarations.insert(trustDescription(f,a->getAnnotation(),ctx));
+    }
+    const auto mode = returnPermission(f);
+    const auto result = borrowedResult(f,ctx);
+    if (mode && mode->assumed && result) {
+      auto data = resultContract(*result);
+      data["assumption"] = "synchronous_nonnull_borrow_no_other_escape";
+      borrowedReturns[f->getNameAsString()] = std::move(data);
     }
     bool designated = false;
     for (auto *d : f->redecls())
@@ -778,8 +925,27 @@ int main(int argc, char **argv) {
     llvm::json::Object row{{"function", f->getNameAsString()},
                            {"declaration_file", declarationFile},
                            {"status", "unverified"}};
-    if (designated) {
-      Lower lower{ctx,summaries};
+    if (mode && !mode->assumed) {
+      const auto bodyResult = result ? checkReturnedSource(f,*result,ctx) : ReturnBody::Unsupported;
+      if (bodyResult == ReturnBody::Established) {
+        auto data = resultContract(*result);
+        data["evidence"] = "direct_return_of_bound_parameter";
+        data["cfg_scope"] = "instantiated_at_verified_calls";
+        row["borrowed_return"] = std::move(data);
+        verifiedBorrowedReturns[f->getNameAsString()] = resultContract(*result);
+        row["status"] = "verified";
+        row["trust"] = llvm::json::Array{};
+        returnDefinitions.insert(f);
+      } else {
+        good = false;
+        row["status"] = bodyResult == ReturnBody::WrongSource ? "rejected" : "unsupported";
+        row["code"] = bodyResult == ReturnBody::WrongSource ? "CR007" : "CR900";
+        row["message"] = "borrowed provider requires a static direct return of its declared source";
+        row["line"] = static_cast<int64_t>(manager.getExpansionLineNumber(f->getLocation()));
+        row["trust"] = llvm::json::Array{};
+      }
+    } else if (designated) {
+      Lower lower{ctx,summaries,returnDefinitions};
       const bool exportsInterface = annotation(f) == "crust.return.interface";
       if (exportsInterface) lower.exportingFunction = f;
       bool sig = designatesVerification(annotation(f)) && f->isFirstDecl() &&
@@ -831,6 +997,8 @@ int main(int argc, char **argv) {
         {"translation_unit", source}, {"profile", "crust-c11-v2"},
         {"llvm", LLVM_VERSION_STRING}, {"target", ctx.getTargetInfo().getTriple().str()},
         {"annotation_header_sha256",llvm::toHex(llvm::SHA256::hash(llvm::arrayRefFromStringRef(publicHeader)),true)}, {"project_headers", std::move(headerDigests)}, {"database_checked", database}, {"trusted_declarations", std::move(contracts)}};
+    inventory["verified_borrowed_returns"] = std::move(verifiedBorrowedReturns);
+    inventory["trusted_borrowed_returns"] = std::move(borrowedReturns);
     inventory["verified_interface_returns"] = std::move(verifiedReturns);
     if (command == "coverage") inventory["functions"] = std::move(report);
     llvm::outs() << llvm::formatv("{0:2}\n", llvm::json::Value(std::move(inventory)));

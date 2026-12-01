@@ -2,7 +2,7 @@
 import re
 
 
-def public_abi(ast, factory):
+def public_abi(ast, factory, *, result_only=False):
     top = ast["inner"]
     declarations = [x for x in top if x.get("kind") == "FunctionDecl" and x.get("name") == factory]
     if not declarations:
@@ -24,7 +24,10 @@ def public_abi(ast, factory):
             typedefs.setdefault(node.get("name"),[]).append(node)
         elif node.get("kind") == "RecordDecl":
             records[node["id"]] = node
-    remaining = [signature]
+    # A forwarding callback receives the result interface, never calls the
+    # producer, and can see a complete request type where the producer sees
+    # only a forward declaration. Compare the complete transitive result ABI.
+    remaining = [signature.partition("(")[0] if result_only else signature]
     aliases = {}
     shapes = {}
 

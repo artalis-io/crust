@@ -24,7 +24,7 @@ lean formal/lean/Ownership.lean
 python3 tests/differential/compare.py lean build/src/kernel/crust-ir
 ```
 
-The fixed-profile driver accepts one source file. A restricted arguments-only compilation database can describe that profile. General project headers, cross-TU linking, asynchronous calls and production Keel verification remain open. Use the reviewed CI manifest to detect lost designations or changes to the trusted calls in the example.
+The fixed-profile driver accepts one source file. A restricted arguments-only compilation database can describe that profile. This driver uses the header and call restrictions in its fixed profile. Keel and separate-TU package checking use the production profile described below. Use the reviewed CI manifest to detect lost designations or changes to the trusted calls in the example.
 
 ## Evidence
 
@@ -44,3 +44,23 @@ The [compositional ownership pilot](docs/compositional-pilot.md) traces allocati
 The [M8 production qualification](docs/m8.md) gives the command to statically check Keel's unmodified buffer-reader constructor, allocator wrappers and destructor with a separate opaque client. The JSON certificate enumerates its remaining assumptions.
 
 [M9 streaming qualification](docs/m9.md) covers repeated public calls to the real buffer reader and conditional destruction of Keel's multipart reader.
+
+[M10 production qualification](docs/m10.md) covers borrowed views, a real HTTP/1 forwarding callback and named multipart operations. The [experimental v0.1 readiness assessment](docs/v0.1-readiness.md) includes reproduction, annotation and diagnostic references, trust boundaries and CI policy.
+
+[M11 parser and production consumer qualification](docs/m11.md) covers multipart input composition, temporal outputs, the linked Lua consumer, and independent checking of a package IR witness.
+
+[Bounded multipart lifecycle certificate and reproduction](docs/m12.md)
+
+[Architectural generality audit and consolidation gates](docs/architectural-generality-audit.md)
+
+[G1 consumer-free build, declarative contracts and qualification](docs/g1.md). Specialized production receipts use the optional `CRUST_PRODUCTION_QUALIFICATION` build and retain their original scope.
+
+The [G2 mutable package semantics](docs/g2.md) describe allocation replacement, extent invariants and consuming methods on the shared CFG. The [G2 application experiments](docs/g2-experiments.md) record the supported upstream lifecycle and adoption blockers.
+
+[G3 borrowed views and first-member interfaces](docs/g3.md) covers conditional view lifetimes, scoped byte access and checked public projections.
+
+The [ownership type-system design](docs/ownership-type-system.md), [annotation and contract reference](docs/annotation-reference.md), and [independent adoption results](docs/ownership-independent.md) describe the experimental API and its qualification boundaries.
+
+[Verified initialization from an empty inventory](docs/verified-initialization.md) follows a nullable C constructor through its first public borrowed read.
+
+The [arithmetic audit and proof boundaries](docs/arithmetic.md) describe how the general verifier checks extents and byte windows on its admitted C11 targets.

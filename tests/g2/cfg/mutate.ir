@@ -1,0 +1,238 @@
+crust-ir 1
+aggregate_mut 1 0 2
+extent_relation 2 3 4
+scalar_target 8 16 32 64 64 u64r4 8 twos_complement checked
+scalar_field 3 8
+scalar_term 0 u64r4 invariant 1 0
+scalar_term 1 s64r4 lit 9223372036854775807
+scalar_term 2 u64r4 cast 1
+scalar_term 3 u64r4 lit 2
+scalar_term 4 u64r4 mul 2 3
+scalar_term 5 u64r4 lit 1
+scalar_term 6 u64r4 add 4 5
+scalar_term 7 u64r4 lit 8
+scalar_term 8 u64r4 div 6 7
+scalar_term 9 u64r4 sub 8 0
+scalar_term 10 u64r4 param 1
+scalar_term 11 s32r3 lit 1
+scalar_term 12 s32r3 neg 11
+scalar_term 13 u64r4 add 0 10
+scalar_term 14 u64r4 field 3
+scalar_term 15 s32r3 lit 2
+scalar_term 16 u64r4 cast 15
+scalar_term 17 u64r4 div 6 16
+scalar_term 18 u64r4 shl 14 11
+scalar_term 19 s32r3 lit 0
+scalar_term 20 u64r4 cast 19
+scalar_term 21 u64r4 inv 20
+scalar_term 22 u64r4 div 21 7
+scalar_term 23 u64r4 mul 13 7
+scalar_term 24 u64r4 mul 18 7
+scalar_term 25 u64r4 cast 11
+scalar_term 26 u64r4 mul 25 7
+scalar_extent 4 14
+scalar_extent 6 13
+scalar_extent 8 18
+scalar_extent 10 5
+slot 0 allocator
+slot 1 owner
+slot 2 owner
+slot 3 extent
+slot 4 symbol
+slot 5 owner
+slot 6 symbol
+slot 7 owner
+slot 8 symbol
+slot 9 owner
+slot 10 symbol
+slot 11 owner
+block 0
+scalar_eval 2 @111
+scalar_eval 4 @111
+scalar_eval 6 @111
+scalar_eval 8 @111
+present 1 @111 1 1
+block 1
+read 1 @111
+scalar_eval 9 @111
+scalar_branch ge 10 9 2 3 both
+block 2
+scalar_eval 12 @112
+export_aggregate 1 @112
+return
+block 3
+present 1 @113 4 4
+block 4
+read 1 @113
+scalar_eval 13 @113
+present 1 @114 5 5
+block 5
+read 1 @114
+scalar_branch eq 13 14 6 7 both
+block 6
+export_aggregate 1 @115
+return
+block 7
+present 1 @116 8 8
+block 8
+read 1 @116
+scalar_branch gt 13 14 9 10 both
+block 9
+present 1 @117 11 11
+block 10
+scalar_eval 20 @118
+scalar_branch eq 13 20 41 42 both
+block 11
+present 1 @86 12 12
+block 12
+read 1 @86
+scalar_branch lt 13 14 13 14 false
+block 13
+unreachable
+block 14
+present 1 @89 15 15
+block 15
+read 1 @89
+scalar_eval 2 @89
+scalar_eval 4 @89
+scalar_eval 6 @89
+scalar_eval 16 @89
+scalar_eval 17 @89
+scalar_branch ge 14 17 16 17 false
+block 16
+unreachable
+block 17
+present 1 @93 18 18
+block 18
+read 1 @93
+scalar_eval 18 @93
+scalar_branch lt 18 13 19 20 both
+block 19
+scalar_eval 20 @97
+scalar_eval 21 @97
+scalar_eval 22 @97
+scalar_branch gt 13 22 21 22 false
+block 20
+scalar_eval 20 @97
+scalar_eval 21 @97
+scalar_eval 22 @97
+scalar_branch gt 18 22 23 24 both
+block 21
+unreachable
+block 22
+present 1 @99 25 25
+block 23
+scalar_eval 12 @98
+export_aggregate 1 @98
+return
+block 24
+present 1 @99 30 30
+block 25
+read 1 @99
+present 2 @99 26 26
+block 26
+scalar_eval 23 @99
+try_replace 2 5 0 6 23 @99 27 27
+block 27
+present 5 @99 28 29
+block 28
+present 1 @101 35 35
+block 29
+scalar_eval 12 @100
+export_aggregate 1 @100
+return
+block 30
+read 1 @99
+present 2 @99 31 31
+block 31
+scalar_eval 24 @99
+try_replace 2 7 0 8 24 @99 32 32
+block 32
+present 7 @99 33 34
+block 33
+present 1 @101 37 37
+block 34
+scalar_eval 12 @100
+export_aggregate 1 @100
+return
+block 35
+read 1 @101
+present 5 @101 36 36
+block 36
+move 5 2 @101
+present 1 @102 39 39
+block 37
+read 1 @101
+present 7 @101 38 38
+block 38
+move 7 2 @101
+present 1 @102 40 40
+block 39
+read 1 @102
+write 1 @102
+extent_set 6 3 @102
+export_aggregate 1 @103
+return
+block 40
+read 1 @102
+write 1 @102
+extent_set 8 3 @102
+export_aggregate 1 @103
+return
+block 41
+scalar_eval 25 @119
+present 1 @121 43 43
+block 42
+present 1 @121 48 48
+block 43
+read 1 @121
+present 2 @121 44 44
+block 44
+scalar_eval 26 @121
+try_replace 2 9 0 10 26 @121 45 45
+block 45
+present 9 @121 46 47
+block 46
+present 1 @123 53 53
+block 47
+scalar_eval 12 @122
+export_aggregate 1 @122
+return
+block 48
+read 1 @121
+present 2 @121 49 49
+block 49
+scalar_eval 23 @121
+try_replace 2 11 0 6 23 @121 50 50
+block 50
+present 11 @121 51 52
+block 51
+present 1 @123 55 55
+block 52
+scalar_eval 12 @122
+export_aggregate 1 @122
+return
+block 53
+read 1 @123
+present 9 @123 54 54
+block 54
+move 9 2 @123
+present 1 @124 57 57
+block 55
+read 1 @123
+present 11 @123 56 56
+block 56
+move 11 2 @123
+present 1 @124 58 58
+block 57
+read 1 @124
+write 1 @124
+extent_set 10 3 @124
+export_aggregate 1 @125
+return
+block 58
+read 1 @124
+write 1 @124
+extent_set 6 3 @124
+export_aggregate 1 @125
+return

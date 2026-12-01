@@ -44,3 +44,9 @@ The next dependency for Keel is a record layout that can carry both an owning bu
 See [M8 production qualification](m8.md), [the implementation and correspondence limits](production-interpreter.md), [the formal evidence ledger](../formal/lean/PACKAGE.md) and [the updated guarantee matrix](guarantees.md).
 
 See [M9](m9.md) for the mutable buffer-reader judgment, multipart evaluation and outstanding correspondence work.
+
+## M10
+
+[Production qualification](m10.md) and [v0.1 readiness](v0.1-readiness.md) identify the checked program cuts, complete helper judgments and outstanding caller obligations.
+
+M11 extends the sequential production profile with multipart input composition, scoped temporal loans, cross-TU consumer checks and a Lean witness-checking experiment. [Qualification and open predecessors](m11.md)

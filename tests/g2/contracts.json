@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "primitives": {
+    "malloc": {
+      "effect": "allocate_nullable",
+      "family": "heap"
+    },
+    "free": {
+      "effect": "release",
+      "family": "heap"
+    },
+    "realloc": {
+      "effect": "replace_positive",
+      "family": "heap"
+    }
+  },
+  "resources": {
+    "list": {
+      "record": "array_list",
+      "family": "heap",
+      "fields": {
+        "array": {
+          "kind": "owned_array",
+          "count": "size"
+        },
+        "size": {
+          "kind": "size"
+        },
+        "length": {
+          "kind": "scalar",
+          "equals": 0
+        },
+        "free_fn": {
+          "kind": "callback",
+          "from_parameter": 0
+        }
+      }
+    }
+  },
+  "functions": {
+    "array_list_new2": {
+      "effect": "construct",
+      "resource": "list",
+      "parameters": [
+        "callback",
+        "int"
+      ]
+    },
+    "array_list_free": {
+      "effect": "consume",
+      "resource": "list",
+      "evidence": "definition"
+    },
+    "use_list": {
+      "effect": "client",
+      "parameters": [
+        "callback",
+        "int"
+      ]
+    },
+    "array_list_shrink": {
+      "effect": "mutate",
+      "resource": "list",
+      "parameters": [
+        "package",
+        "size"
+      ]
+    }
+  }
+}

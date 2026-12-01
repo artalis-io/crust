@@ -41,7 +41,11 @@ ZERO, ONE = literal(0), literal(1)
 def possible(constraints):
     """Eliminate variables in sums >= 0. An empty relaxation implies infeasibility."""
     rows = {c.v for c in constraints}
-    for i in range(4):
+    if not rows:
+        return True
+    dimensions = {len(row) for row in rows}
+    require(len(dimensions) == 1, "mixed affine coordinate dimensions")
+    for i in range(dimensions.pop()-1):
         pos = [r for r in rows if r[i] > 0]
         neg = [r for r in rows if r[i] < 0]
         rows = {r for r in rows if r[i] == 0}

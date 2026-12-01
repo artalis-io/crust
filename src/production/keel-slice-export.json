@@ -1,0 +1,16 @@
+{
+  "function": "kl_http_multipart_next",
+  "event_type": "KlHttpMultipartEvent",
+  "event": "KL_HTTP_MP_EVT_PART_DATA",
+  "concrete": "KlHttpMultipartReader",
+  "object": "mr",
+  "cursor": "input",
+  "pending": "input_consumed",
+  "counter": "current_part_size",
+  "output_view": "data",
+  "output_length": "data_len",
+  "window_length": "input_len",
+  "delimiter_length": "delimiter_len",
+  "match_pointer": "found",
+  "count_bindings": ["body_len", "safe"]
+}

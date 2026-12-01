@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "primitives": {
+    "domain_get": {"effect": "allocate_nullable", "family": "pool"},
+    "domain_put": {"effect": "release", "family": "pool"}
+  },
+  "resources": {
+    "bundle": {
+      "record": "rack", "family": "pool",
+      "fields": {
+        "slots": {"kind": "size"},
+        "first": {"kind": "owned_array", "count": "slots"},
+        "second": {"kind": "owned_array", "count": "slots"}
+      }
+    }
+  },
+  "functions": {
+    "make_rack": {"effect": "construct", "resource": "bundle", "parameters": []},
+    "discard_rack": {"effect": "consume", "resource": "bundle", "evidence": "assumed"},
+    "run": {"effect": "client", "parameters": []}
+  }
+}

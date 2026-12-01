@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "profile": "acquired_byte_views",
+  "record": "dynbuf",
+  "entry": "consume",
+  "family": "heap",
+  "fields": {
+    "bufr": {"kind":"owned_bytes","count":"allc","initialized_prefix":31},
+    "leng": {"kind":"scalar","entry":30},
+    "allc": {"kind":"size","entry":32},
+    "toobig": {"kind":"scalar","entry":128}
+  },
+  "views": {"curlx_dyn_ptr":{"backing":"bufr","offset":0,"length":1,"permission":"shared"}},
+  "primitives": {
+    "realloc":{"effect":"replace_positive","family":"heap"},
+    "free":{"effect":"release","family":"heap"}
+  }
+}

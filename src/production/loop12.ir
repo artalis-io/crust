@@ -1,0 +1,279 @@
+kl_http_multipart_next(KlHttpBodyReader * br, KlHttpMultipartPartMeta * meta, const char ** data, size_t * data_len) KlHttpMultipartEvent (KlHttpBodyReader *, KlHttpMultipartPartMeta *, const char **, size_t *)
+  if ((!br) || (br->on_data != mp_on_data))
+    begin
+      if data
+        ((*data) = NullToPointer[const char *](NullToPointer[void *](0)))
+      if data_len
+        ((*data_len) = IntegralCast[size_t](0))
+      return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_ERROR)
+  declare auto KlHttpMultipartReader * mr = BitCast[KlHttpMultipartReader *](br)
+  mp_apply_consume(mr)
+  if data
+    ((*data) = NullToPointer[const char *](NullToPointer[void *](0)))
+  if data_len
+    ((*data_len) = IntegralCast[size_t](0))
+  ForStmt _; _; _; _
+    begin
+      if (IntegralCast[unsigned int](mr->state) == IntegralCast[unsigned int](KL_HTTP_MP_S_ERROR))
+        return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_ERROR)
+      if (IntegralCast[unsigned int](mr->state) == IntegralCast[unsigned int](KL_HTTP_MP_S_DONE))
+        return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_DONE)
+      SwitchStmt IntegralCast[unsigned int](mr->state)
+        begin
+          CaseStmt IntegralCast[unsigned int](const(KL_HTTP_MP_S_PREAMBLE))
+            begin
+              declare auto const char * needle = NoOp[const char *]((ArrayToPointerDecay[char *](mr->delimiter) + 2))
+              declare auto size_t nlen = (mr->delimiter_len - IntegralCast[size_t](2))
+              if (mr->input_len < nlen)
+                return mp_need_or_eof(mr)
+              declare auto const char * found = mp_find(mr, NoOp[const char *](mr->input), mr->input_len, needle, nlen)
+              if found
+                begin
+                  declare auto size_t skip = (IntegralCast[size_t]((found - mr->input)) + nlen)
+                  (mr->input_consumed = skip)
+                  mp_apply_consume(mr)
+                  (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_AFTER_BOUNDARY))
+                  continue
+              declare auto size_t keep = (nlen - IntegralCast[size_t](1))
+              if (mr->input_len > keep)
+                begin
+                  (mr->input_consumed = (mr->input_len - keep))
+                  mp_apply_consume(mr)
+              return mp_need_or_eof(mr)
+          CaseStmt IntegralCast[unsigned int](const(KL_HTTP_MP_S_AFTER_BOUNDARY))
+            begin
+              if (mr->input_len < IntegralCast[size_t](2))
+                return mp_need_or_eof(mr)
+              declare auto char a = mr->input[0], auto char b = mr->input[1]
+              if ((IntegralCast[int](a) == 45) && (IntegralCast[int](b) == 45))
+                begin
+                  (mr->input_consumed = IntegralCast[size_t](2))
+                  mp_apply_consume(mr)
+                  (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_DONE))
+                  return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_DONE)
+              if ((IntegralCast[int](a) == 13) && (IntegralCast[int](b) == 10))
+                begin
+                  if ((mr->config.max_parts > 0) && (mr->parts_begun >= mr->config.max_parts))
+                    return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_TOO_MANY_PARTS))
+                  (mr->input_consumed = IntegralCast[size_t](2))
+                  mp_apply_consume(mr)
+                  (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_HEADERS))
+                  (mr->hdr_len = IntegralCast[size_t](0))
+                  (mr->current_part_size = IntegralCast[size_t](0))
+                  continue
+              return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_MALFORMED))
+          CaseStmt IntegralCast[unsigned int](const(KL_HTTP_MP_S_HEADERS))
+            begin
+              if (mr->input_len == IntegralCast[size_t](0))
+                return mp_need_or_eof(mr)
+              declare auto size_t cap_limit = mr->config.max_headers_size
+              declare auto size_t available = ((cap_limit > mr->hdr_len) ? (cap_limit - mr->hdr_len) : IntegralCast[size_t](0))
+              if (available == IntegralCast[size_t](0))
+                return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_HEADERS_TOO_LARGE))
+              declare auto size_t window = ((mr->input_len < available) ? mr->input_len : available)
+              declare static const char[4] term = array IntegralCast[char](13), IntegralCast[char](10), IntegralCast[char](13), IntegralCast[char](10)
+              declare auto size_t take = IntegralCast[size_t](0)
+              declare auto int found#2 = 0
+              ForStmt declare auto size_t k = IntegralCast[size_t](3); _; ((k >= IntegralCast[size_t](1)) && (!found#2)); (k--)
+                begin
+                  if ((((mr->hdr_len >= k) && (window >= (IntegralCast[size_t](4) - k))) && (memcmp(BitCast[const void *](((mr->hdr + mr->hdr_len) - k)), BitCast[const void *](ArrayToPointerDecay[const char *](term)), k) == 0)) && (memcmp(BitCast[const void *](mr->input), BitCast[const void *]((ArrayToPointerDecay[const char *](term) + k)), (IntegralCast[size_t](4) - k)) == 0))
+                    begin
+                      (take = (IntegralCast[size_t](4) - k))
+                      (found#2 = 1)
+              if (!found#2)
+                begin
+                  declare auto const char * end = mp_find(mr, NoOp[const char *](mr->input), window, ArrayToPointerDecay[const char *](term), IntegralCast[size_t](4))
+                  if end
+                    begin
+                      (take = (IntegralCast[size_t]((end - mr->input)) + IntegralCast[size_t](4)))
+                      (found#2 = 1)
+                  else
+                    begin
+                      (take = window)
+              if (mp_hdr_reserve(mr, take) < 0)
+                return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_HEADERS_TOO_LARGE))
+              __builtin___memcpy_chk(BitCast[void *]((mr->hdr + mr->hdr_len)), BitCast[const void *](mr->input), take, __builtin_object_size(BitCast[const void *]((mr->hdr + mr->hdr_len)), 0))
+              (mr->hdr_len += take)
+              (mr->input_consumed = take)
+              mp_apply_consume(mr)
+              if (!found#2)
+                begin
+                  if ((mr->hdr_len >= cap_limit) && (mr->input_len > IntegralCast[size_t](0)))
+                    return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_HEADERS_TOO_LARGE))
+                  return mp_need_or_eof(mr)
+              if (mp_parse_headers(mr) < 0)
+                return mp_fail_or_keep(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_MALFORMED))
+              (mr->parts_begun++)
+              (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_BODY))
+              (mr->hdr_len = IntegralCast[size_t](0))
+              if meta
+                begin
+                  (meta->name = NoOp[const char *](mr->cur_name))
+                  (meta->name_len = mr->cur_name_len)
+                  (meta->filename = NoOp[const char *](mr->cur_filename))
+                  (meta->filename_len = mr->cur_filename_len)
+                  (meta->content_type = NoOp[const char *](mr->cur_ctype))
+                  (meta->content_type_len = mr->cur_ctype_len)
+              return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_PART_BEGIN)
+          CaseStmt IntegralCast[unsigned int](const(KL_HTTP_MP_S_BODY))
+            begin
+              if (mr->input_len == IntegralCast[size_t](0))
+                return mp_need_or_eof(mr)
+              declare auto const char * found#3 = mp_find(mr, NoOp[const char *](mr->input), mr->input_len, NoOp[const char *](ArrayToPointerDecay[char *](mr->delimiter)), mr->delimiter_len)
+              if found#3
+                begin
+                  declare auto size_t body_len = IntegralCast[size_t]((found#3 - mr->input))
+                  if (body_len > IntegralCast[size_t](0))
+                    begin
+                      if ((mr->config.max_part_size > IntegralCast[size_t](0)) && ((body_len > mr->config.max_part_size) || (mr->current_part_size > (mr->config.max_part_size - body_len))))
+                        return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_PART_TOO_LARGE))
+                      (mr->current_part_size += body_len)
+                      if data
+                        ((*data) = NoOp[const char *](mr->input))
+                      if data_len
+                        ((*data_len) = body_len)
+                      (mr->input_consumed = body_len)
+                      return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_PART_DATA)
+                  (mr->input_consumed = mr->delimiter_len)
+                  mp_apply_consume(mr)
+                  (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_AFTER_BOUNDARY))
+                  return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_PART_END)
+              if (mr->input_len > (mr->delimiter_len - IntegralCast[size_t](1)))
+                begin
+                  declare auto size_t safe = (mr->input_len - (mr->delimiter_len - IntegralCast[size_t](1)))
+                  if ((mr->config.max_part_size > IntegralCast[size_t](0)) && ((safe > mr->config.max_part_size) || (mr->current_part_size > (mr->config.max_part_size - safe))))
+                    return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_PART_TOO_LARGE))
+                  (mr->current_part_size += safe)
+                  if data
+                    ((*data) = NoOp[const char *](mr->input))
+                  if data_len
+                    ((*data_len) = safe)
+                  (mr->input_consumed = safe)
+                  return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_PART_DATA)
+              return mp_need_or_eof(mr)
+          DefaultStmt
+            return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_MALFORMED))
+
+mp_hdr_reserve(KlHttpMultipartReader * mr, size_t additional) int (KlHttpMultipartReader *, size_t)
+  return mp_grow_buf(mr->alloc, (&mr->hdr), (&mr->hdr_cap), mr->hdr_len, additional, mr->config.max_headers_size)
+
+mp_on_complete(KlHttpBodyReader * self) void (KlHttpBodyReader *)
+  declare auto KlHttpMultipartReader * mr = BitCast[KlHttpMultipartReader *](self)
+  (mr->stream_ended = 1)
+
+mp_on_error(KlHttpBodyReader * self) void (KlHttpBodyReader *)
+  declare auto KlHttpMultipartReader * mr = BitCast[KlHttpMultipartReader *](self)
+  if (IntegralCast[unsigned int](mr->state) != IntegralCast[unsigned int](KL_HTTP_MP_S_DONE))
+    begin
+      (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_ERROR))
+      if (IntegralCast[unsigned int](mr->last_error) == IntegralCast[unsigned int](KL_HTTP_MP_ERR_NONE))
+        (mr->last_error = IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_PREMATURE_EOF))
+
+mp_fail(KlHttpMultipartReader * mr, KlHttpMultipartErrorCode code) KlHttpMultipartEvent (KlHttpMultipartReader *, KlHttpMultipartErrorCode)
+  (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_ERROR))
+  (mr->last_error = code)
+  return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_ERROR)
+
+mp_fail_or_keep(KlHttpMultipartReader * mr, KlHttpMultipartErrorCode fallback) KlHttpMultipartEvent (KlHttpMultipartReader *, KlHttpMultipartErrorCode)
+  (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_ERROR))
+  if (IntegralCast[unsigned int](mr->last_error) == IntegralCast[unsigned int](KL_HTTP_MP_ERR_NONE))
+    (mr->last_error = fallback)
+  return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_ERROR)
+
+mp_need_or_eof(KlHttpMultipartReader * mr) KlHttpMultipartEvent (KlHttpMultipartReader *)
+  if mr->stream_ended
+    return mp_fail(mr, IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_PREMATURE_EOF))
+  return IntegralCast[KlHttpMultipartEvent](KL_HTTP_MP_EVT_NEED_DATA)
+
+kl_http_body_reader_multipart(KlAllocator * alloc, const KlHttpRequest * req, void * user_data) KlHttpBodyReader *(KlAllocator *, const KlHttpRequest *, void *)
+  __builtin___memset_chk(BitCast[void *](mr), 0, sizeof((*mr)), __builtin_object_size(BitCast[const void *](mr), 0))
+  (mr->base.on_data = mp_on_data)
+  (mr->base.on_complete = mp_on_complete)
+  (mr->base.on_error = mp_on_error)
+  (mr->base.destroy = mp_destroy)
+  (mr->alloc = alloc)
+  (ArrayToPointerDecay[char *](mr->delimiter)[0] = IntegralCast[char](13))
+  (ArrayToPointerDecay[char *](mr->delimiter)[1] = IntegralCast[char](10))
+  (ArrayToPointerDecay[char *](mr->delimiter)[2] = IntegralCast[char](45))
+  (ArrayToPointerDecay[char *](mr->delimiter)[3] = IntegralCast[char](45))
+  __builtin___memcpy_chk(BitCast[void *]((ArrayToPointerDecay[char *](mr->delimiter) + 4)), BitCast[const void *](bnd), bnd_len, __builtin_object_size(BitCast[const void *]((ArrayToPointerDecay[char *](mr->delimiter) + 4)), 0))
+  (mr->delimiter_len = (IntegralCast[size_t](4) + bnd_len))
+  (mr->state = IntegralCast[KlHttpMultipartParserState](KL_HTTP_MP_S_PREAMBLE))
+  (mr->last_error = IntegralCast[KlHttpMultipartErrorCode](KL_HTTP_MP_ERR_NONE))
+  if user_data
+    begin
+      (mr->config = LValueToRValue[KlHttpMultipartConfig]((*BitCast[const KlHttpMultipartConfig *](user_data))))
+  if (mr->config.max_headers_size == IntegralCast[size_t](0))
+    (mr->config.max_headers_size = IntegralCast[size_t](8192))
+  return (&mr->base)
+
+bindings
+  KlHttpBodyReader.destroy: void (*)(KlHttpBodyReader *)
+  KlHttpBodyReader.on_complete: void (*)(KlHttpBodyReader *)
+  KlHttpBodyReader.on_data: int (*)(KlHttpBodyReader *, const char *, size_t)
+  KlHttpBodyReader.on_error: void (*)(KlHttpBodyReader *)
+  KlHttpMultipartConfig.max_headers_size: size_t
+  KlHttpMultipartConfig.max_part_size: size_t
+  KlHttpMultipartConfig.max_parts: int
+  KlHttpMultipartErrorCode.KL_HTTP_MP_ERR_HEADERS_TOO_LARGE=5
+  KlHttpMultipartErrorCode.KL_HTTP_MP_ERR_MALFORMED=1
+  KlHttpMultipartErrorCode.KL_HTTP_MP_ERR_NONE=0
+  KlHttpMultipartErrorCode.KL_HTTP_MP_ERR_PART_TOO_LARGE=2
+  KlHttpMultipartErrorCode.KL_HTTP_MP_ERR_PREMATURE_EOF=7
+  KlHttpMultipartErrorCode.KL_HTTP_MP_ERR_TOO_MANY_PARTS=4
+  KlHttpMultipartEvent.KL_HTTP_MP_EVT_DONE=4
+  KlHttpMultipartEvent.KL_HTTP_MP_EVT_ERROR=6
+  KlHttpMultipartEvent.KL_HTTP_MP_EVT_NEED_DATA=5
+  KlHttpMultipartEvent.KL_HTTP_MP_EVT_PART_BEGIN=1
+  KlHttpMultipartEvent.KL_HTTP_MP_EVT_PART_DATA=2
+  KlHttpMultipartEvent.KL_HTTP_MP_EVT_PART_END=3
+  KlHttpMultipartParserState.KL_HTTP_MP_S_AFTER_BOUNDARY=1
+  KlHttpMultipartParserState.KL_HTTP_MP_S_BODY=3
+  KlHttpMultipartParserState.KL_HTTP_MP_S_DONE=4
+  KlHttpMultipartParserState.KL_HTTP_MP_S_ERROR=5
+  KlHttpMultipartParserState.KL_HTTP_MP_S_HEADERS=2
+  KlHttpMultipartParserState.KL_HTTP_MP_S_PREAMBLE=0
+  KlHttpMultipartPartMeta.content_type: const char *
+  KlHttpMultipartPartMeta.content_type_len: size_t
+  KlHttpMultipartPartMeta.filename: const char *
+  KlHttpMultipartPartMeta.filename_len: size_t
+  KlHttpMultipartPartMeta.name: const char *
+  KlHttpMultipartPartMeta.name_len: size_t
+  KlHttpMultipartReader.alloc: KlAllocator *
+  KlHttpMultipartReader.base: KlHttpBodyReader
+  KlHttpMultipartReader.config: KlHttpMultipartConfig
+  KlHttpMultipartReader.cur_ctype: char *
+  KlHttpMultipartReader.cur_ctype_len: size_t
+  KlHttpMultipartReader.cur_filename: char *
+  KlHttpMultipartReader.cur_filename_len: size_t
+  KlHttpMultipartReader.cur_name: char *
+  KlHttpMultipartReader.cur_name_len: size_t
+  KlHttpMultipartReader.current_part_size: size_t
+  KlHttpMultipartReader.delimiter: char[76]
+  KlHttpMultipartReader.delimiter_len: size_t
+  KlHttpMultipartReader.hdr: char *
+  KlHttpMultipartReader.hdr_cap: size_t
+  KlHttpMultipartReader.hdr_len: size_t
+  KlHttpMultipartReader.input: char *
+  KlHttpMultipartReader.input_consumed: size_t
+  KlHttpMultipartReader.input_len: size_t
+  KlHttpMultipartReader.last_error: KlHttpMultipartErrorCode
+  KlHttpMultipartReader.parts_begun: int
+  KlHttpMultipartReader.state: KlHttpMultipartParserState
+  KlHttpMultipartReader.stream_ended: int
+  __builtin___memcpy_chk: void *(void *, const void *, __size_t, __size_t)
+  __builtin___memset_chk: void *(void *, int, __size_t, __size_t)
+  __builtin_object_size: __size_t (const void *, int)
+  memcmp: int (const void *, const void *, __size_t)
+  mp_apply_consume: void (KlHttpMultipartReader *)
+  mp_destroy: void (KlHttpBodyReader *)
+  mp_fail: KlHttpMultipartEvent (KlHttpMultipartReader *, KlHttpMultipartErrorCode)
+  mp_fail_or_keep: KlHttpMultipartEvent (KlHttpMultipartReader *, KlHttpMultipartErrorCode)
+  mp_find: const char *(KlHttpMultipartReader *, const char *, size_t, const char *, size_t)
+  mp_grow_buf: int (KlAllocator *, char **, size_t *, size_t, size_t, size_t)
+  mp_hdr_reserve: int (KlHttpMultipartReader *, size_t)
+  mp_need_or_eof: KlHttpMultipartEvent (KlHttpMultipartReader *)
+  mp_on_complete: void (KlHttpBodyReader *)
+  mp_on_data: int (KlHttpBodyReader *, const char *, size_t)
+  mp_on_error: void (KlHttpBodyReader *)
+  mp_parse_headers: int (KlHttpMultipartReader *)
