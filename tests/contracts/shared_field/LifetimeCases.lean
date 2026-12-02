@@ -259,6 +259,32 @@ example : (allocateFrame memory >>= fun f => do
   let f ← executeInstruction memory f (.finish 3)
   writeCell memory f 0 19).isNone := by decide
 
+-- Typed accesses consume the evidence of the allocation that actually
+-- succeeded. These execution graphs share one record declaration environment.
+private def receiverMemory := {memory with allocatorAlignments := [], literals := []}
+
+private def transport (extent alignment : Nat) (z : Int) := do
+  let allocating := {memory with literals := [(2,extent)], allocatorAlignments := [(1,alignment)]}
+  let f ← allocateFrame allocating
+  let f ← executeInstruction allocating f (.borrow .exclusive 0 3)
+  let f ← executeInstruction receiverMemory f (.defineScalar (.literal ty z))
+  let f ← executeInstruction receiverMemory f (.storeMember 3 place 1)
+  let a ← f.history.live 0
+  let v ← initializedField f.history.fieldEnv 0 place
+  return (a.identity,a.evidence,v.z)
+
+example : transport 8 4 23 = some (.created 0,some ⟨1,8,some 4⟩,23) := by decide
+example : transport 16 8 (-7) = some (.created 0,some ⟨1,16,some 8⟩,-7) := by decide
+example : (transport 4 8 23).isNone := by decide
+example : (transport 16 2 23).isNone := by decide
+example : (allocateFrame {memory with allocatorAlignments := []} >>= fun f =>
+    writeCell memory f 0 23).isNone := by decide
+example : (allocateFrame memory >>= fun f => do
+    let f ← executeInstruction memory f (.destroy 0 (some 1))
+    let poorer := {memory with allocatorAlignments := []}
+    let (next,h) ← successorWithHistory poorer f.store f.history (.createSized 0 1 2 0 0) 0
+    writeCell memory {f with store := next.store, history := h} 0 23).isNone := by decide
+
 private def memoryGraph : Program := {memory with
   scalarSignature := some ⟨[],ty⟩, blocks := [
     ⟨[],.createSized 0 1 2 1 2⟩,

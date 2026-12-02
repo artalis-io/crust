@@ -194,6 +194,31 @@ inline bool basePointer(QualType t) {
           (object->isStructureType() && object->isIncompleteType()));
 }
 
+// A leaf consume contract carries no child obligations. For newly admitted
+// complete records, exclude pointer fields and unknown representations.
+inline bool scalarRecordLayout(QualType object) {
+  if (object.hasQualifiers()) return false;
+  if (object->isIntegerType() || object->isRealFloatingType()) return true;
+  const auto *decl = object->getAsRecordDecl();
+  if (!decl || !(decl = decl->getDefinition()) || !decl->isStruct() || decl->hasAttrs() ||
+      decl->field_empty()) return false;
+  for (const auto *field : decl->fields())
+    if (field->hasAttrs() || field->isBitField() || !field->getIdentifier() ||
+        !scalarRecordLayout(field->getType())) return false;
+  return true;
+}
+inline bool consumeBase(QualType t) {
+  return basePointer(t) || (handle(t) && scalarRecordLayout(t->getPointeeType()));
+}
+inline std::string scalarSignatureType(ASTContext &ctx, QualType ty) {
+  if (ctx.hasSameType(ty,ctx.IntTy)) return "int";
+  if (ctx.hasSameType(ty,ctx.UnsignedIntTy)) return "uint";
+  if (ctx.hasSameType(ty,ctx.LongTy)) return "long";
+  if (ctx.hasSameType(ty,ctx.UnsignedLongTy)) return "ulong";
+  if (ctx.hasSameType(ty,ctx.LongLongTy)) return "llong";
+  if (ctx.hasSameType(ty,ctx.UnsignedLongLongTy)) return "ullong";
+  return {};
+}
 struct ScalarInspection {
   const ParmVarDecl *source;
   const FieldDecl *field;
@@ -205,6 +230,7 @@ struct ParameterEffects {
   std::vector<unsigned> shared;
   std::optional<ScalarInspection> inspection;
   bool closedScalar = false;
+  const ParmVarDecl *exclusiveReceiver = nullptr;
 };
 using BoundEffects = std::map<const FunctionDecl *, ParameterEffects>;
 inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effects,
@@ -234,7 +260,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                effect = o->getString("effect"), evidence = o->getString("evidence");
     if (!name || !linkage || !effect || !evidence) return false;
     const bool checked = *evidence == "definition";
-    if ((!checked && *evidence != "assumed") || (checked && !selected.empty() && *name != selected))
+    if ((!checked && *evidence != "assumed") || (checked && !selected.empty() && *name != selected && *effect != "scalar_function"))
       return false;
     FunctionDecl *fn = nullptr;
     for (auto *d : ctx.getTranslationUnitDecl()->decls())
@@ -259,6 +285,20 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
     }
     ParameterEffects parameters;
     if (*effect == "scalar_function") {
+      if (const auto *clause = o->getObject("parameter")) {
+        auto ordinal = clause->getInteger("exclusive");
+        const bool returnsVoid = clause->getString("return") == llvm::StringRef("void");
+        if (!checked || selected.empty() || clause->size() != (returnsVoid ? 2u : 1u) || !ordinal ||
+            fn->getNumParams() != 2 || *ordinal < 0 || *ordinal >= 2 ||
+            fn->getStorageClass() != SC_Static || !ctx.hasSameType(fn->getReturnType(),returnsVoid ? ctx.VoidTy : ctx.IntTy))
+          return false;
+        parameters.exclusiveReceiver = fn->getParamDecl(*ordinal);
+        if (!handle(parameters.exclusiveReceiver->getOriginalType()) ||
+            !ctx.hasSameType(fn->getParamDecl(1-*ordinal)->getOriginalType(),ctx.IntTy) ||
+            !effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+        continue;
+      }
+      if (*name != selected) return false;
       const auto *params = o->getArray("parameter");
       if (!checked || selected.empty() || !params || !params->empty() || fn->getNumParams() ||
           !ctx.hasSameType(fn->getReturnType(),ctx.IntTy)) return false;
@@ -271,18 +311,20 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       // is resolved once, within that record. No ambient name lookup.
       const auto *projection = o->getObject("parameter");
       if (selected.empty() || !projection || projection->size() != 3 ||
-          !ctx.hasSameType(fn->getReturnType(),ctx.IntTy)) return false;
+          scalarSignatureType(ctx,fn->getReturnType()).empty()) return false;
       auto pos = projection->getInteger("source");
       auto member = projection->getString("member");
       auto fallback = projection->getInteger("on_null");
       if (!pos || *pos < 0 || static_cast<uint64_t>(*pos) >= fn->getNumParams() ||
           !member || !fallback ||
-          !llvm::isIntN(ctx.getIntWidth(ctx.IntTy), *fallback)) return false;
+          (fn->getReturnType()->isUnsignedIntegerType() ?
+              (*fallback < 0 || !llvm::isUIntN(ctx.getIntWidth(fn->getReturnType()), *fallback)) :
+              !llvm::isIntN(ctx.getIntWidth(fn->getReturnType()), *fallback))) return false;
       auto *source = fn->getParamDecl(*pos);
       auto pointer = source->getOriginalType().getCanonicalType();
       if (!pointer->isPointerType() || pointer.hasQualifiers()) return false;
       auto object = pointer->getPointeeType();
-      if (object.getQualifiers() != ctx.IntTy.withConst().getQualifiers()) return false;
+      if (object.hasQualifiers() && object.getQualifiers() != ctx.IntTy.withConst().getQualifiers()) return false;
       auto *record = object->getAsRecordDecl();
       if (!record || !(record = record->getDefinition()) || !record->isStruct() ||
           record->hasAttrs()) return false;
@@ -290,7 +332,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       for (auto *f : record->fields()) {
         if (f->getName() != *member) continue;
         if (!f->getIdentifier() || f->isBitField() || f->hasAttrs() ||
-            !ctx.hasSameType(f->getType(), ctx.IntTy)) return false;
+            !ctx.hasSameType(f->getType(), fn->getReturnType())) return false;
         field = f;
       }
       if (!field) return refuseDecl(source, "unresolved inspection field");
@@ -300,9 +342,11 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
     }
     auto &positions = parameters.consumes;
     auto add = [&](std::vector<unsigned> &out, std::optional<int64_t> pos) {
-      if (!pos || *pos < 0 || static_cast<uint64_t>(*pos) >= fn->getNumParams() ||
-          !basePointer(fn->getParamDecl(*pos)->getOriginalType()) ||
-          (std::count(positions.begin(),positions.end(),*pos) || std::count(parameters.shared.begin(),parameters.shared.end(),*pos))) return false;
+      if (!pos || *pos < 0 || static_cast<uint64_t>(*pos) >= fn->getNumParams()) return false;
+      const auto type = fn->getParamDecl(*pos)->getOriginalType();
+      const bool validPointer = (&out == &positions) ? consumeBase(type) : basePointer(type);
+      if (!validPointer || std::count(positions.begin(),positions.end(),*pos) ||
+          std::count(parameters.shared.begin(),parameters.shared.end(),*pos)) return false;
       out.push_back(*pos);
       return true;
     };
@@ -386,6 +430,30 @@ struct Lower {
     }
     return true;
   }
+  bool bindIntegerLayout(const RecordDecl *record, QualType object, int64_t bytes) {
+    if (!record || !record->isCompleteDefinition() || !record->isStruct() || record->hasAttrs() ||
+        ctx.getCharWidth() != 8 || bytes <= 0 || bytes > UINT32_MAX)
+      return fail(record ? record->getLocation() : SourceLocation(),"unsupported receiver record layout");
+    integerRecord = record;
+    IntegerRecordLayout layout{0,static_cast<unsigned>(bytes),
+      static_cast<unsigned>(ctx.getTypeAlignInChars(object).getQuantity()),
+      static_cast<unsigned>(ctx.getTypeAlignInChars(ctx.IntTy).getQuantity()),{}};
+    for (auto *f : record->fields()) {
+      if (!f->getIdentifier() || f->hasAttrs() || f->isBitField() ||
+          !ctx.hasSameType(f->getType(),ctx.IntTy) || ctx.getFieldOffset(f)%8)
+        return fail(f->getLocation(),"unsupported integer record member");
+      layout.offsets.push_back(ctx.getFieldOffset(f)/8);
+    }
+    if (externalDeclaration) {
+      for (auto *decl : ctx.getTranslationUnitDecl()->decls()) {
+        if (decl == record) break;
+        if (auto *r = dyn_cast<RecordDecl>(decl); r && r->isCompleteDefinition() && !r->isImplicit())
+          ++layout.record;
+      }
+    }
+    program.integerRecord = layout;
+    return true;
+  }
   bool recordAllocation(const VarDecl *v) {
     auto *cast = dyn_cast_or_null<ImplicitCastExpr>(v->getInit());
     auto *c = cast && cast->getCastKind() == CK_BitCast ? dyn_cast<CallExpr>(cast->getSubExpr()) : nullptr;
@@ -397,10 +465,14 @@ struct Lower {
         (integerRecord && integerRecord != record) || ctx.getCharWidth() != 8)
       return fail(v->getLocation(),"expected allocation of a complete ordinary integer record");
     auto *size = dyn_cast<UnaryExprOrTypeTraitExpr>(c->getArg(0));
-    if (!size || size->getKind() != UETT_SizeOf ||
-        !ctx.hasSameType(size->getTypeOfArgument(),ptr->getPointeeType()))
+    const auto *literal = dyn_cast<IntegerLiteral>(c->getArg(0));
+    if (literal && (!ctx.hasSameType(literal->getType(),ctx.getSizeType()) ||
+                    literal->getValue().isZero() || literal->getValue().getActiveBits() > 32))
+      return fail(c->getExprLoc(),"unsupported literal allocation request");
+    if (!literal && (!size || size->getKind() != UETT_SizeOf ||
+        !ctx.hasSameType(size->getTypeOfArgument(),ptr->getPointeeType())))
       return fail(c->getExprLoc(),"allocation requires sizeof of the destination record type");
-    if (!size->isArgumentType()) {
+    if (size && !size->isArgumentType()) {
       auto *deref = dyn_cast<UnaryOperator>(size->getArgumentExpr()->IgnoreParens());
       if (!deref || deref->getOpcode()!=UO_Deref || binding(deref->getSubExpr()) != v)
         return fail(c->getExprLoc(),"unbound sizeof allocation operand");
@@ -409,27 +481,10 @@ struct Lower {
     auto bytes = ctx.getTypeSizeInChars(object).getQuantity();
     if (bytes <= 0 || bytes > UINT32_MAX) return fail(v->getLocation(),"unsupported object extent");
     if (!integerRecord) {
-      integerRecord = record;
-      IntegerRecordLayout layout{0,static_cast<unsigned>(bytes),
-        static_cast<unsigned>(ctx.getTypeAlignInChars(object).getQuantity()),
-        static_cast<unsigned>(ctx.getTypeAlignInChars(ctx.IntTy).getQuantity()),{}};
-      for (auto *f : record->fields()) {
-        if (!f->getIdentifier() || f->hasAttrs() || f->isBitField() ||
-            !ctx.hasSameType(f->getType(),ctx.IntTy) || ctx.getFieldOffset(f)%8)
-          return fail(f->getLocation(),"unsupported integer record member");
-        layout.offsets.push_back(ctx.getFieldOffset(f)/8);
-      }
-      if (externalDeclaration) {
-        for (auto *decl : ctx.getTranslationUnitDecl()->decls()) {
-          if (decl == record) break;
-          if (auto *r = dyn_cast<RecordDecl>(decl); r && r->isCompleteDefinition() && !r->isImplicit())
-            ++layout.record;
-        }
-      }
-      program.integerRecord = layout;
+      if (!bindIntegerLayout(record,object,bytes)) return false;
       heapFamily = program.slots.size();
       program.slots.push_back({"heap",Kind::Allocator});
-      program.allocatorAlignments[heapFamily] = layout.intAlignment;
+      program.allocatorAlignments[heapFamily] = program.integerRecord->intAlignment;
       program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
       trust.insert("ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base");
     }
@@ -437,7 +492,7 @@ struct Lower {
     slots.emplace(v,dst);
     program.slots.push_back({v->getNameAsString(),Kind::Owner});
     program.slots.push_back({"extent",Kind::Symbol});
-    program.literals.push_back({key,static_cast<std::uint64_t>(bytes)});
+    program.literals.push_back({key,literal ? literal->getValue().getZExtValue() : static_cast<std::uint64_t>(bytes)});
     unsigned next = fresh();
     auto& block = program.blocks[current];
     block.guard = Guard::TryAllocSized;
@@ -454,6 +509,87 @@ struct Lower {
     auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
     return field && field->getParent() == integerRecord && ctx.hasSameType(member->getType(),ctx.IntTy) ?
       field : nullptr;
+  }
+  std::optional<DefinitionSite> lowerCallSite(const CallExpr *call) {
+    auto loc = call->getExprLoc();
+    const auto *callee = call->getDirectCallee();
+    const auto *ref = dyn_cast<DeclRefExpr>(operand(call->getCallee()));
+    if (!inLocalProvider && externalDeclaration && callee == externalDeclaration) {
+      if (!ref || ref->getDecl() != callee || call->getNumArgs() != 1 || callee->getNumParams() != 1)
+        return {};
+      const auto formal = callee->getParamDecl(0)->getOriginalType();
+      if (!formal->isPointerType() || !formal->getPointeeType().isConstQualified()) return {};
+      const auto *arg = call->getArg(0)->IgnoreParens();
+      unsigned loan = program.slots.size();
+      bool temporary = false;
+      if (!arg->HasSideEffects(ctx) && arg->isNullPointerConstant(ctx,Expr::NPC_ValueDependentIsNotNull)) {
+        program.slots.push_back({"null",Kind::Loan});
+        emit(Op::SetNull,loan,0,loc);
+      } else {
+        if (!integerRecord || formal->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
+        if (auto *conversion = dyn_cast<ImplicitCastExpr>(arg); conversion && conversion->getCastKind() == CK_NoOp)
+          arg = conversion->getSubExpr();
+        const auto *actual = binding(arg);
+        if (!actual || !slots.count(actual) || !actual->getType()->isPointerType() ||
+            actual->getType()->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
+        auto slot = slots.at(actual);
+        if (program.slots[slot].kind == Kind::Loan) loan = slot;
+        else if (program.slots[slot].kind == Kind::Owner) {
+          program.slots.push_back({"reader",Kind::Loan});
+          emit(Op::Shared,slot,loan,loc);
+          temporary = true;
+        } else return {};
+      }
+      auto site = DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())};
+      emit(Op::CallLocal,0,0,loc);
+      program.blocks[current].instructions.back().arguments.emplace_back(loan);
+      localCalls.push_back({site,callee});
+      if (temporary) emit(Op::End,loan,0,loc);
+      return site;
+    }
+    if (inLocalProvider || !ref || ref->getDecl() != callee || !callee ||
+        callee->getPreviousDecl() || callee->getMostRecentDecl() != callee ||
+        !callee->doesThisDeclarationHaveABody() || callee->getStorageClass() != SC_Static ||
+        callee->hasAttrs() || callee->isInlineSpecified() || callee->isVariadic() ||
+        !callee->getType()->getAs<FunctionProtoType>() || call->getNumArgs() != callee->getNumParams() ||
+        !(ctx.hasSameType(callee->getReturnType(),ctx.IntTy) || callee->getReturnType()->isVoidType()) ||
+        !ctx.getSourceManager().isWrittenInMainFile(callee->getLocation())) return {};
+    const auto *receiver = bound && bound->count(callee) ? bound->at(callee).exclusiveReceiver : nullptr;
+    if (receiver) {
+      const unsigned pos = receiver->getFunctionScopeIndex();
+      const auto *base = binding(call->getArg(pos));
+      const Expr *value = call->getArg(1-pos);
+      if (!base || !slots.count(base) || program.slots[slots.at(base)].kind != Kind::Owner ||
+          !ctx.hasSameType(base->getType(),receiver->getOriginalType()) ||
+          receiver->getType()->getPointeeType()->getAsRecordDecl() != integerRecord ||
+          call->getArg(pos)->HasSideEffects(ctx) || value->HasSideEffects(ctx)) return {};
+      auto scalar = scalarValue(value);
+      if (!scalar) return {};
+      unsigned loan = program.slots.size();
+      program.slots.push_back({"writer",Kind::Loan});
+      emit(Op::Exclusive,slots.at(base),loan,loc);
+      auto site = DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())};
+      emit(Op::CallLocal,0,0,loc);
+      auto &args = program.blocks[current].instructions.back().arguments;
+      args = pos == 0 ? std::vector<CallArgument>{loan,*scalar} : std::vector<CallArgument>{*scalar,loan};
+      localCalls.push_back({site,callee});
+      emit(Op::End,loan,0,loc);
+      return site;
+    }
+    if (callee->getNumParams() > 1) return {};
+    std::optional<DefinitionSite> actual;
+    if (callee->getNumParams()) {
+      const auto *param = callee->getParamDecl(0);
+      if (!plainParameter(param) || param->hasAttrs() ||
+          !ctx.hasSameType(param->getOriginalType(),ctx.IntTy)) return {};
+      actual = scalarValue(call->getArg(0));
+      if (!actual) return {};
+    }
+    auto site = DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())};
+    emit(Op::CallLocal,0,0,loc);
+    if (actual) program.blocks[current].instructions.back().arguments.emplace_back(*actual);
+    localCalls.push_back({site,callee});
+    return site;
   }
   std::optional<DefinitionSite> scalarValue(const Expr *expr) {
     if (!ctx.hasSameType(expr->getType(),ctx.IntTy)) return {};
@@ -475,63 +611,7 @@ struct Lower {
       program.blocks[current].instructions.back().operands = std::array{*left,*right};
       return site;
     }
-    if (auto *call = dyn_cast<CallExpr>(expr)) {
-      const auto *callee = call->getDirectCallee();
-      const auto *ref = dyn_cast<DeclRefExpr>(operand(call->getCallee()));
-      if (!inLocalProvider && externalDeclaration && callee == externalDeclaration) {
-        if (!ref || ref->getDecl() != callee || call->getNumArgs() != 1 || callee->getNumParams() != 1)
-          return {};
-        const auto formal = callee->getParamDecl(0)->getOriginalType();
-        if (!formal->isPointerType() || !formal->getPointeeType().isConstQualified()) return {};
-        const auto *arg = call->getArg(0)->IgnoreParens();
-        unsigned loan = program.slots.size();
-        bool temporary = false;
-        if (!arg->HasSideEffects(ctx) && arg->isNullPointerConstant(ctx,Expr::NPC_ValueDependentIsNotNull)) {
-          program.slots.push_back({"null",Kind::Loan});
-          emit(Op::SetNull,loan,0,loc);
-        } else {
-          if (!integerRecord || formal->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
-          if (auto *conversion = dyn_cast<ImplicitCastExpr>(arg); conversion && conversion->getCastKind() == CK_NoOp)
-            arg = conversion->getSubExpr();
-          const auto *actual = binding(arg);
-          if (!actual || !slots.count(actual) || !actual->getType()->isPointerType() ||
-              actual->getType()->getPointeeType()->getAsRecordDecl() != integerRecord) return {};
-          auto slot = slots.at(actual);
-          if (program.slots[slot].kind == Kind::Loan) loan = slot;
-          else if (program.slots[slot].kind == Kind::Owner) {
-            program.slots.push_back({"reader",Kind::Loan});
-            emit(Op::Shared,slot,loan,loc);
-            temporary = true;
-          } else return {};
-        }
-        auto site = definition();
-        emit(Op::CallLocal,0,0,loc);
-        program.blocks[current].instructions.back().arguments.emplace_back(loan);
-        localCalls.push_back({site,callee});
-        if (temporary) emit(Op::End,loan,0,loc);
-        return site;
-      }
-      if (inLocalProvider || !ref || ref->getDecl() != callee || !callee ||
-          callee->getPreviousDecl() || callee->getMostRecentDecl() != callee ||
-          !callee->doesThisDeclarationHaveABody() || callee->getStorageClass() != SC_Static ||
-          callee->hasAttrs() || callee->isInlineSpecified() || callee->isVariadic() ||
-          !callee->getType()->getAs<FunctionProtoType>() || call->getNumArgs() != callee->getNumParams() ||
-          callee->getNumParams() > 1 || !ctx.hasSameType(callee->getReturnType(),ctx.IntTy) ||
-          !ctx.getSourceManager().isWrittenInMainFile(callee->getLocation())) return {};
-      std::optional<DefinitionSite> actual;
-      if (callee->getNumParams()) {
-        const auto *param = callee->getParamDecl(0);
-        if (!plainParameter(param) || param->hasAttrs() ||
-            !ctx.hasSameType(param->getOriginalType(),ctx.IntTy)) return {};
-        actual = scalarValue(call->getArg(0));
-        if (!actual) return {};
-      }
-      auto site = definition();
-      emit(Op::CallLocal,0,0,loc);
-      if (actual) program.blocks[current].instructions.back().arguments.emplace_back(*actual);
-      localCalls.push_back({site,callee});
-      return site;
-    }
+    if (auto *call = dyn_cast<CallExpr>(expr)) return lowerCallSite(call);
     if (const auto *lit = dyn_cast<IntegerLiteral>(expr)) {
       auto site = definition();
       emit(Op::DefineInt,0,0,loc);
@@ -621,10 +701,16 @@ struct Lower {
         if (!result) return fail(loc,"unsupported scalar return");
         program.blocks[current].scalarReturn = *result;
     } else {
-        if (!ctx.hasSameType(value->getType(), ctx.IntTy))
+        if (!ctx.hasSameType(value->getType(), inspection->field->getType()))
           return fail(loc, "unsupported inspection result conversion");
+        if (const auto *cast = dyn_cast<ImplicitCastExpr>(value); cast && cast->getCastKind() == CK_IntegralCast) {
+          const auto *literal = dyn_cast<IntegerLiteral>(cast->getSubExpr()->IgnoreParens());
+          if (!literal || !literal->getValue().isZero()) return fail(loc,"unsupported scalar conversion");
+          value = literal;
+        }
         if (const auto *literal = dyn_cast<IntegerLiteral>(value)) {
-          program.blocks[current].scalarReturn = literal->getValue().getSExtValue();
+          if (literal->getValue().getActiveBits() > 63) return fail(loc,"literal exceeds wire range");
+          program.blocks[current].scalarReturn = static_cast<std::int64_t>(literal->getValue().getZExtValue());
         } else {
           const auto *load = dyn_cast<ImplicitCastExpr>(value);
           const auto *member = load && load->getCastKind() == CK_LValueToRValue ?
@@ -632,7 +718,7 @@ struct Lower {
           const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
           if (!field || !member->isArrow() || binding(member->getBase()) != inspection->source ||
               field->getParent() != inspection->field->getParent() || field->isBitField() ||
-              field->hasAttrs() || !ctx.hasSameType(field->getType(), ctx.IntTy) ||
+              field->hasAttrs() || !ctx.hasSameType(field->getType(), inspection->field->getType()) ||
               member->getType().isVolatileQualified())
             return fail(loc, "unsupported scalar result place or load");
           auto& block = program.blocks[current];
@@ -647,7 +733,7 @@ struct Lower {
   }
   IntProjection project(const FieldDecl *field) const {
     // This profile introduces exactly one record, designated by the formal.
-    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), ctx.getIntWidth(ctx.IntTy), ctx.getFieldOffset(field)};
+    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), ctx.getIntWidth(field->getType()), ctx.getFieldOffset(field), scalarSignatureType(ctx,field->getType())};
   }
   bool body(const FunctionDecl *fn) {
     if (!stmt(fn->getBody(), true)) return false;
@@ -660,6 +746,35 @@ struct Lower {
     }
     return true;
   }
+  void bindScalarParameters(const FunctionDecl *provider,std::vector<FormalArgument>& formals) {
+    scalarLocals.clear();
+    const auto *receiver = bound && bound->count(provider) ?
+        bound->at(provider).exclusiveReceiver : nullptr;
+    for (auto *arg : provider->parameters()) {
+      if (arg == receiver) {
+        unsigned loan = program.slots.size();
+        program.slots.push_back({"receiver",Kind::Loan});
+        slots.emplace(arg,loan);
+        formals.push_back({FormalUse::Exclusive,loan});
+      } else {
+        formals.push_back({FormalUse::Int});
+        const unsigned ordinal = program.blocks[current].instructions.size();
+        emit(Op::ArgumentInt,arg->getFunctionScopeIndex(),0,arg->getLocation());
+        scalarLocals.emplace(arg,DefinitionSite{current,ordinal});
+      }
+    }
+  }
+  bool receiverBody(const FunctionDecl *fn, const ParmVarDecl *receiver) {
+    auto object = receiver->getType()->getPointeeType();
+    auto *record = object->getAsRecordDecl();
+    if (!record || !(record = record->getDefinition()) || object.hasQualifiers())
+      return fail(receiver->getLocation(),"expected complete receiver record");
+    if (!bindIntegerLayout(record,object,ctx.getTypeSizeInChars(object).getQuantity())) return false;
+    inLocalProvider = true;
+    program.localEntries[current].returnsVoid = fn->getReturnType()->isVoidType();
+    bindScalarParameters(fn,program.localEntries[current].parameters);
+    return body(fn) && localCalls.empty();
+  }
   bool localBodies() {
     std::map<const FunctionDecl *,unsigned> entries;
     inLocalProvider = true;
@@ -671,20 +786,15 @@ struct Lower {
         if (call.provider == externalDeclaration) {
           const unsigned formal = program.slots.size();
           program.slots.push_back({"formal",Kind::Loan});
-          program.localEntries.emplace(entry,std::vector<FormalArgument>{{FormalUse::NullableShared,formal}});
+          program.localEntries.emplace(entry,LocalSignature{{{FormalUse::NullableShared,formal}}});
           externalEntries.emplace(call.provider,entry);
           // A feasible plain return cannot supply the scalar call result.
           program.blocks[call.site.block].instructions[call.site.instruction].a = entry;
           continue;
         }
-        auto &formals = program.localEntries[entry];
-        scalarLocals.clear();
-        if (call.provider->getNumParams()) {
-          formals.push_back({FormalUse::Int});
-          const auto *arg = call.provider->getParamDecl(0);
-          emit(Op::ArgumentInt,0,0,arg->getLocation());
-          scalarLocals.emplace(arg,DefinitionSite{entry,0});
-        }
+        program.localEntries[entry].returnsVoid = call.provider->getReturnType()->isVoidType();
+        auto &formals = program.localEntries[entry].parameters;
+        bindScalarParameters(call.provider,formals);
         if (!body(call.provider)) return false;
       }
       program.blocks[call.site.block].instructions[call.site.instruction].a = entry;
@@ -719,7 +829,7 @@ struct Lower {
       return true;
     }
     if (annotation(p) == "crust.own" && annotation(f) == "crust.verified" &&
-        basePointer(p->getOriginalType())) {
+        consumeBase(p->getOriginalType())) {
       unsigned slot = program.slots.size();
       slots.emplace(p, slot);
       program.slots.push_back({"arg" + std::to_string(p->getFunctionScopeIndex()), Kind::Owner});
@@ -966,7 +1076,7 @@ struct Lower {
     QualType sourceType = contract.parameter->getType();
     if (const auto *cast = dyn_cast<ImplicitCastExpr>(actual->IgnoreParens());
         cast && cast->getCastKind() == CK_BitCast && ctx.hasSameType(sourceType,ctx.VoidPtrTy) &&
-        ctx.hasSameType(cast->getType(),sourceType) && basePointer(cast->getSubExpr()->getType())) {
+        ctx.hasSameType(cast->getType(),sourceType) && consumeBase(cast->getSubExpr()->getType())) {
       actual = cast->getSubExpr();
       sourceType = actual->getType();
     }
@@ -1343,6 +1453,9 @@ struct Lower {
     }
     if (auto *c = dyn_cast<CallExpr>(s)) {
       if (!closedScalar()) return call(c,nullptr);
+      if (c->getType()->isVoidType() && bound && bound->count(c->getDirectCallee()) &&
+          bound->at(c->getDirectCallee()).exclusiveReceiver)
+        return lowerCallSite(c).has_value() || fail(loc,"unsupported void provider call");
       if (!libraryCall(c,Builtin::BIfree) || c->getNumArgs()!=1) return fail(loc,"unsupported call effect");
       auto *conv = dyn_cast<ImplicitCastExpr>(c->getArg(0));
       auto *owner = conv && conv->getCastKind()==CK_BitCast ? binding(conv->getSubExpr()) : nullptr;
@@ -1429,7 +1542,12 @@ struct Lower {
     }
     if (auto *r = dyn_cast<ReturnStmt>(s)) {
       if (closedScalar() || inspection) {
-        if (!r->getRetValue()) return fail(loc,"missing scalar return");
+        if (!r->getRetValue()) {
+          if (!inLocalProvider || program.localEntries.empty() || !program.localEntries.rbegin()->second.returnsVoid)
+            return fail(loc,"missing scalar return");
+          current = fresh();
+          return true;
+        }
         return scalarExit(r->getRetValue(),loc);
       }
       if (exportingFunction) return returnInterface(r);

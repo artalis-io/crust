@@ -41,6 +41,25 @@ check("CR007", blocks=replace(4, "return"))
 check("verified", blocks=replace(2, "move 1 5 @3", "move 5 1 @3", "export_aggregate 0 @3", "return"))
 print("16 aggregate CFG obligations checked")
 
+# The result owns two children of the same family. Only the receiver's byte
+# allocation may be lent with live children. Every failure arm still closes.
+tree = ["aggregate_result 0 3 1 2", "size_bits 64", "extent_literal 6 16",
+        "slot 0 owner", "slot 1 owner", "slot 2 owner", "slot 3 allocator",
+        "slot 4 loan", "slot 5 loan", "slot 6 symbol"]
+def branch(ops):
+    return [["try_alloc_sized 0 3 6 @1 1 6"], ["try_alloc_with 1 3 @2 2 5"],
+            ["try_alloc_with 2 3 @3 3 4"], [*ops, "export_aggregate 0 @4", "return"],
+            ["destroy_with 1 3 @5", "edges 5"], ["destroy_with 0 3 @6", "edges 6"],
+            ["export_null @7", "return"]]
+
+for mode in ("exclusive", "shared"):
+    parent = mode+" 0 4 @4"
+    check("verified", prefix=tree, blocks=branch([parent, "end 4 @4"]))
+    for unauthorized in (["shared 2 5 @4", parent], [parent, "shared 2 5 @4"],
+                         [parent, "destroy_with 1 3 @4"]):
+        check("CR003", prefix=tree, blocks=branch(unauthorized))
+    check("CR008", prefix=tree, blocks=branch([parent, "read 4 @4"]))
+
 # A member and a tag can have the same spelling in C. The origin and
 # projected interface remain distinct tags. The witness binds the tuple.
 for origin, member, interface in [("Box","Box","Handle"),("Box","Handle","Handle")]:
@@ -55,3 +74,9 @@ for invalid in ("first_member Box base Box 0","first_member Box base Handle 1",
                 "first_member Box base Handle 00","first_member Box bad-name Handle 0"):
     check("CR900",prefix=[slots[0],invalid,*slots[1:]])
 print("6 first-member namespace and layout obligations checked")
+
+# Carry the active parent loan across a block boundary in the witness.
+live_loan = branch([])
+live_loan[3] = ["exclusive 0 4 @4", "edges 7"]
+live_loan.append(["end 4 @8","export_aggregate 0 @8","return"])
+check("verified", prefix=tree, blocks=live_loan)

@@ -1,0 +1,127 @@
+{
+  "candidate_manifest_sha256": "e181cbf270d73b5ffe3a9b67bee4dc1b4c28ec4b8009b4a521255fb30b333b46",
+  "manifest_files": 605,
+  "sanitizer": [
+    "100% tests passed, 0 tests failed out of 89",
+    "",
+    "Total Test time (real) = 362.48 sec"
+  ],
+  "consumer_free": [
+    "100% tests passed, 0 tests failed out of 65",
+    "",
+    "Total Test time (real) = 125.79 sec"
+  ],
+  "lean_models": [
+    "Ownership",
+    "ResourceCFG",
+    "Construction",
+    "InputComposition",
+    "Interface",
+    "MultipartLedger",
+    "Mutation",
+    "Package",
+    "PackageWitness",
+    "ParserCFG",
+    "Range",
+    "SearchPrefix",
+    "Temporal",
+    "View"
+  ],
+  "differential_suites": [
+    "tests/differential/compare.py",
+    "tests/differential/resource_cfg.py",
+    "tests/differential/reborrows.py",
+    "tests/differential/initialization.py",
+    "tests/kernel/conditional.py",
+    "tests/differential/conditional_resize_review.py",
+    "tests/differential/scalar_graph_review.py",
+    "tests/differential/consumer_completeness.py",
+    "tests/differential/symbolic_room.py",
+    "tests/differential/bound_extents.py",
+    "tests/differential/c_integer_arithmetic.py",
+    "tests/differential/arithmetic_entry_environments.py",
+    "tests/differential/resource_views.py",
+    "tests/differential/resource_mutation.py",
+    "tests/differential/construction.py",
+    "tests/differential/package.py",
+    "tests/differential/package_seal.py",
+    "tests/differential/mutation.py",
+    "tests/differential/range.py",
+    "tests/differential/temporal.py",
+    "tests/differential/package_witness.py",
+    "tests/differential/parser_cfg_witness.py"
+  ],
+  "local_call_cases": 44,
+  "typed_memory": "Two source receipts, copied values checked after destruction, semantic and correspondence mutations refused",
+  "linked": {
+    "r5": {
+      "ownership": "native-invocation-checked",
+      "caller_replay": "accepted",
+      "caller_graph_sha256": "4b2be6057fa1931142f36dbc34002865e0cb3634b30e8225428178fec7961e80",
+      "trust": [
+        "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base",
+        "no unmodeled interfering writer",
+        "controlled configured compile and link"
+      ]
+    },
+    "r6": {
+      "ownership": "native-invocation-checked",
+      "caller_replay": "accepted",
+      "caller_graph_sha256": "8b16c485007d24eef30c7eeb4e59ab79422753f2fd137ca67251ee94f69d429c",
+      "trust": [
+        "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base",
+        "no unmodeled interfering writer",
+        "controlled configured compile and link"
+      ]
+    }
+  },
+  "probes": [
+    [
+      "kl_http_client_pool_idle_count",
+      "verified_provider",
+      "accepted"
+    ],
+    [
+      "hl_smtp_transport_dop_expired",
+      "verified_provider",
+      "accepted"
+    ],
+    [
+      "bn_moe_cache_capacity_internal",
+      "verified_provider",
+      "accepted"
+    ],
+    [
+      "ifn_inkling_checkpoint_count",
+      "verified_provider",
+      "accepted"
+    ],
+    [
+      "sh_worker_pool_size",
+      "verified_provider",
+      "accepted"
+    ]
+  ],
+  "corpora": {
+    "r7": "3b6c4a335a0251e550266add85d8e3dfd92a54e0ce83b2fe449638a834fe82b5",
+    "f2": "872131b0401b575376173a0ed60c7e24c8f68613c5f39f46d938db1d9a6b60af",
+    "f3": "9fa1deac22d37ee112c2eb23e1469186252719d5102531d6d72d13c679272d20"
+  },
+  "signature_matrix": [
+    "int int 32 2844235dc426d5e4c46ed2f5d7c040491f0b3d28ee25e796b87986790459f53a",
+    "unsigned uint 32 07632299c18416159858157e7f81ba253bf48b3a8e55cfe4f0d4e2ce86290338",
+    "long long 64 b11cdc30d68f3bbff10fc6743d564ef3a853c2d3142a2764efa762131b0441f7",
+    "unsigned long ulong 64 145093c7f3351369bb3d3bad87ba3b8d70c50479706efcff7e1998a56d187981",
+    "long long llong 64 141aedffaa405ca4496a623ec5e09965d9834a69bcd2d0f65c385380a6363a6f",
+    "unsigned long long ullong 64 3987389a98e8671b239720ba19a558ff7dca507754561300190fb9ae9d5f00ac"
+  ],
+  "signature_and_frame_tests": [
+    "source correspondence refused signedness",
+    "source correspondence refused width",
+    "source correspondence refused rank",
+    "source correspondence refused null value",
+    "source correspondence refused substitution",
+    "typed provider replayed; incompatible theorem and unsupported effect claims refused",
+    "mixed shared and owned inputs replayed; substituted frame and release refused"
+  ]
+}

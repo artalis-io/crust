@@ -37,6 +37,16 @@ struct SuspendedCall {
                std::tie(other.block,other.instruction,other.definitions,other.arguments,other.places);
     }
 };
+struct AllocationRecord {
+    unsigned allocator;
+    std::uint64_t extent;
+    std::optional<unsigned> alignment;
+    std::map<unsigned,std::int64_t> cells;
+    bool operator<(const AllocationRecord& other) const {
+        return std::tie(allocator,extent,alignment,cells) <
+               std::tie(other.allocator,other.extent,other.alignment,other.cells);
+    }
+};
 struct State {
     Bindings bindings;
     // On owners this is allocation extent, on metadata places it is the stored value.
@@ -45,12 +55,12 @@ struct State {
     // A present prefix belongs to the allocation lifetime, even when it is zero.
     std::vector<std::optional<std::uint64_t>> prefixes;
     ScalarValues definitions = {};
-    std::map<unsigned,std::map<unsigned,std::int64_t>> cells = {};
+    std::map<unsigned,AllocationRecord> allocations = {};
     unsigned cursor = 0;
     std::optional<SuspendedCall> call = {};
     bool operator<(const State& other) const {
-        return std::tie(bindings, extents, prefixes, definitions, cells, cursor, call) <
-               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.cells, other.cursor, other.call);
+        return std::tie(bindings, extents, prefixes, definitions, allocations, cursor, call) <
+               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.allocations, other.cursor, other.call);
     }
 };
 constexpr int unknownExtent = -1;
@@ -133,7 +143,7 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::Shared: case Op::Exclusive: return (a == Kind::Owner || a == Kind::Child || a == Kind::Loan) && b == Kind::Loan;
     case Op::ViewBind: return a == Kind::Owner && b == Kind::View;
     case Op::InitBytes: case Op::ViewPark: case Op::ViewResume: return a == Kind::View;
-    case Op::StoreMember: return a == Kind::Owner;
+    case Op::StoreMember: return a == Kind::Owner || a == Kind::Loan;
     case Op::LoadMember: case Op::ReadField: return a == Kind::Loan;
     case Op::End: return a == Kind::Loan || a == Kind::View;
     case Op::Read: case Op::Write: return a == Kind::Owner || a == Kind::Child || a == Kind::Loan || a == Kind::View;
@@ -449,6 +459,13 @@ bool borrowed(const Bindings& state, unsigned slot) {
     return std::find(state.begin(), state.end(), target) != state.end() ||
            std::find(state.begin(), state.end(), -target) != state.end();
 }
+bool conflictingWriterAccess(const Bindings& state, unsigned backing, unsigned permission) {
+    const int target = static_cast<int>(backing) + 2;
+    for (unsigned slot = 0; slot < state.size(); ++slot)
+        if (slot != permission && (state[slot] == target || state[slot] == -target))
+            return true;
+    return false;
+}
 bool isField(const AggregateResult& tree, unsigned slot) {
     return std::find(tree.fields.begin(), tree.fields.end(), slot) != tree.fields.end();
 }
@@ -533,37 +550,42 @@ Result step(const Program& p, const Instruction& i, State& current,
     if (i.op == Op::StoreMember || i.op == Op::LoadMember) {
         const bool write = i.op == Op::StoreMember;
         unsigned backing = i.a;
-        if (!write) {
+        if (p.slots[i.a].kind == Kind::Loan) {
             const int loan = current.bindings[i.a];
-            if (loan < 2 || static_cast<unsigned>(loan-2) >= current.bindings.size())
-                return {"CR003", "typed load requires a current shared loan", i.line};
-            backing = static_cast<unsigned>(loan-2);
+            const int origin = (write ? -loan : loan) - 2;
+            if (origin < 0 || static_cast<unsigned>(origin) >= current.bindings.size() ||
+                p.slots[origin].kind != Kind::Owner || (write && borrowed(current.bindings,i.a)))
+                return {"CR003", "typed access requires a current direct permission", i.line};
+            backing = static_cast<unsigned>(origin);
         }
+        if (write && conflictingWriterAccess(current.bindings,backing,i.a))
+            return {"CR003", "typed write conflicts with another live permission", i.line};
         const int family = current.bindings[backing] - firstAllocatorTag;
-        const auto extent = literalBytes(p,current.extents[backing]);
-        const auto guarantee = p.allocatorAlignments.find(static_cast<unsigned>(family));
+        const auto allocation = current.allocations.find(backing);
         const auto& layout = *p.integerRecord;
-        if (family < 0 || !extent || *extent < layout.bytes || guarantee == p.allocatorAlignments.end() ||
-            guarantee->second % layout.alignment)
+        if (family < 0 || allocation == current.allocations.end() ||
+            allocation->second.allocator != static_cast<unsigned>(family) ||
+            allocation->second.extent < layout.bytes || !allocation->second.alignment ||
+            *allocation->second.alignment % layout.alignment)
             return {"CR008", "typed access lacks live aligned record storage", i.line};
+        auto& cells = allocation->second.cells;
         if (write) {
             const auto rhs = current.definitions.find({i.value->block,i.value->instruction});
-            if (rhs == current.definitions.end() || borrowed(current.bindings,backing))
+            if (rhs == current.definitions.end())
                 return {"CR003", "store lacks an executed operand or exclusive authority", i.line};
-            current.cells[backing][i.projection->member] = rhs->second;
+            cells[i.projection->member] = rhs->second;
         } else {
-            const auto record = current.cells.find(backing);
-            if (!site || record == current.cells.end() || !record->second.count(i.projection->member))
+            if (!site || !cells.count(i.projection->member))
                 return {"CR008", "typed load requires an initialized member", i.line};
-            current.definitions[{site->block,site->instruction}] = record->second.at(i.projection->member);
+            current.definitions[{site->block,site->instruction}] = cells.at(i.projection->member);
         }
         return {};
     }
     if (i.op == Op::DestroySizedValue) {
         const auto operand = current.definitions.find({i.value->block,i.value->instruction});
-        const auto extent = literalBytes(p,current.extents[i.a]);
-        if (operand == current.definitions.end() || operand->second < 0 || !extent ||
-            static_cast<std::uint64_t>(operand->second) != *extent)
+        const auto allocation = current.allocations.find(i.a);
+        if (operand == current.definitions.end() || operand->second < 0 || allocation == current.allocations.end() ||
+            allocation->second.allocator != i.b || static_cast<std::uint64_t>(operand->second) != allocation->second.extent)
             return {"CR008", "executed size differs from live allocation extent", i.line};
         return step(p, Instruction{Op::DestroyWith,i.a,i.b,i.line}, current);
     }
@@ -688,6 +710,7 @@ Result step(const Program& p, const Instruction& i, State& current,
                     return error("CR008", "result extent or initialized-prefix obligation failed");
             }
             for (auto field : tree.fields) {
+                current.allocations.erase(field);
                 current.prefixes[field].reset();
                 retireViews(state, field);
                 state[field] = empty;
@@ -696,14 +719,21 @@ Result step(const Program& p, const Instruction& i, State& current,
             retireViews(state, tree.root);
             state[tree.root] = empty;
             current.extents[tree.root] = unknownExtent;
+            current.allocations.erase(tree.root);
             current.prefixes[tree.root].reset();
             return {};
         }
         if (i.a == tree.root && (i.op == Op::Move || i.op == Op::Destroy || i.op == Op::DestroyWith ||
                                  i.op == Op::Shared || i.op == Op::Exclusive)) {
-            for (auto field : tree.fields)
-                if (!vacant(state[field])) return error("CR003", "has an outstanding owned field");
-            if (i.op != Op::Shared && i.op != Op::Exclusive)
+            const bool lending = i.op == Op::Shared || i.op == Op::Exclusive;
+            for (auto field : tree.fields) {
+                if (vacant(state[field])) continue;
+                if (!lending || !current.prefixes[i.a].has_value())
+                    return error("CR003", "has an outstanding owned field");
+                if (borrowed(state, field))
+                    return error("CR003", "has a child with an active permission");
+            }
+            if (!lending)
                 for (auto field : tree.fields) state[field] = empty;
         }
     }
@@ -793,7 +823,7 @@ Result step(const Program& p, const Instruction& i, State& current,
             return {"CR006", p.slots[i.a].name + " requires " + source + " but operation specifies " + supplied, i.line};
         }
         retireViews(state, i.a);
-        current.cells.erase(i.a);
+        current.allocations.erase(i.a);
         binding = empty;
         current.extents[i.a] = unknownExtent;
         current.prefixes[i.a].reset();
@@ -804,6 +834,11 @@ Result step(const Program& p, const Instruction& i, State& current,
     switch (i.op) {
     case Op::Move:
         std::replace(state.begin(), state.end(), parkedTag(i.a), parkedTag(i.b));
+        current.allocations.erase(i.b);
+        if (auto allocation = current.allocations.extract(i.a); !allocation.empty()) {
+            allocation.key() = i.b;
+            current.allocations.insert(std::move(allocation));
+        }
         state[i.b] = binding;
         binding = empty;
         current.prefixes[i.b] = current.prefixes[i.a];
@@ -832,11 +867,22 @@ Result checkInstructionForms(const Program& p) {
     const unsigned signature = p.sharedInput ? p.sharedInput->resultField.bits : p.scalarSignatureBits;
     if ((p.sharedInput && p.scalarSignatureBits) || (p.scalarSignatureBits && !fits(signature,0)))
         return {"CR900", "invalid function signature"};
-    auto producesScalar = [](Op op) { return op == Op::CallLocal || op == Op::ArgumentInt || op == Op::ReadField || op == Op::NotEqualInt || op == Op::DefineInt || op == Op::LoadMember; };
+    auto producesScalar = [&](const Instruction& instruction) {
+        const auto op = instruction.op;
+        if (op == Op::CallLocal) {
+            auto signature = p.localEntries.find(instruction.a);
+            return signature != p.localEntries.end() && !signature->second.returnsVoid;
+        }
+        return op == Op::ArgumentInt || op == Op::ReadField || op == Op::NotEqualInt || op == Op::DefineInt || op == Op::LoadMember; };
+    const bool parametric = p.localEntries.count(0);
     for (const auto& entry : p.localEntries) {
-        const auto& formals = entry.second;
-        if (!p.scalarSignatureBits || !entry.first || entry.first >= p.blocks.size())
+        const auto& formals = entry.second.parameters;
+        if (!p.scalarSignatureBits || entry.first >= p.blocks.size())
             return {"CR900", "invalid local function entry"};
+        if (parametric && (!p.allocatorAlignments.empty() || p.slots.size() != 1 || p.localEntries.size() != 1 || !p.integerRecord || formals.size() != 2 ||
+                std::count_if(formals.begin(),formals.end(),[](auto f){return f.use == FormalUse::Int;}) != 1 ||
+                std::count_if(formals.begin(),formals.end(),[](auto f){return f.use == FormalUse::Exclusive;}) != 1))
+            return {"CR900","unsupported incoming provider signature"};
         std::set<unsigned> used;
         for (auto formal : formals) {
             if (formal.use == FormalUse::Int && formal.slot == 0) continue;
@@ -858,7 +904,7 @@ Result checkInstructionForms(const Program& p) {
     if (!p.integerRecord && !p.allocatorAlignments.empty()) return {"CR900", "alignment outside record profile"};
     if (p.integerRecord) {
         const auto& layout = *p.integerRecord;
-        if (!p.scalarSignatureBits || !sizedInvocation || layout.offsets.empty() || layout.offsets.size() > 128 ||
+        if (!p.scalarSignatureBits || (!sizedInvocation && !parametric) || layout.offsets.empty() || layout.offsets.size() > 128 ||
             !layout.intAlignment || !layout.alignment || layout.alignment % layout.intAlignment ||
             layout.bytes % layout.alignment) return {"CR900", "invalid integer record layout"};
         std::uint64_t end = 0;
@@ -894,18 +940,32 @@ Result checkInstructionForms(const Program& p) {
             }))
             return {"CR900", "declaration outside shared-entry profile"};
     }
+    auto fitsResult = [&](std::int64_t value) {
+        if (!p.sharedInput) return fits(signature,value);
+        const auto& type = p.sharedInput->resultField.type;
+        if (type != "int" && type != "uint" && type != "long" && type != "ulong" &&
+            type != "llong" && type != "ullong") return false;
+        if (!fits(signature,0)) return false;
+        if (type.front() != 'u') return fits(signature,value);
+        return value >= 0 && (signature == 64 || static_cast<std::uint64_t>(value) < (std::uint64_t{1} << signature));
+    };
     if (p.sharedInput) {
         const auto& formal = *p.sharedInput;
         if (formal.slot >= p.slots.size() || p.slots[formal.slot].kind != Kind::Loan ||
-            !fits(formal.resultField.bits,formal.onNull))
+            !fitsResult(formal.onNull))
             return {"CR900", "invalid nullable shared formal"};
     }
     for (const auto& block : p.blocks) {
         const unsigned pc = static_cast<unsigned>(&block - p.blocks.data());
         const unsigned fn = functionAt(pc);
+        if (parametric && (block.guard != Guard::None || block.scalarBranch ||
+            std::any_of(block.instructions.begin(),block.instructions.end(),[](const auto& op) {
+                return op.op != Op::ArgumentInt && op.op != Op::DefineInt && op.op != Op::StoreMember;
+            }))) return {"CR900","unsupported parametric provider instruction or terminator",block.line};
+
         auto bound = [&](unsigned slot) {
-            if (!fn) return true;
-            const auto& slots = p.localEntries.at(fn);
+            if (!fn && !parametric) return true;
+            const auto& slots = p.localEntries.at(fn).parameters;
             return std::any_of(slots.begin(),slots.end(),[&](auto f){return f.use != FormalUse::Int && f.slot == slot;});
         };
         for (auto target : block.successors)
@@ -967,7 +1027,7 @@ Result checkInstructionForms(const Program& p) {
                 block.scalarBranch || returns || block.unreachable || block.successors.size() != 2 ||
                 site.block > pc || functionAt(site.block) != fn ||
                 site.instruction >= p.blocks[site.block].instructions.size() ||
-                !producesScalar(p.blocks[site.block].instructions[site.instruction].op))
+                !producesScalar(p.blocks[site.block].instructions[site.instruction]))
                 return {"CR900","invalid scalar condition or definition",block.line};
         }
         if (block.scalarBranch) {
@@ -980,15 +1040,17 @@ Result checkInstructionForms(const Program& p) {
             if (targets != block.successors)
                 return {"CR900", "scalar branch disagrees with successors", block.line};
         }
+        if (returns && p.localEntries.count(fn) && p.localEntries.at(fn).returnsVoid)
+            return {"CR900", "scalar result in void function", block.line};
         if (returns && !signature)
             return {"CR900", "scalar return lacks a function signature", block.line};
         if (auto literal = std::get_if<std::int64_t>(&block.scalarReturn);
-            literal && !fits(signature,*literal))
+            literal && !fitsResult(*literal))
             return {"CR900", "return literal outside result type", block.line};
         if (auto site = std::get_if<DefinitionSite>(&block.scalarReturn);
             site && (functionAt(site->block) != fn || site->block > static_cast<unsigned>(&block - p.blocks.data()) ||
                 site->instruction >= p.blocks[site->block].instructions.size() ||
-                !producesScalar(p.blocks[site->block].instructions[site->instruction].op)))
+                !producesScalar(p.blocks[site->block].instructions[site->instruction])))
             return {"CR900", "scalar return lacks its producing instruction", block.line};
         for (const auto& i : block.instructions) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
@@ -1006,21 +1068,21 @@ Result checkInstructionForms(const Program& p) {
                     const auto use = static_cast<unsigned>(&i - block.instructions.data());
                     if (site.block > pc || (site.block == pc && site.instruction >= use) ||
                         functionAt(site.block) != fn || site.instruction >= p.blocks[site.block].instructions.size() ||
-                        !producesScalar(p.blocks[site.block].instructions[site.instruction].op))
+                        !producesScalar(p.blocks[site.block].instructions[site.instruction]))
                         return {"CR900","comparison lacks its defining operand",i.line};
                 }
             }
             if (i.literal.has_value() != (i.op == Op::DefineInt) ||
                 (i.literal && (i.a || !signature || !fits(signature,*i.literal))))
                 return {"CR900", "invalid scalar definition", i.line};
-            if (i.op == Op::ArgumentInt && (!fn || i.a >= p.localEntries.at(fn).size() || p.localEntries.at(fn)[i.a].use != FormalUse::Int)) return {"CR900","scalar parameter outside provider",i.line};
+            if (i.op == Op::ArgumentInt && ((!fn && !parametric) || i.a >= p.localEntries.at(fn).parameters.size() || p.localEntries.at(fn).parameters[i.a].use != FormalUse::Int)) return {"CR900","scalar parameter outside provider",i.line};
             if (i.op == Op::CallLocal) {
                 auto entry = p.localEntries.find(i.a);
-                if (fn || entry == p.localEntries.end() || entry->second.size() != i.arguments.size())
+                if (fn || parametric || entry == p.localEntries.end() || entry->second.parameters.size() != i.arguments.size())
                     return {"CR900","invalid local call binding",i.line};
                 std::set<unsigned> resources;
                 for (unsigned j = 0; j < i.arguments.size(); ++j) {
-                    auto formal = entry->second[j];
+                    auto formal = entry->second.parameters[j];
                     if (const auto* slot = std::get_if<unsigned>(&i.arguments[j])) {
                         if (formal.use == FormalUse::Int || *slot >= p.slots.size() || !resources.insert(*slot).second ||
                             p.slots[*slot].kind != p.slots[formal.slot].kind)
@@ -1030,12 +1092,12 @@ Result checkInstructionForms(const Program& p) {
                         const auto use = static_cast<unsigned>(&i - block.instructions.data());
                         if (formal.use != FormalUse::Int || site.block > pc || (site.block == pc && site.instruction >= use) ||
                             functionAt(site.block) != fn || site.instruction >= p.blocks[site.block].instructions.size() ||
-                            !producesScalar(p.blocks[site.block].instructions[site.instruction].op))
+                            !producesScalar(p.blocks[site.block].instructions[site.instruction]))
                             return {"CR900","incompatible actual scalar definition",i.line};
                     }
                 }
             }
-            if (fn && i.op != Op::NotEqualInt && i.op != Op::DefineInt && i.op != Op::ArgumentInt &&
+            if ((fn || parametric) && i.op != Op::NotEqualInt && i.op != Op::DefineInt && i.op != Op::ArgumentInt &&
                 (!bound(i.a) || (i.op == Op::Shared && !bound(i.b))))
                 return {"CR900","undeclared resource in local function instruction",i.line};
             if (i.value.has_value() != (i.op == Op::DestroySizedValue || i.op == Op::StoreMember))
@@ -1045,11 +1107,12 @@ Result checkInstructionForms(const Program& p) {
                 const auto pc = static_cast<unsigned>(&block - p.blocks.data());
                 const auto use = static_cast<unsigned>(&i - block.instructions.data());
                 const auto site = *i.value;
-                if ((i.op != Op::CallLocal && (i.a >= p.slots.size() || p.slots[i.a].kind != Kind::Owner)) || functionAt(site.block) != fn ||
+                if ((i.a >= p.slots.size() || (p.slots[i.a].kind != Kind::Owner &&
+                    !(i.op == Op::StoreMember && p.slots[i.a].kind == Kind::Loan))) || functionAt(site.block) != fn ||
                     (i.op == Op::DestroySizedValue && (i.b >= p.slots.size() || p.slots[i.b].kind != Kind::Allocator)) ||
                     site.block > pc || (site.block == pc && site.instruction >= use) ||
                     site.instruction >= p.blocks[site.block].instructions.size() ||
-                    !producesScalar(p.blocks[site.block].instructions[site.instruction].op))
+                    !producesScalar(p.blocks[site.block].instructions[site.instruction]))
                     return {"CR900", "invalid sized release operands", i.line};
             }
             if (returns && exports(i.op))
@@ -1063,8 +1126,8 @@ Result checkInstructionForms(const Program& p) {
             if (i.projection.has_value() != (i.op == Op::ReadField || typed))
                 return {"CR900", "field projection disagrees with opcode", i.line};
             if (typed && (!p.integerRecord || i.a >= p.slots.size() ||
-                    p.slots[i.a].kind != (i.op == Op::LoadMember ? Kind::Loan : Kind::Owner) ||
-                    i.projection->record != p.integerRecord->record || i.projection->bits != signature ||
+                    (p.slots[i.a].kind != Kind::Loan && (i.op == Op::LoadMember || p.slots[i.a].kind != Kind::Owner)) ||
+                    i.projection->type != "int" || i.projection->record != p.integerRecord->record || i.projection->bits != signature ||
                     i.projection->member >= p.integerRecord->offsets.size() ||
                     i.projection->bitOffset != std::uint64_t(p.integerRecord->offsets[i.projection->member])*8))
                 return {"CR900", "unbound typed memory operand", i.line};
@@ -1101,6 +1164,7 @@ Result checkInstructionForms(const Program& p) {
 
 static Result analyze(const Program& p, std::string* witness, std::optional<std::int64_t> expected = {}) {
     if (auto form = checkInstructionForms(p); !form.code.empty()) return form;
+    if (p.localEntries.count(0)) return {"CR902","parametric entry requires provider certificate"};
     if (p.sharedInput || (witness && p.scalarSignatureBits))
         return {"CR902", "nullable shared entry and scalar return require typed witness replay"};
     Result schema = validate(p);
@@ -1149,7 +1213,7 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             auto i = sourceBlock.instructions[ordinal];
             if (i.op == Op::CallLocal) {
                 SuspendedCall caller{index,ordinal,current.definitions,{},{}};
-                const auto& formals = p.localEntries.at(i.a);
+                const auto& formals = p.localEntries.at(i.a).parameters;
                 for (unsigned j = 0; j < formals.size(); ++j) {
                     const auto formal = formals[j];
                     if (formal.use != FormalUse::Int) {
@@ -1160,7 +1224,8 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                             const bool exclusive = formal.use == FormalUse::Exclusive;
                             const int parent = (exclusive ? -binding : binding) - 2;
                             if (parent < 0 || static_cast<unsigned>(parent) >= state.size() ||
-                                p.slots[parent].kind != Kind::Owner || vacant(state[parent]) || borrowed(state,slot))
+                                p.slots[parent].kind != Kind::Owner || vacant(state[parent]) || borrowed(state,slot) ||
+                                (exclusive && conflictingWriterAccess(state,parent,slot)))
                                 return explain({"CR003","actual argument lacks required live permission",i.line},witness);
                         }
                         caller.places.emplace(formal.slot,slot);
@@ -1200,7 +1265,9 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
         const unsigned destination = block.guard == Guard::Resize ? actual(block.destination) : block.destination;
         if (block.unreachable) return {"CR902", "reached an unverified scalar continuation", block.line};
         if (block.successors.empty()) {
-            if (p.scalarSignatureBits) {
+            const bool voidReturn = current.call && p.localEntries.at(
+                p.blocks[current.call->block].instructions[current.call->instruction].a).returnsVoid;
+            if (p.scalarSignatureBits && !voidReturn) {
                 if (std::holds_alternative<std::monostate>(block.scalarReturn))
                     return explain({"CR008", "missing scalar result", block.line},witness);
                 if (const auto* use = std::get_if<DefinitionSite>(&block.scalarReturn);
@@ -1210,11 +1277,13 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             if (current.call) {
                 const auto* literal = std::get_if<std::int64_t>(&block.scalarReturn);
                 const auto* site = std::get_if<DefinitionSite>(&block.scalarReturn);
-                const auto result = literal ? *literal : current.definitions.at({site->block,site->instruction});
+                std::optional<std::int64_t> result;
+                if (literal) result = *literal;
+                else if (site) result = current.definitions.at({site->block,site->instruction});
                 auto caller = std::move(*current.call);
                 current.call.reset();
                 current.definitions = std::move(caller.definitions);
-                current.definitions[{caller.block,caller.instruction}] = result;
+                if (result) current.definitions[{caller.block,caller.instruction}] = *result;
                 current.cursor = caller.instruction + 1;
                 schedule(caller.block,std::move(current));
                 if (seen.size() > maxStates) return {"CR901","reachable state limit exceeded"};
@@ -1295,7 +1364,9 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                 ((state[slot] != knownNull) != (edge == 0))) continue;
             Item next{target, current};
             if (block.guard == Guard::Replace) {
+                next.second.allocations.erase(destination);
                 if (edge == 0) {
+                    next.second.allocations.erase(slot);
                     retireViews(next.second.bindings, slot);
                     next.second.bindings[destination] = state[slot];
                     next.second.extents[destination] = extentValue(p, current, block.extent);
@@ -1309,7 +1380,9 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             if (block.guard == Guard::Resize) {
                 auto& out = next.second;
                 const bool live = state[slot] != knownNull;
+                out.allocations.erase(destination);
                 if (live && (edge == 0 || block.resizeFailure == ResizeFailure::Consume)) {
+                    out.allocations.erase(slot);
                     retireViews(out.bindings,slot);
                     out.bindings[slot] = empty;
                     out.extents[slot] = unknownExtent;
@@ -1327,13 +1400,20 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                 }
             }
             if (creates) {
-                next.second.cells.erase(slot);
+                next.second.allocations.erase(slot);
                 const int success = block.guard == Guard::TryAlloc ? owning : allocatorTag(block.allocator);
                 if (block.guard == Guard::TryAllocSized && edge == 0) {
                     next.second.extents[slot] = static_cast<int>(block.extent);
                     next.second.prefixes[slot] = 0;
                 }
                 next.second.bindings[slot] = edge == 0 ? success : knownNull;
+            }
+            if (edge == 0 && (block.guard == Guard::TryAllocSized || block.guard == Guard::Resize)) {
+                const auto bytes = literalBytes(p,static_cast<int>(block.extent));
+                const auto alignment = p.allocatorAlignments.find(block.allocator);
+                if (bytes) next.second.allocations.emplace(creates ? slot : destination,
+                    AllocationRecord{block.allocator,*bytes,alignment == p.allocatorAlignments.end() ?
+                        std::nullopt : std::optional<unsigned>(alignment->second),{}});
             }
             if (!seen.emplace(next,witnesses.size()).second) continue;
             witnesses.push_back({target,witness});
@@ -1422,15 +1502,18 @@ std::string dump(const Program& p) {
     std::ostringstream out;
     out << "crust-ir 1\n";
     auto projection = [&](const IntProjection& f) {
-        out << f.record << ' ' << f.member << " int " << f.bits << ' ' << f.bitOffset;
+        out << f.record << ' ' << f.member << ' ' << f.type << ' ' << f.bits << ' ' << f.bitOffset;
     };
     if (p.scalarSignatureBits) out << "scalar_function int " << p.scalarSignatureBits << '\n';
     for (const auto& entry : p.localEntries) {
-        out << "local_entry " << entry.first;
-        bool legacy = !entry.second.empty() && entry.second.front().use == FormalUse::Int &&
-            std::all_of(std::next(entry.second.begin()),entry.second.end(),[](auto f){return f.use == FormalUse::Place;});
+        if (entry.first) out << "local_entry " << entry.first;
+        else out << "formal_entry 0";
+        const auto& parameters = entry.second.parameters;
+        if (entry.second.returnsVoid) out << " void";
+        bool legacy = !entry.second.returnsVoid && !parameters.empty() && parameters.front().use == FormalUse::Int &&
+            std::all_of(std::next(parameters.begin()),parameters.end(),[](auto f){return f.use == FormalUse::Place;});
         if (!legacy) out << " params";
-        for (auto f : entry.second) {
+        for (auto f : parameters) {
             if (f.use == FormalUse::Int) { if (!legacy) out << " int"; continue; }
             if (!legacy) {
                 switch (f.use) {

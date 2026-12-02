@@ -1,0 +1,48 @@
+import ResourceCFG
+open CRust.ResourceCFG
+set_option maxRecDepth 8192
+set_option maxHeartbeats 3000000
+def wire := $wire
+def place : ScalarPlace := ⟨0,$member,⟨true,$width,3⟩⟩
+def graph : Program :=
+  {slots := [.loan],shape := none, scalarSignature := some ⟨[],place.ty⟩,
+   integerRecord := some ⟨0,$extent,$align,$intalign,place.ty,[$offsets]⟩,
+   voidEntries := $void_entries
+   localEntries := [(0,[$formals])],
+   blocks := [⟨[.argumentInt $ordinal,.storeMember 0 place 0],.ret $exit⟩,⟨[],.ret .plain⟩]}
+#guard decodeProviderGraph wire == some graph
+theorem cert : SatisfiesWriteReturn graph 0 $ordinal place := by
+  refine ⟨by decide,by decide,?_⟩
+  intro s h arg backing old z invocation incoming fits
+  let code : Program := {graph with blocks := [
+    ⟨[.defineScalar (.literal place.ty z),.storeMember arg place 0],.ret $exit⟩,
+    ⟨[],.ret .plain⟩]}
+  refine ⟨code,by rfl,?_⟩
+  apply scalarStoreReturn (pc := 0) (p := code) (entry := ?_) fits rfl rfl
+  exact ⟨incoming.valid,incoming.permission,incoming.write,incoming.storage⟩
+private def acquisition : Program :=
+  {graph with
+   slots := [.loan,.owner,.allocator,.symbol]
+   localEntries := []
+   voidEntries := []
+   literals := [(3,$extent)], allocatorAlignments := [(2,$align)],
+   blocks := [⟨[],.createSized 1 2 3 1 2⟩,
+              ⟨[.defineScalar (.literal place.ty 0),.storeMember 1 place 0,.borrow .exclusive 1 0],.edges [2]⟩,
+              ⟨[],.ret .plain⟩]}
+private def s0 := List.replicate 4 Binding.empty
+private def h0 := AllocationHistory.entry s0 (fun _ => none)
+private def q0 : ExecutionPoint := ⟨0,0,s0,h0,[],0⟩
+private def q1 := (nextPoint acquisition q0 0).getD q0
+private def q2 := (nextPoint acquisition q1 0).getD q0
+theorem inhabitedEntry : ∃ s h arg backing old, WriteEntry graph s h arg backing place old := by
+  have reached : InvocationReach acquisition s0 h0 q2 :=
+    .edge (.edge .start (outcome := 0) (by rfl : nextPoint acquisition q0 0 = some q1))
+      (outcome := 0) (by rfl : nextPoint acquisition q1 0 = some q2)
+  let live := (q2.history.live 1).getD ⟨.incoming 0,none,none⟩
+  let old := live.fields.getD ⟨0,[]⟩
+  let layout : IntegerRecordLayout := ⟨0,$extent,$align,$intalign,place.ty,[$offsets]⟩
+  refine ⟨q2.store,q2.history,0,1,old,reached.valid_history (AllocationHistory.entry_valid ..),by rfl,by rfl,?_⟩
+  exact ⟨live,layout,rfl,rfl,rfl,rfl⟩
+
+#print axioms cert
+#print axioms inhabitedEntry

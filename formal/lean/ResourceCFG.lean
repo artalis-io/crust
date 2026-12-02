@@ -292,6 +292,7 @@ structure Program where
   scalarCreations : List (Nat × Nat × Bool) := [] -- block, byte term, positive-only contract
   -- Block-local typed result definitions. The legacy wire decoder does not
   -- admit these operands until the modular checker also validates its entry.
+  voidEntries : List Nat := []
   localEntries : List (Nat × List FormalArgument) := []
   integerRecord : Option IntegerRecordLayout := none
   allocatorAlignments : List (Slot × Nat) := []
@@ -401,6 +402,14 @@ def clearFields (p : Program) (s : Store) (a : Slot) : Store :=
 def childrenVacant (p : Program) (s : Store) (a : Slot) : Bool :=
   p.shape.all fun g => g.parent != a || g.children.all fun c => (s[c]?).any vacant
 
+-- A byte-backed receiver already rejects opaque access through any loan chain.
+-- Lending it can retain live children when no descendant carries an active
+-- permission. Direct child access remains gated by fieldAccess until loan end.
+def mayLendChildren (p : Program) (s : Store) (a : Slot) : Bool :=
+  childrenVacant p s a ||
+    ((s[a]?).any (fun b => match b with | .bytes .. => true | _ => false) &&
+     p.shape.all fun g => g.parent != a || g.children.all fun c => permitted s c false)
+
 -- Follow immediate lenders with a decreasing bound, rejecting cycles in supplied facts.
 def rooted (s : Store) : Nat → Slot → Mode → Bool
   | 0, _, _ => false
@@ -492,7 +501,7 @@ def apply (p : Program) (s : Store) : Effect → Option Store
   | .destroySized src allocator _ => releaseResource p s src (some allocator)
   | .borrow mode src dst => do
     guard (rooted s (s.length+1) src mode && (s[dst]?).any vacant && fieldAccess p s src &&
-           childrenVacant p s src && permitted s src (mode == .shared))
+           mayLendChildren p s src && permitted s src (mode == .shared))
     return s.set dst (.loan mode src)
   | .finish src => do
     guard (permitted s src false)
@@ -685,16 +694,22 @@ def compatibleLoan (s : Store) (i backing : Slot) (m : Mode) : Bool :=
     | .view target w true => i == j || backing != target || (m == .shared && w.permission == .shared)
     | _ => true
 
+-- Occupancy survives an admitted loan of the receiver. This predicate checks
+-- stored facts only. Executable accesses continue to require fieldAccess.
+private def fieldOccupied (p : Program) (s : Store) (i : Slot) : Bool :=
+  fieldAccess p s i || p.shape.any (fun g =>
+    g.children.contains i && (s[g.parent]?).any owner && mayLendChildren p s g.parent)
+
 def coherent (p : Program) (s : Store) : Bool :=
   s.length == p.slots.length && s.zipIdx.all fun (value,i) =>
     match value with
     | .empty => true
     | .null => p.slots[i]? == some .owner
     | .owner via => p.slots[i]? == some .owner &&
-        via.all (fun a => p.slots[a]? == some .allocator) && fieldAccess p s i
-    | .sized f k => p.slots[i]? == some .owner && fieldAccess p s i &&
+        via.all (fun a => p.slots[a]? == some .allocator) && fieldOccupied p s i
+    | .sized f k => p.slots[i]? == some .owner && fieldOccupied p s i &&
         f.all (fun a => p.slots[a]? == some .allocator) && p.slots[k]? == some .symbol
-    | .bytes (some a) k initialized => p.slots[i]? == some .owner && fieldAccess p s i &&
+    | .bytes (some a) k initialized => p.slots[i]? == some .owner && fieldOccupied p s i &&
         p.slots[a]? == some .allocator && p.slots[k]? == some .symbol &&
         (p.literals.lookup k).any (fun bytes => bytes > 0 && initialized ≤ bytes)
     | .bytes none .. => false
@@ -1307,9 +1322,20 @@ inductive AllocationName
   | created (occurrence : Nat)
   deriving DecidableEq, BEq, Repr
 
+structure AllocationEvidence where
+  allocator : Slot
+  extent : Nat
+  alignment : Option Nat
+  deriving DecidableEq, Repr
+
+private def allocationEvidence (p : Program) (allocator key : Slot) : Option AllocationEvidence := do
+  let extent ← p.literals.lookup key
+  return ⟨allocator,extent,p.allocatorAlignments.lookup allocator⟩
+
 structure LiveAllocation where
   identity : AllocationName
   fields : Option ScalarRecord
+  evidence : Option AllocationEvidence := none
 
 structure AllocationHistory where
   next : Nat
@@ -1321,13 +1347,13 @@ variable {h : AllocationHistory} {a : LiveAllocation} {new : Option LiveAllocati
 
 def entry (s : Store) (fields : InitializedFields) : AllocationHistory :=
   ⟨0, 0, fun slot =>
-    if (s[slot]?).any owner then some ⟨.incoming slot, fields slot⟩ else none⟩
+    if (s[slot]?).any owner then some ⟨.incoming slot, fields slot, none⟩ else none⟩
 
 private def set (h : AllocationHistory) (slot : Slot) (a : Option LiveAllocation) :=
   {h with live := fun i => if i = slot then a else h.live i}
 
-def fresh (h : AllocationHistory) (slot : Slot) :=
-  {(h.set slot (some ⟨.created h.next, none⟩)) with next := h.next + 1}
+def fresh (h : AllocationHistory) (slot : Slot) (evidence : Option AllocationEvidence := none) :=
+  {(h.set slot (some ⟨.created h.next, none, evidence⟩)) with next := h.next + 1}
 
 def retire (h : AllocationHistory) (slot : Slot) := h.set slot none
 
@@ -1362,7 +1388,7 @@ theorem fresh_uninitialized (h : AllocationHistory) (slot) :
 theorem retire_absent (h : AllocationHistory) (slot) :
     (h.retire slot).live slot = none := by simp [retire, set]
 
-theorem fresh_bounded (prior : h.Bounded) : (h.fresh dst).Bounded := by
+theorem fresh_bounded (prior : h.Bounded) : (h.fresh dst evidence).Bounded := by
   intro i a n found name
   by_cases eq : i = dst
   · simp [fresh, set, eq] at found
@@ -1406,11 +1432,12 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
 
 -- The ordinal is the outcome of the resource transition, not its target PC.
 -- Successful and failed allocation may legally share a CFG destination.
-def afterEdge (h : AllocationHistory) (outcome : Nat) : Term → AllocationHistory
-  | .create dst .. | .createSized dst .. => if outcome = 0 then h.fresh dst else h
+def afterEdge (h : AllocationHistory) (p : Program) (outcome : Nat) : Term → AllocationHistory
+  | .create dst .. => if outcome = 0 then h.fresh dst else h
+  | .createSized dst a key .. => if outcome = 0 then h.fresh dst (allocationEvidence p a key) else h
   | .replace old tmp .. => if outcome = 0 then (h.retire old).fresh tmp else h
-  | .resize old tmp _ _ policy .. =>
-    if outcome = 0 then (h.retire old).fresh tmp else
+  | .resize old tmp a key policy .. =>
+    if outcome = 0 then (h.retire old).fresh tmp (allocationEvidence p a key) else
       if policy = .consume then h.retire old else h
   | .branchValue .. | .present .. | .edges .. | .ret .. | .impossible => h
 
@@ -1424,7 +1451,7 @@ theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect o
     | exact move_bounded prior
     | exact forget_bounded prior
 
-theorem afterEdge_bounded (prior : h.Bounded) (t : Term) (i) : (h.afterEdge i t).Bounded := by
+theorem afterEdge_bounded (prior : h.Bounded) (t : Term) (i) : (h.afterEdge p i t).Bounded := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
   all_goals first | exact prior | apply fresh_bounded prior |
     apply fresh_bounded (retire_bounded prior) |
@@ -1442,7 +1469,7 @@ def applyWithHistory (p : Program) (s : Store) (h : AllocationHistory) (op : Eff
 def successorWithHistory (p : Program) (s : Store) (h : AllocationHistory) (t : Term) (i : Nat) := do
   let choices ← successors p s t
   let next ← choices[i]?
-  return (next, h.afterEdge i t)
+  return (next, h.afterEdge p i t)
 
 structure FieldStamp where
   allocation : AllocationName
@@ -1501,7 +1528,7 @@ private theorem AllocationHistory.unique_set (u : h.Unique)
       (by simpa [set,ei] using hi) same.symm)
   · exact u i j a b (by simpa [set,ei] using hi) (by simpa [set,ej] using hj) same
 
-theorem AllocationHistory.unique_fresh (u : h.Unique) (bound : h.Bounded) : (h.fresh dst).Unique := by
+theorem AllocationHistory.unique_fresh (u : h.Unique) (bound : h.Bounded) : (h.fresh dst evidence).Unique := by
   apply unique_set u
   intro a i b equal _ live same
   injection equal with eq
@@ -1538,7 +1565,7 @@ theorem AllocationHistory.unique_effect (u : h.Unique) (bound : h.Bounded) (op :
     | exact unique_forget u
 
 theorem AllocationHistory.unique_edge (u : h.Unique) (bound : h.Bounded) (t : Term) (i) :
-    (h.afterEdge i t).Unique := by
+    (h.afterEdge p i t).Unique := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
   all_goals first | exact u | exact unique_fresh u bound |
     exact unique_fresh (unique_retire u) (retire_bounded bound) |
@@ -1551,7 +1578,7 @@ def AllocationHistory.Retired (h : AllocationHistory) (name : AllocationName) : 
   (∀ n, name = .created n → n < h.next)
 
 theorem AllocationHistory.retired_fresh (expired : h.Retired name) :
-    (h.fresh dst).Retired name := by
+    (h.fresh dst evidence).Retired name := by
   constructor
   · intro i a found equal
     by_cases atDst : i = dst
@@ -1601,7 +1628,7 @@ theorem AllocationHistory.retired_effect (expired : h.Retired name) (op : Effect
     | exact retired_forget expired
 
 theorem AllocationHistory.retired_edge (expired : h.Retired name) (t : Term) (i) :
-    (h.afterEdge i t).Retired name := by
+    (h.afterEdge p i t).Retired name := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
   all_goals first | exact expired | apply retired_fresh expired |
     apply retired_fresh (retired_drop expired) |
@@ -1657,14 +1684,15 @@ def executedOperand (f : BlockValues) (id : Nat) : Option ScalarDefinition := do
   guard (value.invocation == f.invocation && value.instruction == id)
   pure value
 
-private def checkedRecord (p : Program) (f : BlockValues) (slot : Slot)
+def checkedRecord (p : Program) (f : BlockValues) (slot : Slot)
     (place : ScalarPlace) : Option (LiveAllocation × IntegerRecordLayout) := do
   let layout ← p.integerRecord
-  let some (.bytes (some allocator) key _) := f.store[slot]? | none
-  let extent ← p.literals.lookup key
-  let alignment ← p.allocatorAlignments.lookup allocator
+  let some (.bytes (some allocator) _ _) := f.store[slot]? | none
   let live ← f.history.live slot
-  let .created _ := live.identity | none
+  let allocation ← live.evidence
+  guard (allocation.allocator == allocator)
+  let extent := allocation.extent
+  let alignment ← allocation.alignment
   guard (p.shape.isNone && layout.declaration == place.record && layout.intType == place.ty &&
     place.ty.signed && [16,32,64].contains place.ty.bits && place.member < layout.offsets.length &&
     layout.bytes ≤ extent && layout.alignment > 0 && alignment > 0 &&
@@ -1676,10 +1704,23 @@ private def checkedRecord (p : Program) (f : BlockValues) (slot : Slot)
      layout.offsets.Pairwise (fun a b => a + width ≤ b))
   return (live,layout)
 
-private def storeRecord (p : Program) (f : BlockValues) (slot : Slot) (place : ScalarPlace)
+-- Only a direct exclusive loan designates its origin as a writable backing.
+def writeBacking (s : Store) (arg : Slot) : Slot :=
+  match s[arg]? with
+  | some (.loan .exclusive backing) => backing
+  | _ => arg
+
+def canStore (s : Store) (arg : Slot) : Bool :=
+  match s[arg]? with
+  | some (.loan .exclusive backing) =>
+    arg != backing && permitted s arg false && permitted (s.set arg .empty) backing false
+  | some binding => owner binding && permitted s arg false
+  | none => false
+
+def storeRecord (p : Program) (f : BlockValues) (slot : Slot) (place : ScalarPlace)
     (id : Nat) : Option ScalarRecord := do
-  guard (permitted f.store slot false)
-  let (live,layout) ← checkedRecord p f slot place
+  guard (canStore f.store slot)
+  let (live,layout) ← checkedRecord p f (writeBacking f.store slot) place
   let rhs ← executedOperand f id
   guard (CInt.fits rhs.value.ty rhs.value.z)
   let z ← CInt.convert place.ty rhs.value.z
@@ -1694,7 +1735,7 @@ private def storeRecord (p : Program) (f : BlockValues) (slot : Slot) (place : S
 -- The layout guard establishes ordered disjoint storage intervals for all
 -- member ordinals before storeRecord can update the cell list.
 private theorem storeRecord_frame
-    (layoutOk : checkedRecord p f slot place = some (live,layout))
+    (layoutOk : checkedRecord p f (writeBacking f.store slot) place = some (live,layout))
     (previous : live.fields = some old)
     (ok : storeRecord p f slot place rhs = some record) (apart : place.member ≠ j) :
     record.cells[j]? = old.cells[j]? := by
@@ -1708,7 +1749,7 @@ private theorem storeRecord_frame
   cases doneStep
   exact List.getElem?_set_ne apart
 
-private def installRecord (h : AllocationHistory) (slot : Slot) (record : ScalarRecord) :=
+def installRecord (h : AllocationHistory) (slot : Slot) (record : ScalarRecord) :=
   {h with contentEpoch := h.contentEpoch + 1, live := fun i =>
     (h.live i).map fun (a : LiveAllocation) => if i = slot then {a with fields := some record} else a}
 
@@ -1736,20 +1777,19 @@ def scalarResult (p : Program) (frame : BlockValues)
 
 -- The resource transition has access to the executed operands in this frame.
 -- Its store projection is the historical ownership rule, under stronger premises.
-private def checkReleaseSize (p : Program) (frame : BlockValues) (src id : Nat) : Option Unit := do
+private def checkReleaseSize (p : Program) (frame : BlockValues) (src allocator id : Nat) : Option Unit := do
   let value ← executedOperand frame id
-  let _ ← frame.history.live src
-  let key ← (frame.store[src]?).bind allocationKey
-  let extent ← p.literals.lookup key
+  let live ← frame.history.live src
+  let allocation ← live.evidence
   let width ← p.sizeBits
-  guard ([32,64].contains width && extent < 2^width &&
-    CInt.fits value.value.ty value.value.z && value.value.z == (extent : Int))
+  guard (allocation.allocator == allocator && [32,64].contains width && allocation.extent < 2^width &&
+    CInt.fits value.value.ty value.value.z && value.value.z == (allocation.extent : Int))
 
-private def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option AllocationHistory :=
+def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option AllocationHistory :=
   match op with
-  | .storeMember slot place rhs => (storeRecord p f slot place rhs).map (installRecord f.history slot)
-  | .destroySized src _ id => do
-    checkReleaseSize p f src id
+  | .storeMember slot place rhs => (storeRecord p f slot place rhs).map (installRecord f.history (writeBacking f.store slot))
+  | .destroySized src allocator id => do
+    checkReleaseSize p f src allocator id
     return f.history.afterEffect op
   | _ => some (f.history.afterEffect op)
 
@@ -1763,30 +1803,31 @@ def resourceTransition (p : Program) (frame : BlockValues) (op : Effect) := do
 
 theorem sizedRelease_uses_executed_operand {id : Nat}
     (ran : resourceTransition p f (.destroySized src allocator id) = some next) :
-    ∃ value live key extent width, executedOperand f id = some value ∧
-      f.history.live src = some live ∧ (f.store[src]?).bind allocationKey = some key ∧
-      p.literals.lookup key = some extent ∧ p.sizeBits = some width ∧
-      extent < 2^width ∧ value.value.z = (extent : Int) := by
+    ∃ value live allocation width, executedOperand f id = some value ∧
+      f.history.live src = some live ∧ live.evidence = some allocation ∧
+      allocation.allocator = allocator ∧ p.sizeBits = some width ∧
+      allocation.extent < 2^width ∧ value.value.z = (allocation.extent : Int) := by
   obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp ran
   obtain ⟨_,checked,_⟩ := Option.bind_eq_some.mp rest
   obtain ⟨_,checked,_⟩ := Option.bind_eq_some.mp checked
   unfold checkReleaseSize at checked
   obtain ⟨v,hv,rest⟩ := Option.bind_eq_some.mp checked
   obtain ⟨live,hl,rest⟩ := Option.bind_eq_some.mp rest
-  obtain ⟨key,hk,rest⟩ := Option.bind_eq_some.mp rest
-  obtain ⟨extent,he,rest⟩ := Option.bind_eq_some.mp rest
+  obtain ⟨a,ha,rest⟩ := Option.bind_eq_some.mp rest
   obtain ⟨width,hw,good⟩ := Option.bind_eq_some.mp rest
-  by_cases size : extent < 2^width
-  · by_cases eq : v.value.z = (extent : Int)
-    · exact ⟨v,live,key,extent,width,hv,hl,hk,he,hw,size,eq⟩
-    · simp [eq,guard] at good
-  · simp [size,guard] at good
+  by_cases family : a.allocator = allocator
+  · by_cases size : a.extent < 2^width
+    · by_cases eq : v.value.z = (a.extent : Int)
+      · exact ⟨v,live,a,width,hv,hl,ha,family,hw,size,eq⟩
+      · simp [eq,guard] at good
+    · simp [size,guard] at good
+  · simp [family,guard] at good
 
 -- The ownership projection is independent of the memory result. For writes,
 -- the latter must be computed from the actual RHS in the executing frame.
 private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory) : Prop :=
   match op with
-  | .storeMember slot _ _ => ∃ record, h = installRecord f.history slot record
+  | .storeMember slot _ _ => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | other => h = f.history.afterEffect other
 
 private theorem resourceTransition_projects (ran : resourceTransition p f e = some (s,h)) :
@@ -1810,10 +1851,10 @@ def executeInstruction (p : Program) (frame : BlockValues)
 
 theorem executed_store_sibling {p f slot place rhs after j}
     (ran : executeInstruction p f (.storeMember slot place rhs) = some after)
-    (layoutOk : checkedRecord p f slot place = some (live,layout))
-    (previous : live.fields = some old) (atSlot : f.history.live slot = some live)
+    (layoutOk : checkedRecord p f (writeBacking f.store slot) place = some (live,layout))
+    (previous : live.fields = some old) (atSlot : f.history.live (writeBacking f.store slot) = some live)
     (apart : place.member ≠ j) :
-    ∃ updated, after.history.fieldEnv slot = some updated ∧ updated.cells[j]? = old.cells[j]? := by
+    ∃ updated, after.history.fieldEnv (writeBacking f.store slot) = some updated ∧ updated.cells[j]? = old.cells[j]? := by
   obtain ⟨⟨_,_⟩,transfer,last⟩ := Option.bind_eq_some.mp ran
   cases last
   obtain ⟨_,hist,last⟩ := Option.bind_eq_some.mp transfer
@@ -1821,6 +1862,23 @@ theorem executed_store_sibling {p f slot place rhs after j}
   obtain ⟨record,stored,rfl⟩ := Option.map_eq_some'.mp hist
   exact ⟨record,by simp [AllocationHistory.fieldEnv,installRecord,atSlot],
     storeRecord_frame layoutOk previous stored apart⟩
+
+-- The content epoch changes on a write. The ownership store and freshness
+-- supply are unchanged, and the complete live records outside the backing
+-- allocation survive, including their initialized cells.
+theorem executed_store_frame {p f slot place rhs after}
+    (ran : executeInstruction p f (.storeMember slot place rhs) = some after) :
+    after.store = f.store ∧ after.history.next = f.history.next ∧
+    after.history.contentEpoch = f.history.contentEpoch + 1 ∧
+    ∀ other, other ≠ writeBacking f.store slot → after.history.live other = f.history.live other := by
+  obtain ⟨⟨_,_⟩,transfer,last⟩ := Option.bind_eq_some.mp ran
+  cases last
+  obtain ⟨history,hh,last⟩ := Option.bind_eq_some.mp transfer
+  cases last
+  obtain ⟨record,_,rfl⟩ := Option.map_eq_some'.mp hh
+  refine ⟨rfl,rfl,rfl,?_⟩
+  intro other apart
+  cases h : f.history.live other <;> simp [installRecord,h,apart]
 
 theorem observed_store {p before op after}
     (ran : executeInstruction p before op = some after) :
@@ -1894,7 +1952,7 @@ def nextPoint (p : Program) (point : ExecutionPoint) (outcome : Nat) : Option Ex
   let f ← evaluateEffects p point block.ops
   let choices ← frameTargets p f block.term
   let next ← choices[outcome]?
-  return ⟨next.pc,point.visit+1,next.store,f.history.afterEdge outcome block.term,f.definitions,point.invocation⟩
+  return ⟨next.pc,point.visit+1,next.store,f.history.afterEdge p outcome block.term,f.definitions,point.invocation⟩
 
 inductive InvocationReach (p : Program) (s : Store) (incoming : AllocationHistory) : ExecutionPoint → Prop
   | start : InvocationReach p s incoming ⟨0,0,s,incoming,[],0⟩
@@ -1951,7 +2009,7 @@ structure ReturnEvidence where
   origins : List ScalarOrigin
   value : CInt.Val
 
-private def returnFromFrame (sig : ScalarSignature) (parameters : List CInt.Val)
+def returnFromFrame (sig : ScalarSignature) (parameters : List CInt.Val)
     (expression : CInt.Expr) (f : BlockValues) : Option (BlockValues × ReturnEvidence) := do
   guard (parameters.length = sig.parameters.length)
   guard ((sig.parameters.map Prod.fst).Nodup)
@@ -1986,10 +2044,10 @@ def InvocationReturns (p : Program) (s : Store)
 
 -- Finite execution evidence. Each nonterminal case checks the
 -- *entire* successor list of the underlying resource terminator.
-private def frameSuccessors (p : Program) (point : ExecutionPoint) (t : Term) (f : BlockValues) : Option (List ExecutionPoint) := do
+def frameSuccessors (p : Program) (point : ExecutionPoint) (t : Term) (f : BlockValues) : Option (List ExecutionPoint) := do
   let choices ← frameTargets p f t
   return choices.zipIdx.map fun (n,i) =>
-    ⟨n.pc,point.visit+1,n.store,f.history.afterEdge i t,f.definitions,point.invocation⟩
+    ⟨n.pc,point.visit+1,n.store,f.history.afterEdge p i t,f.definitions,point.invocation⟩
 
 def allNextPoints (p : Program) (point : ExecutionPoint) : Option (List ExecutionPoint) := do
   let b ← p.blocks[point.pc]?
@@ -2017,16 +2075,46 @@ theorem next_in_all {p q i n} (run : nextPoint p q i = some n) :
 
 -- The certificate ends at a real return and verifies the frame and value
 -- postcondition on that return. No path may stop at an invalid operation.
-inductive CheckedPath (p : Program) (parameters : List CInt.Val)
-    (allowed : ExecutionPoint → Prop) (post : BlockValues → ReturnEvidence → Prop) : ExecutionPoint → Prop where
-  | done : allowed point → evaluateReturnAt p point parameters = some (frame,result) →
-      post frame result → allNextPoints p point = none → CheckedPath p parameters allowed post point
-  | step : allowed point → allNextPoints p point = some [next] → CheckedPath p parameters allowed post next →
-      CheckedPath p parameters allowed post point
+inductive ReturnKind | scalar | void deriving DecidableEq, BEq, Repr
+
+def resultKind (p : Program) (entry : Nat) : ReturnKind :=
+  if p.voidEntries.contains entry then .void else .scalar
+
+def ReturnKind.Evidence : ReturnKind → Type
+  | .scalar => ReturnEvidence
+  | .void => Unit
+
+def evaluateOutcomeAt (kind : ReturnKind) (p : Program) (point : ExecutionPoint)
+    (parameters : List CInt.Val) : Option (BlockValues × kind.Evidence) :=
+  match kind with
+  | .scalar => evaluateReturnAt p point parameters
+  | .void => do
+    guard parameters.isEmpty  -- local scalar arguments have already been bound
+    let block ← p.blocks[point.pc]?
+    let .ret .plain := block.term | none
+    return (← evaluateEffects p point block.ops, ())
+
+inductive OutcomePath (kind : ReturnKind) (p : Program) (parameters : List CInt.Val)
+    (allowed : ExecutionPoint → Prop) (post : BlockValues → kind.Evidence → Prop) : ExecutionPoint → Prop where
+  | done : allowed point → evaluateOutcomeAt kind p point parameters = some (frame,result) →
+      post frame result → allNextPoints p point = none → OutcomePath kind p parameters allowed post point
+  | step : allowed point → allNextPoints p point = some [next] → OutcomePath kind p parameters allowed post next →
+      OutcomePath kind p parameters allowed post point
 
   | branches : allowed point → allNextPoints p point = some (first :: rest) →
-      (∀ next ∈ first :: rest, CheckedPath p parameters allowed post next) →
-      CheckedPath p parameters allowed post point
+      (∀ next ∈ first :: rest, OutcomePath kind p parameters allowed post next) →
+      OutcomePath kind p parameters allowed post point
+
+abbrev CheckedPath := OutcomePath .scalar
+
+namespace CheckedPath
+export OutcomePath (step branches)
+
+theorem done {p params allowed post point frame result}
+    (here : allowed point) (run : evaluateReturnAt p point params = some (frame,result))
+    (ok : post frame result) (terminal : allNextPoints p point = none) :
+    CheckedPath p params allowed post point := OutcomePath.done here run ok terminal
+end CheckedPath
 
 theorem CheckedPath.successor {p params allowed post q n}
     (path : CheckedPath p params allowed post q) (run : nextPoint p q i = some n) :
@@ -2063,10 +2151,41 @@ def sharedReadFootprint (p : Program) (spec : SharedFormal) (argument : FieldArg
         | .readField slot place => slot == spec.slot && place == spec.field
         | _ => false
 
+-- Arguments include any resource bindings used in the contract. The entry
+-- premise relates them to the actual store and history. Each feasible return
+-- is checked against that same incoming state.
+structure ProviderContract (Args : Type) where
+  parameters : Args → List CInt.Val
+  requires : Store → AllocationHistory → Args → Prop
+  footprint : Args → ExecutionPoint → Prop
+  ensures : Store → AllocationHistory → Args → BlockValues → ReturnEvidence → Prop
+
+def ProviderAt (p : Program) (entry : Nat) (contract : ProviderContract Args)
+    (s : Store) (h : AllocationHistory) (args : Args) (invocation : Nat) : Prop :=
+  CheckedPath p (contract.parameters args) (contract.footprint args)
+    (contract.ensures s h args) ⟨entry,0,s,h,[],invocation⟩
+
+def SatisfiesProvider (p : Program) (contract : ProviderContract Args) : Prop :=
+  ∀ s h args invocation, contract.requires s h args →
+    ProviderAt p 0 contract s h args invocation
+
+def sharedProviderContract (p : Program) (spec : SharedFormal) : ProviderContract FieldArgument :=
+  { parameters := fun _ => []
+    requires := fun s h => SatisfiesField p s h.fieldEnv spec.slot ⟨spec.parameter,spec.field,spec.onNull⟩
+    footprint := sharedReadFootprint p spec
+    ensures := sharedReturnPost spec }
+
 def SatisfiesSharedReturn (p : Program) (spec : SharedFormal) : Prop :=
-  p.sharedFormal = some spec ∧ p.scalarSignature = some ⟨[],spec.field.ty⟩ ∧ ∀ s h arg invocation,
-    SatisfiesField p s h.fieldEnv spec.slot ⟨spec.parameter,spec.field,spec.onNull⟩ arg →
-    CheckedPath p [] (sharedReadFootprint p spec arg) (sharedReturnPost spec s h arg) ⟨0,0,s,h,[],invocation⟩
+  p.sharedFormal = some spec ∧ p.scalarSignature = some ⟨[],spec.field.ty⟩ ∧
+    ∀ s h arg invocation,
+      SatisfiesField p s h.fieldEnv spec.slot ⟨spec.parameter,spec.field,spec.onNull⟩ arg →
+      CheckedPath p [] (sharedReadFootprint p spec arg) (sharedReturnPost spec s h arg) ⟨0,0,s,h,[],invocation⟩
+
+-- Keep the syntactic goal of historical proof scripts stable.
+theorem sharedReturn_as_provider (p : Program) (spec : SharedFormal) :
+    SatisfiesSharedReturn p spec ↔
+      p.sharedFormal = some spec ∧ p.scalarSignature = some ⟨[],spec.field.ty⟩ ∧
+        SatisfiesProvider p (sharedProviderContract p spec) := Iff.rfl
 
 
 theorem CheckedPath.reachable {p s h point params allowed post}
@@ -2171,7 +2290,7 @@ private theorem updates_preserved (p : Program) (ops : List Effect) (frame after
 
 theorem nextPoint_history {p point i after} (inv : AllocationHistory → Prop)
     (onEffect : ∀ f e s h, resourceTransition p f e = some (s,h) → inv f.history → inv h)
-    (onEdge : ∀ h t i, inv h → inv (h.afterEdge i t))
+    (onEdge : ∀ h t i, inv h → inv (h.afterEdge p i t))
     (initial : inv point.history) (ok : nextPoint p point i = some after) : inv after.history := by
   unfold nextPoint at ok
   simp only [bind,Option.bind_eq_some] at ok
@@ -2205,6 +2324,21 @@ private theorem install_retired (old : h.Retired name) : (installRecord h slot r
   obtain ⟨b,hb,same⟩ := install_live live
   exact old.1 i b hb (same.trans eq)
 
+theorem resource_valid {p f op s h}
+    (ran : resourceTransition p f op = some (s,h)) (v : f.history.Valid) : h.Valid := by
+  have out := (resourceTransition_projects ran).2
+  have legacy := And.intro (AllocationHistory.afterEffect_bounded v.1 op)
+    (AllocationHistory.unique_effect v.2 v.1 op)
+  cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_valid v
+
+theorem instruction_valid {p f op out} (ran : executeInstruction p f op = some out)
+    (v : f.history.Valid) : out.history.Valid := by
+  unfold executeInstruction at ran
+  obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp ran
+  obtain ⟨⟨_,_⟩,resource,last⟩ := Option.bind_eq_some.mp rest
+  cases last
+  exact resource_valid resource v
+
 theorem InvocationReach.valid_history {p s incoming point}
     (valid : AllocationHistory.Valid incoming) (reach : InvocationReach p s incoming point) :
     point.history.Valid := by
@@ -2212,11 +2346,7 @@ theorem InvocationReach.valid_history {p s incoming point}
   | start => exact valid
   | edge _ run ih =>
     exact nextPoint_history AllocationHistory.Valid
-      (fun _ op _ _ ran v => by
-        have out := (resourceTransition_projects ran).2
-        have legacy := And.intro (AllocationHistory.afterEffect_bounded v.1 op)
-          (AllocationHistory.unique_effect v.2 v.1 op)
-        cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_valid v)
+      (fun _ op _ _ ran v => resource_valid ran v)
       (fun _ t i v => ⟨AllocationHistory.afterEdge_bounded v.1 t i, AllocationHistory.unique_edge v.2 v.1 t i⟩)
       ih run
 
@@ -2730,8 +2860,17 @@ private def identifier (s : String) : Bool :=
 private def decodedDefinition (p : Program) (revOps : List Effect) (pc k : Nat) : Option Nat := do
   let ops ← if pc == p.blocks.length then pure revOps.reverse else (p.blocks[pc]?).map (·.ops)
   let op ← ops[k]?
-  guard (match op with | .callLocal .. | .argumentInt _ | .readField .. | .loadMember .. | .defineScalar _ => true | _ => false : Bool)
+  guard (match op with | .callLocal entry _ => !p.voidEntries.contains entry | .argumentInt _ | .readField .. | .loadMember .. | .defineScalar _ => true | _ => false : Bool)
   return definitionBase p.blocks pc + k
+
+private def projectionTy (name : String) (bits : Nat) : Option CInt.Ty := do
+  guard ([16,32,64].contains bits)
+  let rank ← match name with
+    | "int" | "uint" => some 3
+    | "long" | "ulong" => some 4
+    | "llong" | "ullong" => some 5
+    | _ => none
+  return ⟨!name.startsWith "u",bits,rank⟩
 
 private def typedFormals : List String → Option (List FormalArgument)
   | [] => some []
@@ -2783,7 +2922,7 @@ private def recordInstruction (p : Program) (ops : List Effect) (line : List Str
   guard (place.record == r.declaration && place.ty == r.intType && (← sizeNumber bitOffset) == offset*8)
   match op,tail with
   | "store_member",[block,index,loc] =>
-    guard (location loc && hasKind p arg .owner)
+    guard (location loc && (hasKind p arg .owner || hasKind p arg .loan))
     return .storeMember arg place (← decodedDefinition p ops (← natural block) (← natural index))
   | "load_member",[loc] =>
     guard (location loc && hasKind p arg .loan)
@@ -2797,15 +2936,18 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
   let mut ops : List Effect := []
   let mut exported : Option Exit := none
   for line in lines do
-    if line.head? == some "local_entry" then
+    if line.head? == some "local_entry" || line.head? == some "formal_entry" then
       let _ :: entry :: formals := line | none
       let pc ← natural entry
-      guard (functionBoundary && !inBlock && p.slots.isEmpty && p.blocks.isEmpty && pc > 0 &&
+      guard (functionBoundary && !inBlock && p.slots.isEmpty && p.blocks.isEmpty && ((pc == 0) == (line.head? == some "formal_entry")) &&
              p.scalarSignature.isSome && p.sharedFormal.isNone && (p.localEntries.lookup pc).isNone)
+      let isVoid := formals.head? == some "void"
       let signature ← match formals with
+        | "void" :: "params" :: tail => typedFormals tail
         | "params" :: tail => typedFormals tail
         | old => (old.mapM natural).map fun slots => none :: slots.map (fun s => some (.place,s))
-      p := {p with localEntries := (pc,signature) :: p.localEntries}
+      p := {p with localEntries := (pc,signature) :: p.localEntries,
+                   voidEntries := if isVoid then pc :: p.voidEntries else p.voidEntries}
     else if line.head? == some "call_local" || line.head? == some "argument_int" then
       guard (functionBoundary && inBlock && exported.isNone && !p.localEntries.isEmpty)
       match line with
@@ -2832,11 +2974,10 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         guard (functionBoundary && p.scalarSignature.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
                [16,32,64].contains bits)
         p := {p with scalarSignature := some ⟨[],⟨true,bits,3⟩⟩}
-      | ["nullable_shared", param, slot, record, member, "int", width, offset, fallback] =>
+      | ["nullable_shared", param, slot, record, member, kind, width, offset, fallback] =>
         guard (functionBoundary && p.scalarSignature.isNone && p.slots.isEmpty && p.blocks.isEmpty)
         let bits ← natural width
-        guard ([16,32,64].contains bits)
-        let ty : CInt.Ty := ⟨true,bits,3⟩
+        let ty ← projectionTy kind bits
         let z ← fallback.toInt?
         guard (CInt.fits ty z)
         let place : ScalarPlace := ⟨← natural record, ← natural member,ty⟩
@@ -2943,10 +3084,10 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         let value ← literal.toInt?
         guard (location loc && CInt.fits signature.result value)
         ops := .defineScalar (.literal signature.result value) :: ops
-      | ["read_field", slot, record, member, "int", width, offset, loc] =>
+      | ["read_field", slot, record, member, kind, width, offset, loc] =>
         let f ← p.sharedFormal
         let arg ← natural slot
-        let field : ScalarPlace := ⟨← natural record, ← natural member, ⟨true, ← natural width, 3⟩⟩
+        let field : ScalarPlace := ⟨← natural record, ← natural member, ← projectionTy kind (← natural width)⟩
         guard (location loc && hasKind p arg .loan && arg = f.slot && field = f.field &&
           (← sizeNumber offset) = f.offsetBits)
         ops := .readField arg field :: ops
@@ -6733,7 +6874,7 @@ private def instantiateTerm (places : List (Slot × Slot)) : Term → Option Ter
   | t@(.edges _) | t@(.ret (.scalar _)) | t@(.ret .plain) => some t
   | _ => none
 
-private def localBinding (p : Program) (entry : Nat) (actual : List CallArgument) := do
+private def localBinding (p : Program) (entry : Nat) (actual : List CallArgument) (caller : Program := p) : Option (List (Slot × Slot)) := do
   let formal ← p.localEntries.lookup entry
   guard (actual.length == formal.length)
   let mut places : List (Slot × Slot) := []
@@ -6741,15 +6882,23 @@ private def localBinding (p : Program) (entry : Nat) (actual : List CallArgument
     match param,arg with
     | none,.scalar _ => pure ()
     | some (_,src),.place dst =>
-      guard ((hasKind p src .owner && hasKind p dst .owner) || (hasKind p src .loan && hasKind p dst .loan))
+      guard ((hasKind p src .owner && hasKind caller dst .owner) || (hasKind p src .loan && hasKind caller dst .loan))
       guard (!(places.any fun pair => pair.2 == dst))
       places := (src,dst) :: places
     | _,_ => failure
   return places
 
-private def prepareProvider (p : Program) (entry : Nat) (args : List CallArgument) (frame : BlockValues) :
+def instantiateProvider (p : Program) (entry : Nat) (binding : List (Slot × Slot))
+    (values : List (Option CInt.Val)) : Option Program := do
+  let blocks ← p.blocks.zipIdx.mapM fun (b,pc) => do
+    if enclosingEntry p pc != entry then return b
+    return ⟨← b.ops.mapM (instantiateOp binding (fun n => (values[n]?).join)), ← instantiateTerm binding b.term⟩
+  return {p with blocks := blocks}
+
+def prepareProvider (p : Program) (entry : Nat) (args : List CallArgument) (frame : BlockValues)
+    (caller : Program := p) :
     Option Program := do
-  let binding ← localBinding p entry args
+  let binding ← localBinding p entry args caller
   let sig ← p.scalarSignature
   let signature ← p.localEntries.lookup entry
   let values ← (signature.zip args).mapM fun (formal,arg) => do
@@ -6761,7 +6910,7 @@ private def prepareProvider (p : Program) (entry : Nat) (args : List CallArgumen
         | .loan mode backing =>
           guard (mode == (if use == .exclusive then .exclusive else .shared) &&
             (frame.store[backing]?).any owner && (frame.history.live backing).isSome &&
-            permitted frame.store slot false)
+            permitted frame.store slot false && (use != .exclusive || canStore frame.store slot))
         | _ => failure
       pure none
     | none,.scalar id =>
@@ -6769,14 +6918,11 @@ private def prepareProvider (p : Program) (entry : Nat) (args : List CallArgumen
       guard (actual.value.ty == sig.result && CInt.fits sig.result actual.value.z)
       pure (some actual.value)
     | _,_ => failure
-  let blocks ← p.blocks.zipIdx.mapM fun (b,pc) => do
-    if enclosingEntry p pc != entry then return b
-    return ⟨← b.ops.mapM (instantiateOp binding (fun n => (values[n]?).join)), ← instantiateTerm binding b.term⟩
-  return {p with blocks := blocks}
+  instantiateProvider p entry binding values
 
 private def localForms (p : Program) : Bool := Id.run do
   for (entry,formal) in p.localEntries do
-    if entry == 0 || entry ≥ p.blocks.length || !(((formal.filterMap id).map Prod.snd).Nodup) ||
+    if entry ≥ p.blocks.length || !(((formal.filterMap id).map Prod.snd).Nodup) ||
        !((formal.filterMap id).all fun (use,s) => (use == .place && hasKind p s .owner) || hasKind p s .loan) then return false
   for (b,pc) in p.blocks.zipIdx do
     let entry := enclosingEntry p pc
@@ -6789,9 +6935,9 @@ private def localForms (p : Program) : Bool := Id.run do
     if let .branchValue _ .. := b.term then
       if entry != 0 then return false
     if let .ret (.scalar e) := b.term then
-      if !(e.inputs.all (first ≤ ·)) then return false
+      if p.voidEntries.contains entry || !(e.inputs.all (first ≤ ·)) then return false
     if !(dests b.term).all (fun d => enclosingEntry p d == entry) then return false
-    if entry != 0 then
+    if (p.localEntries.lookup entry).isSome then
       let some formal := p.localEntries.lookup entry | return false
       let places := (formal.filterMap id).map Prod.snd
       let id := places.zip places
@@ -6806,14 +6952,26 @@ private def localForms (p : Program) : Bool := Id.run do
         | _ => pure ()
   return true
 
-def decodeFunctionGraph (source : String) : Option Program := do
+private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : Option Program := do
   let p ← parseProgramCore source true
+  let incoming := p.localEntries.lookup 0
+  guard (incoming.isSome == parametric)
+  if let some signature := incoming then
+    guard (p.slots == [.loan] && p.localEntries.length == 1 && p.integerRecord.isSome &&
+      signature.length == 2 && signature.contains none &&
+      (signature.filterMap id).any (fun (use,_) => use == .exclusive) &&
+      p.allocatorAlignments.isEmpty)
+    guard (p.blocks.all fun b =>
+      (match b.term with | .edges _ | .ret .. => true | _ => false) &&
+      b.ops.all fun op => match op with
+        | .argumentInt _ | .defineScalar (.literal ..) | .storeMember .. => true
+        | _ => false)
   guard (p.sharedFormal.all (fun f => hasKind p f.slot .loan) && p.scalarSignature.isSome)
   guard (p.sharedFormal.isSome || withinInvocationBudget p)
   let sized := p.blocks.any fun b =>
     (match b.term with | .createSized .. => true | _ => false) ||
     b.ops.any (fun e => match e with | .destroySized .. => true | _ => false)
-  guard (p.integerRecord.isNone || (sized && p.sharedFormal.isNone &&
+  guard (p.integerRecord.isNone || ((sized || parametric) && p.sharedFormal.isNone &&
     p.allocatorAlignments.all (fun (a,_) => hasKind p a .allocator && p.blocks.any fun b =>
       match b.term with | .createSized _ via .. => via == a | _ => false)))
   guard (p.localEntries.isEmpty || (p.sharedFormal.isNone && localForms p))
@@ -6821,6 +6979,7 @@ def decodeFunctionGraph (source : String) : Option Program := do
     { slots := p.slots
       shape := none
       blocks := p.blocks
+      voidEntries := p.voidEntries
       localEntries := p.localEntries
       sizeBits := if sized then p.sizeBits else none
       literals := if sized then p.literals else []
@@ -6850,6 +7009,11 @@ def decodeFunctionGraph (source : String) : Option Program := do
     guard admitted
   return p
 
+-- Closed invocation replay and parametric provider replay have different entry obligations.
+def decodeFunctionGraph (source : String) := decodeFunctionGraphForEntry source false
+
+def decodeProviderGraph (source : String) := decodeFunctionGraphForEntry source true
+
 -- Bounded proof discovery over the ordinary invocation transitions. A branch
 -- is accepted only when every feasible continuation returns with a clean frame.
 def cleanReturn (f : BlockValues) (_ : ReturnEvidence) : Bool := f.store.all vacant
@@ -6865,93 +7029,231 @@ private theorem terminal_has_no_successors (terminal : atReturn p q = true) :
     cases ht : b.term <;> simp [atReturn,hb,ht] at terminal
     cases hf : evaluateEffects p q b.ops <;> simp [allNextPoints,frameSuccessors,frameTargets,hb,hf,ht,successors]
 
-def checkContinuations (p : Program) (params : List CInt.Val)
-    (resume : BlockValues → ReturnEvidence → Bool) : Nat → ExecutionPoint → Bool
+def checkOutcomes (kind : ReturnKind) (p : Program) (params : List CInt.Val)
+    (resume : BlockValues → kind.Evidence → Bool) : Nat → ExecutionPoint → Bool
   | 0, _ => false
   | fuel+1, point =>
     if atReturn p point then
-      (evaluateReturnAt p point params).any (fun (f,r) => resume f r)
+      (evaluateOutcomeAt kind p point params).any (fun (f,r) => resume f r)
     else (allNextPoints p point).any fun next =>
-      !next.isEmpty && next.all (checkContinuations p params resume fuel)
+      !next.isEmpty && next.all (checkOutcomes kind p params resume fuel)
 
-theorem checkContinuations_sound {p params resume fuel q} (ok : checkContinuations p params resume fuel q = true) :
-    CheckedPath p params (fun _ => True) (fun f r => resume f r = true) q := by
+theorem checkOutcomes_sound {kind p params resume fuel q} (ok : checkOutcomes kind p params resume fuel q = true) :
+    OutcomePath kind p params (fun _ => True) (fun f r => resume f r = true) q := by
   induction fuel generalizing q with
-  | zero => simp [checkContinuations] at ok
+  | zero => simp [checkOutcomes] at ok
   | succ fuel ih =>
     cases terminal : atReturn p q with
     | true =>
-      cases hr : evaluateReturnAt p q params with
-      | none => simp [checkContinuations,terminal,hr] at ok
+      cases hr : evaluateOutcomeAt kind p q params with
+      | none => simp [checkOutcomes,terminal,hr] at ok
       | some pair =>
         obtain ⟨f,r⟩ := pair
-        exact .done trivial hr (by simpa [checkContinuations,terminal,hr] using ok)
+        exact .done trivial hr (by simpa [checkOutcomes,terminal,hr] using ok)
           (terminal_has_no_successors terminal)
     | false =>
       cases hs : allNextPoints p q with
-      | none => simp [checkContinuations,terminal,hs] at ok
+      | none => simp [checkOutcomes,terminal,hs] at ok
       | some ns =>
         cases ns with
-        | nil => simp [checkContinuations,terminal,hs] at ok
+        | nil => simp [checkOutcomes,terminal,hs] at ok
         | cons n rest =>
-          have all : (n::rest).all (checkContinuations p params resume fuel) = true := by
-            simpa [checkContinuations,terminal,hs] using ok
+          have all : (n::rest).all (checkOutcomes kind p params resume fuel) = true := by
+            simpa [checkOutcomes,terminal,hs] using ok
           exact .branches trivial hs (fun v mem => ih ((List.all_eq_true.mp all) v mem))
+
+abbrev checkContinuations := checkOutcomes .scalar
+theorem checkContinuations_sound {p params resume fuel q}
+    (ok : checkContinuations p params resume fuel q = true) :
+    CheckedPath p params (fun _ => True) (fun f r => resume f r = true) q :=
+  checkOutcomes_sound ok
 
 -- Resume directly on the returned resource history. The caller's scalar
 -- environment is restored and only the executed call site receives a new value.
-private def resumeReturn (caller : BlockValues) (entry : Nat) (arg : List CallArgument) (outgoing : BlockValues)
-    (r : ReturnEvidence) : BlockValues :=
-  let d : ScalarDefinition := ⟨r.value,.callResult entry arg outgoing.invocation outgoing.pc,
+def bindCallReturn (caller : BlockValues) (entry : Nat) (arg : List CallArgument)
+    (s : Store) (h : AllocationHistory) (invocation pc : Nat) (value : CInt.Val) : BlockValues :=
+  let d : ScalarDefinition := ⟨value,.callResult entry arg invocation pc,
     caller.cursor,caller.visit,caller.pc,caller.invocation⟩
   {caller with
-    store := outgoing.store, history := outgoing.history, cursor := caller.cursor+1, definitions := (caller.cursor,d) :: caller.definitions}
+    store := s, history := h, cursor := caller.cursor+1, definitions := (caller.cursor,d) :: caller.definitions}
+
+def resumeReturn (caller : BlockValues) (entry : Nat) (arg : List CallArgument) (outgoing : BlockValues)
+    (r : ReturnEvidence) : BlockValues :=
+  bindCallReturn caller entry arg outgoing.store outgoing.history outgoing.invocation outgoing.pc r.value
+
+def outcomeValue (kind : ReturnKind) : kind.Evidence → Option CInt.Val :=
+  match kind with
+  | .scalar => fun r => some r.value
+  | .void => fun _ => none
+
+def expectedValue (kind : ReturnKind) (v : CInt.Val) : Option CInt.Val :=
+  match kind with
+  | .scalar => some v
+  | .void => none
+
+def bindOutcome (caller : BlockValues) (entry : Nat) (args : List CallArgument)
+    (s : Store) (h : AllocationHistory) (invocation pc : Nat) : Option CInt.Val → BlockValues
+  | none => {caller with store := s, history := h, cursor := caller.cursor+1}
+  | some value => bindCallReturn caller entry args s h invocation pc value
+
+def resumeOutcome (kind : ReturnKind) (caller : BlockValues) (entry : Nat)
+    (args : List CallArgument) (outgoing : BlockValues) (r : kind.Evidence) : BlockValues :=
+  bindOutcome caller entry args outgoing.store outgoing.history outgoing.invocation outgoing.pc (outcomeValue kind r)
 
 theorem local_return_frame (caller entry arg out r) :
     (resumeReturn caller entry arg out r).history = out.history ∧
     (resumeReturn caller entry arg out r).store = out.store ∧
     ((resumeReturn caller entry arg out r).definitions.lookup caller.cursor).map ScalarDefinition.value =
-      some r.value := by simp [resumeReturn]
+      some r.value := by simp [resumeReturn,bindCallReturn]
 
-def checkLocalInstructions (p : Program) (finish : BlockValues → Bool) :
+abbrev Invoke := Nat → List CallArgument → BlockValues → (BlockValues → Bool) → Bool
+
+def invokeBody (p : Program) : Invoke := fun entry args f resume => Id.run do
+  let some provider := prepareProvider p entry args f | return false
+  let start : ExecutionPoint := ⟨entry,0,f.store,f.history,[],f.cursor+1⟩
+  let kind := resultKind p entry
+  return checkOutcomes kind provider [] (fun out r => resume (resumeOutcome kind f entry args out r)) (p.blocks.length+1) start
+
+def checkInstructionsWith (invoke : Invoke) (p : Program) (finish : BlockValues → Bool) :
     List Effect → BlockValues → Bool
   | [],f => finish f
-  | .callLocal entry arg :: rest,f => Id.run do
-    let some provider := prepareProvider p entry arg f | return false
-    -- Unique within the forward-only, non-nested invocation: cursor is the
-    -- global instruction ordinal. The root invocation is zero.
-    let start : ExecutionPoint := ⟨entry,0,f.store,f.history,[],f.cursor+1⟩
-    return checkContinuations provider [] (fun out r =>
-      checkLocalInstructions p finish rest (resumeReturn f entry arg out r)) (p.blocks.length+1) start
-  | op :: rest,f => (executeInstruction p f op).any (checkLocalInstructions p finish rest)
+  | .callLocal entry args :: rest,f => invoke entry args f (checkInstructionsWith invoke p finish rest)
+  | op :: rest,f => (executeInstruction p f op).any (checkInstructionsWith invoke p finish rest)
+
+abbrev checkLocalInstructions (p : Program) := checkInstructionsWith (invokeBody p) p
 
 theorem local_call_covers_provider {p finish entry arg rest f}
     (checked : checkLocalInstructions p finish (.callLocal entry arg :: rest) f = true) :
     ∃ provider, prepareProvider p entry arg f = some provider ∧
-      CheckedPath provider [] (fun _ => True) (fun out r =>
-        checkLocalInstructions p finish rest (resumeReturn f entry arg out r) = true)
+      OutcomePath (resultKind p entry) provider [] (fun _ => True) (fun out r =>
+        checkLocalInstructions p finish rest (resumeOutcome (resultKind p entry) f entry arg out r) = true)
         ⟨entry,0,f.store,f.history,[],f.cursor+1⟩ := by
   cases hp : prepareProvider p entry arg f with
-  | none => simp [Id.run,checkLocalInstructions,hp] at checked
+  | none => simp [Id.run,checkLocalInstructions,checkInstructionsWith,invokeBody,hp] at checked
   | some provider =>
-    exact ⟨provider,rfl,checkContinuations_sound (fuel := p.blocks.length+1)
-      (by simpa [Id.run,checkLocalInstructions,hp] using checked)⟩
+    exact ⟨provider,rfl,checkOutcomes_sound (fuel := p.blocks.length+1)
+      (by simpa [Id.run,checkLocalInstructions,checkInstructionsWith,invokeBody,hp] using checked)⟩
 
-private def checkLocalBlocks (p : Program) (expected : Option Int) : Nat → ExecutionPoint → Bool
+def checkBlocksWith (invoke : Invoke) (p : Program) (expected : Option Int) : Nat → ExecutionPoint → Bool
   | 0,_ => false
   | fuel+1,q => Id.run do
     let some block := p.blocks[q.pc]? | return false
     let some sig := p.scalarSignature | return false
     let start : BlockValues := ⟨q.store,q.history,q.definitions,definitionBase p.blocks q.pc,
                                 q.visit,q.pc,q.invocation⟩
-    return checkLocalInstructions p (fun f => Id.run do
+    return checkInstructionsWith invoke p (fun f => Id.run do
       match block.term with
       | .ret (.scalar expr) =>
         return (returnFromFrame sig [] expr f).any (fun (out,r) => cleanReturn out r && expected.all (· == r.value.z))
       | t =>
         let some ns := frameSuccessors p q t f | return false
-        return !ns.isEmpty && ns.all (checkLocalBlocks p expected fuel))
+        return !ns.isEmpty && ns.all (checkBlocksWith invoke p expected fuel))
       block.ops start
+
+
+abbrev checkLocalBlocks (p : Program) := checkBlocksWith (invokeBody p) p
+
+private theorem ty_refl (t : CInt.Ty) : (t == t) = true := by
+  obtain ⟨s,b,r⟩ := t
+  change (s == s && (b == b && r == r)) = true
+  simp
+
+structure WriteEntry (p : Program) (s : Store) (h : AllocationHistory)
+    (arg backing : Slot) (place : ScalarPlace) (old : ScalarRecord) : Prop where
+  valid : h.Valid
+  permission : s[arg]? = some (.loan .exclusive backing)
+  write : canStore s arg = true
+  storage : ∃ live layout, checkedRecord p ⟨s,h,[],0,0,0,0⟩ backing place = some (live,layout) ∧
+    live.fields = some old ∧ old.declaration = place.record ∧ old.cells.length = layout.offsets.length
+
+def writeReturnExit (kind : ReturnKind) (ty : CInt.Ty) (id : Nat) : Exit :=
+  match kind with
+  | .scalar => .scalar (.input ty id)
+  | .void => .plain
+
+def writePost (kind : ReturnKind) (s : Store) (h : AllocationHistory) (backing : Slot)
+    (place : ScalarPlace) (old : ScalarRecord) (v : CInt.Val) (invocation pc : Nat) (f : BlockValues) (r : kind.Evidence) : Prop :=
+  f.store = s ∧ f.history = installRecord h backing
+      ⟨place.record,old.cells.set place.member (some v)⟩ ∧ outcomeValue kind r = expectedValue kind v ∧ f.invocation = invocation ∧ f.pc = pc
+
+theorem scalarStoreReturn {kind : ReturnKind} {p : Program} {s h arg backing place old z invocation pc}
+    (entry : WriteEntry p s h arg backing place old)
+    (fits : CInt.fits place.ty z = true)
+    (sig : p.scalarSignature = some ⟨[],place.ty⟩)
+    (body : p.blocks[pc]? = some ⟨[.defineScalar (.literal place.ty z),
+      .storeMember arg place (definitionBase p.blocks pc)],
+      .ret (writeReturnExit kind place.ty (definitionBase p.blocks pc))⟩) :
+    OutcomePath kind p [] (fun _ => True) (writePost kind s h backing place old ⟨place.ty,z⟩ invocation pc)
+      ⟨pc,0,s,h,[],invocation⟩ := by
+  obtain ⟨_,permission,write,live,layout,storage,fields,decl,len⟩ := entry
+  let k := definitionBase p.blocks pc
+  let q : ExecutionPoint := ⟨pc,0,s,h,[],invocation⟩
+  let start : BlockValues := ⟨s,h,[],k,0,pc,invocation⟩
+  let expr := CInt.Expr.literal place.ty z
+  let v : CInt.Val := ⟨place.ty,z⟩
+  let d : ScalarDefinition := ⟨v,.expression expr,k,0,pc,invocation⟩
+  let g : BlockValues := {start with definitions := [(k,d)],cursor := k+1}
+  have first : executeInstruction p start (.defineScalar expr) = some g := by
+    simp [executeInstruction,resourceTransition,scalarResult,executionHistory,apply,CInt.eval,
+      CInt.checked,expr,d,v,g,start,fits,AllocationHistory.afterEffect]
+  have atBacking : writeBacking s arg = backing := by simp [writeBacking,permission]
+  have access : checkedRecord p g (writeBacking g.store arg) place = some (live,layout) := by
+    change checkedRecord p g (writeBacking s arg) place = _
+    rw [atBacking]
+    exact storage
+  let record : ScalarRecord := ⟨place.record,old.cells.set place.member (some v)⟩
+  have stored : storeRecord p g arg place k = some record := by
+    unfold storeRecord
+    have authority : canStore g.store arg = true := write
+    simp [authority,access,executedOperand,g,d,start,v,record,List.lookup,fits,
+      CInt.representable_cast fits,fields,decl,len,guard]
+  let out : BlockValues := {g with history := installRecord h backing record, cursor := k+2}
+  have second : executeInstruction p g (.storeMember arg place k) = some out := by
+    simp [executeInstruction,scalarResult,resourceTransition,executionHistory,apply,stored,g,start,atBacking,out]
+  have run : evaluateEffects p q [.defineScalar expr,.storeMember arg place k] = some out := by
+    simp only [evaluateEffects,List.foldlM]
+    change (executeInstruction p start (.defineScalar expr) >>= _) = _
+    rw [first]
+    simp [second]
+  have terminal : allNextPoints p q = none := by
+    simp only [allNextPoints,q,body,bind,Option.some_bind]
+    change (evaluateEffects p q [.defineScalar expr,.storeMember arg place k] >>= _) = none
+    rw [run]
+    cases kind <;> rfl
+  cases kind with
+  | void =>
+    apply OutcomePath.done (kind := .void) (frame := out) (result := ())
+    · trivial
+    · simp only [evaluateOutcomeAt,body,writeReturnExit,guard,List.isEmpty_nil,if_pos,
+          decide_true,bind,Option.some_bind,pure,Option.pure_def]
+      change (evaluateEffects p q [.defineScalar expr,.storeMember arg place k] >>= _) = some _
+      rw [run]
+      rfl
+    · exact ⟨rfl,rfl,rfl,rfl,rfl⟩
+    · exact terminal
+  | scalar =>
+    let ret : ReturnEvidence := ⟨.input place.ty k,[.instruction d],v⟩
+    apply CheckedPath.done (frame := out) (result := ret)
+    · trivial
+    · simp only [evaluateReturnAt,sig,body,writeReturnExit,Option.bind_some,bind,Option.some_bind]
+      change (evaluateEffects p q [.defineScalar expr,.storeMember arg place k] >>= _) = some _
+      rw [run]
+      simp [returnFromFrame,returnEnvironment,out,g,start,executedOperand,d,v,fits,CInt.eval,
+        CInt.Expr.inputs,ret,List.lookup,guard,k]
+      simp [ty_refl,guard]
+    · exact ⟨rfl,rfl,rfl,rfl,rfl⟩
+    · exact terminal
+-- Actual value/permission bindings are substituted by the ordinary call binder.
+def SatisfiesWriteReturn (p : Program) (receiver scalar : Nat) (place : ScalarPlace) : Prop :=
+  p.localEntries.lookup 0 = some (if scalar == 1 then [some (.exclusive,receiver),none]
+    else [none,some (.exclusive,receiver)]) ∧ scalar < 2 ∧
+  ∀ s h arg backing old z invocation,
+    WriteEntry p s h arg backing place old → CInt.fits place.ty z = true →
+    ∃ instantiated,
+      instantiateProvider p 0 [(receiver,arg)]
+        (if scalar == 1 then [none,some ⟨place.ty,z⟩] else [some ⟨place.ty,z⟩,none]) = some instantiated ∧
+      OutcomePath (resultKind p 0) instantiated [] (fun _ => True) (writePost (resultKind p 0) s h backing place old ⟨place.ty,z⟩ invocation 0)
+        ⟨0,0,s,h,[],invocation⟩
 
 -- Closed single-function qualification is the clean-frame instance.
 def safeInvocation (p : Program) := checkContinuations p [] cleanReturn
@@ -6963,17 +7265,230 @@ theorem safeInvocation_sound {p fuel q} (ok : safeInvocation p fuel q = true) :
 -- A verified summary and a proof for every related frame/result suffice for
 -- universal composition. All successors and the original progress proof stay
 -- in the certificate. No existential return is used to discharge a caller.
-theorem CheckedPath.compose {p params allowed post q}
-    (provider : CheckedPath p params allowed post q)
-    (continuation : BlockValues → ReturnEvidence → Prop)
+theorem OutcomePath.compose {kind p params allowed post q}
+    (provider : OutcomePath kind p params allowed post q)
+    (continuation : BlockValues → kind.Evidence → Prop)
     (discharge : ∀ f r, post f r → continuation f r) :
-    CheckedPath p params allowed continuation q := by
+    OutcomePath kind p params allowed continuation q := by
   induction provider with
   | done admissible evaluated guaranteed terminal =>
     exact .done admissible evaluated (discharge _ _ guaranteed) terminal
   | step admissible successors _ ih => exact .step admissible successors ih
   | branches admissible successors _ ih => exact .branches admissible successors ih
 
+-- Local parameters are substituted by the ordinary call binder. A proof
+-- covers all successful bindings, including different scalar values and
+-- histories. Callers must also prove binding succeeds for their own frame.
+theorem apply_bound_provider {p entry args frame bound}
+    (contract : ProviderContract (List CallArgument × BlockValues))
+    (certificate : ∀ actual incoming instantiated,
+      prepareProvider p entry actual incoming = some instantiated →
+      contract.requires incoming.store incoming.history (actual,incoming) →
+      ProviderAt instantiated entry contract incoming.store incoming.history
+        (actual,incoming) (incoming.cursor+1))
+    (binding : prepareProvider p entry args frame = some bound)
+    (requires : contract.requires frame.store frame.history (args,frame))
+    (substituted : contract.parameters (args,frame) = [])
+    (continuation : BlockValues → Prop)
+    (resume : ∀ out r, contract.ensures frame.store frame.history (args,frame) out r →
+      continuation (resumeReturn frame entry args out r)) :
+    CheckedPath bound [] (contract.footprint (args,frame))
+      (fun out r => continuation (resumeReturn frame entry args out r))
+      ⟨entry,0,frame.store,frame.history,[],frame.cursor+1⟩ :=
+  substituted ▸ (certificate args frame bound binding requires).compose _ resume
+
+-- Proof fields are erased when the source-level caller checker runs.
+structure SuppliedWrite (caller provider : Program) (scalar : Nat) (place : ScalarPlace)
+    (args : List CallArgument) (f : BlockValues) where
+  actual : Slot
+  backing : Slot
+  old : ScalarRecord
+  z : Int
+  bound : Program
+  fit : CInt.fits place.ty z = true
+  requires : f.history.Valid → WriteEntry provider f.store f.history actual backing place old
+  resolved : prepareProvider provider 0 args f caller = some bound
+  substituted : instantiateProvider provider 0 [(0,actual)]
+    (if scalar == 1 then [none,some ⟨place.ty,z⟩] else [some ⟨place.ty,z⟩,none]) = some bound
+
+def supplyWrite (caller provider : Program) (scalar : Nat) (place : ScalarPlace)
+    (args : List CallArgument) (f : BlockValues) :
+    Option (SuppliedWrite caller provider scalar place args f) := do
+  let .place actual ← args[1-scalar]? | none
+  let .scalar id ← args[scalar]? | none
+  let value ← executedOperand f id
+  guard (value.value.ty == place.ty)
+  let z := value.value.z
+  if fit : CInt.fits place.ty z = true then
+    match perm : f.store[actual]? with
+    | some (.loan .exclusive backing) =>
+      if authority : canStore f.store actual = true then
+        match access : checkedRecord provider ⟨f.store,f.history,[],0,0,0,0⟩ backing place with
+        | some (live,layout) =>
+          match fields : live.fields with
+          | some old =>
+            if decl : old.declaration = place.record then
+              if len : old.cells.length = layout.offsets.length then
+                match resolved : prepareProvider provider 0 args f caller with
+                | some bound =>
+                  if subst : instantiateProvider provider 0 [(0,actual)]
+                      (if scalar == 1 then [none,some ⟨place.ty,z⟩] else [some ⟨place.ty,z⟩,none]) = some bound then
+                    return ⟨actual,backing,old,z,bound,fit,
+                      fun valid => ⟨valid,perm,authority,live,layout,access,fields,decl,len⟩,resolved,subst⟩
+                  else none
+                | none => none
+              else none
+            else none
+          | none => none
+        | none => none
+      else none
+    | _ => none
+  else none
+
+def writeContinuation {caller provider scalar place args f}
+    (b : SuppliedWrite caller provider scalar place args f) (entry : Nat) :=
+  let h := installRecord f.history b.backing ⟨place.record,b.old.cells.set place.member (some ⟨place.ty,b.z⟩)⟩
+  bindOutcome f entry args f.store h (f.cursor+1) 0 (expectedValue (resultKind provider 0) ⟨place.ty,b.z⟩)
+
+-- A provider-local scalar definition is relocated to the block's absolute
+-- definition base. This comparison is additional to same-TU source binding.
+def writeBodyAt (caller provider : Program) (entry scalar : Nat) (place : ScalarPlace) : Bool := Id.run do
+  let some formal := caller.localEntries.lookup entry | return false
+  let some (some (.exclusive,slot)) := formal[1-scalar]? | return false
+  let expected := if scalar == 1 then [some (.exclusive,slot),none] else [none,some (.exclusive,slot)]
+  let k := definitionBase caller.blocks entry
+  return scalar < 2 && formal == expected && provider.integerRecord == caller.integerRecord &&
+    resultKind provider 0 == resultKind caller entry && provider.scalarSignature == caller.scalarSignature && caller.localEntries.length == 1 &&
+    entry > 0 && entry+2 == caller.blocks.length &&
+    caller.blocks[entry]? == some ⟨[.argumentInt scalar,.storeMember slot place k],
+      .ret (writeReturnExit (resultKind provider 0) place.ty k)⟩ &&
+    caller.blocks[entry+1]? == some ⟨[],.ret .plain⟩
+
+structure VerifiedInvoke (caller provider : Program) where
+  invoke : Invoke
+  covers : ∀ entry args f resume, f.history.Valid → invoke entry args f resume = true →
+    ∃ bound, prepareProvider provider 0 args f caller = some bound ∧
+      OutcomePath (resultKind provider 0) bound [] (fun _ => True) (fun out r =>
+        out.history.Valid ∧ resume (resumeOutcome (resultKind provider 0) f entry args out r) = true)
+        ⟨0,0,f.store,f.history,[],f.cursor+1⟩
+
+def writeInvoke (caller provider : Program) (scalar : Nat) (place : ScalarPlace)
+    (certificate : SatisfiesWriteReturn provider 0 scalar place) : VerifiedInvoke caller provider where
+  invoke := fun entry args f resume =>
+    writeBodyAt caller provider entry scalar place &&
+    (supplyWrite caller provider scalar place args f).any (fun b => resume (writeContinuation b entry))
+  covers := by
+    intro entry args f resume valid accepted
+    simp only [Bool.and_eq_true] at accepted
+    obtain ⟨_,accepted⟩ := accepted
+    cases hb : supplyWrite caller provider scalar place args f with
+    | none => simp [hb] at accepted
+    | some b =>
+      refine ⟨b.bound,b.resolved,?_⟩
+      obtain ⟨code,inst,path⟩ := certificate.2.2 _ _ _ _ _ _ (f.cursor+1) (b.requires valid) b.fit
+      have eq := Option.some.inj (inst.symm.trans b.substituted)
+      subst code
+      apply path.compose
+      intro out r post
+      obtain ⟨store,history,value,inv,pc⟩ := post
+      constructor
+      · rw [history]
+        exact install_valid valid
+      · simpa only [hb,Option.any_some,writeContinuation,resumeOutcome,store,history,value,inv,pc] using accepted
+
+private theorem any_true {x : Option α} {pred : α → Bool} (h : x.any pred = true) :
+    ∃ a, x = some a ∧ pred a = true := by
+  cases x <;> simp_all
+
+
+-- This judgment uses the regular instruction transition and the real callee
+-- execution relation. It has no summary evaluator.
+def SafeCallInstructions (p provider : Program) (post : BlockValues → Prop) :
+    List Effect → BlockValues → Prop
+  | [],f => post f
+  | .callLocal entry args :: rest,f =>
+    ∃ bound, prepareProvider provider 0 args f p = some bound ∧
+      OutcomePath (resultKind provider 0) bound [] (fun _ => True) (fun out r =>
+        SafeCallInstructions p provider post rest (resumeOutcome (resultKind provider 0) f entry args out r))
+        ⟨0,0,f.store,f.history,[],f.cursor+1⟩
+  | op :: rest,f => ∃ out, executeInstruction p f op = some out ∧
+      SafeCallInstructions p provider post rest out
+
+theorem checkedInstructions_cover {p provider} (rules : VerifiedInvoke p provider)
+    {finish : BlockValues → Bool} {post : BlockValues → Prop}
+    (tail : ∀ f, f.history.Valid → finish f = true → post f) {ops f}
+    (good : f.history.Valid) (checked : checkInstructionsWith rules.invoke p finish ops f = true) :
+    SafeCallInstructions p provider post ops f := by
+  induction ops generalizing f with
+  | nil => exact tail _ good checked
+  | cons op rest ih =>
+    cases op with
+    | callLocal entry args =>
+      obtain ⟨bound,binding,path⟩ := rules.covers entry args f _ good checked
+      refine ⟨bound,binding,path.compose _ ?_⟩
+      intro out r result
+      apply ih _ result.2
+      have preserved : (resumeOutcome (resultKind provider 0) f entry args out r).history = out.history := by
+        unfold resumeOutcome bindOutcome
+        split <;> rfl
+      exact preserved ▸ result.1
+    | _ =>
+      all_goals
+        change Option.any _ (executeInstruction p f _) = true at checked
+        obtain ⟨out,run,next⟩ := any_true checked
+        exact ⟨out,run,ih (instruction_valid run good) next⟩
+
+def SafeCallerBlocks (p provider : Program) (expected : Option Int) : Nat → ExecutionPoint → Prop
+  | 0,_ => False
+  | fuel+1,q => ∃ block sig, p.blocks[q.pc]? = some block ∧ p.scalarSignature = some sig ∧
+      SafeCallInstructions p provider (fun f => match block.term with
+        | .ret (.scalar expr) => ∃ out r, returnFromFrame sig [] expr f = some (out,r) ∧
+            cleanReturn out r = true ∧ expected.all (· == r.value.z) = true
+        | t => ∃ ns, frameSuccessors p q t f = some ns ∧ ns ≠ [] ∧
+            ∀ n ∈ ns, SafeCallerBlocks p provider expected fuel n)
+        block.ops ⟨q.store,q.history,q.definitions,definitionBase p.blocks q.pc,q.visit,q.pc,q.invocation⟩
+
+theorem checkedBlocks_cover {p provider} (rules : VerifiedInvoke p provider) {expected fuel q}
+    (valid : q.history.Valid)
+    (accepted : checkBlocksWith rules.invoke p expected fuel q = true) :
+    SafeCallerBlocks p provider expected fuel q := by
+  induction fuel generalizing q with
+  | zero => contradiction
+  | succ fuel ih =>
+    cases blockEq : p.blocks[q.pc]? with
+    | none => simp [checkBlocksWith,Id.run,blockEq] at accepted
+    | some block =>
+      cases sigEq : p.scalarSignature with
+      | none => simp [checkBlocksWith,Id.run,blockEq,sigEq] at accepted
+      | some sig =>
+        simp only [checkBlocksWith,Id.run,blockEq,sigEq] at accepted
+        refine ⟨block,sig,blockEq,sigEq,checkedInstructions_cover rules ?_ valid accepted⟩
+        intro f good checked
+        have edges (t : Term) (ok : (match frameSuccessors p q t f with
+              | some ns => !ns.isEmpty && ns.all (checkBlocksWith rules.invoke p expected fuel) | _ => false) = true) :
+            ∃ ns, frameSuccessors p q t f = some ns ∧ ns ≠ [] ∧
+              ∀ n ∈ ns, SafeCallerBlocks p provider expected fuel n := by
+          cases got : frameSuccessors p q t f with
+          | none => simp [got] at ok
+          | some ns =>
+            simp only [got,Bool.and_eq_true,Bool.not_eq_true',List.isEmpty_eq_false_iff] at ok
+            refine ⟨ns,rfl,ok.1,?_⟩
+            intro n member
+            apply ih _ ((List.all_eq_true.mp ok.2) n member)
+            unfold frameSuccessors at got
+            obtain ⟨choices,_,doneStep⟩ := Option.bind_eq_some.mp got
+            cases doneStep
+            obtain ⟨⟨_,i⟩,_,rfl⟩ := List.mem_map.mp member
+            exact ⟨AllocationHistory.afterEdge_bounded good.1 _ i, AllocationHistory.unique_edge good.2 good.1 _ i⟩
+        cases termEq : block.term with
+        | ret exit =>
+          cases exit with
+          | scalar expr =>
+            simp only [termEq] at checked
+            obtain ⟨⟨out,r⟩,run,next⟩ := any_true checked
+            exact ⟨out,r,run,by simpa only [Bool.and_eq_true] using next⟩
+          | _ => all_goals exact edges _ (by simp only [termEq] at checked; split at checked <;> simp_all)
+        | _ => all_goals exact edges _ (by simp only [termEq] at checked; split at checked <;> simp_all)
 -- Proof discovery may construct a candidate graph, but a certificate applies
 -- only after comparing the independently decoded graph in its entirety.
 structure GraphProof (judgment : Program → Prop) where

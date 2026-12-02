@@ -155,3 +155,73 @@ def replay_invocation(lean, graph):
     return {"engine":engine, "version":version, "verdict":"accepted",
             "model_sha256":sha(model.read_bytes()), "ownership_sha256":sha(ownership.read_bytes()),
             "graph_sha256":sha(graph.encode()), "scope":"closed single-program invocation under bound allocator premises"}
+
+
+def replay_write_provider(lean, graph, *, caller_graph=None, entry=None, expected_return=None):
+    """Propose a proof for an argument store followed by a return of that argument.
+
+    Source correspondence runs first. The Lean module checks the independently
+    decoded graph, the universally quantified transition and an inhabited entry.
+    """
+    import json
+    from string import Template
+    from function_proof import numeral
+
+    rows = [line.split() for line in graph.splitlines()]
+    header, formal, record = rows[1:4]
+    need(header[:2] == ["scalar_function","int"] and len(header) == 3 and
+         formal[:2] == ["formal_entry","0"] and record[:2] == ["integer_record","0"],
+         "unsupported provider signature")
+    void = formal[2:4] == ["void","params"]
+    need(void or formal[2:3] == ["params"], "unsupported provider result")
+    modes = formal[4:] if void else formal[3:]
+    need(modes in (["exclusive","0","int"],["int","exclusive","0"]), "unsupported provider parameters")
+    stores = [row for row in rows if row[:1] == ["store_member"]]
+    need(len(stores) == 1 and len(stores[0]) == 10, "proof discovery requires one checked assignment")
+    extent, align, intalign, *offsets = map(numeral,record[2:])
+    args = dict(wire=json.dumps(graph),void_entries="[0]" if void else "[]",
+                exit=".plain" if void else "(.scalar (.input place.ty 0))",width=numeral(header[2]),extent=extent,align=align,
+                intalign=intalign,offsets=",".join(map(str,offsets)),member=numeral(stores[0][3]),
+                ordinal=int(modes[0] == "exclusive"),
+                formals="some (.exclusive,0),none" if modes[0]=="exclusive" else "none,some (.exclusive,0)")
+    certificate = Template(Path(__file__).with_name("write_return.lean.in").read_text()).substitute(args)
+    if caller_graph is not None:
+        need(type(entry) is int and entry > 0, "missing source-bound mutable provider")
+        need(expected_return is None or type(expected_return) is int, "invalid caller result predicate")
+        expected = "none" if expected_return is None else f"(some ({expected_return}))"
+        certificate += f"""
+private def callerWire := {json.dumps(caller_graph)}
+private def entryStateFor (caller : Program) : ExecutionPoint :=
+  let s := initialStore caller
+  ⟨0,0,s,AllocationHistory.entry s (fun _ => none),[],0⟩
+private def modularRun (caller : Program) :=
+  checkBlocksWith (writeInvoke caller graph {args['ordinal']} place cert).invoke caller {expected}
+    (caller.blocks.length+1) (entryStateFor caller)
+theorem modularSafe (caller : Program) (accepted : modularRun caller = true) :
+    SafeCallerBlocks caller graph {expected} (caller.blocks.length+1) (entryStateFor caller) :=
+  checkedBlocks_cover (writeInvoke caller graph {args['ordinal']} place cert)
+    (AllocationHistory.entry_valid ..) accepted
+private def verifiedCaller : Bool := Id.run do
+  let some caller := decodeFunctionGraph callerWire | return false
+  let some provider := decodeProviderGraph wire | return false
+  if provider != graph || !writeBodyAt caller graph {entry} {args['ordinal']} place then return false
+  return modularRun caller
+#guard verifiedCaller
+#print axioms modularSafe
+"""
+    formal_dir,ownership,model,env,version = model_environment(lean)
+    with tempfile.TemporaryDirectory() as work:
+        folder = Path(work)
+        compile_model(lean,folder,formal_dir,ownership,model,env)
+        (folder/"Provider.lean").write_text(certificate)
+        replayed = subprocess.run([lean,"-DwarningAsError=true","Provider.lean"],cwd=folder,
+                                  env=env,capture_output=True,text=True,timeout=60)
+        need(replayed.returncode == 0 and "sorryAx" not in replayed.stdout,
+             "universal mutable-provider replay refused: "+(replayed.stdout+replayed.stderr)[:500])
+    return {"verdict":"accepted","engine":"Lean ResourceCFG.CheckedPath",
+            **({"caller_graph_sha256":sha(caller_graph.encode()), "all_returns":expected_return,
+                "application":"verified universal postcondition through common continuation"} if caller_graph is not None else {}),
+            "judgment":"SatisfiesWriteReturn","entry_satisfiable":True,"version":version,
+            "graph_sha256":sha(graph.encode()),"model_sha256":sha(model.read_bytes()),
+            "ownership_sha256":sha(ownership.read_bytes()),"certificate":certificate,
+            "certificate_sha256":sha(certificate.encode()),"axiom_inventory":replayed.stdout.strip()}

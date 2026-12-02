@@ -14,11 +14,18 @@ def numeral(token, signed=False):
     return int(token)
 
 
+def provider_type(formal):
+    name = formal.get("type","int")
+    ranks = {"int":3,"uint":3,"long":4,"ulong":4,"llong":5,"ullong":5}
+    need(name in ranks, "unknown declaration result type")
+    return ("false" if name.startswith("u") else "true"), ranks[name]
+
+
 def suggest(graph, formal):
     rows = graph.splitlines()
     need(len(rows) < 1024 and rows[0] == "crust-ir 1", "function proof exceeds discovery profile")
     header = rows[1].split()
-    need(len(header) == 9 and header[0] == "nullable_shared" and header[5] == "int",
+    need(len(header) == 9 and header[0] == "nullable_shared" and header[5] == formal.get("type","int"),
          "unsupported incoming permission")
     param, slot, record, member = map(numeral, header[1:5])
     width, offset = map(numeral, header[6:8])
@@ -38,7 +45,7 @@ def suggest(graph, formal):
         need(blocks and len(terms) < len(blocks), "invalid proof block")
         pc = len(blocks) - 1
         if words[0] == "read_field":
-            need(len(words) == 8 and words[1:7] == [str(slot),str(record),str(member),"int",str(width),str(offset)]
+            need(len(words) == 8 and words[1:7] == [str(slot),str(record),str(member),header[5],str(width),str(offset)]
                  and re.fullmatch(r"@[0-9]+", words[7]), "unbound field read")
             blocks[-1].append(f".readField {slot} spec.field")
         elif words[0] == "present":
@@ -64,12 +71,13 @@ def suggest(graph, formal):
             terms.append((term, []))
     need(0 < len(blocks) == len(terms), "incomplete proof graph")
     rendered = [f"⟨[{','.join(ops)}],{term}⟩" for ops,(term,_) in zip(blocks,terms)]
+    signed, rank = provider_type(formal)
     source = f"""import ResourceCFG
 open CRust.ResourceCFG
 set_option autoImplicit false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 3000000
-private def ty : CInt.Ty := ⟨true,{width},3⟩
+private def ty : CInt.Ty := ⟨{signed},{width},{rank}⟩
 private def spec : SharedFormal := ⟨{param},{slot},⟨{record},{member},ty⟩,{offset},({fallback})⟩
 private def pg : Program :=
   {{ slots := [.loan]
@@ -154,9 +162,10 @@ def check_module(formal):
     data = [formal[k] for k in ("source", "ordinal", "width_bits", "offset_bits", "on_null")]
     need(all(type(v) is int for v in data), "non-integer declaration operand")
     param, member, width, offset, fallback = data
+    signed, rank = provider_type(formal)
     return f"""import Candidate
 open CRust.ResourceCFG
-private def required : SharedFormal := ⟨{param},0,⟨0,{member},⟨true,{width},3⟩⟩,{offset},({fallback})⟩
+private def required : SharedFormal := ⟨{param},0,⟨0,{member},⟨{signed},{width},{rank}⟩⟩,{offset},({fallback})⟩
 private def checked : GraphProof (fun p => SatisfiesSharedReturn p required) := functionWitness
 #print axioms checked
 #eval show IO Unit from do

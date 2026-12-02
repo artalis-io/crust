@@ -1,0 +1,31 @@
+[
+  {
+    "function": "lifecycle",
+    "linkage": "external",
+    "evidence": "definition",
+    "permissions": [],
+    "effects": [],
+    "result": {
+      "scalar": true
+    }
+  },
+  {
+    "function": "assign",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "exclusive"
+      }
+    ],
+    "effects": [
+      {
+        "write": 0
+      }
+    ],
+    "result": {
+      "void": true
+    }
+  }
+]

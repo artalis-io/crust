@@ -18,7 +18,7 @@ bool number(std::string_view word, UInt &value) {
 }
 bool projection(const std::vector<std::string>& words, size_t start, IntProjection& f) {
   return number(words[start], f.record) && number(words[start+1], f.member) &&
-         words[start+2] == "int" && number(words[start+3], f.bits) &&
+         ((f.type = words[start+2]) == "int" || f.type == "uint" || f.type == "long" || f.type == "ulong" || f.type == "llong" || f.type == "ullong") && number(words[start+3], f.bits) &&
          (f.bits == 16 || f.bits == 32 || f.bits == 64) && number(words[start+4], f.bitOffset);
 }
 } // namespace
@@ -57,13 +57,17 @@ Result parse(std::istream &stream, Program &output) {
       if (w.size() != 3 || w[1] != "int" || parsed.sharedInput || parsed.scalarSignatureBits ||
           !parsed.slots.empty() || !parsed.blocks.empty() || !number(w[2],parsed.scalarSignatureBits) ||
           !parsed.scalarSignatureBits) return bad();
-    } else if (w[0] == "local_entry") {
+    } else if (w[0] == "local_entry" || w[0] == "formal_entry") {
       if (!parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
-          w.size() < 2 || !number(w[1],index) || !index || parsed.localEntries.count(index)) return bad();
-      auto& formals = parsed.localEntries[index];
-      const bool typed = w.size() > 2 && w[2] == "params";
+          w.size() < 2 || !number(w[1],index) || (index == 0) != (w[0] == "formal_entry") || parsed.localEntries.count(index)) return bad();
+      auto& signature = parsed.localEntries[index];
+      auto& formals = signature.parameters;
+      signature.returnsVoid = w.size() > 2 && w[2] == "void";
+      const size_t start = signature.returnsVoid ? 3 : 2;
+      const bool typed = w.size() > start && w[start] == "params";
+      if (signature.returnsVoid && !typed) return bad();
       if (!typed) formals.push_back({FormalUse::Int});
-      for (size_t j = typed ? 3 : 2; j < w.size(); ++j) {
+      for (size_t j = start + (typed ? 1 : 0); j < w.size(); ++j) {
         if (typed && w[j] == "int") { formals.push_back({FormalUse::Int}); continue; }
         FormalUse use = FormalUse::Place;
         if (typed) {

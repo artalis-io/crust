@@ -14,8 +14,9 @@ struct Slot { std::string name; Kind kind; };
 struct IntProjection {
     unsigned record, member, bits;
     std::uint64_t bitOffset;
+    std::string type = "int";
     bool operator==(const IntProjection& other) const {
-        return record == other.record && member == other.member && bits == other.bits && bitOffset == other.bitOffset;
+        return record == other.record && member == other.member && bits == other.bits && bitOffset == other.bitOffset && type == other.type;
     }
 };
 struct DefinitionSite { unsigned block, instruction; };
@@ -139,10 +140,14 @@ struct IntegerRecordLayout {
     unsigned record, bytes, alignment, intAlignment;
     std::vector<unsigned> offsets; // Declaration order, in eight-bit bytes.
 };
+struct LocalSignature {
+    std::vector<FormalArgument> parameters;
+    bool returnsVoid = false;
+};
 struct Program {
     std::vector<Slot> slots;
     std::vector<Block> blocks;
-    std::map<unsigned,std::vector<FormalArgument>> localEntries = {}; // Entry block -> formal resource slots.
+    std::map<unsigned,LocalSignature> localEntries = {}; // Entry block -> formal resource slots.
     // Nonempty together for an owning interface result. Spelling is scoped to one TU.
     std::string interfaceLayout = {};
     std::string interfaceMember = {};

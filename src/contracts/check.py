@@ -323,6 +323,7 @@ def main():
     parser.add_argument("--admit-function", help="audit a selected definition without issuing an ownership verdict")
     parser.add_argument("-D", dest="define", action="append", default=[])
     parser.add_argument("--shared-return-from", type=int, help="verify a direct borrowed result tied to this parameter position")
+    parser.add_argument("--expect-return",type=int,help="require a scalar result on all modular caller paths")
     parser.add_argument("--target")
     parser.add_argument("--cflag", action="append", default=[])
     parser.add_argument("--lean",type=Path,help="independently replay both CFG witnesses with Lean 4.19.0")
@@ -347,7 +348,11 @@ def main():
                     with args.contracts.open("rb") as stream:
                         contract_bytes = stream.read(65537)
                     need(len(contract_bytes) <= 65536, "contract exceeds size budget")
-                    json.loads(contract_bytes, object_pairs_hook=object_fields)
+                    from function_effects import normalize
+                    supplied_contract = contract_bytes
+                    rows = json.loads(contract_bytes, object_pairs_hook=object_fields)
+                    need(isinstance(rows,list), "expected standalone declarations")
+                    contract_bytes = json.dumps([normalize(row) for row in rows]).encode()
                 ast, dependencies = tx.parse(source, args.audit, [args.admit_function],
                                            function_contracts=contract_bytes,
                                            literal_array_bounds=True, layout_operands=True, resource_operands=True)
@@ -380,12 +385,12 @@ def main():
                     declaration, = [row for row in json.loads(contract_bytes) if row["function"] == args.admit_function]
                     correspondence = check_inspection(ast, args.admit_function, declaration, inspection,
                                                       tx.layouts[str(source)][args.admit_function],
-                                                      tx.integer_profile()["int"])
+                                                      tx.integer_profile())
                     from witness import replay_function
                     proof = replay_function(args.lean.resolve(), inspection)
                     result.update(status="verified_provider", contract_binding="bound",
                                   requires=["nullable argument; when present, a live shared loan of the declared record",
-                                            "the selected int subobject is initialized and valid in that lifetime",
+                                            "the selected integer subobject is initialized and valid in that lifetime",
                                             "no unmodeled interfering writer during the call"],
                                   ensures=["null returns the constant without storage access",
                                            "non-null returns the executed load of the declared field",
@@ -394,14 +399,34 @@ def main():
                                   caller_discharge="not_established", arithmetic="no_whole_cfg_arithmetic_claim",
                                   bound_inspection={k:v for k,v in inspection.items() if not k.endswith("_decl")},
                                   lowering="cfg_constructed", source_correspondence=correspondence,
-                                  production_analysis_tokens_sha256=token_digest, contracts_sha256=sha(contract_bytes))
+                                  production_analysis_tokens_sha256=token_digest, contracts_sha256=sha(supplied_contract))
                 elif configured and any(r["function"] == args.admit_function and r["effect"] == "scalar_function"
                                         for r in json.loads(contract_bytes)):
                     from typed_memory_correspondence import check as compare_memory
                     from witness import replay_invocation
                     lowered = tx.lowered[args.admit_function]
-                    correspondence = compare_memory(tx, ast, source, args.admit_function, lowered["ir"])
-                    checked = subprocess.run([args.kernel],input=lowered["ir"],text=True,capture_output=True,timeout=30)
+                    entry_decl, = [r for r in json.loads(contract_bytes) if r["function"] == args.admit_function]
+                    local_bindings = {}
+                    correspondence = compare_memory(tx, ast, source, args.admit_function, lowered["ir"],
+                                                     declarations=json.loads(contract_bytes),local_bindings=local_bindings)
+                    if isinstance(entry_decl["parameter"],dict):
+                        need(args.expect_return is None, "caller result predicate requires a caller")
+                        from witness import replay_write_provider
+                        proof = replay_write_provider(args.lean.resolve(),lowered["ir"])
+                        result.update(status="verified_provider",ownership="parametric_provider_checked",witness=proof,
+                                      caller_discharge="not_established",
+                                      requires=["live exclusive receiver, compatible typed record with a cell vector and coherent lifetime history",
+                                                "captured extent and allocator guarantee satisfy configured record layout",
+                                                "valid scalar argument and no external interference"],
+                                      ensures=["executed store of scalar argument to selected member",
+                                               "void return" if entry_decl["parameter"].get("return") == "void" else "returns the scalar argument",
+                                               "ownership, receiver lifetime, sibling cells and unrelated allocations preserved"],
+                                      contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
+                                      production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(supplied_contract))
+                        print(json.dumps(result))
+                        return 0
+                    kernel_cmd = [args.kernel] if args.expect_return is None else [args.kernel,"--expect-return",str(args.expect_return)]
+                    checked = subprocess.run(kernel_cmd,input=lowered["ir"],text=True,capture_output=True,timeout=30)
                     if checked.returncode == 1:
                         raise Violation(checked.stderr[:500])
                     need(checked.returncode == 0 and checked.stdout == "native-invocation-checked\n",
@@ -411,25 +436,50 @@ def main():
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
                                   requires=(["linked allocator and release implement the ISO C allocation contract",
                                              "no external interference"] if lowered["trust"] else []),arithmetic="no_whole_cfg_arithmetic_claim",
-                                  production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(contract_bytes))
+                                  production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(supplied_contract))
+                    methods = [r for r in json.loads(contract_bytes) if r["effect"] == "scalar_function" and
+                               isinstance(r["parameter"],dict) and r["function"] in local_bindings]
+                    if methods:
+                        need(len(methods) == len(local_bindings) == 1, "unsupported provider composition")
+                        method, = methods
+                        name = method["function"]
+                        provider_ast,provider_dependencies = tx.parse(source,args.audit,[name],
+                            function_contracts=json.dumps([method]).encode(),literal_array_bounds=True,
+                            layout_operands=True,resource_operands=True)
+                        need(provider_dependencies == dependencies, "provider dependency inventory differs from caller")
+                        provider = tx.lowered[name]["ir"]
+                        provider_correspondence = compare_memory(tx,provider_ast,source,name,provider,declarations=[method])
+                        from witness import replay_write_provider
+                        modular = replay_write_provider(args.lean.resolve(),provider,
+                            caller_graph=lowered["ir"],entry=local_bindings[name],expected_return=args.expect_return)
+                        result.update(caller_discharge="checked_at_every_reachable_call",
+                                      modular_application=modular,provider_function=name,
+                                      provider_correspondence=provider_correspondence)
                 elif configured:
                     lowered = tx.lowered[args.admit_function]
                     graph = lowered["ir"].encode()
-                    from standalone_correspondence import check as compare_body
+                    from standalone_correspondence import check as compare_body, external_consumptions
                     correspondence = compare_body(ast, args.admit_function, json.loads(contract_bytes), lowered["ir"])
+                    if any("permissions" in row for row in rows):
+                        need(correspondence.startswith("straight-line"), "incomplete standalone effect correspondence")
+                    assumptions = external_consumptions(ast, args.admit_function, json.loads(contract_bytes), lowered["trust"])
                     checked = subprocess.run([args.kernel], input=graph, capture_output=True)
                     if checked.returncode == 1:
                         raise Violation(checked.stderr.decode()[:500])
                     need(checked.returncode == 0, "ownership check refused: " + checked.stderr.decode()[:500])
                     proof = replay(args.lean.resolve(), args.kernel.resolve(), {args.admit_function:
                                    {"ir": lowered["ir"], "ir_sha256": sha(graph)}})
-                    result.update(status="verified_with_trust" if lowered["trust"] else "verified",
+                    result.update(status="verified_with_trust" if assumptions else "verified",
+                                  external_assumptions=assumptions,
                                   ownership="checked", witness=proof, arithmetic="no_source_arithmetic_claim",
-                                  contracts_sha256=sha(contract_bytes), production_analysis_tokens_sha256=token_digest, lowering=lowered, source_correspondence=correspondence,
+                                  contracts_sha256=sha(supplied_contract), production_analysis_tokens_sha256=token_digest, lowering=lowered, source_correspondence=correspondence,
                                   requires=["distinct live unborrowed default-family allocation bases without children",
                                             "each named shared argument supplies a distinct live readable shared permission for the entire call",
                                             "other pointer inputs are valid and independent of consumed allocations"],
                                   external_effects="contracted callees consume only designated owners, no retention or other effects")
+                if args.expect_return is not None:
+                    need(result.get("modular_application",{}).get("all_returns") == args.expect_return,
+                         "requested return predicate requires a composed caller")
                 if args.shared_return_from is not None:
                     need(args.shared_return_from == 0 and tx.direct_returns[str(source)].get(args.admit_function) == 0,
                          "declared borrowed return was not established by the whole provider body")
@@ -443,6 +493,7 @@ def main():
                 tx.close()
         else:
             need(args.shared_return_from is None, "borrowed-return overlay requires a selected function")
+            need(args.expect_return is None, "caller result predicate requires a selected caller")
             need(args.client and args.contracts, "verification requires --client and --contracts")
             result = check(args)
     except (ValueError,TypeError,IndexError,KeyError,OSError,subprocess.SubprocessError,RecursionError) as error:

@@ -243,7 +243,7 @@ public:
     const auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
     if (!field || field->isBitField()) return true;
     const auto *embedded = field->getType()->getAsRecordDecl();
-    if (ctx.hasSameType(field->getType(), ctx.IntTy))
+    if (field->getType()->isIntegerType())
       layouts[nodeId(member)] = llvm::json::Object{
           {"parent", nodeId(field->getParent())}, {"field", nodeId(field)},
           {"bit_offset", static_cast<int64_t>(ctx.getFieldOffset(field))}};
@@ -423,7 +423,7 @@ public:
         auto *fn = dyn_cast<FunctionDecl>(decl);
         if (fn && fn->doesThisDeclarationHaveABody() && fn->getName() == name) {
           auto effect = contracts.find(fn->getCanonicalDecl());
-          if (effect != contracts.end() && effect->second.closedScalar) {
+          if (effect != contracts.end() && (effect->second.closedScalar || effect->second.exclusiveReceiver)) {
             Summaries summaries;
             std::set<const FunctionDecl *> returns;
             Lower lower(ctx,summaries,returns);
@@ -431,8 +431,11 @@ public:
               if (auto *f = dyn_cast<FunctionDecl>(external); f &&
                   selected.count("--interface="+f->getNameAsString()) && !f->doesThisDeclarationHaveABody())
                 lower.externalDeclaration = f;
+            lower.bound = &contracts;
             lower.program.scalarSignatureBits = ctx.getIntWidth(ctx.IntTy);
-            if (!lower.body(fn) || !lower.localBodies()) { diags.Report(fn->getLocation(),id) << lower.error.message; return; }
+            const bool ok = effect->second.exclusiveReceiver ? lower.receiverBody(fn,effect->second.exclusiveReceiver) :
+                lower.body(fn) && lower.localBodies();
+            if (!ok) { diags.Report(fn->getLocation(),id) << lower.error.message; return; }
             llvm::json::Array trust;
             for (const auto& t : lower.trust) trust.push_back(t);
             llvm::json::Object imports;
@@ -451,7 +454,7 @@ public:
                 {"record_decl", Syntax::nodeId(record)}, {"field_decl", Syntax::nodeId(read.field)},
                 {"member", read.field->getNameAsString()}, {"ordinal", read.field->getFieldIndex()},
                 {"offset_bits", static_cast<int64_t>(ctx.getFieldOffset(read.field))},
-                {"width_bits", ctx.getIntWidth(ctx.IntTy)}, {"type", "int"}, {"on_null", read.onNull}};
+                {"width_bits", ctx.getIntWidth(read.field->getType())}, {"type", scalarSignatureType(ctx,read.field->getType())}, {"on_null", read.onNull}};
             Summaries summaries;
             std::set<const FunctionDecl *> returns;
             Lower lower(ctx, summaries, returns);

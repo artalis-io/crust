@@ -1,0 +1,273 @@
+{
+  "manifest_sha256": "61e88611dd8ce2cb949180665918949f58b8a3e5a492db20301aa571569d0bb2",
+  "manifest_files_rechecked": 626,
+  "void_provider": {
+    "status": "verified_provider",
+    "ownership": "parametric_provider_checked",
+    "arithmetic": "not_run",
+    "witness": {
+      "verdict": "accepted",
+      "engine": "Lean ResourceCFG.CheckedPath",
+      "judgment": "SatisfiesWriteReturn",
+      "entry_satisfiable": true,
+      "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+      "graph_sha256": "f8dc0fe8a48be64580ec191fecf5861962eb92ddb0e30ad53fa6bbe5e4cea588",
+      "model_sha256": "b9a066e944760a21473f18890d6ee6e40dfbf63308f929f94cc2fcebf5c18e3c",
+      "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+      "certificate": "import ResourceCFG\nopen CRust.ResourceCFG\nset_option maxRecDepth 8192\nset_option maxHeartbeats 3000000\ndef wire := \"crust-ir 1\\nscalar_function int 32\\nformal_entry 0 void params exclusive 0 int\\ninteger_record 0 8 4 4 0 4\\nslot 0 loan\\nblock 0\\n  argument_int 1 @8\\n  store_member 0 0 0 int 32 0 0 0 @10\\n  return\\nblock 1\\n  return\\n\"\ndef place : ScalarPlace := \u27e80,0,\u27e8true,32,3\u27e9\u27e9\ndef graph : Program :=\n  {slots := [.loan],shape := none, scalarSignature := some \u27e8[],place.ty\u27e9,\n   integerRecord := some \u27e80,8,4,4,place.ty,[0,4]\u27e9,\n   voidEntries := [0]\n   localEntries := [(0,[some (.exclusive,0),none])],\n   blocks := [\u27e8[.argumentInt 1,.storeMember 0 place 0],.ret .plain\u27e9,\u27e8[],.ret .plain\u27e9]}\n#guard decodeProviderGraph wire == some graph\ntheorem cert : SatisfiesWriteReturn graph 0 1 place := by\n  refine \u27e8by decide,by decide,?_\u27e9\n  intro s h arg backing old z invocation incoming fits\n  let code : Program := {graph with blocks := [\n    \u27e8[.defineScalar (.literal place.ty z),.storeMember arg place 0],.ret .plain\u27e9,\n    \u27e8[],.ret .plain\u27e9]}\n  refine \u27e8code,by rfl,?_\u27e9\n  apply scalarStoreReturn (pc := 0) (p := code) (entry := ?_) fits rfl rfl\n  exact \u27e8incoming.valid,incoming.permission,incoming.write,incoming.storage\u27e9\nprivate def acquisition : Program :=\n  {graph with\n   slots := [.loan,.owner,.allocator,.symbol]\n   localEntries := []\n   voidEntries := []\n   literals := [(3,8)], allocatorAlignments := [(2,4)],\n   blocks := [\u27e8[],.createSized 1 2 3 1 2\u27e9,\n              \u27e8[.defineScalar (.literal place.ty 0),.storeMember 1 place 0,.borrow .exclusive 1 0],.edges [2]\u27e9,\n              \u27e8[],.ret .plain\u27e9]}\nprivate def s0 := List.replicate 4 Binding.empty\nprivate def h0 := AllocationHistory.entry s0 (fun _ => none)\nprivate def q0 : ExecutionPoint := \u27e80,0,s0,h0,[],0\u27e9\nprivate def q1 := (nextPoint acquisition q0 0).getD q0\nprivate def q2 := (nextPoint acquisition q1 0).getD q0\ntheorem inhabitedEntry : \u2203 s h arg backing old, WriteEntry graph s h arg backing place old := by\n  have reached : InvocationReach acquisition s0 h0 q2 :=\n    .edge (.edge .start (outcome := 0) (by rfl : nextPoint acquisition q0 0 = some q1))\n      (outcome := 0) (by rfl : nextPoint acquisition q1 0 = some q2)\n  let live := (q2.history.live 1).getD \u27e8.incoming 0,none,none\u27e9\n  let old := live.fields.getD \u27e80,[]\u27e9\n  let layout : IntegerRecordLayout := \u27e80,8,4,4,place.ty,[0,4]\u27e9\n  refine \u27e8q2.store,q2.history,0,1,old,reached.valid_history (AllocationHistory.entry_valid ..),by rfl,by rfl,?_\u27e9\n  exact \u27e8live,layout,rfl,rfl,rfl,rfl\u27e9\n\n#print axioms cert\n#print axioms inhabitedEntry\n",
+      "certificate_sha256": "95395f84903820679258906d0b096074ae67f211e27a7f19f347482bee9b40cd",
+      "axiom_inventory": "'cert' depends on axioms: [propext, Quot.sound]\n'inhabitedEntry' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "function": "assign",
+    "source": "/private/tmp/crust-bc-frozen.zbcAES/crust/tests/contracts/mutable_receiver/void.c",
+    "dependencies": {
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e",
+      "/private/tmp/crust-bc-frozen.zbcAES/crust/tests/contracts/mutable_receiver/void.c": "c3d1f6350d02faa3b3f6091d2ea681b0ce91fc50da8e92b8ec0e479d51ad08c7"
+    },
+    "profile": {
+      "clang": "Homebrew clang version 22.1.8",
+      "target": "arm64-apple-darwin25.6.0",
+      "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+      "namespace_sha256": "b93674d56518408d274d704a44164904f74bdda56a6e7a2481465749a173d099",
+      "include_dirs": [],
+      "absent_include_dirs": [],
+      "system_dirs": [
+        "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+      ],
+      "flags": [
+        "--no-default-config",
+        "-std=c11",
+        "-nostdinc",
+        "-fno-modules",
+        "-pedantic-errors",
+        "-Werror",
+        "-Wno-gnu-zero-variadic-macro-arguments"
+      ],
+      "environment": "fixed native C11"
+    },
+    "audit_sha256": "d6c0c2c1ed88863e307f49623a29cf460fa8d8ab1cc631f30871e30c43e2cbe5",
+    "operands": {
+      "BinaryOperator": 1,
+      "CompoundStmt": 1,
+      "DeclRefExpr": 2,
+      "ImplicitCastExpr": 2,
+      "MemberExpr": 1,
+      "ReturnStmt": 1,
+      "integer_result_types": 4
+    },
+    "typed_store_layout": {
+      "status": "source_layout_checked",
+      "sites": 1
+    },
+    "typed_store_ranges": {
+      "status": "subobject_ranges_checked",
+      "assignments": [
+        {
+          "tu_assignment": "0xc9f215ce0",
+          "tu_base": "0xc9f215c60",
+          "tu_destination": "0xc9f215c78",
+          "tu_converted_rhs": "0xc9f215cc8",
+          "tu_record_decl": "0xc9f215788",
+          "tu_member_decl": "0xc9f215820",
+          "member_ordinal": 0,
+          "offset_bits": 0,
+          "width_bits": 32,
+          "record_bits": 64,
+          "required_record_alignment_bits": 32,
+          "required_member_alignment_bits": 32
+        }
+      ],
+      "allocation_extent": "not_established",
+      "allocation_alignment": "not_established",
+      "typed_initialization": "not_established"
+    },
+    "caller_discharge": "not_established",
+    "requires": [
+      "live exclusive receiver, compatible typed record with a cell vector and coherent lifetime history",
+      "captured extent and allocator guarantee satisfy configured record layout",
+      "valid scalar argument and no external interference"
+    ],
+    "ensures": [
+      "executed store of scalar argument to selected member",
+      "void return",
+      "ownership, receiver lifetime, sibling cells and unrelated allocations preserved"
+    ],
+    "contract_binding": "bound",
+    "source_correspondence": "source-checked exclusive formal, scalar definitions, stores and return",
+    "lowering": {
+      "ir": "crust-ir 1\nscalar_function int 32\nformal_entry 0 void params exclusive 0 int\ninteger_record 0 8 4 4 0 4\nslot 0 loan\nblock 0\n  argument_int 1 @8\n  store_member 0 0 0 int 32 0 0 0 @10\n  return\nblock 1\n  return\n",
+      "trust": []
+    },
+    "production_analysis_tokens_sha256": "954e71867f139bd2539ed45e9682c5c5cf08734a1d616d15c2c065561b2d462a",
+    "contracts_sha256": "3837f7f2e7e2eab425df565d7a20ab89bb9f7936b1efd4d9a7aaa59112ac48c5"
+  },
+  "void_caller": {
+    "arithmetic": "no_whole_cfg_arithmetic_claim",
+    "audit_sha256": "d6c0c2c1ed88863e307f49623a29cf460fa8d8ab1cc631f30871e30c43e2cbe5",
+    "caller_discharge": "checked_at_every_reachable_call",
+    "contract_binding": "bound",
+    "contracts_sha256": "c4f4a3236073f0edb1dce84b257e0070dc2eae8e1ffaa64b58dafff4726a3c3e",
+    "dependencies": {
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e",
+      "/private/tmp/crust-bc-frozen.zbcAES/crust/tests/contracts/mutable_receiver/void.c": "c3d1f6350d02faa3b3f6091d2ea681b0ce91fc50da8e92b8ec0e479d51ad08c7"
+    },
+    "function": "lifecycle",
+    "lowering": {
+      "ir": "crust-ir 1\nscalar_function int 32\nlocal_entry 11 void params exclusive 6 int\ninteger_record 0 8 4 4 0 4\nallocator_alignment 0 4\nsize_bits 64\nextent_literal 2 8\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nslot 4 loan\nslot 5 loan\nslot 6 loan\nblock 0\n  try_alloc_sized 1 0 2 @16 1 1\nblock 1\n  present 1 @17 3 2\nblock 2\n  define_int 0 @18\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 19 @19\n  store_member 1 0 0 int 32 0 5 0 @19\n  define_int 11 @20\n  store_member 1 0 1 int 32 32 5 2 @20\n  define_int 23 @21\n  exclusive 1 3 @21\n  call_local 11 args place 3 int 5 4 @21\n  end 3 @21\n  shared 1 4 @22\n  load_member 4 0 0 int 32 0 @22\n  end 4 @22\n  shared 1 5 @23\n  load_member 5 0 1 int 32 32 @23\n  end 5 @23\n  destroy_with 1 0 @24\n  define_int 23 @25\n  not_equal_int 5 9 5 15 @25\n  branch_value 5 16 6 7\nblock 6\n  return_int 1\nblock 7\n  define_int 11 @25\n  not_equal_int 5 12 7 0 @25\n  branch_value 7 1 8 9\nblock 8\n  return_int 1\nblock 9\n  return_int 0\nblock 10\n  return\nblock 11\n  argument_int 1 @8\n  store_member 6 0 0 int 32 0 11 0 @10\n  return\nblock 12\n  return\n",
+      "trust": [
+        "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base"
+      ]
+    },
+    "modular_application": {
+      "all_returns": 0,
+      "application": "verified universal postcondition through common continuation",
+      "axiom_inventory": "'cert' depends on axioms: [propext, Quot.sound]\n'inhabitedEntry' depends on axioms: [propext, Classical.choice, Quot.sound]\n'modularSafe' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "caller_graph_sha256": "31852096cd29333f03e10108121f4686a382e866f441c2427c00c2edf05a8567",
+      "certificate": "import ResourceCFG\nopen CRust.ResourceCFG\nset_option maxRecDepth 8192\nset_option maxHeartbeats 3000000\ndef wire := \"crust-ir 1\\nscalar_function int 32\\nformal_entry 0 void params exclusive 0 int\\ninteger_record 0 8 4 4 0 4\\nslot 0 loan\\nblock 0\\n  argument_int 1 @8\\n  store_member 0 0 0 int 32 0 0 0 @10\\n  return\\nblock 1\\n  return\\n\"\ndef place : ScalarPlace := \u27e80,0,\u27e8true,32,3\u27e9\u27e9\ndef graph : Program :=\n  {slots := [.loan],shape := none, scalarSignature := some \u27e8[],place.ty\u27e9,\n   integerRecord := some \u27e80,8,4,4,place.ty,[0,4]\u27e9,\n   voidEntries := [0]\n   localEntries := [(0,[some (.exclusive,0),none])],\n   blocks := [\u27e8[.argumentInt 1,.storeMember 0 place 0],.ret .plain\u27e9,\u27e8[],.ret .plain\u27e9]}\n#guard decodeProviderGraph wire == some graph\ntheorem cert : SatisfiesWriteReturn graph 0 1 place := by\n  refine \u27e8by decide,by decide,?_\u27e9\n  intro s h arg backing old z invocation incoming fits\n  let code : Program := {graph with blocks := [\n    \u27e8[.defineScalar (.literal place.ty z),.storeMember arg place 0],.ret .plain\u27e9,\n    \u27e8[],.ret .plain\u27e9]}\n  refine \u27e8code,by rfl,?_\u27e9\n  apply scalarStoreReturn (pc := 0) (p := code) (entry := ?_) fits rfl rfl\n  exact \u27e8incoming.valid,incoming.permission,incoming.write,incoming.storage\u27e9\nprivate def acquisition : Program :=\n  {graph with\n   slots := [.loan,.owner,.allocator,.symbol]\n   localEntries := []\n   voidEntries := []\n   literals := [(3,8)], allocatorAlignments := [(2,4)],\n   blocks := [\u27e8[],.createSized 1 2 3 1 2\u27e9,\n              \u27e8[.defineScalar (.literal place.ty 0),.storeMember 1 place 0,.borrow .exclusive 1 0],.edges [2]\u27e9,\n              \u27e8[],.ret .plain\u27e9]}\nprivate def s0 := List.replicate 4 Binding.empty\nprivate def h0 := AllocationHistory.entry s0 (fun _ => none)\nprivate def q0 : ExecutionPoint := \u27e80,0,s0,h0,[],0\u27e9\nprivate def q1 := (nextPoint acquisition q0 0).getD q0\nprivate def q2 := (nextPoint acquisition q1 0).getD q0\ntheorem inhabitedEntry : \u2203 s h arg backing old, WriteEntry graph s h arg backing place old := by\n  have reached : InvocationReach acquisition s0 h0 q2 :=\n    .edge (.edge .start (outcome := 0) (by rfl : nextPoint acquisition q0 0 = some q1))\n      (outcome := 0) (by rfl : nextPoint acquisition q1 0 = some q2)\n  let live := (q2.history.live 1).getD \u27e8.incoming 0,none,none\u27e9\n  let old := live.fields.getD \u27e80,[]\u27e9\n  let layout : IntegerRecordLayout := \u27e80,8,4,4,place.ty,[0,4]\u27e9\n  refine \u27e8q2.store,q2.history,0,1,old,reached.valid_history (AllocationHistory.entry_valid ..),by rfl,by rfl,?_\u27e9\n  exact \u27e8live,layout,rfl,rfl,rfl,rfl\u27e9\n\n#print axioms cert\n#print axioms inhabitedEntry\n\nprivate def callerWire := \"crust-ir 1\\nscalar_function int 32\\nlocal_entry 11 void params exclusive 6 int\\ninteger_record 0 8 4 4 0 4\\nallocator_alignment 0 4\\nsize_bits 64\\nextent_literal 2 8\\nslot 0 allocator\\nslot 1 owner\\nslot 2 symbol\\nslot 3 loan\\nslot 4 loan\\nslot 5 loan\\nslot 6 loan\\nblock 0\\n  try_alloc_sized 1 0 2 @16 1 1\\nblock 1\\n  present 1 @17 3 2\\nblock 2\\n  define_int 0 @18\\n  return_value 2 0\\nblock 3\\n  edges 5\\nblock 4\\n  edges 5\\nblock 5\\n  define_int 19 @19\\n  store_member 1 0 0 int 32 0 5 0 @19\\n  define_int 11 @20\\n  store_member 1 0 1 int 32 32 5 2 @20\\n  define_int 23 @21\\n  exclusive 1 3 @21\\n  call_local 11 args place 3 int 5 4 @21\\n  end 3 @21\\n  shared 1 4 @22\\n  load_member 4 0 0 int 32 0 @22\\n  end 4 @22\\n  shared 1 5 @23\\n  load_member 5 0 1 int 32 32 @23\\n  end 5 @23\\n  destroy_with 1 0 @24\\n  define_int 23 @25\\n  not_equal_int 5 9 5 15 @25\\n  branch_value 5 16 6 7\\nblock 6\\n  return_int 1\\nblock 7\\n  define_int 11 @25\\n  not_equal_int 5 12 7 0 @25\\n  branch_value 7 1 8 9\\nblock 8\\n  return_int 1\\nblock 9\\n  return_int 0\\nblock 10\\n  return\\nblock 11\\n  argument_int 1 @8\\n  store_member 6 0 0 int 32 0 11 0 @10\\n  return\\nblock 12\\n  return\\n\"\nprivate def entryStateFor (caller : Program) : ExecutionPoint :=\n  let s := initialStore caller\n  \u27e80,0,s,AllocationHistory.entry s (fun _ => none),[],0\u27e9\nprivate def modularRun (caller : Program) :=\n  checkBlocksWith (writeInvoke caller graph 1 place cert).invoke caller (some (0))\n    (caller.blocks.length+1) (entryStateFor caller)\ntheorem modularSafe (caller : Program) (accepted : modularRun caller = true) :\n    SafeCallerBlocks caller graph (some (0)) (caller.blocks.length+1) (entryStateFor caller) :=\n  checkedBlocks_cover (writeInvoke caller graph 1 place cert)\n    (AllocationHistory.entry_valid ..) accepted\nprivate def verifiedCaller : Bool := Id.run do\n  let some caller := decodeFunctionGraph callerWire | return false\n  let some provider := decodeProviderGraph wire | return false\n  if provider != graph || !writeBodyAt caller graph 11 1 place then return false\n  return modularRun caller\n#guard verifiedCaller\n#print axioms modularSafe\n",
+      "certificate_sha256": "65112acb5c239ed63b222b47b754441c14c52c488cf88abd03629c8e446ea031",
+      "engine": "Lean ResourceCFG.CheckedPath",
+      "entry_satisfiable": true,
+      "graph_sha256": "f8dc0fe8a48be64580ec191fecf5861962eb92ddb0e30ad53fa6bbe5e4cea588",
+      "judgment": "SatisfiesWriteReturn",
+      "model_sha256": "b9a066e944760a21473f18890d6ee6e40dfbf63308f929f94cc2fcebf5c18e3c",
+      "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+      "verdict": "accepted",
+      "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+    },
+    "operands": {
+      "BinaryOperator": 5,
+      "CallExpr": 3,
+      "CompoundStmt": 1,
+      "DeclRefExpr": 13,
+      "IfStmt": 1,
+      "ImplicitCastExpr": 17,
+      "IntegerLiteral": 6,
+      "MemberExpr": 4,
+      "ReturnStmt": 2,
+      "UnaryOperator": 2,
+      "integer_result_types": 23
+    },
+    "ownership": "native-invocation-checked",
+    "production_analysis_tokens_sha256": "954e71867f139bd2539ed45e9682c5c5cf08734a1d616d15c2c065561b2d462a",
+    "profile": {
+      "absent_include_dirs": [],
+      "clang": "Homebrew clang version 22.1.8",
+      "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+      "environment": "fixed native C11",
+      "flags": [
+        "--no-default-config",
+        "-std=c11",
+        "-nostdinc",
+        "-fno-modules",
+        "-pedantic-errors",
+        "-Werror",
+        "-Wno-gnu-zero-variadic-macro-arguments"
+      ],
+      "include_dirs": [],
+      "namespace_sha256": "b93674d56518408d274d704a44164904f74bdda56a6e7a2481465749a173d099",
+      "system_dirs": [
+        "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+      ],
+      "target": "arm64-apple-darwin25.6.0"
+    },
+    "provider_correspondence": "source-checked exclusive formal, scalar definitions, stores and return",
+    "provider_function": "assign",
+    "requires": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ],
+    "source": "/private/tmp/crust-bc-frozen.zbcAES/crust/tests/contracts/mutable_receiver/void.c",
+    "source_correspondence": "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked, including internal scalar callees and call-result bindings",
+    "status": "verified_with_trust",
+    "typed_store_layout": {
+      "sites": 2,
+      "status": "source_layout_checked"
+    },
+    "typed_store_ranges": {
+      "allocation_alignment": "not_established",
+      "allocation_extent": "not_established",
+      "assignments": [
+        {
+          "member_ordinal": 0,
+          "offset_bits": 0,
+          "record_bits": 64,
+          "required_member_alignment_bits": 32,
+          "required_record_alignment_bits": 32,
+          "tu_assignment": "0x8051ce230",
+          "tu_base": "0x8051ce1c8",
+          "tu_converted_rhs": "0x8051ce210",
+          "tu_destination": "0x8051ce1e0",
+          "tu_member_decl": "0x8051cd820",
+          "tu_record_decl": "0x8051cd788",
+          "width_bits": 32
+        },
+        {
+          "member_ordinal": 1,
+          "offset_bits": 32,
+          "record_bits": 64,
+          "required_member_alignment_bits": 32,
+          "required_record_alignment_bits": 32,
+          "tu_assignment": "0x8051ce2d8",
+          "tu_base": "0x8051ce270",
+          "tu_converted_rhs": "0x8051ce2b8",
+          "tu_destination": "0x8051ce288",
+          "tu_member_decl": "0x8051cd888",
+          "tu_record_decl": "0x8051cd788",
+          "width_bits": 32
+        }
+      ],
+      "status": "subobject_ranges_checked",
+      "typed_initialization": "not_established"
+    },
+    "witness": {
+      "engine": "Lean ResourceCFG.checkLocalBlocks",
+      "graph_sha256": "31852096cd29333f03e10108121f4686a382e866f441c2427c00c2edf05a8567",
+      "model_sha256": "b9a066e944760a21473f18890d6ee6e40dfbf63308f929f94cc2fcebf5c18e3c",
+      "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+      "scope": "closed single-program invocation under bound allocator premises",
+      "verdict": "accepted",
+      "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+    }
+  },
+  "aggregate_borrow": {
+    "scope": "closed graph witness including active parent loan at a block boundary",
+    "program": "crust-ir 1\naggregate_result 0 3 1 2\nsize_bits 64\nextent_literal 6 16\nslot 0 owner\nslot 1 owner\nslot 2 owner\nslot 3 allocator\nslot 4 loan\nslot 5 loan\nslot 6 symbol\nblock 0\ntry_alloc_sized 0 3 6 @1 1 6\nblock 1\ntry_alloc_with 1 3 @2 2 5\nblock 2\ntry_alloc_with 2 3 @3 3 4\nblock 3\nexclusive 0 4 @4\nedges 7\nblock 4\ndestroy_with 1 3 @5\nedges 5\nblock 5\ndestroy_with 0 3 @6\nedges 6\nblock 6\nexport_null @7\nreturn\nblock 7\nend 4 @8\nexport_aggregate 0 @8\nreturn\n",
+    "witness": "crust-witness 1\nat 0 - - - - - - -\nat 1 a3:6:0 - - - - - -\nat 2 a3:6:0 a3 - - - - -\nat 3 a3:6:0 a3 a3 - - - -\nat 4 a3:6:0 a3 n - - - -\nat 5 a3:6:0 n - - - - -\nat 5 a3:6:0 - n - - - -\nat 6 n - - - - - -\nat 6 - - - - - - -\nat 7 a3:6:0 a3 a3 - x0 - -\n",
+    "independent_replay": "accepted",
+    "altered_boundary_facts_rejected": 4
+  },
+  "qualification": {
+    "production_enabled": [
+      89,
+      89
+    ],
+    "consumer_free": [
+      65,
+      65
+    ],
+    "lean_models": 14,
+    "formal_suite_entries": 22,
+    "previously_positive_source_receipts": [
+      16,
+      16
+    ],
+    "R5_R6_replayed": true,
+    "package_A_scalar_cases_replayed": true
+  },
+  "cleanup_provider": "unsupported",
+  "cleanup_caller": "no receipt"
+}
