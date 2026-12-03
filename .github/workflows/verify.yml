@@ -57,14 +57,21 @@ jobs:
           echo "$LLVM_SHA256  $RUNNER_TEMP/$LLVM_ARCHIVE" | sha256sum --check
           mkdir -p "$RUNNER_TEMP/llvm" && tar -xf "$RUNNER_TEMP/$LLVM_ARCHIVE" --strip-components=1 -C "$RUNNER_TEMP/llvm"
           curl --fail --location --retry 3 "https://github.com/leanprover/lean4/releases/download/v4.19.0/$LEAN_ARCHIVE" -o "$RUNNER_TEMP/$LEAN_ARCHIVE"
-          tar -xf "$RUNNER_TEMP/$LEAN_ARCHIVE" -C "$RUNNER_TEMP"
+          # The model cache refuses toolchains and caches beneath directories with extended ACLs.
+          # The runner image puts one on /home, so the toolchain is installed root-owned under /opt
+          # and the cache lives in a private directory under /tmp. Record what the image sets.
+          sudo apt-get install -y acl
+          getfacl -p / /home /opt /tmp || true
+          sudo tar -xf "$RUNNER_TEMP/$LEAN_ARCHIVE" -C /opt
+          sudo chown -R root:root /opt/lean-4.19.0-linux
+          echo "LEAN=/opt/lean-4.19.0-linux/bin/lean" >> "$GITHUB_ENV"
+          echo "CRUST_LEAN_MODEL_CACHE=$(mktemp -d)/lean-models" >> "$GITHUB_ENV"
       - name: Configure and build
         run: |
           cmake -S . -B build -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/llvm" \
             -DCMAKE_C_COMPILER="$RUNNER_TEMP/llvm/bin/clang" -DCMAKE_CXX_COMPILER="$RUNNER_TEMP/llvm/bin/clang++"
           cmake --build build --parallel
-      - run: python3 ci/qualification.py --tier self-contained --tier external --group formal --group contracts --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" --llvm "$RUNNER_TEMP/llvm" --build build --keel external/keel --bitnet external/bitnet.c --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal.json"
+      - run: python3 ci/qualification.py --tier self-contained --tier external --group formal --group contracts --lean "$LEAN" --llvm "$RUNNER_TEMP/llvm" --build build --keel external/keel --bitnet external/bitnet.c --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal.json"
       - name: Platform security checks (model cache, as the unprivileged runner user)
         run: |
-          sudo apt-get install -y acl
-          python3 ci/qualification.py --tier platform --group formal --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal-platform.json"
+          python3 ci/qualification.py --tier platform --group formal --lean "$LEAN" --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal-platform.json"
