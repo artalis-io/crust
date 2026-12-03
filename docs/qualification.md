@@ -1,0 +1,324 @@
+# Qualification inventory and Linux baseline
+
+## Canonical inventory
+
+[`ci/qualification.py`](../ci/qualification.py) is the single list of mandatory
+checks. Hosted CI ([`.github/workflows/verify.yml`](../.github/workflows/verify.yml))
+and frozen qualification both run their checks from it; neither keeps its own
+list of commands. `python3 ci/qualification.py --list` prints the inventory.
+
+Each check has a **tier**:
+
+| Tier | Meaning | Examples |
+|---|---|---|
+| `self-contained` | This repository and pinned toolchains only (LLVM 22.1.8, Lean 4.19.0) | static inventories, kernel CTest, frontend separation, self-contained CTest cases, formal modules, the 21 differential suites, typed memory, function effects, mutable receiver, owned children (F3 provider certificates and composed callers) |
+| `external` | A pinned external production interface | Keel-dependent CTest cases; allocator Stage A (Keel `KlAllocator`) and Stage B (bitnet.c `BnAllocator`) |
+| `platform` | A platform-specific property | Apple-only CTest cases; the model-cache security test (qualified on macOS/APFS and Linux/ext4) |
+| `release` | Every tier, run inside `src/contracts/lean_model.py release` (fresh pinned model cache) | frozen release qualification |
+
+Each check also has a **group** (the CI job that runs it), its **needs**
+(`llvm`, `lean`, `build`, `keel`, `bitnet`, ...) and, for platform checks,
+the **platforms** on which the property is qualified.
+
+A selected check whose needs are missing, or whose platform is not
+qualified, is reported **blocked**, never passed. The runner exits with
+status 0 only when every selected check passed, 1 when any failed, and 2
+when none failed but some were blocked.
+
+External repositories are public and pinned by exact revision. Hosted CI
+checks them out read-only with `persist-credentials: false`. A checkout at
+any other revision counts as unavailable and blocks the dependent checks.
+
+| Repository | Revision |
+|---|---|
+| `artalis-io/keel` | `10fad338355998829987d9dd51244799fd4ef087` |
+| `artalis-io/bitnet.c` | `ab9e8e8661371ee33fb086980b675aae88246de5` |
+
+**CTest classification.** CTest's test set depends on configuration and
+platform. [`ci/ctest-classes.json`](../ci/ctest-classes.json) lists the
+cases that are not self-contained:
+
+| Class | Count | Condition |
+|---|---|---|
+| Keel-dependent | 29 | defined only when configured with `CRUST_KEEL_SOURCE` |
+| Apple-only | 16 | defined only on Apple platforms |
+
+On macOS with Keel, the 123 CTest cases split into 78 self-contained, 29
+Keel-dependent and 16 Apple-only. The check `frontend/ctest-classification`
+fails if any configured case is unclassified, or if a class does not match
+the configuration and platform. Adding a test therefore requires
+classifying it.
+
+**Frozen release qualification.** Run the canonical inventory on an
+immutable snapshot inside a fresh pinned cache:
+
+```
+python3 src/contracts/lean_model.py --lean LEAN --module ResourceCFG --module Temporal \
+  release --record release.json -- \
+  python3 ci/qualification.py --tier release --lean LEAN --llvm LLVM --build BUILD \
+  --keel KEEL --bitnet BITNET --report report.json
+```
+
+## Recorded qualification coverage gap
+
+The frozen qualifications behind commits `feab8ea`, `7553110`, `4a0776b`,
+`7ce4546` and `2b1d03d` did not run `ci/general_boundary.py` or
+`ci/arithmetic_inventory.py`. Those checks were in hosted CI only, and the
+frozen scripts kept their own command lists. Their recorded evidence is
+unchanged and remains accurate for the checks it lists, but it does not
+cover these two checks. The canonical inventory now includes both.
+
+## Inventory defect introduced by `7553110`
+
+`ci/arithmetic_inventory.py` fails from commit `7553110` onwards. This is a
+**qualification defect** in that commit. It has two layers:
+
+1. A comment placed inside the `Op` enumerator list contains a comma, so the
+   inventory parser read comment text as an enumerator. The comment has been
+   moved above the enum, with no change to any enumerator, value or order (all
+   42 enumerators verified identical) and no change to execution.
+2. That parse error was hiding the real gap. The four operations added by
+   `7553110` (`AllocatorCopy`, `AllocatorRequire`, `AllocatorInvalidate`,
+   `ReleaseSized`) and five wire directives (`allocator_instance`,
+   `allocator_copy`, `allocator_require`, `allocator_invalidate`,
+   `release_sized`) have **no numerical classification** in
+   [`arithmetic-consumers.md`](arithmetic-consumers.md).
+
+**Status: resolved** (after approval). The classifications were confirmed
+against the kernel and Lean transitions:
+
+- `release_sized` is *invocation replay*:
+  - **Executed operands:** two executed `define_int` definitions, the size
+    and the base displacement.
+  - **Frontend:** admits only positive literal sizes of at most 31 value bits
+    (a value-preserving implicit conversion), and literal displacements on a
+    `char *` or `unsigned char *` cast of a tracked base.
+  - **Kernel and Lean:** the size must be non-negative and equal to the
+    captured extent, and the displacement zero.
+  - **Lean additionally:** `CInt.fits`, `size_bits` 32 or 64, and an extent
+    below `2^size_bits`.
+  - **Descriptor:** compared by slot identity.
+- `allocator_copy`, `allocator_require`, `allocator_invalidate` and
+  `allocator_instance` are *independent*: their operands are slot indices,
+  numerically represented resource identities, not C integer values.
+
+Graph-arithmetic recording and the ownership-only worklist refuse all four
+operations. `ci/arithmetic_inventory.py` and `ci/general_boundary.py` now
+pass on macOS and Linux. The coverage-gap disclosure above remains.
+
+## Linux baseline (`main` at `a4679ff`)
+
+Every hosted run of `main` since `1d21724` failed. These causes were
+established by reproducing the hosted configuration on x86-64 Ubuntu 24.04
+with the pinned LLVM 22.1.8 release archive (SHA-256 `df0e1ecf…`).
+
+### `frontend`: link failure
+
+The failure is:
+
+```
+undefined reference to `typeinfo for llvm::ErrorInfoBase'
+undefined reference to `typeinfo for llvm::support::detail::format_adapter'
+```
+
+It occurs in `frontend.cpp.o`, linking the `crust` executable. Established
+facts:
+
+| Fact | Evidence |
+|---|---|
+| The pinned Linux LLVM is built with `LLVM_ENABLE_RTTI OFF`, `LLVM_ENABLE_EH OFF`, `LLVM_ENABLE_PLUGINS ON` and `CLANG_LINK_CLANG_DYLIB OFF`; there is no `LLVM` dylib target | `lib/cmake/llvm/LLVMConfig.cmake`, `lib/cmake/clang/ClangConfig.cmake` |
+| `crust` links the static `libLLVMSupport.a`, `libLLVMOption.a` and `libLLVMDemangle.a`, and the shared `libclang-cpp.so.22.1` | verbose link command |
+| `frontend.cpp` is compiled without `-fno-rtti` (RTTI on) | verbose compile command |
+| The expected providers (`libLLVMSupport.a` defines `ErrorInfoBase`'s vtable) contain neither typeinfo symbol, and neither does `libclang-cpp.so` | `llvm-nm` |
+| The failure is the same without sanitizers, so it is not the UBSan `vptr` check | experiment E1 |
+| macOS Homebrew LLVM 22.1.8 (used for all local qualification) has `LLVM_ENABLE_RTTI ON` and links the LLVM dylib, so the typeinfo exists | `LLVMConfig.cmake` |
+
+**Cause:** an RTTI mismatch. Objects compiled with RTTI instantiate LLVM's
+polymorphic templates (`ErrorInfo<ErrorList, ErrorInfoBase>`,
+`provider_format_adapter<json::Value>`) and refer to base-class typeinfo that
+an RTTI-disabled LLVM does not define.
+
+**Repair:** in `cmake/LLVMRuntime.cmake`, the targets compiled against LLVM
+(`crust`, `crust-admission-audit`, `crust-production-audit`) get
+`-fno-rtti` when the imported LLVM reports `LLVM_ENABLE_RTTI OFF`. No source
+uses `dynamic_cast`, `typeid` or exceptions.
+
+### `frontend`: CTest crashes hidden behind the link failure
+
+Once `crust` linked, 24 of the 65 `separation.py` CTest cases failed. Clang
+aborted with `munmap_chunk(): invalid pointer` whenever it loaded the
+admission plugin; a trivial `int main(void){return 0;}` reproduced it.
+
+**Cause:** the pinned Linux `clang` links LLVM and Clang statically and
+exports 63,523 symbols for plugins. The plugin modules linked
+`libclang-cpp.so` and the static LLVM libraries, which loaded a second copy
+of Clang and LLVM global state into the same process. macOS Homebrew `clang`
+links `libclang-cpp.dylib` and `libLLVM.dylib`, so a plugin linking the same
+libraries shares a single copy.
+
+**Repair:** `crust_clang_plugin_libraries` links the shared libraries when
+`CLANG_LINK_CLANG_DYLIB` is ON (unchanged behaviour). Otherwise, when
+`LLVM_ENABLE_PLUGINS` is ON, it links nothing and resolves symbols against
+the host `clang`; otherwise configuration fails explicitly.
+
+**Results on Linux with both repairs:**
+
+| Check | Result |
+|---|---|
+| `separation.py` | 65/65 CTest cases pass |
+| Production configuration | 73/73 pass |
+
+**macOS:** with the qualified Homebrew LLVM, the generated compile flags and
+link commands of all three targets are identical before and after the
+repairs.
+
+### `formal`: timeout
+
+At `a4679ff` only, `resource_mutation` hit its 120-second subprocess timeout
+while running `lean --run formal/lean/ResourceCFG.lean decisions …`, which
+re-elaborates the whole model. The earlier commits passed this job, so this
+is an infrastructure timeout near its limit, not a semantic failure.
+`4a0776b` (the shared compiled model) removed the re-elaboration, and the
+hosted `formal` job passed at `7ce4546`.
+
+### `formal` at `2b1d03d`: toolchain symlink permissions
+
+The hardened model cache refused the official `lean-4.19.0-linux` toolchain,
+naming `lib/libLLVM-15.0.1.so`. That file is a **symlink**. On Linux, symlink
+mode bits are always `0777`, are never used for access control, and cannot be
+changed. The cache's toolchain walk applied the "not writable by others"
+test to symlinks too; on macOS, symlink modes are `0755`, so this never
+showed there. The pristine archive has no group- or other-writable files or
+directories, only 12 symlinks.
+
+(An earlier version of this record said the archive shipped writable files
+and added a `chmod -R go-w` step to the workflow. That diagnosis was wrong
+and the step has been removed.)
+
+**Repair** (with the Linux cache portability): for a symlink, the toolchain
+walk requires a trusted owner and a target inside the toolchain, but no mode
+test. Replacing a symlink requires writing its directory, and the walk checks
+directories.
+
+### Allocator Stages A and B: LeakSanitizer
+
+On Linux, Stage A (`cross_context`) and Stage B (`changed_context`) first
+failed: the native fixture printed nothing. AddressSanitizer enables
+LeakSanitizer by default on Linux but not on macOS. These fixtures
+deliberately leak (they release through the wrong instance), so LeakSanitizer
+ended the process at exit and the harness's buffered report was never
+flushed.
+
+The harness's own tracking allocators are the qualified leak detector: they
+flag "allocation outstanding at exit".
+
+The first repair disabled LeakSanitizer for every native run. It now applies
+only to the 11 fixtures marked `deliberate_leak` in the suite files: Keel's
+`cross_context`, `wrong_instance`, `changed_context`, `aliased_write`,
+`wrong_size`, `interior`, `stale_lifetime`, `failure_leak` and
+`result_binding`, and bitnet.c's `bn_changed_context` and `bn_wrong_size`.
+These were identified empirically on Linux with LeakSanitizer on: exactly
+these leak, by design.
+
+Accept fixtures always run with leak detection, and the runner refuses a
+`deliberate_leak` mark on one. No verdict or harness logic changed.
+After the repair, all 16 fixtures' judgments on Linux (driver, kernel, Lean,
+native verdict and violation kinds, correspondence mutations) are identical to
+the committed macOS records, under the same model digest.
+
+### Linux qualification through the canonical inventory
+
+This was run on x86-64 Ubuntu 24.04 under Rosetta (Apple `container`), with
+the pinned LLVM and Lean and with Keel and bitnet.c at their pinned
+revisions. It mirrors the hosted jobs
+([evidence](../ci/evidence/linux-baseline/)).
+
+| Group | Result |
+|---|---|
+| static | `general-boundary` passed; `arithmetic-inventory` **failed** (the open classification defect) |
+| kernel | CTest passed |
+| frontend | separation passed (65/65); CTest passed: 78 self-contained and 12 Keel cases. The first run's classification failure exposed a third class of 17 Keel-and-Apple cases, now in `ci/ctest-classes.json`; with it, classification passes on Linux (90 = 78 + 12) and macOS (123 = 78 + 12 + 17 + 16) |
+| formal | all 10 formal modules, local calls, all 21 differential suites (including `resource_mutation`), kernel conditional: passed |
+| contracts | typed memory, function effects, mutable receiver, owned children (F3): passed |
+| external | allocator Stage A (Keel) and Stage B (bitnet.c): passed after the LeakSanitizer repair |
+| platform | Apple-only CTest classes: **blocked** on Linux. The model-cache security test was blocked in this root run; after the Linux cache portability it passes as an unprivileged user (see below) |
+
+This run executed as root inside the container. Hosted runners use an
+unprivileged account, so the cache's ownership checks are exercised
+differently there.
+
+### macOS no-regression through the canonical inventory
+
+The release tier ran on an immutable snapshot of `2b1d03d` plus these
+repairs, inside `lean_model.py release`
+([evidence](../ci/evidence/macos-baseline/); manifest unchanged before and
+after).
+
+- **Totals:** 47 passed, 2 failed, 0 blocked.
+- **Self-contained, external and platform tiers:** all passed, including all
+  123 CTest cases (78 + 12 + 17 + 16), every differential suite, the contract
+  qualifications, Stages A and B, the Apple-only classes and the model-cache
+  security test.
+- **Receipts:** all 10 receipt and qualification files are identical to
+  `2b1d03d`'s frozen run after normalizing paths and the additive
+  `lean_model` records.
+- **Release run:** 2 model builds; post-run verification passed.
+
+The two failures:
+
+- `static/arithmetic-inventory`: the open classification defect.
+- `kernel/ctest`: in the kernel-only configuration the runner set only the
+  C++ compiler, so C was built with Apple's Command Line Tools `cc`. An
+  AddressSanitizer binary from that compiler stalls right after initializing
+  its interceptors, so the trivial `annotation-erasure` program never ran.
+  This configuration had never run on macOS. The runner now takes `--cc` and
+  sets both compilers. With the qualified Homebrew LLVM 22.1.8 `clang`, the
+  check passes (17/17).
+
+## Linux cache portability
+
+The model cache now has Linux equivalents of every macOS security mechanism
+(see [lean-model-cache.md](lean-model-cache.md)):
+
+- **Filesystem and ACLs:** a filesystem allowlist (ext4, XFS, Btrfs, tmpfs),
+  then ACL classification as absent, extended, unreadable or unsupported.
+  Only an absent ACL is accepted.
+- **Atomic rebuild:** a descriptor-relative `renameat2(RENAME_EXCHANGE)`,
+  with no non-atomic fallback.
+- **Private copies:** byte copies through validated descriptors, with a
+  device and inode check on the copy.
+- **Toolchain symlinks:** checked for owner and target only.
+- **Root creation:** under umask `077`.
+
+The adversarial cache test runs platform-appropriate mechanisms:
+
+| Platform | Checks |
+|---|---|
+| macOS | 115 |
+| Linux, as an unprivileged user (uid 2000, umask 002), on ext4 | 128 |
+
+An independent review found no blocking issue for other local users. Its
+should-fix findings were resolved and confirmed:
+- the filesystem gate, and treating unknown `system.*` attributes as ACLs;
+- private root creation under any umask;
+- decisive tests of the descriptor-based ACL path;
+- a test of the clone identity check;
+- the sealed entry after a failed exchange.
+
+**Hosts outside the allowlist are refused.** Hosts whose cache, scratch,
+toolchain or any ancestor directory lies on another filesystem are refused
+by design. Examples: an overlay root (Docker), root-on-ZFS, ecryptfs, or
+squashfs/snap toolchains. Hosted `ubuntu-24.04` runners use ext4.
+
+The Linux baseline evidence script
+([`ci/evidence/linux-baseline/run.sh`](../ci/evidence/linux-baseline/run.sh))
+predates the filesystem gate. It placed the cache and toolchain on the
+container's virtiofs mount, which the cache now refuses. Rerun it with the
+cache and toolchain on ext4, as the portability qualification did.
+
+## Remaining blockers
+
+- **Hosted confirmation** on Linux, including
+  `platform/lean-model-cache-security` as the unprivileged runner user. It
+  requires a push. Until then, the evidence is local x86-64 emulation: the
+  baseline as root, and the cache security as an unprivileged user.

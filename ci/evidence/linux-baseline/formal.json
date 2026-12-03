@@ -1,0 +1,562 @@
+{
+  "checks": [
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/Ownership.lean",
+      "group": "formal",
+      "id": "formal/lean-Ownership",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 13.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/Construction.lean",
+      "group": "formal",
+      "id": "formal/lean-Construction",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 8.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/Interface.lean",
+      "group": "formal",
+      "id": "formal/lean-Interface",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 6.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/Package.lean",
+      "group": "formal",
+      "id": "formal/lean-Package",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 9.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/Mutation.lean",
+      "group": "formal",
+      "id": "formal/lean-Mutation",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 9.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/View.lean",
+      "group": "formal",
+      "id": "formal/lean-View",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 7.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/Range.lean",
+      "group": "formal",
+      "id": "formal/lean-Range",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 8.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/InputComposition.lean",
+      "group": "formal",
+      "id": "formal/lean-InputComposition",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 6.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/SearchPrefix.lean",
+      "group": "formal",
+      "id": "formal/lean-SearchPrefix",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 7.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/w/lean-4.19.0-linux/bin/lean formal/lean/MultipartLedger.lean",
+      "group": "formal",
+      "id": "formal/lean-MultipartLedger",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 7.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "env LEAN_PATH=/w/model-cache/f05366a992b251e00c7441cbecccd524ed92bc4fdac230e983f57c8baca217c9 python3 tests/contracts/local_calls/qualification.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/local-calls",
+      "needs": [
+        "lean",
+        "kernel"
+      ],
+      "returncode": 0,
+      "seconds": 216.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/compare.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-compare",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 13.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/resource_cfg.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-resource_cfg",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 283.0,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/reborrows.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-reborrows",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 30.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/initialization.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-initialization",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 34.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/conditional_resize_review.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-conditional_resize_review",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 51.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/scalar_graph_review.py --graph tests/g2/cfg/mutate.ir --kernel /w/b-q-formal/src/kernel/crust-ir --lean /w/lean-4.19.0-linux/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-scalar_graph_review",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 33.6,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/consumer_completeness.py --provider-graph tests/g2/cfg/construct.ir --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-consumer_completeness",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 27.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/symbolic_room.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-symbolic_room",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 102.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/bound_extents.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-bound_extents",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 47.0,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/c_integer_arithmetic.py --lean /w/lean-4.19.0-linux/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-c_integer_arithmetic",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 35.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/arithmetic_entry_environments.py --lean /w/lean-4.19.0-linux/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-arithmetic_entry_environments",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 32.3,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/resource_views.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-resource_views",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 37.3,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/resource_mutation.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-resource_mutation",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 38.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/construction.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-construction",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 12.0,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/package.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/package/package_trace --depth 5",
+      "group": "formal",
+      "id": "formal/differential-package",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 10.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/package_seal.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/package/package_seal_trace",
+      "group": "formal",
+      "id": "formal/differential-package_seal",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 8.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/mutation.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/package/mutation_trace",
+      "group": "formal",
+      "id": "formal/differential-mutation",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 9.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/range.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/package/range_trace",
+      "group": "formal",
+      "id": "formal/differential-range",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 9.3,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/temporal.py /w/lean-4.19.0-linux/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-temporal",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 43.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/package_witness.py /w/lean-4.19.0-linux/bin/lean /w/b-q-formal/src/package/package_trace",
+      "group": "formal",
+      "id": "formal/differential-package_witness",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 68.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/parser_cfg_witness.py /w/lean-4.19.0-linux/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-parser_cfg_witness",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 11.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/kernel/conditional.py --lean /w/lean-4.19.0-linux/bin/lean --kernel /w/b-q-formal/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/kernel-conditional",
+      "needs": [
+        "lean",
+        "kernel"
+      ],
+      "returncode": 0,
+      "seconds": 69.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/typed_memory/qualification.py --clang /w/llvm/bin/clang --audit /w/b-q-formal/src/admission/libcrust-admission-audit.so --kernel /w/b-q-formal/src/kernel/crust-ir --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --modules /w/model-cache/f05366a992b251e00c7441cbecccd524ed92bc4fdac230e983f57c8baca217c9 --results /w/q/c/results/typed_memory",
+      "group": "contracts",
+      "id": "contracts/typed-memory",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 223.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/function_effects/qualification.py --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --clang /w/llvm/bin/clang --plugin /w/b-q-formal/src/admission/libcrust-admission-audit.so --modules /w/model-cache/f05366a992b251e00c7441cbecccd524ed92bc4fdac230e983f57c8baca217c9",
+      "group": "contracts",
+      "id": "contracts/function-effects",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 171.3,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/mutable_receiver/qualification.py --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --clang /w/llvm/bin/clang --kernel /w/b-q-formal/src/kernel/crust-ir --plugin /w/b-q-formal/src/admission/libcrust-admission-audit.so --modules /w/model-cache/f05366a992b251e00c7441cbecccd524ed92bc4fdac230e983f57c8baca217c9 --results /w/q/c/results/mutable_receiver",
+      "group": "contracts",
+      "id": "contracts/mutable-receiver",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 80.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/owned_children/qualification.py --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --results /w/q/c/results/owned_children",
+      "group": "contracts",
+      "id": "contracts/owned-children-f3",
+      "needs": [
+        "lean",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 134.0,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --clang /w/llvm/bin/clang --audit /w/b-q-formal/src/admission/libcrust-admission-audit.so --kernel /w/b-q-formal/src/kernel/crust-ir --results /w/q/c/results/stage_a --interface /w/ext/keel",
+      "group": "contracts",
+      "id": "external/allocator-stage-a-keel",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel"
+      ],
+      "returncode": 1,
+      "seconds": 141.2,
+      "status": "failed",
+      "tier": "external"
+    },
+    {
+      "command": "python3 tests/contracts/allocator_instances/qualification.py --suite bitnet_suite.json --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --clang /w/llvm/bin/clang --audit /w/b-q-formal/src/admission/libcrust-admission-audit.so --kernel /w/b-q-formal/src/kernel/crust-ir --results /w/q/c/results/stage_b --interface /w/ext/bitnet.c",
+      "group": "contracts",
+      "id": "external/allocator-stage-b-bitnet",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "bitnet"
+      ],
+      "returncode": 1,
+      "seconds": 106.0,
+      "status": "failed",
+      "tier": "external"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": "ab9e8e8661371ee33fb086980b675aae88246de5",
+    "keel": "10fad338355998829987d9dd51244799fd4ef087"
+  },
+  "machine": "x86_64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    }
+  },
+  "platform": "Linux",
+  "release": false,
+  "repository_revision": "7587382a37ec8adcc8944fe1c26976a4d069eced",
+  "summary": {
+    "blocked": 0,
+    "failed": 2,
+    "passed": 37
+  },
+  "tiers": [
+    "external",
+    "self-contained"
+  ]
+}

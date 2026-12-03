@@ -1,0 +1,46 @@
+{
+  "checks": [
+    {
+      "group": "formal",
+      "id": "platform/lean-model-cache-security",
+      "needs": [
+        "lean"
+      ],
+      "reason": "not qualified on Linux (the hardened cache's security properties are qualified on macOS/APFS only; Linux equivalents (POSIX ACLs, renameat2) are the pending portability milestone)",
+      "status": "blocked",
+      "tier": "platform"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": null,
+    "keel": null
+  },
+  "machine": "x86_64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    }
+  },
+  "platform": "Linux",
+  "release": false,
+  "repository_revision": "7587382a37ec8adcc8944fe1c26976a4d069eced",
+  "summary": {
+    "blocked": 1,
+    "failed": 0,
+    "passed": 0
+  },
+  "tiers": [
+    "platform"
+  ]
+}

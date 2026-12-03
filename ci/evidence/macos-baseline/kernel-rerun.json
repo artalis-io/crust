@@ -1,0 +1,48 @@
+{
+  "checks": [
+    {
+      "command": "cmake -S . -B /private/tmp/crust-baseline-qual/kernel-rerun/kernel -DCRUST_FRONTEND=OFF -DCRUST_SANITIZE=ON -DCMAKE_C_COMPILER=/opt/homebrew/Cellar/llvm/22.1.8/bin/clang -DCMAKE_CXX_COMPILER=/opt/homebrew/Cellar/llvm/22.1.8/bin/clang++ && cmake --build /private/tmp/crust-baseline-qual/kernel-rerun/kernel --parallel && ctest --test-dir /private/tmp/crust-baseline-qual/kernel-rerun/kernel --output-on-failure",
+      "group": "kernel",
+      "id": "kernel/ctest",
+      "needs": [
+        "cxx"
+      ],
+      "returncode": 0,
+      "seconds": 60.8,
+      "status": "passed",
+      "tier": "self-contained"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": null,
+    "keel": null
+  },
+  "machine": "arm64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    }
+  },
+  "platform": "Darwin",
+  "release": false,
+  "repository_revision": "778e6d859fe17fb8a35b12cfbe0928aa960e62e1",
+  "summary": {
+    "blocked": 0,
+    "failed": 0,
+    "passed": 1
+  },
+  "tiers": [
+    "self-contained"
+  ]
+}

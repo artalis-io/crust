@@ -1,0 +1,14 @@
+2b1d03d234113d6502bed6adfd4b75ca6ff4f5a1
+ M .github/workflows/verify.yml
+ M cmake/LLVMRuntime.cmake
+ M docs/allocator-instances.md
+ M docs/lean-model-cache.md
+ M src/admission/CMakeLists.txt
+ M src/frontend/CMakeLists.txt
+ M src/kernel/kernel.hpp
+ M src/production/CMakeLists.txt
+ M tests/contracts/allocator_instances/qualification.py
+?? ci/ctest-classes.json
+?? ci/evidence/
+?? ci/qualification.py
+?? docs/qualification.md

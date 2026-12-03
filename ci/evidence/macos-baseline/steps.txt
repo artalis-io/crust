@@ -1,0 +1,5 @@
+build rc=0
+release rc=1
+total 2674s
+manifest-final rc=0
+DONE

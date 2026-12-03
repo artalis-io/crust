@@ -1,0 +1,87 @@
+{
+  "checks": [
+    {
+      "command": "python3 tests/generality/separation.py --llvm /w/llvm",
+      "group": "frontend",
+      "id": "frontend/separation",
+      "needs": [
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 328.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 ci/qualification.py --classify-ctest /w/b-q-front",
+      "group": "frontend",
+      "id": "frontend/ctest-classification",
+      "needs": [
+        "build"
+      ],
+      "returncode": 1,
+      "seconds": 0.4,
+      "status": "failed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "ctest --test-dir /w/b-q-front --output-on-failure --timeout 3600 -E '^(keel-allocator-ast-mutations|keel-factory-ast-mutations|keel-llhttp-native-forwarding|keel-llhttp-scoped-forwarding|keel-mutable-method-cases|keel-mutating-client|keel-mutation-link-boundaries|keel-native-lifecycle|keel-native-metadata-faults|keel-native-multipart-stream|keel-preprocessor-parity|keel-static-package|production-compact_cases|production-composition_cases|production-construction10_cases|production-counter_guard_cases|production-declarator-review|production-error_frame_cases|production-factory12_cases|production-growth_cases|production-loop12_cases|production-m10_operands|production-metadata12_cases|production-nullable-field-destruction|production-parser_entry_cases|production-release-operands|production-search_prefix_cases|production-slice-exports|production-window-advance|byte-view-closed-production-boundary|byte-view-construction-boundary|byte-view-native-replacement|contracts-acquired-byte-views|contracts-creation-operand-binding|contracts-mutation-source-continuations|contracts-mutation-translation-faults|contracts-native-construction|contracts-native-mutation|contracts-opaque-mutation-cfg|contracts-production-scalar-graphs|contracts-public-view-review|contracts-source-mutation|contracts-source-qualification|contracts-target-profile-binding|contracts-view-operand-faults)$'",
+      "group": "frontend",
+      "id": "frontend/ctest",
+      "needs": [
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 929.6,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "ctest --test-dir /w/b-q-front --output-on-failure --timeout 3600 -R '^(keel-allocator-ast-mutations|keel-factory-ast-mutations|keel-llhttp-native-forwarding|keel-llhttp-scoped-forwarding|keel-mutable-method-cases|keel-mutating-client|keel-mutation-link-boundaries|keel-native-lifecycle|keel-native-metadata-faults|keel-native-multipart-stream|keel-preprocessor-parity|keel-static-package|production-compact_cases|production-composition_cases|production-construction10_cases|production-counter_guard_cases|production-declarator-review|production-error_frame_cases|production-factory12_cases|production-growth_cases|production-loop12_cases|production-m10_operands|production-metadata12_cases|production-nullable-field-destruction|production-parser_entry_cases|production-release-operands|production-search_prefix_cases|production-slice-exports|production-window-advance)$'",
+      "group": "frontend",
+      "id": "external/ctest-keel",
+      "needs": [
+        "build",
+        "keel",
+        "keel-build"
+      ],
+      "returncode": 0,
+      "seconds": 88.4,
+      "status": "passed",
+      "tier": "external"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": null,
+    "keel": "10fad338355998829987d9dd51244799fd4ef087"
+  },
+  "machine": "x86_64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    }
+  },
+  "platform": "Linux",
+  "release": false,
+  "repository_revision": "7587382a37ec8adcc8944fe1c26976a4d069eced",
+  "summary": {
+    "blocked": 0,
+    "failed": 1,
+    "passed": 3
+  },
+  "tiers": [
+    "external",
+    "self-contained"
+  ]
+}

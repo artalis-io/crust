@@ -85,6 +85,9 @@ has this layout:
   <key>/            0555  exactly: <Module>.olean..., provenance.json, sources/<Module>.lean...
 ```
 
+- **Root creation.** A missing cache root and its missing parent
+  directories are created under umask `077`. They are private whatever the
+  caller's umask (Ubuntu accounts default to `002`).
 - **Path policy.** Before use, the root path is walked component by component
   with `lstat`:
   - every directory must be owned by root or the verifier, carry no
@@ -235,18 +238,48 @@ Both require a deliberate act by the verifier's own account, which is threat C.
 
 Filesystem and operating-system assumptions:
 
-- POSIX ownership and mode bits are enforced, and macOS extended ACLs are
-  the only other discretionary grant. Allow entries are refused on every
-  checked path and file. On other systems, POSIX ACLs are not inspected.
-  The kernel and root are trusted. Only the macOS/APFS configuration used
-  here was qualified.
+- POSIX ownership and mode bits are enforced. ACLs are the only other
+  discretionary grant considered.
+  - **macOS:** extended ACLs are read through the ACL API, and any allow
+    entry is refused.
+  - **Linux:** every checked object must first be on a qualified local
+    filesystem, established with `fstatfs` or `statfs`: ext4, XFS, Btrfs or
+    tmpfs. Their permissions are mode bits plus POSIX ACLs. Any other type is
+    *unsupported* and refused: network filesystems, FUSE, overlay and pseudo
+    filesystems. On these, mode bits may not be enforced, or the ACL scheme is
+    not exposed as `system.posix_acl_*`, and Linux reports an empty attribute
+    list for filesystems without attribute support. Objects that pass are then
+    classified from `listxattr` and `getxattr`:
+    - *absent* (accepted);
+    - *extended* (refused):
+      - a POSIX access ACL with any entry beyond owner, owning group and
+        other;
+      - any default (inheritable) ACL;
+      - any other `system.*` attribute, which covers NFSv4, CIFS/SMB and
+        other uninterpreted ACL schemes;
+    - *unreadable* (refused), including a malformed ACL.
+
+    Inability to inspect is never taken as evidence of safety. An NFSv4 client
+    is therefore always refused, because it fails the filesystem allowlist.
+  - **Other systems:** refused.
+- The kernel and root are trusted. Qualified configurations: macOS/APFS, and
+  Linux/ext4 run as an unprivileged user.
 - `O_NOFOLLOW`, `openat`-style `dir_fd` opens, `fstat` and `flock` behave as
   specified, and `rename` within a filesystem is atomic. `fsync` on files and
   directories makes a completed publication durable on APFS.
-- `fclonefileat` is used on APFS. Elsewhere, a byte copy through the validated
-  descriptor is used. The cache test exercises the fallback on this host; it
-  was not qualified on another filesystem. The atomic entry exchange uses
-  macOS `renamex_np(RENAME_SWAP)`.
+- Private clones: `fclonefileat` on APFS. On Linux, a byte copy through the
+  validated source descriptor into an `O_EXCL`/`O_NOFOLLOW` file; the
+  reopened clone must have the created file's device and inode before it is
+  hashed.
+- The atomic entry exchange is descriptor-relative:
+  `renameatx_np(RENAME_SWAP)` on macOS, `renameat2(RENAME_EXCHANGE)` on
+  Linux. There is no non-atomic fallback. If the exchange is unavailable or
+  fails (for example on a filesystem without `RENAME_EXCHANGE`), the rebuild
+  is refused and the published entry kept.
+- Toolchain symlinks are checked for a trusted owner and a target inside the
+  toolchain. Their mode bits are not checked: on Linux they are always
+  `0777` and are not used for access control. Replacing a symlink requires
+  writing its directory, which the walk checks.
 - Lean loads `.olean` files by the `LEAN_PATH` it is given. It does not
   re-check imported modules in the kernel, so the integrity of the clone is
   what matters.
@@ -462,3 +495,7 @@ claimed.
   other filesystem was qualified.
 - **Path walk:** it is lexical. Paths containing `..` after a symlink may be
   refused even when the kernel would resolve them safely. This fails closed.
+
+## Addendum (2026-12-03): qualification coverage gap
+
+The frozen qualifications recorded above did not run `ci/general_boundary.py` or `ci/arithmetic_inventory.py`. The latter fails from commit `7553110` onwards: four allocator-instance operations and five wire directives have no numerical classification. See [qualification.md](qualification.md). The evidence above is unchanged.

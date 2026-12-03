@@ -1,0 +1,66 @@
+{
+  "checks": [
+    {
+      "command": "python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --clang /w/llvm/bin/clang --audit /w/b-q-formal/src/admission/libcrust-admission-audit.so --kernel /w/b-q-formal/src/kernel/crust-ir --results /w/q/ab/results/stage_a --interface /w/ext/keel",
+      "group": "contracts",
+      "id": "external/allocator-stage-a-keel",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel"
+      ],
+      "returncode": 0,
+      "seconds": 294.1,
+      "status": "passed",
+      "tier": "external"
+    },
+    {
+      "command": "python3 tests/contracts/allocator_instances/qualification.py --suite bitnet_suite.json --driver /w/b-q-formal/src/contracts/crust-contracts --lean /w/lean-4.19.0-linux/bin/lean --clang /w/llvm/bin/clang --audit /w/b-q-formal/src/admission/libcrust-admission-audit.so --kernel /w/b-q-formal/src/kernel/crust-ir --results /w/q/ab/results/stage_b --interface /w/ext/bitnet.c",
+      "group": "contracts",
+      "id": "external/allocator-stage-b-bitnet",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "bitnet"
+      ],
+      "returncode": 0,
+      "seconds": 118.7,
+      "status": "passed",
+      "tier": "external"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": "ab9e8e8661371ee33fb086980b675aae88246de5",
+    "keel": "10fad338355998829987d9dd51244799fd4ef087"
+  },
+  "machine": "x86_64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    }
+  },
+  "platform": "Linux",
+  "release": false,
+  "repository_revision": "7587382a37ec8adcc8944fe1c26976a4d069eced",
+  "summary": {
+    "blocked": 0,
+    "failed": 0,
+    "passed": 2
+  },
+  "tiers": [
+    "external"
+  ]
+}

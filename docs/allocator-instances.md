@@ -186,3 +186,7 @@ python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.
   --results $OUT/keel --interface $KEEL
 python3 tests/contracts/allocator_instances/qualification.py --suite bitnet_suite.json ... --interface $BITNET
 ```
+
+## Addendum (2026-12-03): qualification coverage gap
+
+The frozen qualifications recorded above did not run `ci/general_boundary.py` or `ci/arithmetic_inventory.py`. The latter fails from commit `7553110` onwards: four allocator-instance operations and five wire directives have no numerical classification. See [qualification.md](qualification.md). The evidence above is unchanged.

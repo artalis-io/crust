@@ -1,0 +1,683 @@
+{
+  "checks": [
+    {
+      "command": "python3 ci/general_boundary.py",
+      "group": "static",
+      "id": "static/general-boundary",
+      "needs": [],
+      "returncode": 0,
+      "seconds": 0.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 ci/arithmetic_inventory.py",
+      "group": "static",
+      "id": "static/arithmetic-inventory",
+      "needs": [],
+      "returncode": 1,
+      "seconds": 0.0,
+      "status": "failed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "cmake -S . -B /private/tmp/crust-baseline-qual/work/kernel -DCRUST_FRONTEND=OFF -DCRUST_SANITIZE=ON -DCMAKE_CXX_COMPILER=/opt/homebrew/Cellar/llvm/22.1.8/bin/clang++ && cmake --build /private/tmp/crust-baseline-qual/work/kernel --parallel && ctest --test-dir /private/tmp/crust-baseline-qual/work/kernel --output-on-failure",
+      "group": "kernel",
+      "id": "kernel/ctest",
+      "needs": [
+        "cxx"
+      ],
+      "returncode": 8,
+      "seconds": 723.8,
+      "status": "failed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/generality/separation.py --llvm /opt/homebrew/Cellar/llvm/22.1.8",
+      "group": "frontend",
+      "id": "frontend/separation",
+      "needs": [
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 116.3,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 ci/qualification.py --classify-ctest /private/tmp/crust-baseline-qual/build",
+      "group": "frontend",
+      "id": "frontend/ctest-classification",
+      "needs": [
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 0.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "ctest --test-dir /private/tmp/crust-baseline-qual/build --output-on-failure --timeout 3600 -E '^(keel-allocator-ast-mutations|keel-factory-ast-mutations|keel-llhttp-native-forwarding|keel-native-lifecycle|keel-native-metadata-faults|keel-native-multipart-stream|keel-preprocessor-parity|keel-static-package|production-declarator-review|production-nullable-field-destruction|production-release-operands|production-window-advance|keel-llhttp-scoped-forwarding|keel-mutable-method-cases|keel-mutating-client|keel-mutation-link-boundaries|production-compact_cases|production-composition_cases|production-construction10_cases|production-counter_guard_cases|production-error_frame_cases|production-factory12_cases|production-growth_cases|production-loop12_cases|production-m10_operands|production-metadata12_cases|production-parser_entry_cases|production-search_prefix_cases|production-slice-exports|byte-view-closed-production-boundary|byte-view-construction-boundary|byte-view-native-replacement|contracts-acquired-byte-views|contracts-creation-operand-binding|contracts-mutation-source-continuations|contracts-mutation-translation-faults|contracts-native-construction|contracts-native-mutation|contracts-opaque-mutation-cfg|contracts-production-scalar-graphs|contracts-public-view-review|contracts-source-mutation|contracts-source-qualification|contracts-target-profile-binding|contracts-view-operand-faults)$'",
+      "group": "frontend",
+      "id": "frontend/ctest",
+      "needs": [
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 388.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "ctest --test-dir /private/tmp/crust-baseline-qual/build --output-on-failure --timeout 3600 -R '^(keel-allocator-ast-mutations|keel-factory-ast-mutations|keel-llhttp-native-forwarding|keel-native-lifecycle|keel-native-metadata-faults|keel-native-multipart-stream|keel-preprocessor-parity|keel-static-package|production-declarator-review|production-nullable-field-destruction|production-release-operands|production-window-advance)$'",
+      "group": "frontend",
+      "id": "external/ctest-keel",
+      "needs": [
+        "build",
+        "keel",
+        "keel-build"
+      ],
+      "returncode": 0,
+      "seconds": 52.5,
+      "status": "passed",
+      "tier": "external"
+    },
+    {
+      "command": "ctest --test-dir /private/tmp/crust-baseline-qual/build --output-on-failure --timeout 3600 -R '^(byte-view-closed-production-boundary|byte-view-construction-boundary|byte-view-native-replacement|contracts-acquired-byte-views|contracts-creation-operand-binding|contracts-mutation-source-continuations|contracts-mutation-translation-faults|contracts-native-construction|contracts-native-mutation|contracts-opaque-mutation-cfg|contracts-production-scalar-graphs|contracts-public-view-review|contracts-source-mutation|contracts-source-qualification|contracts-target-profile-binding|contracts-view-operand-faults)$'",
+      "group": "frontend",
+      "id": "platform/ctest-darwin",
+      "needs": [
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 284.3,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "ctest --test-dir /private/tmp/crust-baseline-qual/build --output-on-failure --timeout 3600 -R '^(keel-llhttp-scoped-forwarding|keel-mutable-method-cases|keel-mutating-client|keel-mutation-link-boundaries|production-compact_cases|production-composition_cases|production-construction10_cases|production-counter_guard_cases|production-error_frame_cases|production-factory12_cases|production-growth_cases|production-loop12_cases|production-m10_operands|production-metadata12_cases|production-parser_entry_cases|production-search_prefix_cases|production-slice-exports)$'",
+      "group": "frontend",
+      "id": "platform/ctest-keel-darwin",
+      "needs": [
+        "build",
+        "keel",
+        "keel-build"
+      ],
+      "returncode": 0,
+      "seconds": 211.4,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/Ownership.lean",
+      "group": "formal",
+      "id": "formal/lean-Ownership",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 5.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/Construction.lean",
+      "group": "formal",
+      "id": "formal/lean-Construction",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/Interface.lean",
+      "group": "formal",
+      "id": "formal/lean-Interface",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/Package.lean",
+      "group": "formal",
+      "id": "formal/lean-Package",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 1.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/Mutation.lean",
+      "group": "formal",
+      "id": "formal/lean-Mutation",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/View.lean",
+      "group": "formal",
+      "id": "formal/lean-View",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/Range.lean",
+      "group": "formal",
+      "id": "formal/lean-Range",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 1.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/InputComposition.lean",
+      "group": "formal",
+      "id": "formal/lean-InputComposition",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/SearchPrefix.lean",
+      "group": "formal",
+      "id": "formal/lean-SearchPrefix",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "/private/tmp/crust-lean-419/bin/lean formal/lean/MultipartLedger.lean",
+      "group": "formal",
+      "id": "formal/lean-MultipartLedger",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "env LEAN_PATH=/private/tmp/crust-baseline-qual/release/crust-release._kofe66y/lean-model.wvc23kgp python3 tests/contracts/local_calls/qualification.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/local-calls",
+      "needs": [
+        "lean",
+        "kernel"
+      ],
+      "returncode": 0,
+      "seconds": 18.3,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/compare.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-compare",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 9.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/resource_cfg.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-resource_cfg",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 42.6,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/reborrows.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-reborrows",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 3.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/initialization.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-initialization",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 6.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/conditional_resize_review.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-conditional_resize_review",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 6.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/scalar_graph_review.py --graph tests/g2/cfg/mutate.ir --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir --lean /private/tmp/crust-lean-419/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-scalar_graph_review",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 8.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/consumer_completeness.py --provider-graph tests/g2/cfg/construct.ir --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-consumer_completeness",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 5.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/symbolic_room.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-symbolic_room",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 8.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/bound_extents.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-bound_extents",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 5.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/c_integer_arithmetic.py --lean /private/tmp/crust-lean-419/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-c_integer_arithmetic",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 4.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/arithmetic_entry_environments.py --lean /private/tmp/crust-lean-419/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-arithmetic_entry_environments",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 4.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/resource_views.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-resource_views",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 14.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/resource_mutation.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-resource_mutation",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 15.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/construction.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/differential-construction",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 8.0,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/package.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/package/package_trace --depth 5",
+      "group": "formal",
+      "id": "formal/differential-package",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 3.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/package_seal.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/package/package_seal_trace",
+      "group": "formal",
+      "id": "formal/differential-package_seal",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 3.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/mutation.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/package/mutation_trace",
+      "group": "formal",
+      "id": "formal/differential-mutation",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 1.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/range.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/package/range_trace",
+      "group": "formal",
+      "id": "formal/differential-range",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 1.7,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/temporal.py /private/tmp/crust-lean-419/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-temporal",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 2.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/package_witness.py /private/tmp/crust-lean-419/bin/lean /private/tmp/crust-baseline-qual/build/src/package/package_trace",
+      "group": "formal",
+      "id": "formal/differential-package_witness",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 4.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/differential/parser_cfg_witness.py /private/tmp/crust-lean-419/bin/lean",
+      "group": "formal",
+      "id": "formal/differential-parser_cfg_witness",
+      "needs": [
+        "lean",
+        "kernel",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 2.0,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/kernel/conditional.py --lean /private/tmp/crust-lean-419/bin/lean --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir",
+      "group": "formal",
+      "id": "formal/kernel-conditional",
+      "needs": [
+        "lean",
+        "kernel"
+      ],
+      "returncode": 0,
+      "seconds": 7.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/typed_memory/qualification.py --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /private/tmp/crust-baseline-qual/build/src/admission/libcrust-admission-audit.so --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir --driver /private/tmp/crust-baseline-qual/build/src/contracts/crust-contracts --lean /private/tmp/crust-lean-419/bin/lean --modules /private/tmp/crust-baseline-qual/release/crust-release._kofe66y/lean-model.wvc23kgp --results /private/tmp/crust-baseline-qual/results/results/typed_memory",
+      "group": "contracts",
+      "id": "contracts/typed-memory",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 16.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/function_effects/qualification.py --driver /private/tmp/crust-baseline-qual/build/src/contracts/crust-contracts --lean /private/tmp/crust-lean-419/bin/lean --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --plugin /private/tmp/crust-baseline-qual/build/src/admission/libcrust-admission-audit.so --modules /private/tmp/crust-baseline-qual/release/crust-release._kofe66y/lean-model.wvc23kgp",
+      "group": "contracts",
+      "id": "contracts/function-effects",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 13.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/mutable_receiver/qualification.py --driver /private/tmp/crust-baseline-qual/build/src/contracts/crust-contracts --lean /private/tmp/crust-lean-419/bin/lean --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir --plugin /private/tmp/crust-baseline-qual/build/src/admission/libcrust-admission-audit.so --modules /private/tmp/crust-baseline-qual/release/crust-release._kofe66y/lean-model.wvc23kgp --results /private/tmp/crust-baseline-qual/results/results/mutable_receiver",
+      "group": "contracts",
+      "id": "contracts/mutable-receiver",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 7.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/owned_children/qualification.py --driver /private/tmp/crust-baseline-qual/build/src/contracts/crust-contracts --lean /private/tmp/crust-lean-419/bin/lean --results /private/tmp/crust-baseline-qual/results/results/owned_children",
+      "group": "contracts",
+      "id": "contracts/owned-children-f3",
+      "needs": [
+        "lean",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 9.6,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json --driver /private/tmp/crust-baseline-qual/build/src/contracts/crust-contracts --lean /private/tmp/crust-lean-419/bin/lean --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /private/tmp/crust-baseline-qual/build/src/admission/libcrust-admission-audit.so --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir --results /private/tmp/crust-baseline-qual/results/results/stage_a --interface /Users/mark/artalis.io/src/keel",
+      "group": "contracts",
+      "id": "external/allocator-stage-a-keel",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel"
+      ],
+      "returncode": 0,
+      "seconds": 36.9,
+      "status": "passed",
+      "tier": "external"
+    },
+    {
+      "command": "python3 tests/contracts/allocator_instances/qualification.py --suite bitnet_suite.json --driver /private/tmp/crust-baseline-qual/build/src/contracts/crust-contracts --lean /private/tmp/crust-lean-419/bin/lean --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /private/tmp/crust-baseline-qual/build/src/admission/libcrust-admission-audit.so --kernel /private/tmp/crust-baseline-qual/build/src/kernel/crust-ir --results /private/tmp/crust-baseline-qual/results/results/stage_b --interface /Users/mark/artalis.io/src/bitnet.c",
+      "group": "contracts",
+      "id": "external/allocator-stage-b-bitnet",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "bitnet"
+      ],
+      "returncode": 0,
+      "seconds": 14.7,
+      "status": "passed",
+      "tier": "external"
+    },
+    {
+      "command": "python3 tests/contracts/lean_model/cache.py --lean /private/tmp/crust-lean-419/bin/lean",
+      "group": "formal",
+      "id": "platform/lean-model-cache-security",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 71.8,
+      "status": "passed",
+      "tier": "platform"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": "ab9e8e8661371ee33fb086980b675aae88246de5",
+    "keel": "10fad338355998829987d9dd51244799fd4ef087"
+  },
+  "machine": "arm64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    }
+  },
+  "platform": "Darwin",
+  "release": true,
+  "repository_revision": null,
+  "summary": {
+    "blocked": 0,
+    "failed": 2,
+    "passed": 47
+  },
+  "tiers": [
+    "external",
+    "platform",
+    "self-contained"
+  ]
+}

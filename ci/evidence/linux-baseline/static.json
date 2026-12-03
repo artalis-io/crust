@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "command": "python3 ci/general_boundary.py",
+      "group": "static",
+      "id": "static/general-boundary",
+      "needs": [],
+      "returncode": 0,
+      "seconds": 0.4,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 ci/arithmetic_inventory.py",
+      "group": "static",
+      "id": "static/arithmetic-inventory",
+      "needs": [],
+      "returncode": 1,
+      "seconds": 0.2,
+      "status": "failed",
+      "tier": "self-contained"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": null,
+    "keel": null
+  },
+  "machine": "x86_64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    }
+  },
+  "platform": "Linux",
+  "release": false,
+  "repository_revision": "7587382a37ec8adcc8944fe1c26976a4d069eced",
+  "summary": {
+    "blocked": 0,
+    "failed": 1,
+    "passed": 1
+  },
+  "tiers": [
+    "self-contained"
+  ]
+}

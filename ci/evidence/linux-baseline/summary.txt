@@ -1,0 +1,58 @@
+passed   static/general-boundary
+failed   static/arithmetic-inventory
+qualification: 1 passed, 1 failed, 0 blocked
+passed   kernel/ctest
+qualification: 1 passed, 0 failed, 0 blocked
+front build=0
+passed   frontend/separation
+CTest: 90 configured = 78 self-contained + 12 Keel + 0 Apple
+failed   frontend/ctest-classification
+passed   frontend/ctest
+passed   external/ctest-keel
+qualification: 3 passed, 1 failed, 0 blocked
+blocked  platform/ctest-darwin  (not qualified on Linux (CTest cases defined only on Apple platforms))
+blocked  platform/ctest-keel-darwin  (no keel checkout given (--keel); not qualified on Linux (Keel-dependent CTest cases defined only on Apple platforms))
+qualification: 0 passed, 0 failed, 2 blocked
+formal build=0
+passed   formal/lean-Ownership
+passed   formal/lean-Construction
+passed   formal/lean-Interface
+passed   formal/lean-Package
+passed   formal/lean-Mutation
+passed   formal/lean-View
+passed   formal/lean-Range
+passed   formal/lean-InputComposition
+passed   formal/lean-SearchPrefix
+passed   formal/lean-MultipartLedger
+passed   formal/local-calls
+passed   formal/differential-compare
+passed   formal/differential-resource_cfg
+passed   formal/differential-reborrows
+passed   formal/differential-initialization
+passed   formal/differential-conditional_resize_review
+passed   formal/differential-scalar_graph_review
+passed   formal/differential-consumer_completeness
+passed   formal/differential-symbolic_room
+passed   formal/differential-bound_extents
+passed   formal/differential-c_integer_arithmetic
+passed   formal/differential-arithmetic_entry_environments
+passed   formal/differential-resource_views
+passed   formal/differential-resource_mutation
+passed   formal/differential-construction
+passed   formal/differential-package
+passed   formal/differential-package_seal
+passed   formal/differential-mutation
+passed   formal/differential-range
+passed   formal/differential-temporal
+passed   formal/differential-package_witness
+passed   formal/differential-parser_cfg_witness
+passed   formal/kernel-conditional
+passed   contracts/typed-memory
+passed   contracts/function-effects
+passed   contracts/mutable-receiver
+passed   contracts/owned-children-f3
+failed   external/allocator-stage-a-keel
+failed   external/allocator-stage-b-bitnet
+qualification: 37 passed, 2 failed, 0 blocked
+blocked  platform/lean-model-cache-security  (not qualified on Linux (the hardened cache's security properties are qualified on macOS/APFS only; Linux equivalents (POSIX ACLs, renameat2) are the pending portability milestone))
+qualification: 0 passed, 0 failed, 1 blocked
