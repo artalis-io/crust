@@ -15,6 +15,12 @@ if(BUILD_TESTING)
   add_test(NAME shared-field-operand-correspondence COMMAND ${Python3_EXECUTABLE}
     ${PROJECT_SOURCE_DIR}/tests/contracts/shared_field/correspondence.py
     ${LLVM_TOOLS_BINARY_DIR}/clang $<TARGET_FILE:crust-admission-audit>)
+  add_test(NAME owned-child-assignment-correspondence COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/owned_children/assignment_correspondence.py
+    ${LLVM_TOOLS_BINARY_DIR}/clang $<TARGET_FILE:crust-admission-audit>)
+  add_test(NAME relational-child-correspondence COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/owned_children/relational_correspondence.py
+    ${LLVM_TOOLS_BINARY_DIR}/clang $<TARGET_FILE:crust-admission-audit> $<TARGET_FILE:crust-ir>)
   add_test(NAME configured-scoped-declarations COMMAND ${Python3_EXECUTABLE}
     ${PROJECT_SOURCE_DIR}/tests/frontend/scoped_declarations.py
     ${LLVM_TOOLS_BINARY_DIR}/clang $<TARGET_FILE:crust-admission-audit>)

@@ -82,6 +82,13 @@ Result parse(std::istream &stream, Program &output) {
         if (!number(w[j],slot)) return bad();
         formals.push_back({use,slot});
       }
+    } else if (w[0] == "consume_child") {
+      ChildFormal child{};
+      if (w.size() != 7 || !parsed.slots.empty() || !parsed.blocks.empty() || !number(w[1],index) ||
+          !parsed.localEntries.count(index) || parsed.localEntries.at(index).consumedChild ||
+          !number(w[2],child.receiverOrdinal) || !number(w[3],child.record) || !number(w[4],child.member) ||
+          !number(w[5],child.operandSlot) || !number(w[6],child.allocatorSlot)) return bad();
+      parsed.localEntries.at(index).consumedChild = child;
     } else if (w[0] == "integer_record") {
       IntegerRecordLayout layout{};
       if (!parsed.scalarSignatureBits || parsed.integerRecord || !parsed.slots.empty() || !parsed.blocks.empty() ||
@@ -95,7 +102,7 @@ Result parse(std::istream &stream, Program &output) {
       parsed.integerRecord = std::move(layout);
     } else if (w[0] == "allocator_alignment") {
       unsigned allocator, alignment;
-      if (!parsed.integerRecord || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+      if ((!parsed.integerRecord && !(parsed.aggregate && !parsed.aggregate->mode)) || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
           !number(w[1],allocator) || !number(w[2],alignment) || !alignment ||
           !parsed.allocatorAlignments.emplace(allocator,alignment).second) return bad();
     } else if (w[0] == "nullable_shared") {
@@ -160,7 +167,7 @@ Result parse(std::istream &stream, Program &output) {
           !number(w[1], r.field) || !number(w[2], r.metadata) || !number(w[3], r.symbol) ||
           parsed.aggregate->extents.size() >= 128) return bad();
       parsed.aggregate->extents.push_back(r);
-    } else if (w[0] == "aggregate_result" || w[0] == "aggregate_mut" || w[0] == "aggregate_drop") {
+    } else if (w[0] == "aggregate_storage" || w[0] == "aggregate_result" || w[0] == "aggregate_mut" || w[0] == "aggregate_drop") {
       AggregateResult result;
       if (w.size() < 4 || parsed.aggregate || !parsed.interfaceLayout.empty() ||
           !parsed.blocks.empty() || !parsed.slots.empty() || !number(w[1], result.root))
@@ -173,6 +180,7 @@ Result parse(std::istream &stream, Program &output) {
         if (!number(w[n], index)) return bad();
         result.fields.push_back(index);
       }
+      if (w[0] == "aggregate_storage") result.mode.reset();
       if (w[0] == "aggregate_mut") result.mode = PackageMode::Mutate;
       if (w[0] == "aggregate_drop") result.mode = PackageMode::Consume;
       parsed.aggregate = std::move(result);
@@ -250,6 +258,21 @@ Result parse(std::istream &stream, Program &output) {
           !number(w[3],site.block) || !number(w[4],site.instruction) ||
           w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
       i.value = site;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "store_root" || w[0] == "load_root") {
+      const bool store = w[0] == "store_root";
+      Instruction i{store ? Op::StoreRoot : Op::LoadRoot,0};
+      RootScalarPlace place{};
+      if (w.size() != (store ? 11u : 9u) || !number(w[1],i.a) || !number(w[2],place.field.receiver) ||
+          !number(w[3],place.field.record) || !number(w[4],place.field.member) || w[5] != "int" ||
+          !number(w[6],place.bits) || !number(w[7],place.alignment) || w.back().front() != '@' ||
+          !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      if (store) {
+        DefinitionSite rhs{};
+        if (!number(w[8],rhs.block) || !number(w[9],rhs.instruction)) return bad();
+        i.value = rhs;
+      }
+      i.rootScalar = place;
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "store_member" || w[0] == "load_member") {
       const bool store = w[0] == "store_member";
@@ -369,12 +392,19 @@ Result parse(std::istream &stream, Program &output) {
       const bool sized = w[0] == "try_alloc_sized";
       const bool withAllocator = sized || w[0] == "try_alloc_with";
       const bool typedCreate = parsed.scalars && w[0] == "try_alloc_with";
-      const size_t loc = typedCreate ? 5 : sized ? 4 : withAllocator ? 3 : 2;
+      const bool projected = sized && w.size() > 4 && w[4] == "field";
+      const size_t loc = projected ? 8 : typedCreate ? 5 : sized ? 4 : withAllocator ? 3 : 2;
       if (w.size() != loc + 3 || !number(w[1], block.slot) ||
           (withAllocator && !number(w[2], block.allocator)) || (sized && !number(w[3], block.extent)) || w[loc].front() != '@' ||
           !number(std::string_view(w[loc]).substr(1), block.line) ||
           !number(w[loc + 1], yes) || !number(w[loc + 2], no))
         return bad();
+      if (projected) {
+        OwnedFieldDestination field{};
+        if (!number(w[5],field.receiver) || !number(w[6],field.record) ||
+            !number(w[7],field.member)) return bad();
+        block.allocationField = field;
+      }
       if (typedCreate) {
         unsigned term;
         if (!number(w[3],term) || (w[4] != "zero_allowed" && w[4] != "positive")) return bad();

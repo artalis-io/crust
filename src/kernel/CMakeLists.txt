@@ -11,6 +11,10 @@ add_executable(crust-ir driver.cpp)
 target_link_libraries(crust-ir PRIVATE crust_kernel)
 if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME local-aggregate-inventory COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/owned_children/local_inventory.py --kernel $<TARGET_FILE:crust-ir>)
+  add_test(NAME projected-allocation-wire COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/owned_children/projected_wire.py $<TARGET_FILE:crust-ir>)
   add_test(NAME concrete-ir COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/kernel/concrete.py $<TARGET_FILE:crust-ir>)
 endif()

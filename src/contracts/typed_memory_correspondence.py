@@ -58,6 +58,57 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                      for c in attrs), "unsupported allocator redeclaration, definition or linkage")
         return arg
 
+    relational = [d["parameter"] for d in declarations if d["function"] == name and
+                  isinstance(d.get("parameter"),dict) and "consume_member" in d["parameter"]]
+    def consumption(body_fn, clause):
+        body, = [c for c in body_fn["inner"] if c["kind"] == "CompoundStmt"]
+        params = [n for n in body_fn["inner"] if n["kind"] == "ParmVarDecl"]
+        need(len(params) == 1 and clause["exclusive"] == 0 and clause["return"] == "void" and
+             body_fn.get("storageClass") == "static" and not body_fn.get("previousDecl") and
+             not body_fn.get("inline") and set(n["kind"] for n in body_fn["inner"]) == {"ParmVarDecl","CompoundStmt"},
+             "unsupported exclusive provider declaration")
+        param, = params
+        pointer = param["type"]["qualType"]
+        need(re.fullmatch(r"struct [A-Za-z_]\w* \*",pointer) and
+             body_fn["type"]["qualType"] == "void ("+pointer+")", "unsupported receiver type")
+        record, = [d for d in decls.values() if d.get("tagUsed") == "struct" and
+                   d.get("completeDefinition") and pointer == "struct "+d.get("name","")+" *"]
+        fields = record["inner"]
+        need(all(n["kind"] == "FieldDecl" and n.get("name") and not n.get("isBitfield") and
+                 not n.get("inner") for n in fields), "unsupported owned receiver declaration")
+        index, = [i for i,f in enumerate(fields) if f["name"] == clause["consume_member"]]
+        field = fields[index]
+        statements = body.get("inner",[])
+        need([n["kind"] for n in statements] == ["CallExpr","ReturnStmt"] and
+             not statements[-1].get("inner"), "unaccounted cleanup provider operation")
+        argument = call(statements[0],"free")
+        need(argument.get("castKind") == "BitCast" and argument["type"]["qualType"] == "void *",
+             "unsupported release conversion")
+        load = child(argument)
+        need(load.get("castKind") == "LValueToRValue" and load["type"] == field["type"],
+             "release requires a pointer field load")
+        member = child(load)
+        need(member["kind"] == "MemberExpr" and member.get("isArrow") and
+             member["referencedMemberDecl"] == field["id"] and ref(child(member)) == param["id"],
+             "release differs from declared ownership projection")
+        need(all(n["type"]["qualType"] == "int *" for n in fields), "unsupported pointer record representation")
+        (size,align,offsets), = layouts[pointer[:-2]]
+        need(size > 0 and align > 0 and size%8 == 0 and align%8 == 0 and
+             len(offsets) == len(fields) and offsets[0] == 0 and
+             all(a < b and a%align == 0 for a,b in zip(offsets,list(offsets[1:])+[size])),
+             "unsupported receiver access layout")
+        return record,field,index,line(statements[0]),size//8,align//8
+    if relational:
+        record,field,index,site,extent,alignment = consumption(body_fn,relational[0])
+        expected = ["crust-ir 1", f"scalar_function int {bits}", "formal_entry 0 void params exclusive 0",
+                    f"consume_child 0 0 0 {index} 1 2","slot 0 loan","slot 1 owner","slot 2 allocator",
+                    "block 0",f"destroy_with 1 2 @{site}","return","block 1","return"]
+        need([row.split() for row in graph.splitlines()] == [row.split() for row in expected],
+             "projected release graph differs from its operand, declaration or interface")
+        return {"source_sha256":sha(data),"graph_sha256":sha(graph.encode()),
+                "record_offset":record["loc"]["offset"],"field_offset":field["loc"]["offset"],
+                "receiver_parameter":0,"member_ordinal":index,"receiver_bytes":extent,"receiver_alignment":alignment}
+
     # Function entries follow first evaluated call-site order in the caller.
     # Resolve each direct designator by declaration ID even if two internal
     # providers compute the same result. Allocator declarations have no body.
@@ -85,12 +136,17 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                  if d.get("effect") == "scalar_function" and isinstance(d.get("parameter"),dict)}
     void_providers = {d["function"] for d in declarations if isinstance(d.get("parameter"),dict)
                       and d["parameter"].get("return") == "void"}
+    child_methods = {d["function"]:d["parameter"] for d in declarations
+                     if isinstance(d.get("parameter"),dict) and "consume_member" in d["parameter"]}
+    aggregate = bool(child_methods) and name not in child_methods
+    projections = {}
+    child_extents = {}
     def record_layout(tag):
         record, = [d for d in decls.values() if d.get("tagUsed") == "struct" and
                    "struct " + d.get("name","") == tag and d.get("completeDefinition")]
         fs = record["inner"]
         need(all(f["kind"] == "FieldDecl" and f.get("name") and not f.get("isBitfield") and
-                 f["type"]["qualType"] == "int" and not f.get("inner") for f in fs),
+                 f["type"]["qualType"] == ("int *" if aggregate else "int") and not f.get("inner") for f in fs),
              "unsupported record representation")
         fields = [f["id"] for f in fs]
         (size,align,offsets), = layouts[tag]
@@ -117,6 +173,18 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                  f["bit_offset"] == header[3][idx]*8, "member declaration or offset mismatch")
             return idx
 
+        live = {}
+        def projected(n):
+            while n.get("castKind") == "LValueToRValue" or n["kind"] == "ParenExpr":
+                n = child(n)
+            need(n["kind"] == "MemberExpr" and n["isArrow"] and ref(child(n)) == owner,
+                 "incorrect projected owner operand")
+            return fields.index(n["referencedMemberDecl"])
+
+        def root(n):
+            need(n["kind"] == "UnaryOperator" and n["opcode"] == "*" and
+                 n["type"]["qualType"] == "int", "unsupported scalar subobject")
+            return projected(child(n))
         def scalar(n, discarded=False):
             expected_type = "void" if discarded else "int"
             need(n["type"]["qualType"] == expected_type, "unsupported converted scalar type")
@@ -146,7 +214,12 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                     events.append(("external",target,actual_id,line(n)))
                 else:
                     pos = receivers.get(decls[target]["name"])
-                    if pos is None:
+                    if decls[target]["name"] in child_methods:
+                        need(discarded and len(actuals) == 1 and ref(actuals[0]) == owner,
+                             "projected consumption requires the actual receiver")
+                        receiver_records[target] = record
+                        events.append(("childcall",providers.index(target),line(n)))
+                    elif pos is None:
                         events.append(("call",providers.index(target),tuple(scalar(a) for a in actuals),line(n)))
                     else:
                         need(len(actuals) == 2 and owner and ref(actuals[pos]) == owner,
@@ -176,7 +249,7 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                 v = child(n)
                 if v["kind"] == "DeclRefExpr":
                     return locals_[ref(v)]
-                events.append(("load",member(v),line(v)))
+                events.append(("root_load",root(v),line(v)) if aggregate else ("load",member(v),line(v)))
             return len(events)-1
 
         def visit(n):
@@ -228,6 +301,21 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                     events.append(("alloc",line(allocation)))
             elif k == "BinaryOperator":
                 dst,rhs = n["inner"]
+                if aggregate:
+                    need(n["opcode"] == "=", "unsupported aggregate assignment")
+                    if dst["kind"] == "MemberExpr":
+                        idx = projected(dst)
+                        need(rhs.get("castKind") == "BitCast" and rhs["type"] == dst["type"], "wrong allocation result conversion")
+                        allocation = child(rhs)
+                        request = call(allocation,"malloc")
+                        need(request["kind"] == "UnaryExprOrTypeTraitExpr" and request["name"] == "sizeof" and
+                             root(child(request)) == idx, "wrong projected allocation extent operand")
+                        live[idx] = choice(choices)
+                        child_extents[idx] = bits//8
+                        events.append(("child_alloc",idx,line(allocation)))
+                    else:
+                        events.append(("root_store",root(dst),scalar(rhs),line(dst)))
+                    return False
                 need(n["opcode"] == "=" and facts[n["id"]]["operand"] == rhs["id"], "unbound store operand")
                 i = member(dst)
                 events.append(("store",i,scalar(rhs),line(dst)))
@@ -237,7 +325,12 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                     events.append(("branch",scalar(test)))
                     return any(visit(c) for c in ([yes] if choice(choices) else no))
                 neg = test["kind"] == "UnaryOperator" and test["opcode"] == "!"
-                need(ref(child(test) if neg else test) == owner, "branch tests another resource")
+                operand = child(test) if neg else test
+                if aggregate and operand.get("castKind") == "LValueToRValue" and child(operand)["kind"] == "MemberExpr":
+                    idx = projected(operand)
+                    events.append(("child_test",idx,line(test)))
+                    return any(visit(c) for c in ([yes] if live[idx] != neg else no))
+                need(ref(operand) == owner, "branch tests another resource")
                 events.append(("test",line(test)))
                 return any(visit(c) for c in ([yes] if present != neg else no))
             elif k == "CallExpr":
@@ -245,6 +338,9 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                     scalar(n, discarded=True)
                     return False
                 ptr = call(n,"free")
+                if aggregate and ptr.get("castKind") == "BitCast" and child(child(ptr))["kind"] == "MemberExpr":
+                    events.append(("child_free",projected(child(ptr)),line(n)))
+                    return False
                 need(ptr.get("castKind") == "BitCast" and ref(child(ptr)) == owner, "release operand mismatch")
                 events.append(("free",line(n)))
             elif k == "GenericSelectionExpr":
@@ -339,6 +435,18 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
         decl = decls[target]
         *params,code = decl["inner"]
         pos = receivers.get(decl["name"])
+        if decl["name"] in child_methods:
+            rec,field,index,site,extent,alignment = consumption(decl,child_methods[decl["name"]])
+            need(rec["id"] == receiver_records[target]["id"], "provider and caller receiver declarations differ")
+            premise, = [h for h in headers if h[:2] == ["consume_child",str(pc)]]
+            loan = entry_rows[ordinal][-1]
+            need(entry_rows[ordinal][2:] == ["void","params","exclusive",loan] and
+                 premise[2:5] == ["0","0",str(index)] and len(premise) == 7 and
+                 blocks[pc:] == [[["destroy_with",*premise[5:],"@"+str(site)],["return"]],[["return"]]],
+                 "callee release, consuming premise or return differs from configured source")
+            headers.remove(premise)
+            projected_import = (loan,premise[5],premise[6])
+            continue
         if pos is None:
             need(len(params) <= 1 and entry_rows[ordinal][2:] == ([] if params else ["params"]), "incorrect formal signature")
             signature = "int (int)" if params else "int (void)"
@@ -419,7 +527,30 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
         records = [d["id"] for d in ast["inner"] if d.get("kind") == "RecordDecl" and
                    d.get("completeDefinition") and not d.get("isImplicit")]
         record_id = str(records.index(external["record_declaration"]))
-    if layout is None:
+    if aggregate:
+        need(len(providers) == 1 and layout is not None, "expected one source-bound aggregate provider")
+        g, = [h for h in headers if h[:1] == ["aggregate_storage"]]
+        base,family,*children = g[1:]
+        kinds = {h[1]:h[2] for h in headers if h[:1] == ["slot"]}
+        extents = {h[1]:int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
+        need(kinds[base] == "owner" and kinds[family] == "allocator" and
+             all(kinds[c] == "owner" for c in children) and len(children) == len(set(children)) and
+             projected_import[2] == family and kinds[projected_import[1]] == "owner" and
+             kinds[projected_import[0]] == "loan" and projected_import[1] not in [base,*children] and
+             ["allocator_alignment",family,str(max(layout[1],layout[2]))] in headers and
+             ["size_bits",str(tx.size_width())] in headers and
+             all(h[0] in ("crust-ir","scalar_function","aggregate_storage","allocator_alignment",
+                          "size_bits","slot","extent_literal") for h in headers),
+             "aggregate interface or allocation guarantees differ")
+        for ops in blocks:
+            w = ops[-1]
+            if w[0] == "try_alloc_sized" and w[1] != base:
+                need(w[1] in children and w[2] == family and w[4:7] == ["field",base,"0"] and
+                     len(w) == 11 and w[1] not in projections and int(w[7]) not in projections.values() and
+                     extents[w[3]] == child_extents[int(w[7])], "invalid allocated field declaration or extent")
+                projections[w[1]] = int(w[7])
+        need(set(projections) == set(children), "missing projected allocation")
+    elif layout is None:
         need(not external and headers == [["crust-ir","1"],["scalar_function","int",str(bits)]],
              "unexpected resource prerequisites in scalar-only function")
         offsets,base,family,key = [],None,None,None
@@ -440,6 +571,7 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
 
     def graph_path(present, choices):
         places = {}
+        live = {}
         events,defs = [],{}
         pc = 0
         while True:
@@ -456,6 +588,23 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                         _,b,i,yes,no = w
                         events.append(("branch",defs[(b,i)]))
                         target = yes if choice(choices) else no
+                    elif aggregate:
+                        slot = w[1]
+                        result = present
+                        if slot == base:
+                            need((w[:-3] == ["present",base] if op == "present" else
+                                  w[:-3] == ["try_alloc_sized",base,family,w[3]] and extents[w[3]] in allocation_sizes),
+                                 "wrong receiver allocation or presence operand")
+                            events.append(("test" if op == "present" else "alloc",int(w[-3][1:])))
+                        else:
+                            idx = projections[slot]
+                            if op == "try_alloc_sized":
+                                live[idx] = choice(choices)
+                            else:
+                                need(w[:-3] == ["present",slot], "wrong child presence operand")
+                            result = live[idx]
+                            events.append(("child_test" if op == "present" else "child_alloc",idx,int(w[-3][1:])))
+                        target = w[-2] if result else w[-1]
                     else:
                         need(w[:-3] == (["present",base] if op == "present" else ["try_alloc_sized",base,family,key]),
                              "wrong guarded resource")
@@ -495,6 +644,12 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                          call[-1] == site, "exclusive loan must enclose its own call")
                     entry = entries.index(int(call[1]))
                     pos = receivers[decls[providers[entry]]["name"]]
+                    if aggregate:
+                        need(call[2:-1] == ["args","place",loan] and kinds[loan] == "loan",
+                             "incorrect ownership receiver argument")
+                        events.append(("childcall",entry,loc))
+                        j += 3
+                        continue
                     if pos == 0:
                         need(len(call)==9 and call[2:6]==["args","place",loan,"int"], "incorrect mutable actuals")
                         arg = defs[tuple(call[6:8])]
@@ -515,6 +670,16 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                     args = () if w[2:-1] == ["args"] else (defs[tuple(w[2:-1])],)
                     defs[(str(pc),str(j))] = len(events)
                     events.append(("call",entries.index(int(w[1])),args,loc))
+                elif op in ("store_root","load_root") and aggregate:
+                    idx = projections[w[1]]
+                    need(w[2:8] == [base,"0",str(idx),"int",str(bits),str(layout[2])],
+                         "incorrect scalar root, type or alignment")
+                    if op == "store_root":
+                        events.append(("root_store",idx,defs[tuple(w[8:-1])],loc))
+                    else:
+                        need(len(w) == 9, "unexpected scalar load operand")
+                        defs[(str(pc),str(j))] = len(events)
+                        events.append(("root_load",idx,loc))
                 elif op == "store_member":
                     idx = int(w[3])
                     need(w[:7] == ["store_member",base,record_id,str(idx),"int",str(bits),str(offsets[idx]*8)],
@@ -545,8 +710,12 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                     events.append(("load",idx,loc))
                     j += 1
                 elif op == "destroy_with":
-                    need(w[1:-1] == [base,family], "incorrect release base or allocator")
-                    events.append(("free",loc))
+                    if aggregate and w[1] != base:
+                        need(w[2:-1] == [family], "incorrect child allocator")
+                        events.append(("child_free",projections[w[1]],loc))
+                    else:
+                        need(w[1:-1] == [base,family], "incorrect release base or allocator")
+                        events.append(("free",loc))
                 else:
                     raise ValueError("unaccounted typed invocation operation " + op)
                 j += 1
@@ -554,6 +723,10 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                 raise ValueError("missing control transfer")
     need(all(graph_path(present,iter(choices)) == expected for present,choices,expected,_ in paths),
          "source and CFG execution sites, operands or control flow differ")
+    if aggregate:
+        return {"source_sha256":sha(data),"graph_sha256":sha(graph.encode()),
+                "record_offset":rec["loc"]["offset"],"field_offset":field["loc"]["offset"],
+                "feasible_source_paths":len(paths)}
     if layout is None:
         return "scalar definitions, local call bindings and returns compared to source"
     checked = "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked"

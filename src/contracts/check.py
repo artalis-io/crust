@@ -411,8 +411,13 @@ def main():
                                                      declarations=json.loads(contract_bytes),local_bindings=local_bindings)
                     if isinstance(entry_decl["parameter"],dict):
                         need(args.expect_return is None, "caller result predicate requires a caller")
-                        from witness import replay_write_provider
-                        proof = replay_write_provider(args.lean.resolve(),lowered["ir"])
+                        child = "consume_member" in entry_decl["parameter"]
+                        if child:
+                            from witness import replay_child_provider
+                            proof = replay_child_provider(args.lean.resolve(),lowered["ir"],correspondence)
+                        else:
+                            from witness import replay_write_provider
+                            proof = replay_write_provider(args.lean.resolve(),lowered["ir"])
                         result.update(status="verified_provider",ownership="parametric_provider_checked",witness=proof,
                                       caller_discharge="not_established",
                                       requires=["live exclusive receiver, compatible typed record with a cell vector and coherent lifetime history",
@@ -423,6 +428,13 @@ def main():
                                                "ownership, receiver lifetime, sibling cells and unrelated allocations preserved"],
                                       contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
                                       production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(supplied_contract))
+                        if child:
+                            result.update(requires=["compatible receiver storage with sufficient captured extent and guaranteed alignment, exclusive loan and source-installed designated child",
+                                                    "live child base in the linked ISO C release family, captured allocation evidence",
+                                                    "explicit child consumption authority, no conflicting permissions or descendant owners",
+                                                    "coherent allocation history and no external interference"],
+                                          ensures=["void return and retirement of the designated child",
+                                                   "dependent dormant descriptors invalidated, receiver and sibling ownership preserved"])
                         print(json.dumps(result))
                         return 0
                     kernel_cmd = [args.kernel] if args.expect_return is None else [args.kernel,"--expect-return",str(args.expect_return)]
@@ -431,7 +443,9 @@ def main():
                         raise Violation(checked.stderr[:500])
                     need(checked.returncode == 0 and checked.stdout == "native-invocation-checked\n",
                          "native invocation refused: " + checked.stderr[:500])
-                    proof = replay_invocation(args.lean.resolve(),lowered["ir"])
+                    relational = any(r["function"] in local_bindings and isinstance(r["parameter"],dict)
+                                     and "consume_member" in r["parameter"] for r in json.loads(contract_bytes))
+                    proof = None if relational else replay_invocation(args.lean.resolve(),lowered["ir"])
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
                                   requires=(["linked allocator and release implement the ISO C allocation contract",
@@ -449,9 +463,18 @@ def main():
                         need(provider_dependencies == dependencies, "provider dependency inventory differs from caller")
                         provider = tx.lowered[name]["ir"]
                         provider_correspondence = compare_memory(tx,provider_ast,source,name,provider,declarations=[method])
-                        from witness import replay_write_provider
-                        modular = replay_write_provider(args.lean.resolve(),provider,
-                            caller_graph=lowered["ir"],entry=local_bindings[name],expected_return=args.expect_return)
+                        options = dict(caller_graph=lowered["ir"],entry=local_bindings[name],expected_return=args.expect_return)
+                        if relational:
+                            from witness import replay_child_provider
+                            need(provider_correspondence["record_offset"] == correspondence["record_offset"] and
+                                 provider_correspondence["field_offset"] == correspondence["field_offset"],
+                                 "caller and provider select different declarations in the source snapshot")
+                            modular = replay_child_provider(args.lean.resolve(),provider,
+                                provider_correspondence,**options)
+                            result["witness"] = modular
+                        else:
+                            from witness import replay_write_provider
+                            modular = replay_write_provider(args.lean.resolve(),provider,**options)
                         result.update(caller_discharge="checked_at_every_reachable_call",
                                       modular_application=modular,provider_function=name,
                                       provider_correspondence=provider_correspondence)

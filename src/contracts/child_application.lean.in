@@ -1,0 +1,59 @@
+private def callerWire := $caller
+private def entryState (caller : Program) : ExecutionPoint :=
+  let s := initialStore caller
+  ⟨0,0,s,AllocationHistory.entry s (fun _ => none),[],0⟩
+
+private structure Supply (caller : Program) (args : List CallArgument) (f : BlockValues) where
+  shape : Shape
+  child : ChildBinding
+  same : child.projection = projection
+  receiver : receiverStorage f.store f.history child = true
+  resolved : prepareProvider graph 0 args f caller = some (code shape caller.ownedProjections child)
+  requires : f.history.Valid → ChildReleaseEntry (code shape caller.ownedProjections child) f.store f.history child
+
+private def supply (caller : Program) (entry : Nat) (args : List CallArgument) (f : BlockValues) :
+    Option (Supply caller args f) := do
+  let g ← caller.shape
+  let formal ← caller.consumedChildren.lookup entry
+  let b ← resolveOwnedChild caller formal args f
+  if matched : b.projection = projection ∧ receiverStorage f.store f.history b = true then
+    let checked ← childEntryProof (code g caller.ownedProjections b) f.store f.history b
+    if linked : prepareProvider graph 0 args f caller = some (code g caller.ownedProjections b) then
+      return ⟨g,b,matched.1,matched.2,linked,checked.down⟩
+    else none
+  else none
+
+private def invokeCertificate (caller : Program) : VerifiedInvoke caller graph where
+  invoke := fun entry args f resume => entry == $entry &&
+    (supply caller entry args f).any (fun b => resume (bindOutcome f entry args
+      ((relocate f.store b.child.child none).set b.child.child .empty)
+      (f.history.retire b.child.child) (f.cursor+1) 0 none))
+  covers := by
+    intro entry args f resume valid accepted
+    have accepted := (Bool.and_eq_true_iff.mp accepted).2
+    cases hb : supply caller entry args f with
+    | none => simp [hb] at accepted
+    | some b =>
+      refine ⟨_,b.resolved,?_⟩
+      apply (cert b.shape caller.ownedProjections b.child f.store f.history
+        (f.cursor+1) b.same b.receiver (b.requires valid)).2.compose
+      intro out r post
+      obtain ⟨store,history,_,_⟩ := post
+      constructor
+      · rw [history]
+        exact ⟨AllocationHistory.retire_bounded valid.1,AllocationHistory.unique_retire valid.2⟩
+      · simpa only [hb,Option.any_some,resultKind,graph,resumeOutcome,outcomeValue,bindOutcome,store,history] using accepted
+
+private def modularRun (caller : Program) :=
+  checkBlocksWith (invokeCertificate caller).invoke caller $expected
+    (caller.blocks.length+1) (entryState caller)
+theorem modularSafe (caller : Program) (accepted : modularRun caller = true) :
+    SafeCallerBlocks caller graph $expected (caller.blocks.length+1) (entryState caller) :=
+  checkedBlocks_cover (invokeCertificate caller) (AllocationHistory.entry_valid ..) accepted
+private def verifiedCaller : Bool := Id.run do
+  let some caller := decodeFunctionGraph callerWire | return false
+  let some provider := decodeProviderGraph wire | return false
+  if provider != graph || caller.localEntries.map Prod.fst != [$entry] then return false
+  return modularRun caller
+#guard verifiedCaller
+#print axioms modularSafe

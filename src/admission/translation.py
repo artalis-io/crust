@@ -111,6 +111,40 @@ def validate_assignment_layouts(ast, layouts, selected):
         ty = node.get("type", {})
         return ty.get("desugaredQualType", ty.get("qualType")) == "int"
 
+    # Reconstruct the direct unary pointer-producing call independently from
+    # configured Clang JSON. These rows describe operands, never ownership.
+    expected_calls = {}
+    for key, operands in assignments.items():
+        if len(operands) != 2:
+            continue
+        dst, converted = operands
+        field = dst.get("referencedMemberDecl")
+        base = dst.get("inner", [])
+        rhs = converted.get("inner", [])
+        if (dst.get("kind") != "MemberExpr" or not dst.get("isArrow") or field not in struct_fields
+                or len(base) != 1 or converted.get("kind") != "ImplicitCastExpr"
+                or converted.get("castKind") != "BitCast" or len(rhs) != 1
+                or rhs[0].get("kind") != "CallExpr"):
+            continue
+        call = rhs[0]
+        args = call.get("inner", [])
+        if len(args) != 2:
+            continue
+        target = args[0]
+        while target.get("kind") in ("ParenExpr", "ImplicitCastExpr") and len(target.get("inner", [])) == 1:
+            target = target["inner"][0]
+        decl = target.get("referencedDecl", {})
+        if target.get("kind") != "DeclRefExpr" or decl.get("kind") != "FunctionDecl":
+            continue
+        parent, = (r for r, members in records.items() if field in members)
+        expected_calls[key] = dict(kind="pointer_call_assignment", base=base[0]["id"],
+            destination=dst["id"], operand=converted["id"], call=call["id"], callee=decl["id"],
+            argument=args[1]["id"], field=field, parent=parent, ordinal=records[parent].index(field))
+    observed_calls = {(fn, site): fact for fn, sites in layouts.items() for site, fact in sites.items()
+                      if fact.get("kind") == "pointer_call_assignment"}
+    if observed_calls != expected_calls:
+        raise ValueError("pointer assignment destination or evaluated call operand mismatch")
+
     for (function, site), operands in assignments.items():
         if len(operands) != 2:
             raise ValueError("invalid assignment operands")

@@ -221,8 +221,25 @@ public:
     const auto *member = dyn_cast<MemberExpr>(assignment->getLHS());
     if (!member || !member->isArrow()) return true;
     const auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
-    if (!field || field->isBitField() || !field->getParent()->isStruct() ||
-        !ctx.hasSameType(member->getType(), ctx.IntTy) ||
+    if (!field || field->isBitField() || !field->getParent()->isStruct()) return true;
+    // Keep the actual assignment, its converted RHS, and the call producing
+    // that RHS distinct even when two fields have the same pointer type.
+    if (member->getType()->isPointerType()) {
+      const auto *cast = dyn_cast<ImplicitCastExpr>(assignment->getRHS());
+      const auto *call = cast && cast->getCastKind() == CK_BitCast
+                             ? dyn_cast<CallExpr>(cast->getSubExpr()) : nullptr;
+      if (call && call->getDirectCallee() && call->getNumArgs() == 1) {
+        layouts[nodeId(assignment)] = llvm::json::Object{
+            {"kind", "pointer_call_assignment"}, {"base", nodeId(member->getBase())},
+            {"destination", nodeId(member)}, {"operand", nodeId(cast)},
+            {"call", nodeId(call)}, {"callee", nodeId(call->getDirectCallee())},
+            {"argument", nodeId(call->getArg(0))}, {"field", nodeId(field)},
+            {"parent", nodeId(field->getParent())},
+            {"ordinal", static_cast<int64_t>(field->getFieldIndex())}};
+      }
+      return true;
+    }
+    if (!ctx.hasSameType(member->getType(), ctx.IntTy) ||
         !ctx.hasSameType(assignment->getRHS()->getType(), ctx.IntTy)) return true;
     const auto *record = field->getParent();
     const auto recordType = ctx.getCanonicalTagType(record);

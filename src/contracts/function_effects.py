@@ -1,5 +1,5 @@
 """Normalize standalone permission/result clauses to existing checked effects."""
-from schema import need
+from schema import ident, need
 
 
 def normalize(row):
@@ -11,13 +11,36 @@ def normalize(row):
     need(isinstance(premises,list) and isinstance(effects,list) and isinstance(result,dict),
          "malformed standalone contract")
     modes = {}
+    owned_members = set()
     for arg in premises:
+        if isinstance(arg,dict) and set(arg) == {"parameter","member","permission"}:
+            index = arg["parameter"]
+            need(type(index) is int and index >= 0 and arg["permission"] == "owned",
+                 "expected ownership premise on a receiver member")
+            projection = (index,ident(arg["member"]))
+            need(projection not in owned_members, "duplicate owned member premise")
+            owned_members.add(projection)
+            continue
         need(isinstance(arg,dict) and set(arg) == {"parameter","permission"} and
              type(arg["parameter"]) is int and arg["parameter"] >= 0 and
              arg["parameter"] not in modes and arg["permission"] in ("owned","shared","nullable_shared","exclusive"),
              "invalid or repeated parameter permission")
         modes[arg["parameter"]] = arg["permission"]
     exclusive = [i for i,mode in modes.items() if mode == "exclusive"]
+    if owned_members:
+        need(len(owned_members) == 1 and len(modes) == 1 and len(effects) == 1 and
+             result == {"void":True} and result["void"] is True and row["evidence"] == "definition",
+             "unsupported projected resource effects")
+        receiver, member = next(iter(owned_members))
+        need(exclusive == [receiver], "projected consumption requires exclusive receiver permission")
+        effect = effects[0]
+        need(type(effect) is dict and set(effect) == {"consume"} and
+             type(effect["consume"]) is dict and set(effect["consume"]) == {"parameter","member"} and
+             type(effect["consume"]["parameter"]) is int and
+             effect["consume"] == {"parameter":receiver,"member":member},
+             "consumed projection lacks matching owned member premise")
+        return {key:row[key] for key in ("function","linkage","evidence")} | dict(
+            effect="scalar_function",parameter={"exclusive":receiver,"consume_member":member,"return":"void"})
     if exclusive:
         need(len(exclusive) == len(modes) == 1 and effects == [{"write":exclusive[0]}] and
              type(effects[0]["write"]) is int and set(result) in ({"scalar"},{"void"}) and

@@ -1,0 +1,55 @@
+import ResourceCFG
+open CRust.ResourceCFG
+set_option maxRecDepth 8192
+def wire := $wire
+def projection : OwnedProjection := ⟨0,$member⟩
+def graph : Program :=
+  {slots := [.loan,.owner,.allocator], shape := none,
+   scalarSignature := some ⟨[],⟨true,$width,3⟩⟩,
+   voidEntries := [0], localEntries := [(0,[some (.exclusive,0)])],
+   consumedChildren := [(0,⟨0,projection,1,2⟩)],
+   blocks := [⟨[.destroy 1 (some 2)],.ret .plain⟩,⟨[],.ret .plain⟩]}
+#guard decodeProviderGraph wire == some graph
+
+-- The body, including its release-family operand, is instantiated by the
+-- ordinary operand substitution on the decoded provider graph.
+private def code (g : Shape) (fields : List (OwnedProjection × CRust.Slot)) (b : ChildBinding) : Program :=
+  {graph with
+   shape := some g
+   ownedProjections := fields
+   boundChild := some b
+   blocks := [⟨[.destroy b.child (some b.allocation.allocator)],.ret .plain⟩,⟨[],.ret .plain⟩]}
+private def receiverStorage (s : Store) (h : AllocationHistory) (b : ChildBinding) : Bool := Id.run do
+  let some parent := h.live b.receiver | return false
+  let some allocation := parent.evidence | return false
+  let some guarantee := allocation.alignment | return false
+  return parent.object.isNone && parent.identity == b.receiverLifetime &&
+    (s[b.receiver]?).any (hasFamily (some allocation.allocator)) &&
+    allocation.extent ≥ $extent && guarantee > 0 && guarantee % $alignment == 0
+theorem cert (g : Shape) (fields : List (OwnedProjection × CRust.Slot)) (b : ChildBinding) (s h invocation) (_ : b.projection = projection)
+    (_ : receiverStorage s h b = true)
+    (requires : ChildReleaseEntry (code g fields b) s h b) :
+    (instantiateProvider graph 0 [(0,b.loan),(1,b.child)] [none] [(2,b.allocation.allocator)]).map
+        (fun p => {p with shape := some g, ownedProjections := fields, boundChild := some b}) =
+        some (code g fields b) ∧
+    OutcomePath .void (code g fields b) [] (fun _ => True) (childReleasePost s h b.child invocation 0)
+      ⟨0,0,s,h,[],invocation⟩ := by
+  exact ⟨rfl,childReleaseReturn requires rfl⟩
+
+private def shape : Shape := ⟨0,some 3,[1]⟩
+private def evidence : AllocationEvidence := ⟨3,$extent,some $alignment⟩
+private def b : ChildBinding := ⟨2,0,.created 0,1,.created 1,projection,evidence⟩
+private def installed := [(projection,1)]
+private def s : Store := [.owner (some 3),.owner (some 3),.loan .exclusive 0,.empty]
+private def h0 := AllocationHistory.entry [] (fun _ => none)
+private def h := (h0.fresh 0 (some evidence)).fresh 1 (some evidence) (some (0,projection))
+theorem inhabitedEntry : receiverStorage s h b = true ∧ ChildReleaseEntry (code shape installed b) s h b := by
+  refine ⟨rfl,?_⟩
+  have v := AllocationHistory.entry_valid [] (fun _ => none)
+  refine ⟨⟨AllocationHistory.fresh_bounded (AllocationHistory.fresh_bounded v.1),
+    AllocationHistory.unique_fresh (AllocationHistory.unique_fresh v.2 v.1)
+      (AllocationHistory.fresh_bounded v.1)⟩,rfl,rfl,?_,⟨shape,rfl,rfl⟩,rfl,rfl⟩
+  exact ⟨⟨.created 0,none,some evidence⟩,⟨.created 1,none,some evidence⟩,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+#print axioms cert
+#print axioms inhabitedEntry

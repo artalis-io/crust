@@ -24,7 +24,7 @@ def compile_model(lean, folder, formal, ownership, model, env):
     # Elaborate the checker once. All roles and numerical replays use this
     # exact module, including the independent checks on the supplied graph.
     subprocess.run([lean, "-o", folder/"ResourceCFG.olean", model], cwd=formal, env=env,
-                   check=True, capture_output=True, timeout=120)
+                   check=True, capture_output=True, timeout=900)
 
 
 def replay(lean, kernel, entries):
@@ -209,6 +209,29 @@ private def verifiedCaller : Bool := Id.run do
 #guard verifiedCaller
 #print axioms modularSafe
 """
+    return _replay_provider_certificate(lean, graph, certificate, "SatisfiesWriteReturn",
+                                        caller_graph, expected_return)
+
+
+def replay_child_provider(lean, graph, correspondence, *, caller_graph=None, entry=None, expected_return=None):
+    import json
+    from string import Template
+    from function_proof import numeral
+    header = graph.splitlines()[1].split()
+    need(header[:2] == ["scalar_function","int"] and len(header) == 3, "missing scalar target")
+    certificate = Template(Path(__file__).with_name("child_return.lean.in").read_text()).substitute(
+        wire=json.dumps(graph),width=numeral(header[2]),member=numeral(str(correspondence["member_ordinal"])),
+        extent=numeral(str(correspondence["receiver_bytes"])),alignment=numeral(str(correspondence["receiver_alignment"])))
+    if caller_graph is not None:
+        need(type(entry) is int and entry > 0 and (expected_return is None or type(expected_return) is int),
+             "invalid source-bound call or result predicate")
+        certificate += Template(Path(__file__).with_name("child_application.lean.in").read_text()).substitute(
+            caller=json.dumps(caller_graph),entry=entry,
+            expected="none" if expected_return is None else f"(some ({expected_return}))")
+    return _replay_provider_certificate(lean, graph, certificate, "OutcomePath.void", caller_graph, expected_return)
+
+
+def _replay_provider_certificate(lean, graph, certificate, judgment, caller_graph, expected_return):
     formal_dir,ownership,model,env,version = model_environment(lean)
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
@@ -217,11 +240,12 @@ private def verifiedCaller : Bool := Id.run do
         replayed = subprocess.run([lean,"-DwarningAsError=true","Provider.lean"],cwd=folder,
                                   env=env,capture_output=True,text=True,timeout=60)
         need(replayed.returncode == 0 and "sorryAx" not in replayed.stdout,
-             "universal mutable-provider replay refused: "+(replayed.stdout+replayed.stderr)[:500])
+             ("universal mutable-provider replay refused: " if judgment == "SatisfiesWriteReturn" else
+              "universal projected-provider replay refused: ")+(replayed.stdout+replayed.stderr)[:500])
     return {"verdict":"accepted","engine":"Lean ResourceCFG.CheckedPath",
             **({"caller_graph_sha256":sha(caller_graph.encode()), "all_returns":expected_return,
                 "application":"verified universal postcondition through common continuation"} if caller_graph is not None else {}),
-            "judgment":"SatisfiesWriteReturn","entry_satisfiable":True,"version":version,
+            "judgment":judgment,"entry_satisfiable":True,"version":version,
             "graph_sha256":sha(graph.encode()),"model_sha256":sha(model.read_bytes()),
             "ownership_sha256":sha(ownership.read_bytes()),"certificate":certificate,
             "certificate_sha256":sha(certificate.encode()),"axiom_inventory":replayed.stdout.strip()}

@@ -231,6 +231,7 @@ struct ParameterEffects {
   std::optional<ScalarInspection> inspection;
   bool closedScalar = false;
   const ParmVarDecl *exclusiveReceiver = nullptr;
+  const FieldDecl *consumedMember = nullptr;
 };
 using BoundEffects = std::map<const FunctionDecl *, ParameterEffects>;
 inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effects,
@@ -288,6 +289,27 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       if (const auto *clause = o->getObject("parameter")) {
         auto ordinal = clause->getInteger("exclusive");
         const bool returnsVoid = clause->getString("return") == llvm::StringRef("void");
+        if (auto member = clause->getString("consume_member")) {
+          if (!checked || selected.empty() || clause->size() != 3 || !returnsVoid ||
+              !ordinal || *ordinal < 0 || *ordinal >= fn->getNumParams() || fn->getNumParams() != 1 ||
+              fn->getStorageClass() != SC_Static || !fn->getReturnType()->isVoidType()) return false;
+          auto *receiver = fn->getParamDecl(*ordinal);
+          if (!handle(receiver->getOriginalType())) return false;
+          auto object = receiver->getType()->getPointeeType();
+          auto *record = object->getAsRecordDecl();
+          if (object.hasQualifiers() || !record || !(record = record->getDefinition()) ||
+              !record->isStruct() || record->hasAttrs()) return false;
+          for (auto *field : record->fields()) {
+            if (field->getName() != *member) continue;
+            if (field->hasAttrs() || field->isBitField() || field->getType().hasQualifiers() ||
+                !field->getType()->isObjectPointerType()) return false;
+            parameters.consumedMember = field;
+          }
+          if (!parameters.consumedMember) return refuseDecl(receiver,"unresolved owned member");
+          parameters.exclusiveReceiver = receiver;
+          if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+          continue;
+        }
         if (!checked || selected.empty() || clause->size() != (returnsVoid ? 2u : 1u) || !ordinal ||
             fn->getNumParams() != 2 || *ordinal < 0 || *ordinal >= 2 ||
             fn->getStorageClass() != SC_Static || !ctx.hasSameType(fn->getReturnType(),returnsVoid ? ctx.VoidTy : ctx.IntTy))
@@ -404,6 +426,9 @@ struct Lower {
   std::map<const FunctionDecl *,unsigned> externalEntries;
   bool inLocalProvider = false;
   unsigned heapFamily = 0;
+  const VarDecl *storageReceiver = nullptr;
+  const RecordDecl *storageRecord = nullptr;
+  std::map<const FieldDecl *,unsigned> ownedFieldSlots;
   bool closedScalar() const { return program.scalarSignatureBits != 0; }
 
   // This closed profile admits direct calls to the standard allocation family.
@@ -480,29 +505,90 @@ struct Lower {
     auto object = ptr->getPointeeType();
     auto bytes = ctx.getTypeSizeInChars(object).getQuantity();
     if (bytes <= 0 || bytes > UINT32_MAX) return fail(v->getLocation(),"unsupported object extent");
+    if (storageReceiver) return fail(v->getLocation(),"additional aggregate allocation is unsupported");
+    const bool pointerFields = !record->field_empty() && std::all_of(record->field_begin(),record->field_end(),
+        [](const FieldDecl *f) { return f->getIdentifier() && !f->hasAttrs() && !f->isBitField() &&
+            !f->getType().hasQualifiers() && f->getType()->isPointerType(); });
     if (!integerRecord) {
-      if (!bindIntegerLayout(record,object,bytes)) return false;
+      if (pointerFields) {
+        // The layout alone establishes no child ownership. The assignment below
+        // designates the destination of each executed acquisition.
+        if (literal && literal->getValue().getZExtValue() < static_cast<uint64_t>(bytes))
+          return fail(v->getLocation(),"insufficient storage for the receiver");
+        storageReceiver = v;
+        storageRecord = record;
+      } else if (!bindIntegerLayout(record,object,bytes)) return false;
       heapFamily = program.slots.size();
       program.slots.push_back({"heap",Kind::Allocator});
-      program.allocatorAlignments[heapFamily] = program.integerRecord->intAlignment;
+      program.allocatorAlignments[heapFamily] = (pointerFields ? std::max(ctx.getTypeAlignInChars(object),ctx.getTypeAlignInChars(ctx.IntTy)) : ctx.getTypeAlignInChars(ctx.IntTy)).getQuantity();
       program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
       trust.insert("ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base");
     }
-    unsigned dst = program.slots.size(), key = dst+1;
+    unsigned dst = program.slots.size();
     slots.emplace(v,dst);
     program.slots.push_back({v->getNameAsString(),Kind::Owner});
+    if (storageReceiver) {
+      program.aggregate.emplace();
+      program.aggregate->mode.reset();
+      program.aggregate->root = dst;
+      program.aggregate->allocator = heapFamily;
+    }
+    emitAllocation(dst,literal ? literal->getValue().getZExtValue() : static_cast<std::uint64_t>(bytes),
+                   c->getExprLoc(),{});
+    return true;
+  }
+  void emitAllocation(unsigned dst, uint64_t bytes, SourceLocation loc,
+                      std::optional<OwnedFieldDestination> field) {
+    unsigned key = program.slots.size();
     program.slots.push_back({"extent",Kind::Symbol});
-    program.literals.push_back({key,literal ? literal->getValue().getZExtValue() : static_cast<std::uint64_t>(bytes)});
+    program.literals.push_back({key,bytes});
     unsigned next = fresh();
     auto& block = program.blocks[current];
     block.guard = Guard::TryAllocSized;
     block.slot = dst;
     block.allocator = heapFamily;
     block.extent = key;
-    block.line = line(c->getExprLoc());
+    block.allocationField = field;
+    block.line = line(loc);
     block.successors = {next,next};
     current = next;
+  }
+  const FieldDecl *receiverField(const Expr *expr) const {
+    const auto *member = dyn_cast<MemberExpr>(operand(expr));
+    if (!storageReceiver || !member || !member->isArrow() || binding(member->getBase()) != storageReceiver)
+      return nullptr;
+    auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+    return field && field->getParent() == storageRecord ? field : nullptr;
+  }
+  bool allocateField(const FieldDecl *field, const Expr *rhs) {
+    auto *cast = dyn_cast<ImplicitCastExpr>(rhs);
+    const auto *call = cast && cast->getCastKind() == CK_BitCast ? dyn_cast<CallExpr>(cast->getSubExpr()) : nullptr;
+    if (!call || !libraryCall(call,Builtin::BImalloc) || !ctx.hasSameType(rhs->getType(),field->getType()))
+      return fail(rhs->getExprLoc(),"expected a compatible allocation result for owned field");
+    const auto *size = dyn_cast<UnaryExprOrTypeTraitExpr>(call->getArg(0));
+    const auto *deref = size && !size->isArgumentType() ? dyn_cast<UnaryOperator>(size->getArgumentExpr()->IgnoreParens()) : nullptr;
+    if (!size || size->getKind() != UETT_SizeOf || !deref || deref->getOpcode() != UO_Deref ||
+        receiverField(deref->getSubExpr()) != field || !ctx.hasSameType(size->getTypeOfArgument(),ctx.IntTy))
+      return fail(rhs->getExprLoc(),"unbound scalar allocation extent");
+    const auto [it,inserted] = ownedFieldSlots.emplace(field,program.slots.size());
+    if (inserted) {
+      program.slots.push_back({field->getNameAsString(),Kind::Owner});
+      program.aggregate->fields.push_back(it->second);
+    }
+    emitAllocation(it->second,ctx.getTypeSizeInChars(size->getTypeOfArgument()).getQuantity(),
+                   call->getExprLoc(),OwnedFieldDestination{program.aggregate->root,0,field->getFieldIndex()});
     return true;
+  }
+  const FieldDecl *scalarChild(const Expr *expr) const {
+    auto *deref = dyn_cast<UnaryOperator>(expr->IgnoreParens());
+    if (!deref || deref->getOpcode() != UO_Deref || !ctx.hasSameType(deref->getType(),ctx.IntTy))
+      return nullptr;
+    auto *field = receiverField(deref->getSubExpr());
+    return field && ownedFieldSlots.count(field) ? field : nullptr;
+  }
+  RootScalarPlace rootPlace(const FieldDecl *field) const {
+    return {{program.aggregate->root,0,field->getFieldIndex()},ctx.getIntWidth(ctx.IntTy),
+            static_cast<unsigned>(ctx.getTypeAlignInChars(ctx.IntTy).getQuantity())};
   }
   const FieldDecl *integerMember(const MemberExpr *member) const {
     if (!member || !member->isArrow() || !slots.count(binding(member->getBase()))) return nullptr;
@@ -556,6 +642,21 @@ struct Lower {
         !ctx.getSourceManager().isWrittenInMainFile(callee->getLocation())) return {};
     const auto *receiver = bound && bound->count(callee) ? bound->at(callee).exclusiveReceiver : nullptr;
     if (receiver) {
+      if (const auto* field = bound->at(callee).consumedMember) {
+        const auto* arg = call->getArg(receiver->getFunctionScopeIndex());
+        if (!storageReceiver || binding(arg) != storageReceiver || arg->HasSideEffects(ctx) ||
+            !ctx.hasSameType(arg->getType(),receiver->getOriginalType()) ||
+            field->getParent() != storageRecord || !ownedFieldSlots.count(field)) return {};
+        const unsigned loan = program.slots.size();
+        program.slots.push_back({"writer",Kind::Loan});
+        emit(Op::Exclusive,program.aggregate->root,loan,loc);
+        auto site = DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())};
+        emit(Op::CallLocal,0,0,loc);
+        program.blocks[current].instructions.back().arguments.emplace_back(loan);
+        localCalls.push_back({site,callee});
+        emit(Op::End,loan,0,loc);
+        return site;
+      }
       const unsigned pos = receiver->getFunctionScopeIndex();
       const auto *base = binding(call->getArg(pos));
       const Expr *value = call->getArg(1-pos);
@@ -621,6 +722,12 @@ struct Lower {
     const auto *load = dyn_cast<ImplicitCastExpr>(expr);
     if (!load || load->getCastKind() != CK_LValueToRValue) return {};
     if (auto local = scalarLocals.find(binding(expr)); local != scalarLocals.end()) return local->second;
+    if (const auto *field = scalarChild(load->getSubExpr())) {
+      auto site = definition();
+      emit(Op::LoadRoot,ownedFieldSlots.at(field),0,loc);
+      program.blocks[current].instructions.back().rootScalar = rootPlace(field);
+      return site;
+    }
     const auto *member = dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens());
     const auto *field = integerMember(member);
     if (!field) return {};
@@ -672,6 +779,11 @@ struct Lower {
         (inspection && owner == inspection->source))) {
       branch.guard = Guard::Present;
       branch.slot = slots.at(owner);
+      branch.line = line(predicate->getExprLoc());
+      if (negated) branch.successors = {no,yes};
+    } else if (const auto *field = receiverField(test); field && ownedFieldSlots.count(field)) {
+      branch.guard = Guard::Present;
+      branch.slot = ownedFieldSlots.at(field);
       branch.line = line(predicate->getExprLoc());
       if (negated) branch.successors = {no,yes};
     } else if (closedScalar() && !inLocalProvider) {
@@ -769,11 +881,23 @@ struct Lower {
     auto *record = object->getAsRecordDecl();
     if (!record || !(record = record->getDefinition()) || object.hasQualifiers())
       return fail(receiver->getLocation(),"expected complete receiver record");
-    if (!bindIntegerLayout(record,object,ctx.getTypeSizeInChars(object).getQuantity())) return false;
+    const auto *projected = bound->at(fn->getCanonicalDecl()).consumedMember;
+    if (!projected && !bindIntegerLayout(record,object,ctx.getTypeSizeInChars(object).getQuantity())) return false;
+    consumedMember = projected;
+    projectedReceiver = receiver;
     inLocalProvider = true;
     program.localEntries[current].returnsVoid = fn->getReturnType()->isVoidType();
     bindScalarParameters(fn,program.localEntries[current].parameters);
-    return body(fn) && localCalls.empty();
+    if (projected) {
+      const auto child = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({"projected operand",Kind::Owner});
+      heapFamily = program.slots.size();
+      program.slots.push_back({"release family",Kind::Allocator});
+      program.localEntries[current].consumedChild = ChildFormal{
+          receiver->getFunctionScopeIndex(),0,projected->getFieldIndex(),child,heapFamily};
+    }
+    if (!body(fn) || !localCalls.empty()) return false;
+    return true;
   }
   bool localBodies() {
     std::map<const FunctionDecl *,unsigned> entries;
@@ -795,7 +919,16 @@ struct Lower {
         program.localEntries[entry].returnsVoid = call.provider->getReturnType()->isVoidType();
         auto &formals = program.localEntries[entry].parameters;
         bindScalarParameters(call.provider,formals);
+        consumedMember = bound && bound->count(call.provider) ? bound->at(call.provider).consumedMember : nullptr;
+        if (consumedMember) {
+          projectedReceiver = bound->at(call.provider).exclusiveReceiver;
+          const unsigned operand = program.slots.size();
+          program.slots.push_back({"projected operand",Kind::Owner});
+          program.localEntries[entry].consumedChild = ChildFormal{projectedReceiver->getFunctionScopeIndex(),
+              0,consumedMember->getFieldIndex(),operand,heapFamily};
+        }
         if (!body(call.provider)) return false;
+        consumedMember = nullptr;
       }
       program.blocks[call.site.block].instructions[call.site.instruction].a = entry;
     }
@@ -861,6 +994,8 @@ struct Lower {
         {"family","default"},{"entry","distinct live bases without children or external loans; other pointer values independent"},
         {"cfg_entry","alloc instantiates supplied owners and private shared-loan frames"}};
   }
+  const FieldDecl *consumedMember = nullptr;
+  const ParmVarDecl *projectedReceiver = nullptr;
   struct FieldSlots { unsigned value; unsigned parentLoan; };
   std::map<const VarDecl *, FieldSlots> fields;
   std::set<const VarDecl *> interfaceLoans;
@@ -1454,11 +1589,32 @@ struct Lower {
     if (auto *c = dyn_cast<CallExpr>(s)) {
       if (!closedScalar()) return call(c,nullptr);
       if (c->getType()->isVoidType() && bound && bound->count(c->getDirectCallee()) &&
-          bound->at(c->getDirectCallee()).exclusiveReceiver)
-        return lowerCallSite(c).has_value() || fail(loc,"unsupported void provider call");
+          bound->at(c->getDirectCallee()).exclusiveReceiver) {
+        return lowerCallSite(c).has_value() || fail(c->getExprLoc(),"unsupported void provider call");
+      }
       if (!libraryCall(c,Builtin::BIfree) || c->getNumArgs()!=1) return fail(loc,"unsupported call effect");
       auto *conv = dyn_cast<ImplicitCastExpr>(c->getArg(0));
+      if (consumedMember) {
+        const auto *load = conv && conv->getCastKind() == CK_BitCast ?
+            dyn_cast<ImplicitCastExpr>(conv->getSubExpr()->IgnoreParens()) : nullptr;
+        const auto *member = load && load->getCastKind() == CK_LValueToRValue ?
+            dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+        if (!member || !member->isArrow() || member->getMemberDecl() != consumedMember ||
+            binding(member->getBase()) != projectedReceiver)
+          return fail(loc,"release operand differs from declared receiver member");
+        const auto& formal = program.localEntries.rbegin()->second.consumedChild;
+        if (!formal) return fail(loc,"missing projected consumption premise");
+        emit(Op::DestroyWith,formal->operandSlot,formal->allocatorSlot,c->getExprLoc());
+        return true;
+      }
       auto *owner = conv && conv->getCastKind()==CK_BitCast ? binding(conv->getSubExpr()) : nullptr;
+      if (conv && conv->getCastKind()==CK_BitCast) {
+        const auto *field = receiverField(conv->getSubExpr());
+        if (field && ownedFieldSlots.count(field)) {
+          emit(Op::DestroyWith,ownedFieldSlots.at(field),heapFamily,loc);
+          return true;
+        }
+      }
       if (!slots.count(owner)) return fail(loc,"release requires a tracked allocation base");
       emit(Op::DestroyWith,slots.at(owner),heapFamily,loc);
       return true;
@@ -1466,6 +1622,17 @@ struct Lower {
     if (auto *b = dyn_cast<BinaryOperator>(s)) {
       if (closedScalar()) {
         auto *member = dyn_cast<MemberExpr>(b->getLHS());
+        if (const auto *dst = receiverField(b->getLHS()); dst && b->getOpcode() == BO_Assign)
+          return allocateField(dst,b->getRHS());
+        if (const auto *child = scalarChild(b->getLHS()); child && b->getOpcode() == BO_Assign) {
+          auto rhs = scalarValue(b->getRHS());
+          if (!rhs) return fail(loc,"unsupported root scalar assignment conversion");
+          emit(Op::StoreRoot,ownedFieldSlots.at(child),0,loc);
+          auto& op = program.blocks[current].instructions.back();
+          op.rootScalar = rootPlace(child);
+          op.value = *rhs;
+          return true;
+        }
         auto *field = integerMember(member);
         if (!field || b->getOpcode()!=BO_Assign) return fail(loc,"unsupported destination place");
         auto val = scalarValue(b->getRHS());

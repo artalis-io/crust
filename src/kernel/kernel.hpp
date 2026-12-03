@@ -26,7 +26,14 @@ struct FormalArgument {
     unsigned slot = 0;
 };
 using CallArgument = std::variant<DefinitionSite,unsigned>;
-enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, CallLocal, ArgumentInt, NotEqualInt };
+enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt };
+struct OwnedFieldDestination {
+    unsigned receiver, record, member;
+};
+struct RootScalarPlace {
+    OwnedFieldDestination field;
+    unsigned bits, alignment;
+};
 struct Instruction {
     Op op;
     unsigned a; // operand, or source for binary operations
@@ -39,6 +46,7 @@ struct Instruction {
     std::optional<DefinitionSite> value = {}; // Executed operand for sized release.
     std::optional<IntProjection> projection = {};
     std::optional<std::array<DefinitionSite,2>> operands = {};
+    std::optional<RootScalarPlace> rootScalar = {};
     std::vector<CallArgument> arguments = {}; // Evaluated scalar sites or resource places in prototype order.
 };
 enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize };
@@ -81,6 +89,7 @@ struct Block {
     std::optional<DefinitionSite> valueCondition = {};
     bool positiveRequest = false; // Typed nullable creation primitive precondition.
     ResizeFailure resizeFailure = ResizeFailure::Preserve;
+    std::optional<OwnedFieldDestination> allocationField = {};
 };
 enum class PackageMode { Construct, Mutate, Consume };
 struct ExtentRelation {
@@ -92,7 +101,7 @@ struct AggregateResult {
     unsigned root = 0;
     std::optional<unsigned> allocator;
     std::vector<unsigned> fields;
-    PackageMode mode = PackageMode::Construct;
+    std::optional<PackageMode> mode = PackageMode::Construct;
     std::vector<ExtentRelation> extents = {};
 };
 struct PrefixResult {
@@ -140,9 +149,13 @@ struct IntegerRecordLayout {
     unsigned record, bytes, alignment, intAlignment;
     std::vector<unsigned> offsets; // Declaration order, in eight-bit bytes.
 };
+struct ChildFormal {
+    unsigned receiverOrdinal, record, member, operandSlot, allocatorSlot;
+};
 struct LocalSignature {
     std::vector<FormalArgument> parameters;
     bool returnsVoid = false;
+    std::optional<ChildFormal> consumedChild = {};
 };
 struct Program {
     std::vector<Slot> slots;

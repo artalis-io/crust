@@ -1,0 +1,13 @@
+[
+  {
+    "function": "release_first",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {"parameter": 0, "permission": "exclusive"},
+      {"parameter": 0, "member": "first", "permission": "owned"}
+    ],
+    "effects": [{"consume": {"parameter": 0, "member": "first"}}],
+    "result": {"void": true}
+  }
+]
