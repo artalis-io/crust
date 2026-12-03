@@ -61,16 +61,16 @@ python3 src/contracts/lean_model.py --lean LEAN --module ResourceCFG --module Te
 
 ## Recorded qualification coverage gap
 
-The frozen qualifications behind commits `feab8ea`, `7553110`, `4a0776b`,
-`7ce4546` and `2b1d03d` did not run `ci/general_boundary.py` or
+The frozen qualifications behind commits `53e3ea1`, `1221d40`, `bef9e29`,
+`a22e5a7` and `4c50941` did not run `ci/general_boundary.py` or
 `ci/arithmetic_inventory.py`. Those checks were in hosted CI only, and the
 frozen scripts kept their own command lists. Their recorded evidence is
 unchanged and remains accurate for the checks it lists, but it does not
 cover these two checks. The canonical inventory now includes both.
 
-## Inventory defect introduced by `7553110`
+## Inventory defect introduced by `1221d40`
 
-`ci/arithmetic_inventory.py` fails from commit `7553110` onwards. This is a
+`ci/arithmetic_inventory.py` fails from commit `1221d40` onwards. This is a
 **qualification defect** in that commit. It has two layers:
 
 1. A comment placed inside the `Op` enumerator list contains a comma, so the
@@ -78,7 +78,7 @@ cover these two checks. The canonical inventory now includes both.
    moved above the enum, with no change to any enumerator, value or order (all
    42 enumerators verified identical) and no change to execution.
 2. That parse error was hiding the real gap. The four operations added by
-   `7553110` (`AllocatorCopy`, `AllocatorRequire`, `AllocatorInvalidate`,
+   `1221d40` (`AllocatorCopy`, `AllocatorRequire`, `AllocatorInvalidate`,
    `ReleaseSized`) and five wire directives (`allocator_instance`,
    `allocator_copy`, `allocator_require`, `allocator_invalidate`,
    `release_sized`) have **no numerical classification** in
@@ -178,10 +178,10 @@ At `a4679ff` only, `resource_mutation` hit its 120-second subprocess timeout
 while running `lean --run formal/lean/ResourceCFG.lean decisions …`, which
 re-elaborates the whole model. The earlier commits passed this job, so this
 is an infrastructure timeout near its limit, not a semantic failure.
-`4a0776b` (the shared compiled model) removed the re-elaboration, and the
-hosted `formal` job passed at `7ce4546`.
+`bef9e29` (the shared compiled model) removed the re-elaboration, and the
+hosted `formal` job passed at `a22e5a7`.
 
-### `formal` at `2b1d03d`: toolchain symlink permissions
+### `formal` at `4c50941`: toolchain symlink permissions
 
 The hardened model cache refused the official `lean-4.19.0-linux` toolchain,
 naming `lib/libLLVM-15.0.1.so`. That file is a **symlink**. On Linux, symlink
@@ -249,7 +249,7 @@ differently there.
 
 ### macOS no-regression through the canonical inventory
 
-The release tier ran on an immutable snapshot of `2b1d03d` plus these
+The release tier ran on an immutable snapshot of `4c50941` plus these
 repairs, inside `lean_model.py release`
 ([evidence](../ci/evidence/macos-baseline/); manifest unchanged before and
 after).
@@ -260,7 +260,7 @@ after).
   qualifications, Stages A and B, the Apple-only classes and the model-cache
   security test.
 - **Receipts:** all 10 receipt and qualification files are identical to
-  `2b1d03d`'s frozen run after normalizing paths and the additive
+  `4c50941`'s frozen run after normalizing paths and the additive
   `lean_model` records.
 - **Release run:** 2 model builds; post-run verification passed.
 
@@ -323,10 +323,10 @@ Both platforms ran the canonical inventory
 
 | Platform | Commit | Result |
 |---|---|---|
-| Hosted Linux (GitHub Actions run 47167783348, `ubuntu-24.04` x86-64, unprivileged `runner` user) | `7272db5` | All jobs passed. static 2/2; kernel 1/1 (CTest 17/17); frontend 4/4 (separation 70/70, classification 90 = 78 + 12, self-contained CTest 78/78, Keel CTest 12/12); formal and contracts 39/39 (10 formal modules, local calls, 21 differential suites including `resource_mutation`, kernel conditional, typed memory, function effects, mutable receiver, owned children (F3), Stages A and B); cache security 128 checks. Blocked: the two Apple-only CTest classes. |
-| macOS/APFS frozen release (snapshot of `d6c3cd7`, inside `lean_model.py release`) | `d6c3cd7` | 49/49 passed, 0 blocked, including all 123 CTest cases and the cache security test (114 checks; the snapshot has no Git metadata, so the Git-only check is skipped). 2 model builds; post-run verification passed; manifest unchanged. |
+| Hosted Linux (GitHub Actions run 47167783348, `ubuntu-24.04` x86-64, unprivileged `runner` user) | `deab45e` | All jobs passed. static 2/2; kernel 1/1 (CTest 17/17); frontend 4/4 (separation 70/70, classification 90 = 78 + 12, self-contained CTest 78/78, Keel CTest 12/12); formal and contracts 39/39 (10 formal modules, local calls, 21 differential suites including `resource_mutation`, kernel conditional, typed memory, function effects, mutable receiver, owned children (F3), Stages A and B); cache security 128 checks. Blocked: the two Apple-only CTest classes. |
+| macOS/APFS frozen release (snapshot of `66bee8f`, inside `lean_model.py release`) | `66bee8f` | 49/49 passed, 0 blocked, including all 123 CTest cases and the cache security test (114 checks; the snapshot has no Git metadata, so the Git-only check is skipped). 2 model builds; post-run verification passed; manifest unchanged. |
 
-`7272db5` differs from `d6c3cd7` only in `.github/workflows/verify.yml`.
+`deab45e` differs from `66bee8f` only in `.github/workflows/verify.yml`.
 
 **Identical semantic judgments.** 47 checks ran on both platforms. 45 have
 identical verdict output, including every differential suite's results and
@@ -352,3 +352,50 @@ None for this milestone. Limitations that remain:
   directory is on an unqualified filesystem, or carries an extended ACL.
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
+
+## Commit history rewrite (2026-12-03)
+
+The 15 commits after `a4679ff` were rewritten to remove attribution trailers
+from their messages, and force-pushed. Their trees, authors, dates and
+signatures were preserved, apart from two changes:
+
+- **Re-signing.** Each commit was re-signed with the same key.
+- **Path redaction.** In three evidence files, a local scratch-directory path
+  was replaced with `/private/tmp/crust-scratch`:
+  - `tests/contracts/allocator_instances/receipts/resource_mutation/harness.diff`;
+  - `tests/contracts/lean_model/receipts/benchmark_run.sh`;
+  - `tests/contracts/lean_model/receipts/hardening/benchmark_run.sh`.
+
+Two of those files have digests in the recorded snapshot manifests
+(`tests/contracts/lean_model/receipts/infrastructure-manifest.sha256` and
+`hardening/hardened-manifest.sha256`). The digests there describe the
+original bytes and no longer match the redacted copies in the repository.
+The archived snapshots keep the original bytes and still verify against
+those manifests.
+
+The documents above use the new commit identities. Recorded evidence files
+keep the identities current when they were written:
+
+- the `source-state.txt` files;
+- `ci/evidence/cross-platform/hosted-linux-summary.txt`;
+- `ci/evidence/cross-platform/macos-source-state.txt`;
+- the hosted CI run records.
+
+| Original | Rewritten | Commit |
+|---|---|---|
+| `de378a1` | `4ad0c7c` | Rewrite the README around CRust's purpose, guarantees and evidence |
+| `3ebc5e8` | `90fdedf` | Record cross-platform qualification evidence |
+| `7272db5` | `deab45e` | Install the hosted Lean toolchain under a private root-owned directory |
+| `40f9364` | `5444233` | Keep the hosted Lean toolchain and model cache off ACL-bearing /home |
+| `d6c3cd7` | `66bee8f` | Record the Linux baseline, inventory defect and portability evidence |
+| `8070825` | `5e1cb4f` | Port the compiled-model cache's security checks to Linux |
+| `3fbd557` | `6de994e` | Establish one qualification inventory for hosted CI and frozen runs |
+| `5b27b55` | `2c0903b` | Run deliberately leaking allocator fixtures without LeakSanitizer |
+| `472bf45` | `83c232d` | Correct the numerical inventory for allocator-instance operations |
+| `1407813` | `7be8771` | Build LLVM clients and Clang plugins against the pinned LLVM's ABI |
+| `2b1d03d` | `4c50941` | Harden the shared compiled Lean model cache |
+| `7ce4546` | `a22e5a7` | Document F3, allocator-instance and shared-model qualification |
+| `4a0776b` | `bef9e29` | Compile the Lean model once per exact model version |
+| `7553110` | `1221d40` | Qualify declaration-bound allocator instances |
+| `feab8ea` | `53e3ea1` | Complete F3 sequential ownership: owned-child authority and composed callers |
+

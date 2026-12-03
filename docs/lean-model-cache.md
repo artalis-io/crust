@@ -395,7 +395,7 @@ import makes the compile fail); and some OS errors are not wrapped as
 Records are in [`tests/contracts/lean_model/receipts/hardening/`](../tests/contracts/lean_model/receipts/hardening/),
 and the review is in [`hardening-review.md`](../tests/contracts/lean_model/receipts/hardening-review.md).
 The qualified snapshot has manifest `3dcfc814b960f832ed614ce9934d3033357a0e490fe91186e706e631257089e1`
-(699 files; HEAD `7ce4546` plus the hardening). Formal, kernel and frontend
+(699 files; HEAD `a22e5a7` plus the hardening). Formal, kernel and frontend
 files are unchanged.
 
 ### Adversarial cache test
@@ -498,4 +498,4 @@ claimed.
 
 ## Addendum (2026-12-03): qualification coverage gap
 
-The frozen qualifications recorded above did not run `ci/general_boundary.py` or `ci/arithmetic_inventory.py`. The latter fails from commit `7553110` onwards: four allocator-instance operations and five wire directives have no numerical classification. See [qualification.md](qualification.md). The evidence above is unchanged.
+The frozen qualifications recorded above did not run `ci/general_boundary.py` or `ci/arithmetic_inventory.py`. The latter fails from commit `1221d40` onwards: four allocator-instance operations and five wire directives have no numerical classification. See [qualification.md](qualification.md). The evidence above is unchanged.
