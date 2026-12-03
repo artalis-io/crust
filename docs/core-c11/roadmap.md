@@ -1,4 +1,40 @@
-# Capability map and revised roadmap
+# Capability map and roadmap
+
+## Current strategy: production first (2026-12)
+
+The verifier is frozen as a baseline. Work proceeds from production
+components to general capabilities, not the other way round:
+
+1. **Verify a complete sequential production lifecycle.** The selected first
+   target is Keel's `src/protocols/http/http_body_reader_buffer.c`:
+   construction, failed and successful allocation, growth, failure-preserving
+   resize, copying, length and capacity updates, destruction, and complete
+   caller discharge. Direct invocation of its providers is acceptable for the
+   first qualification. Indirect vtable dispatch is an explicit limitation.
+   [Assessment](../production/http-body-reader-buffer.md)
+2. **Measure adoption.** Record source adaptation, annotation and contract
+   burden, verification time, semantic coverage, external trust and native
+   performance against an unmodified baseline.
+3. **Extend the profile only as production requires.** Each improvement must
+   be general, apply to at least one independent component or project, and
+   prefer exposing already-qualified semantics through the source pipeline
+   over new formal primitives.
+4. **Repeat** with an independent Hull or bitnet.c component.
+5. **Research directions, not commitments:**
+   - stronger source-to-IR assurance;
+   - richer region, view and aggregate semantics;
+   - temporal ownership and external retirement;
+   - broader production qualification.
+
+Configured admission and unsupported-source refusals never count as
+verification. Production evidence is reported in three separate classes:
+production function receipts, production-interface callers, and complete
+production lifecycles. See [qualification](../qualification.md).
+
+The sections below record the earlier capability map and development order.
+They remain the technical reference for the capabilities involved.
+
+# Earlier capability map and development order
 
 ## What the present verifier establishes
 

@@ -1,17 +1,82 @@
-# Model checks and refinement obligations
+# Formal models
 
-From formal/lean, run `lean Ownership.lean` with Lean 4.19.0. The model assigns resource identities by appending to a store. Destruction leaves the index reserved. Owner slots and loan slots have separate namespaces. Execution starts from an empty store, and verification requires all resources discharged at normal return. The model checks straight-line programs. It uses exact concrete state as its analysis domain.
+CRust's independent checker and its reference models are written in
+[Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0).
+A bounded external-retirement protocol is specified in TLA+.
 
-| Checked Lean theorem | Scope |
-|---|---|
-| unique_owner | Two owning permissions for the same live resource name the same slot, by construction of the resource record. |
-| move_identity | A move with its preconditions met updates the existing resource at its current index. |
-| destruction_exclusion | Destroying an owner whose resource has a live loan fails. |
-| run_sound | Each successful run has a sequence of successful steps under the modeled transition relation. |
-| accepted_execution | Acceptance yields an execution from the empty store to a final store with no live resources. |
-| reset_invalidates | Advancing an unbounded generation invalidates every snapshot valid just before reset. |
+The native C++ kernel (`src/kernel/`) is the primary verifier. The models here
+serve two purposes:
 
-The Lean kernel checked these statements and both executable examples. The region lemma applies to one region in isolation. Inter-region relationships, resource generation reuse, contracts, control flow and C evaluation are open proof obligations. The execution judgment uses the same step function as the straight-line interpreter. A simulation proof must still relate fresh identities to the C++ verifier's finite canonical names, prove preservation of consistent stores and handle CFG disjunction and worklist convergence. Source refinement separately requires every permitted AST elaboration and trust boundary to account for all C effects. The Lean kernel, Lean's standard library and the explicit assumptions of any external contract enter the respective trust bases.
+- They are the semantics the kernel's judgments are checked against.
+- Through `ResourceCFG.lean`, they provide the independent checker that the
+  contract pipeline (`crust-contracts --lean`) runs on each judgment.
+
+Lean checks the graphs, witnesses and certificates it is given. It never
+compiles or executes C, and no theorem here states that Clang, CRust's C-to-IR
+lowering or a production compiler is correct.
+
+## Architecture
+
+```text
+Ownership.lean ──imported by──> ResourceCFG.lean ──compiled once per model identity──> .olean
+                                     │                 (src/contracts/lean_model.py)
+                                     │
+             crust-ir graph + kernel witness ──> lean --run: decisions, batch, invocation, ...
+             generated provider certificate  ──> lean -DwarningAsError=true: elaborated proof
+```
+
+`ResourceCFG.lean` imports `Ownership.lean` and is the shared model. It is
+compiled once per exact identity: sources, toolchain and configuration. Every
+check then imports that compiled model in a fresh Lean process (see
+[lean-model-cache.md](../docs/lean-model-cache.md)). The other files are
+self-contained reference models, checked by `lean File.lean` and, where noted,
+compared with the C++ implementations by differential suites under
+`tests/differential/`.
+
+## Models
+
+| File | Scope | Representative results |
+|---|---|---|
+| [ResourceCFG.lean](lean/ResourceCFG.lean) ([notes](lean/RESOURCE_CFG.md)) | The canonical `crust-ir` CFG: owners, loans, allocator families and instances, nullable creation, aggregate packages, mutation with `try_replace`, extent relations, bounded views, typed scalar evaluation and target integer arithmetic, invocation replay, modular provider proofs and composed callers | `reach_in_witness`, `no_stuck_block`, `exit_inventory`, `verified_finite_prefixes`, `original_prefix_safe`, `GraphProof.sound`, `CheckedPath.progress`, `checkedBlocks_cover`, `replacement_paths`, `failure_preserves_storage`, `success_retires_old`, `replacement_at_reused_address`, `close_restores_extents`, `drop_discharges`, `initialized_read`, `concrete_slice_read_byte`, `sizedRelease_uses_executed_operand`, `releaseSized_uses_captured_instance` |
+| [Ownership.lean](lean/Ownership.lean) | The original straight-line ownership model: stores, moves, loans, destruction and a region generation | `unique_owner`, `move_identity`, `destruction_exclusion`, `run_sound`, `accepted_execution`, `reset_invalidates` |
+| [Construction.lean](lean/Construction.lean) | One allocation with one ownership-bearing field: installation, extraction, shallow and deep destruction | installation preserves the allocation list; matched deep destruction releases the child first |
+| [Interface.lean](lean/Interface.lean) | First-member projection of a tree, and destructor dispatch | projection preserves the tree; a borrow excludes dispatch |
+| [Package.lean](lean/Package.lean), [PackageWitness.lean](lean/PackageWitness.lean) ([notes](lean/PACKAGE.md)) | Symbolic package lifecycles and replay of package witnesses | `accepted_discharges` |
+| [Mutation.lean](lean/Mutation.lean) ([notes](lean/MUTATION.md)), [View.lean](lean/View.lean), [Range.lean](lean/Range.lean) ([notes](lean/RANGE.md)) | Reference models for mutation, borrowed views, and range exclusivity with scoped subviews | Mutation and Range are compared with C++ trace generators (`tests/differential/mutation.py`, `range.py`); View is checked standalone |
+| [Temporal.lean](lean/Temporal.lean) ([notes](lean/TEMPORAL.md)) | Temporal views that expire across invalidating transitions | compared with a concrete interpreter (`tests/differential/temporal.py`) |
+| [ParserCFG.lean](lean/ParserCFG.lean), [InputComposition.lean](lean/InputComposition.lean), [SearchPrefix.lean](lean/SearchPrefix.lean), [MultipartLedger.lean](lean/MultipartLedger.lean) | Bounded models from earlier production milestones: parser witnesses, input composition, search prefixes and the multipart ledger | witness replay and bounded properties for those milestones |
+
+Several capabilities exist only in the native kernel. Region (arena) slots
+and first-member interface instructions are not in the `ResourceCFG` replay
+profile. `reset_invalidates` in `Ownership.lean` proves only the isolated
+generation property.
+
+## Checking the models
+
+```sh
+cd formal/lean
+lean Ownership.lean          # likewise Construction, Interface, Package, Mutation, View, Range, ...
+```
+
+`ResourceCFG.lean` is checked by compiling it, which the model cache does once
+per identity (`python3 src/contracts/lean_model.py --lean LEAN path`). The
+canonical inventory ([ci/qualification.py](../ci/qualification.py)) runs every
+formal module and the differential suites.
+
+## Trust and open obligations
+
+The Lean kernel, Lean's standard library, and the explicit assumptions of each
+external contract enter the trusted base. Open obligations include:
+
+- a simulation proof relating the native kernel's finite canonical names and
+  worklist to the Lean semantics;
+- source refinement: every permitted Clang AST elaboration and trust boundary
+  accounted for in the IR;
+- region and inter-region relationships;
+- asynchronous and concurrent effects.
+
+The [guarantee ledger](../docs/guarantees.md) records, per guarantee, what is
+formally established.
 
 ## External retirement
 

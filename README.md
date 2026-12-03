@@ -29,7 +29,7 @@ CR001  first has no live permission on this path
 CR004  last remains live at return
 ```
 
-CRust is experimental. It verifies restricted programs and, so far, a narrow
+CRust is a research preview. It verifies restricted programs and, so far, a narrow
 slice of real production code. It does not make arbitrary C memory-safe, and
 it is not Rust. The sections below say exactly what a judgment means.
 
@@ -368,7 +368,7 @@ for the compiled formal model.
 
 ## Status
 
-CRust is experimental. The table distinguishes what is qualified from what
+CRust is a research preview. The table distinguishes what is qualified from what
 is not. "Qualified" means covered by the canonical qualification inventory,
 including adversarial fixtures and independent Lean replay, on macOS/APFS and
 on Linux/ext4 (x86-64, as an unprivileged user). Apple-only CTest classes are
@@ -388,14 +388,23 @@ qualified on macOS only.
 | Callback retention, asynchronous retirement, threads, device resources | planned (design proposals only) |
 | Unrestricted C: unions, pointer/integer casts, variadics, inline asm, general loops | unsupported (refused) |
 
-**Production coverage is narrow.**
+**Production coverage is narrow.** The canonical inventory reports three
+kinds of production evidence separately:
+
+- **Production function receipts.** Three unmodified release functions from
+  Keel, bitnet.c and OTTO.
+- **Production-interface callers.** The allocator-instance Stages A and B.
+- **Complete production lifecycles.** None yet.
+
+In more detail:
 
 - **Allocator interfaces.** The allocator-instance qualification covers
   callers written against the real Keel and bitnet.c allocator interfaces,
   not those libraries' own code.
 - **Unmodified production functions.** The general pipeline has Lean-replayed
-  receipts for three single release functions from Keel, bitnet.c and OTTO,
-  outside the canonical inventory.
+  receipts for three single release functions from Keel, bitnet.c and OTTO.
+  They are checked by the canonical inventory under their recorded macOS
+  configuration.
 - **Specialized engines.** Earlier milestones verified parts of Keel's buffer
   and multipart readers through specialized engines. Those receipts remain
   recorded, but they are not results of the general pipeline.
@@ -596,7 +605,8 @@ Contributions are welcome when they keep CRust's central commitments:
 - **Production-driven evolution.** The profile grows in response to measured
   needs in real code.
 
-Run the canonical qualification inventory before proposing a change.
+Run the canonical qualification inventory before proposing a change. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the full policies.
 
 ## License
 

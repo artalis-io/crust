@@ -1,0 +1,229 @@
+# Production target assessment: Keel `http_body_reader_buffer`
+
+Status: assessment only. Nothing described here is implemented. The verifier
+is frozen at `4ad0c7c`. Keel is pinned at
+`10fad338355998829987d9dd51244799fd4ef087` and is not modified.
+
+## Target
+
+`src/protocols/http/http_body_reader_buffer.c` has 82 lines and five
+functions. It accumulates an HTTP request body into a growable buffer owned
+by a heap record. The record is reached through an embedded vtable header.
+
+| Function | Lines | Resource behaviour |
+|---|---|---|
+| `kl_http_body_reader_buffer` (factory) | 55–82 | Validates the allocator. Allocates the record (`sizeof(KlHttpBufReader)`) and then the data buffer (`init_cap`, a minimum of 1024 and `max_size`). On data-allocation failure it releases the record. Stores four function pointers, the allocator, `len`, `cap` and `max_size`. Exports `&br->base`. |
+| `buf_on_data` | 8–35 | Checks `max_size`. Grows with `kl_realloc(alloc, data, cap, new_cap)`, keeping the old buffer on failure. Copies `len` bytes with `memcpy(data + len, src, len)`. Updates `len`. |
+| `buf_destroy` | 45–50 | Releases `data` with size `cap` if it is non-null, then releases the record with `sizeof`. |
+| `buf_on_complete`, `buf_on_error` | 37–43 | No effect. |
+
+The caller is `src/protocols/http/http_connection.c`. It creates the reader
+through the route's factory pointer (`:878`) and validates the vtable
+(`:884`). It feeds chunks and signals completion or error. It destroys the
+reader through `destroy` (`:222`, `:888`).
+
+## Current outcome
+
+Every selected definition is refused with `unsupported`. No safety judgment
+is made.
+
+| Probe | Refusal |
+|---|---|
+| Factory, `buf_destroy` with an overlay contract | `CR851` contract declaration binding failed |
+| `buf_destroy`, projecting the owned member | `CR851` unresolved owned member on `self` |
+| `buf_on_data` | Translation unit not admitted: `string.h` is outside the admitted system headers |
+| Minimal record with an allocator field (`r->alloc = a`) | `CR851` unsupported destination place |
+| `kl_malloc(a, sizeof(Rec))` | `CR851` allocation request requires a positive literal extent |
+| `kl_malloc(a, n)` with a runtime `n` | `CR851` contract declaration binding failed |
+
+The probes were run with the frozen driver during the target inventory. They
+are recorded in the inventory notes, not in this repository.
+
+## Proof obligations
+
+These are the obligations that a complete sequential lifecycle verdict would
+have to discharge, grouped by function.
+
+**Factory**
+
+- F1. The allocator passes `kl_allocator_ops_valid`, so the dispatch
+  preconditions of `kl_malloc`/`kl_realloc`/`kl_free` hold for the record's
+  lifetime.
+- F2. A null record result returns null and leaks nothing.
+- F3. A null data result releases the record exactly once, with the same
+  allocator instance and size, and returns null.
+- F4. On success, the record owns the data buffer. The extent of `data`
+  equals `cap`, `len = 0 ≤ cap` and `0 < cap`.
+- F5. The stored allocator designates the instance that produced both
+  allocations.
+- F6. The exported `&br->base` carries ownership of the whole record. This
+  requires the first-member projection to be a bijection with the record.
+- F7. The vtable fields name the three functions whose contracts the caller
+  relies on.
+
+**`buf_on_data`** (requires exclusive access to a live record satisfying the
+F4 and F5 invariant)
+
+- D1. Every reachable `size_t` expression is free of wrap: `max_size - len`,
+  `cap - len`, `len + len_in`, `cap * 2` and `len += len_in`. The guards make
+  each one safe, but this must be proved from the path conditions.
+- D2. Resize request: `new_cap ≥ len + len_in > 0`, and the request uses the
+  current extent `cap` as its old size.
+- D3. Resize failure preserves `data`, `cap` and `len` and the ownership
+  invariant, and returns -1.
+- D4. Resize success retires the old buffer. The new buffer is installed
+  before any use, and `cap` is updated to the new extent.
+- D5. Copy destination window: `[len, len + len_in)` is inside `[0, cap)` of
+  the live owned buffer. The source window `[0, len_in)` is readable for the
+  caller's borrowed `data`, and the two windows do not overlap.
+- D6. After the copy, `len' = len + len_in ≤ cap`, and the invariant is
+  restored on every return. The `max_size` reject path leaves the record
+  unchanged.
+
+**`buf_destroy`** (consumes the record)
+
+- X1. The data buffer is released at most once, with size `cap` and the
+  stored instance. A null `data` is not reachable under the invariant.
+- X2. The record is released with `sizeof(KlHttpBufReader)` and the same
+  instance, after the data.
+- X3. No field is read after the record is released.
+
+**Caller and lifecycle**
+
+- C1. Each factory success is eventually destroyed exactly once on every
+  connection path: success, error, reject, pool teardown, and an invalid
+  vtable.
+- C2. No `on_data`, `on_complete` or `on_error` call follows `destroy`.
+- C3. A body view handed to the application does not outlive the reader.
+
+## Capability matrix
+
+| Obligation | Kernel | Lean replay | Source pipeline (`crust-contracts`) | Gap |
+|---|---|---|---|---|
+| Allocator-instance designation, sized release (F3, F5, X1, X2) | yes | yes | yes, for literal sizes, locals and allocator parameters | Allocator stored in a record field. `sizeof` extents. |
+| Nullable creation with failure cleanup (F2, F3) | yes | yes | yes, literal sizes | `sizeof` and symbolic extents |
+| Record owning a child with an extent relation (F4, D6) | yes: aggregate packages, `extent_relation` | yes: `close_restores_extents`, `drop_discharges` | no: CR851 on owned member projection and field destinations | Owned-field places and record invariants at the source level |
+| Failure-preserving resize (D2–D4) | yes: `try_replace`, `resize_outcomes` | yes: `failure_preserves_storage`, `success_retires_old`, `byte_resize_at_reused_address` | not through allocator instances (README: restricted or experimental) | A resize row in the allocator-instance contract |
+| Target `size_t` arithmetic under path conditions (D1, D2) | yes | yes: `verified_finite_prefixes`, `original_prefix_safe` | partial: typed arithmetic is admitted for literal and provider sites | Runtime operands loaded from record fields |
+| Copy into an owned buffer window (D5) | partial: bounded views and byte windows | yes for windows: `windowAllowed_no_overlap`, `separate_no_common_byte` | no: `string.h` and `memcpy` are not admitted | A `memcpy` contract over a destination window and a borrowed source |
+| First-member export and vtable (F6, F7) | native only: first-member interface instructions | no: not in the ResourceCFG profile | no | Projection and dispatch semantics |
+| Lifecycle discharge in the caller (C1–C3) | no: callback retention and asynchronous retirement are design proposals | no | no | Planned research; outside the first qualification |
+
+## Dependency graph
+
+```text
+ field-resident allocator place ──┐
+ sizeof / symbolic extents ───────┼──> sized nullable creation in a record ──> factory (F1–F5)
+ owned-field source places ───────┘                    │
+                                                       ├──> record invariant (data ↔ cap, len ≤ cap)
+ field-loaded size_t arithmetic ───────────────────────┤
+ instance-bound resize contract ───────────────────────┼──> buf_on_data growth (D1–D4)
+ memcpy window contract + string.h admission ──────────┴──> buf_on_data copy (D5, D6)
+ record invariant + sized release ─────────────────────────> buf_destroy (X1–X3)
+ first-member projection, vtable ──────────────────────────> export (F6, F7)     [deferred]
+ callback retention / dispatch ────────────────────────────> caller lifecycle (C1–C3) [deferred]
+```
+
+The first qualification invokes the providers directly. F6, F7 and C1–C3 are
+recorded limitations.
+
+## Trust boundaries
+
+**Resize (`kl_realloc`)**
+
+- **Trusted:** `kl_realloc` dispatches to `a->realloc(a->ctx, ...)` of the
+  designated instance (`src/allocator.c:22`, already cited for allocator
+  instances).
+- **Trusted, about the allocator implementation:** it returns either null,
+  with the old block intact and still owned, or a fresh block of at least
+  `new_size` bytes whose first `min(old, new)` bytes equal the old contents,
+  with the old block retired. The default allocator inherits this from C
+  `realloc` (`src/allocator_default_stdlib.c:17`). For a user allocator it is
+  part of the `KlAllocator` contract, which Keel documents only as "Resize
+  allocation".
+- **Trusted, about the caller:** the `old_size` passed equals the block's
+  true extent. The record invariant `cap = extent(data)` makes this
+  checkable rather than assumed.
+- **Checked:** the request is positive and representable. Both outcomes
+  preserve ownership. Nothing reads the old pointer after success.
+
+**Copy (`memcpy`)**
+
+- **Trusted:** `memcpy` writes exactly `n` bytes at the destination and
+  reads `n` from the source.
+- **Checked:** window containment and non-overlap. The destination is
+  exclusively owned. The source is a live borrowed view of at least `n`
+  bytes. The source borrow is a caller premise from `on_data`'s contract,
+  because the connection's chunk buffer is outside the first qualification.
+- **Not claimed:** initialization or content of the copied bytes beyond the
+  byte count.
+
+## Cross-project applicability
+
+The same capabilities recur, with a growable buffer that has a recorded
+capacity, failure-preserving reallocation and an append copy:
+
+- **bitnet.c:** the `bn_alloc.h` instance interface, already qualified for
+  Stage B.
+- **Hull:** byte buffers.
+- **OTTO:** trace buffers in `shared/src/sh_trace.c`.
+
+Each of the gaps above is general:
+
+- field-resident allocators;
+- `sizeof` extents;
+- owned-field places;
+- the resize row;
+- the `memcpy` window.
+
+None of them names Keel. Recurrence in each project has to be confirmed by
+an inventory like this one before an extension is accepted. That has not
+been done yet.
+
+## Proposed first increment (not implemented)
+
+**`sizeof` and field-loaded size operands as allocation extents, in the
+source pipeline.**
+
+`kl_malloc(a, sizeof(T))` and `kl_free(a, p, sizeof(T))` lower to the same
+positive literal extent the pipeline already admits. Clang supplies the value
+under the recorded target, and the receipt records it. The following stay
+refused:
+
+- runtime sizes, except a size loaded from a field bound by a declared
+  extent relation;
+- field-resident allocators;
+- resize and copy.
+
+Why this increment:
+
+- It is the narrowest gap on the critical path.
+- It reuses qualified semantics: allocator instances, literal sized creation
+  and release, and the extent judgment. It needs no new formal primitive.
+- It is observable on an unmodified production body: the record allocation
+  and release in the factory and `buf_destroy`.
+- It applies to every project that allocates records by `sizeof`.
+
+Qualification would need:
+
+- the probe `kl_malloc(a, sizeof(Rec))` moving from CR851 to verified with
+  trust;
+- adversarial fixtures that release with a mismatched `sizeof`, use the
+  wrong instance, or use a type whose size differs across target profiles;
+- Lean replay unchanged.
+
+It does not by itself verify any function of the target.
+
+## Adoption metrics baseline
+
+| Metric | Baseline (frozen verifier) |
+|---|---|
+| Target functions verified (general pipeline) | 0 of 5 (3 with resource effects) |
+| Obligations discharged | 0 of 19 (F1–F7, D1–D6, X1–X3, C1–C3) |
+| Source adaptation (lines changed in Keel) | 0. Required to stay 0. |
+| Contract and annotation burden | 0 lines committed. Probe overlays are not counted. |
+| Verification time | not applicable (refused before replay) |
+| Explicit external trust items | `kl_malloc`/`kl_realloc`/`kl_free` dispatch, allocator `realloc` contract, `memcpy` (expected, none yet exercised) |
+| Native performance | unchanged by construction. Verification adds no runtime code. |
+| Native behavioural tests covering the target | 7 `UTEST(buf, …)` cases in `tests/protocols/http/test_http_body_reader.c`, plus integration tests. No allocation-failure injection for resize. |
+| Production evidence classes overall | production functions 3, production-interface callers 2, production lifecycles 0 |

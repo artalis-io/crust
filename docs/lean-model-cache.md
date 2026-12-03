@@ -236,6 +236,16 @@ run. Not detected:
 
 Both require a deliberate act by the verifier's own account, which is threat C.
 
+Qualified configurations:
+
+| Host | Filesystem | Mechanisms | Evidence |
+|---|---|---|---|
+| macOS 26, Apple silicon | APFS | Extended-ACL API; `fclonefileat` clones; `renameatx_np(RENAME_SWAP)` | Adversarial cache test (115 checks); frozen release qualification |
+| Linux x86-64 (Ubuntu 24.04), unprivileged user | ext4 | POSIX/NFSv4 ACL classification through extended attributes; byte-copy clones with device/inode check; `renameat2(RENAME_EXCHANGE)` | Adversarial cache test (128 checks) in an unprivileged container and on hosted GitHub runners |
+
+XFS, Btrfs and tmpfs pass the Linux filesystem allowlist but have not been
+qualified. Any other filesystem is refused.
+
 Filesystem and operating-system assumptions:
 
 - POSIX ownership and mode bits are enforced. ACLs are the only other
@@ -489,10 +499,12 @@ claimed.
 - **Historical receipts:** a receipt without a `lean_model` record is
   accepted as historical. Absence alone cannot distinguish a stripped
   receipt.
-- **Platform scope:** only macOS/APFS was qualified. POSIX ACLs on other
-  systems are not inspected. `renamex_np` and `fclonefileat` are
-  macOS-specific; the byte-copy fallback is exercised by the test, but no
-  other filesystem was qualified.
+- **Platform scope** (at the time of this layer, now superseded): only
+  macOS/APFS was qualified, and POSIX ACLs were not inspected. The Linux
+  portability layer added ACL classification, a filesystem allowlist and
+  `renameat2(RENAME_EXCHANGE)`, and qualified Linux/ext4 as an unprivileged
+  user. See *Qualified configurations* above and
+  [qualification.md](qualification.md).
 - **Path walk:** it is lexical. Paths containing `..` after a symlink may be
   refused even when the kernel would resolve them safely. This fails closed.
 
