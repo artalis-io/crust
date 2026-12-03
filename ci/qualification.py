@@ -107,6 +107,10 @@ def inventory():
                  " --clang {clang} --kernel {kernel} --plugin {audit} --modules {modules} --results {results}/mutable_receiver"),
         dict(id="contracts/owned-children-f3", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/owned_children/qualification.py " + CONTRACT + " --results {results}/owned_children"),
+        dict(id="contracts/sizeof-extents", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/sizeof_extents/qualification.py " + CONTRACT +
+                 " --clang {clang} --audit {audit} --kernel {kernel} --results {results}/sizeof_extents",
+             note="synthetic allocator interface; qualification fixtures, not production evidence"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
              evidence="production-interface-caller",
              run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +

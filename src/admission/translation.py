@@ -393,6 +393,34 @@ class Translation:
             layouts.setdefault(tag, []).append((int(size), int(alignment), offsets))
         return layouts
 
+    def type_sizes(self, source, types):
+        """Clang's `sizeof` of each named file-scope type, from a separate compilation.
+
+        The frozen source is included unchanged by a probe unit that declares one
+        enumerator per type. The values are read from that unit's JSON AST, so they
+        do not come from the C++ lowerer. A type that is not nameable at file scope,
+        incomplete or variably modified makes the probe fail, and no size is returned.
+        """
+        source = Path(source).resolve(strict=True)
+        types = sorted(set(types))
+        if source not in self.sources or not all(re.fullmatch(r"[A-Za-z_][\w *]*(\[\d+\])*", t) for t in types):
+            raise ValueError("unsupported sizeof operand")
+        probe = "#include \"%s\"\n" % source + "".join(
+            "enum { crust_sizeof_probe_%d = sizeof(%s) };\n" % (i, t) for i, t in enumerate(types))
+        args = [*self.compile_args(), "-fsyntax-only", "-Werror=vla", "-Xclang", "-ast-dump=json",
+                "-Xclang", "-ast-dump-filter=crust_sizeof_probe_", "-"]
+        run = subprocess.run(args, cwd=self.work, env=self.env, input=probe.encode(),
+                             capture_output=True, timeout=30)
+        if run.returncode:
+            raise ValueError("sizeof operand not established by the configured compiler")
+        values = {}
+        for match in re.finditer(r'"name":\s*"crust_sizeof_probe_(\d+)".*?"value":\s*"(\d+)"',
+                                 run.stdout.decode(), re.S):
+            values.setdefault(types[int(match.group(1))], int(match.group(2)))
+        if set(values) != set(types):
+            raise ValueError("sizeof operand not established by the configured compiler")
+        return values
+
     def checked_store_layouts(self, source, ast, selected):
         facts = self.layouts[str(Path(source).resolve())]
         validate_assignment_layouts(ast, facts, selected)

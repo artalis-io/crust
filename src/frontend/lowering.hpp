@@ -713,13 +713,31 @@ struct Lower {
           " with its captured extent (formal " + std::to_string(effects.allocator->size) + ")"));
     return true;
   }
-  std::optional<uint64_t> sizeLiteral(const Expr *e) const {
+  std::optional<uint64_t> sizeLiteral(const Expr *e) {
     e = e->IgnoreParens();
     if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_IntegralCast)
       e = cast->getSubExpr()->IgnoreParens();
+    if (const auto *size = dyn_cast<UnaryExprOrTypeTraitExpr>(e)) return sizeofExtent(size);
     const auto *literal = dyn_cast<IntegerLiteral>(e);
     if (!literal || literal->getValue().isZero() || literal->getValue().getActiveBits() > 31) return std::nullopt;
     return literal->getValue().getZExtValue();
+  }
+  // `sizeof(T)` with a type operand denotes the same positive constant as a literal. The value
+  // is Clang's layout of T under the configured target; it is recorded as a trusted fact and
+  // confirmed separately by the source correspondence. Only complete object types of constant
+  // size are admitted: expression operands, VLAs, incomplete, function and void types, and
+  // zero-sized (GNU empty) types are refused rather than approximated.
+  std::optional<uint64_t> sizeofExtent(const UnaryExprOrTypeTraitExpr *e) {
+    if (e->getKind() != UETT_SizeOf || !e->isArgumentType()) return std::nullopt;
+    const QualType type = e->getArgumentType();
+    if (type.isNull() || type->isDependentType() || type->isVariablyModifiedType() || type->isIncompleteType() ||
+        type->isFunctionType() || type->isVoidType() || !type->isConstantSizeType())
+      return std::nullopt;
+    const uint64_t bytes = static_cast<uint64_t>(ctx.getTypeSizeInChars(type).getQuantity());
+    if (bytes == 0 || bytes >= (uint64_t{1} << 31)) return std::nullopt;
+    trust.insert("sizeof(" + type.getAsString(ctx.getPrintingPolicy()) + ")=" + std::to_string(bytes) +
+                       ": Clang's layout of this complete type under the configured target");
+    return bytes;
   }
   // Allocation result: `acquire(...)` or its implicit conversion to an object pointer.
   const CallExpr *acquisitionCall(const Expr *e) const {

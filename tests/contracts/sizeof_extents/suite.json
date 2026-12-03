@@ -1,0 +1,154 @@
+{
+  "interface": "interface.json",
+  "include": "interface/include",
+  "dispatch": "interface/src/sx_alloc.c",
+  "fixtures": [
+    {
+      "function": "primitives",
+      "expect": "accept",
+      "extents": {
+        "Darwin-arm64": {
+          "long": 8,
+          "char *": 8
+        },
+        "Linux-x86_64": {
+          "long": 8,
+          "char *": 8
+        }
+      }
+    },
+    {
+      "function": "padding",
+      "expect": "accept",
+      "extents": {
+        "Darwin-arm64": {
+          "struct padded": 12
+        },
+        "Linux-x86_64": {
+          "struct padded": 12
+        }
+      }
+    },
+    {
+      "function": "nested",
+      "expect": "accept",
+      "extents": {
+        "Darwin-arm64": {
+          "struct outer": 16
+        },
+        "Linux-x86_64": {
+          "struct outer": 16
+        }
+      }
+    },
+    {
+      "function": "arrays",
+      "expect": "accept",
+      "extents": {
+        "Darwin-arm64": {
+          "int[5]": 20,
+          "block": 24
+        },
+        "Linux-x86_64": {
+          "int[5]": 20,
+          "block": 24
+        }
+      }
+    },
+    {
+      "function": "typedefs",
+      "expect": "accept",
+      "extents": {
+        "Darwin-arm64": {
+          "record": 16,
+          "alias": 16
+        },
+        "Linux-x86_64": {
+          "record": 16,
+          "alias": 16
+        }
+      }
+    },
+    {
+      "function": "target_layout",
+      "expect": "accept",
+      "extents": {
+        "Darwin-arm64": {
+          "struct wide": 16
+        },
+        "Linux-x86_64": {
+          "struct wide": 32
+        }
+      }
+    },
+    {
+      "function": "mixed",
+      "expect": "accept",
+      "extents": {
+        "Darwin-arm64": {
+          "struct padded": 12
+        },
+        "Linux-x86_64": {
+          "struct padded": 12
+        }
+      }
+    },
+    {
+      "function": "padding_ignored",
+      "expect": "CR008",
+      "native": "violation"
+    },
+    {
+      "function": "wrong_type",
+      "expect": "CR008",
+      "native": "violation"
+    },
+    {
+      "function": "incomplete",
+      "expect": "unsupported",
+      "reason": "incomplete type",
+      "native": "uncompilable"
+    },
+    {
+      "function": "vla",
+      "expect": "unsupported",
+      "reason": "unsupported source operand",
+      "native": "clean"
+    },
+    {
+      "function": "expression_operand",
+      "expect": "unsupported",
+      "reason": "requires a positive literal extent",
+      "native": "clean"
+    },
+    {
+      "function": "scaled",
+      "expect": "unsupported",
+      "reason": "requires a positive literal extent",
+      "native": "clean"
+    },
+    {
+      "function": "empty_record",
+      "expect": "unsupported",
+      "reason": "requires a positive literal extent",
+      "native": "clean"
+    },
+    {
+      "function": "void_type",
+      "expect": "unsupported",
+      "reason": "invalid application of 'sizeof' to a void type",
+      "native": "clean"
+    },
+    {
+      "function": "undersized_access",
+      "expect": "unsupported",
+      "reason": "unsupported destination place",
+      "native": "sanitizer"
+    }
+  ],
+  "foreign_targets": [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "i686-unknown-linux-gnu"
+  ]
+}

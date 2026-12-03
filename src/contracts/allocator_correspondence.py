@@ -18,9 +18,10 @@ from schema import need
 from translation import sha
 
 
-def check(ast, source, data, name, graph, declarations, files_sha):
+def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
     need(sha(data) == files_sha, "source changed during allocator correspondence")
     decls = {d["id"]: d for d in ast["inner"] if "id" in d}
+    confirmed = {}
 
     def line(n):
         pos = n["range"]["begin"]
@@ -105,6 +106,14 @@ def check(ast, source, data, name, graph, declarations, files_sha):
 
     def literal_size(n):
         n = strip(n, "IntegralCast")
+        if n["kind"] == "UnaryExprOrTypeTraitExpr":
+            # sizeof(T): the value comes from a separate compilation (sizes), never the lowerer.
+            need(n.get("name") == "sizeof" and "argType" in n and "inner" not in n and sizes is not None,
+                 "expected sizeof with a type operand")
+            value = sizes(n["argType"]["qualType"])
+            need(0 < value < 2**31, "expected positive literal size")
+            confirmed[n["argType"]["qualType"]] = value
+            return value
         need(n["kind"] == "IntegerLiteral" and 0 < int(n["value"]) < 2**31, "expected positive literal size")
         return int(n["value"])
 
@@ -381,4 +390,5 @@ def check(ast, source, data, name, graph, declarations, files_sha):
     return {"source_sha256": sha(data), "graph_sha256": sha(graph.encode()),
             "feasible_source_paths": len(paths), "descriptor_formals": len(formals),
             "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
-                       "released base displacement, null tests and literal results"}
+                       "released base displacement, null tests and literal results",
+            **({"sizeof_extents": dict(sorted(confirmed.items()))} if confirmed else {})}
