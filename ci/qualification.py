@@ -7,8 +7,11 @@ declares:
   tier      self-contained  needs only this repository and pinned toolchains
             external        needs a pinned external production repository
             platform        a platform-specific security property
-  group     the CI job that runs it (static, kernel, frontend, formal, contracts)
-  needs     tools or sources (llvm, lean, keel, bitnet, build)
+  group     the CI job that runs it (static, kernel, frontend, formal, contracts, production)
+  evidence  for production checks: production-function (an unmodified production
+            function), production-interface-caller (a caller of a real production
+            interface) or production-lifecycle (a complete production component)
+  needs     tools or sources (llvm, lean, keel, bitnet, otto, build)
   platforms operating systems on which the property is qualified
 
 `--tier release` selects every check. Run it inside
@@ -35,6 +38,7 @@ TIERS = ("self-contained", "external", "platform")
 PINS = {
     "keel": {"repository": "https://github.com/artalis-io/keel", "revision": "10fad338355998829987d9dd51244799fd4ef087"},
     "bitnet": {"repository": "https://github.com/artalis-io/bitnet.c", "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"},
+    "otto": {"repository": "https://github.com/artalis-io/otto", "revision": "ad177d22752cb8f30dc4666496984e4056c52397"},
     "llvm": {"version": "22.1.8"},
     "lean": {"version": "4.19.0"},
 }
@@ -104,12 +108,26 @@ def inventory():
         dict(id="contracts/owned-children-f3", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/owned_children/qualification.py " + CONTRACT + " --results {results}/owned_children"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
+             evidence="production-interface-caller",
              run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --results {results}/stage_a --interface {keel}"),
         dict(id="external/allocator-stage-b-bitnet", tier="external", group="contracts",
+             evidence="production-interface-caller",
              needs=["lean", "build", "llvm", "bitnet"],
              run="python3 tests/contracts/allocator_instances/qualification.py --suite bitnet_suite.json " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --results {results}/stage_b --interface {bitnet}"),
+    ]
+    checks += [
+        dict(id=f"external/production-function-{case}", tier="external", group="production",
+             evidence="production-function", needs=["lean", "build", project], platforms=["Darwin"],
+             run=f"python3 tests/ownership_adoption/production_functions.py --case {case} --root {{{project}}} "
+                 "--driver {driver} --lean {lean} --system {system}",
+             note="an unmodified production release body under its recorded macOS SDK configuration; "
+                  "other configurations are not qualified")
+        for case, project in (("keel-stdlib-free", "keel"), ("otto-trace-destructor", "otto"),
+                              ("bitnet-aligned-free", "bitnet"))
+    ]
+    checks += [
         dict(id="platform/lean-model-cache-security", tier="platform", group="formal", needs=["lean"],
              platforms=["Darwin", "Linux"],
              run="python3 tests/contracts/lean_model/cache.py --lean {lean}",
@@ -153,6 +171,17 @@ def classify_ctest(build):
     return 1 if problems else 0
 
 
+def system_includes():
+    """The host C library headers the production receipts were recorded against (macOS SDK)."""
+    if platform.system() != "Darwin":
+        return None
+    try:
+        sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return Path(sdk) / "usr/include"
+
+
 def git_revision(path):
     try:
         return subprocess.check_output(["git", "-C", path, "rev-parse", "HEAD"], text=True,
@@ -170,7 +199,7 @@ def available(args):
     have["lean"] = bool(args.lean and args.lean.exists())
     have["build"] = bool(build and (build / "CMakeCache.txt").exists())
     have["kernel"] = bool(build and (build / "src/kernel/crust-ir").exists())
-    for name, path in (("keel", args.keel), ("bitnet", args.bitnet)):
+    for name, path in (("keel", args.keel), ("bitnet", args.bitnet), ("otto", args.otto)):
         revision = git_revision(path) if path else None
         have[name] = revision == PINS[name]["revision"]
         if not path:
@@ -192,7 +221,7 @@ def main():
     cli.add_argument("--group", action="append", help="only checks of these CI groups")
     cli.add_argument("--only", action="append", help="only checks whose id starts with this prefix")
     cli.add_argument("--list", action="store_true", help="print the inventory and exit")
-    for name in ("lean", "llvm", "build", "keel", "bitnet", "work", "results"):
+    for name in ("lean", "llvm", "build", "keel", "bitnet", "otto", "work", "results"):
         cli.add_argument("--" + name, type=Path)
     cli.add_argument("--cc", default="clang")
     cli.add_argument("--cxx", default="clang++")
@@ -233,16 +262,20 @@ def main():
                   audit=build / "src/admission/libcrust-admission-audit.so" if build else None,
                   clang=(args.llvm.resolve() / "bin/clang") if args.llvm else None,
                   keel=args.keel.resolve() if args.keel else None, bitnet=args.bitnet.resolve() if args.bitnet else None,
+                  otto=args.otto.resolve() if args.otto else None, system=system_includes(),
                   modules=modules, work=work, results=results, cc=args.cc, cxx=args.cxx,
                   ctest_exclude=regex(CLASSES["keel"]["tests"] + CLASSES["keel-darwin"]["tests"] + CLASSES["darwin"]["tests"]),
                   ctest_keel=regex(CLASSES["keel"]["tests"]), ctest_darwin=regex(CLASSES["darwin"]["tests"]),
                   ctest_keel_darwin=regex(CLASSES["keel-darwin"]["tests"]))
     report = {"platform": platform.system(), "machine": platform.machine(), "release": release,
               "tiers": sorted(tiers), "pins": PINS, "repository_revision": git_revision(ROOT),
-              "external_revisions": {k: git_revision(v) if v else None for k, v in (("keel", args.keel), ("bitnet", args.bitnet))},
+              "external_revisions": {k: git_revision(v) if v else None
+                                     for k, v in (("keel", args.keel), ("bitnet", args.bitnet), ("otto", args.otto))},
               "checks": []}
     for check in checks:
         record = {k: check[k] for k in ("id", "tier", "group", "needs")}
+        if "evidence" in check:
+            record["evidence"] = check["evidence"]
         missing = [n for n in check["needs"] if not have.get(n)]
         unsupported = check.get("platforms") and platform.system() not in check["platforms"]
         if missing or unsupported:
@@ -261,6 +294,15 @@ def main():
         report["checks"].append(record)
     counts = {s: sum(c["status"] == s for c in report["checks"]) for s in ("passed", "failed", "blocked")}
     report["summary"] = counts
+    classes = {}
+    for c in report["checks"]:
+        if "evidence" in c:
+            classes.setdefault(c["evidence"], {}).setdefault(c["status"], 0)
+            classes[c["evidence"]][c["status"]] += 1
+    classes.setdefault("production-lifecycle", {})
+    report["production_evidence"] = classes
+    for name in ("production-function", "production-interface-caller", "production-lifecycle"):
+        print(f"{name}: " + (", ".join(f"{n} {k}" for k, n in sorted(classes.get(name, {}).items())) or "none"))
     print(f"qualification: {counts['passed']} passed, {counts['failed']} failed, {counts['blocked']} blocked")
     if args.report:
         args.report.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")

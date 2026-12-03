@@ -16,6 +16,26 @@ Each check has a **tier**:
 | `platform` | A platform-specific property | Apple-only CTest cases; the model-cache security test (qualified on macOS/APFS and Linux/ext4) |
 | `release` | Every tier, run inside `src/contracts/lean_model.py release` (fresh pinned model cache) | frozen release qualification |
 
+**Production evidence classes.** Production checks carry an evidence class,
+reported separately by the runner:
+
+| Class | Meaning | Checks |
+|---|---|---|
+| `production-function` | One unmodified production function, verified by the general pipeline with Lean replay | Keel `stdlib_free`, OTTO `trace_destructor`, bitnet.c `bn_platform_aligned_free` (group `production`; macOS SDK configuration) |
+| `production-interface-caller` | A caller written against a real production interface | allocator Stages A (Keel) and B (bitnet.c) |
+| `production-lifecycle` | A complete production component lifecycle | none yet |
+
+The three production function checks replay the committed receipts in
+`tests/ownership_adoption/` through `tests/ownership_adoption/production_functions.py`.
+They require the judgment to be identical: status, Lean verdict, graph digest,
+ownership, effects, requirements, operands, lowering and contract digest.
+They need the pinned public checkout of OTTO (`--otto`,
+`ad177d22752cb8f30dc4666496984e4056c52397`) in addition to Keel and bitnet.c.
+They are qualified only under the recorded macOS configuration, are blocked on
+other platforms, and are not in the hosted Linux jobs. Historical specialized
+receipts (`src/production/`) are not general-pipeline evidence and are not in
+these classes.
+
 Each check also has a **group** (the CI job that runs it), its **needs**
 (`llvm`, `lean`, `build`, `keel`, `bitnet`, ...) and, for platform checks,
 the **platforms** on which the property is qualified.
@@ -33,6 +53,7 @@ any other revision counts as unavailable and blocks the dependent checks.
 |---|---|
 | `artalis-io/keel` | `10fad338355998829987d9dd51244799fd4ef087` |
 | `artalis-io/bitnet.c` | `ab9e8e8661371ee33fb086980b675aae88246de5` |
+| `artalis-io/otto` | `ad177d22752cb8f30dc4666496984e4056c52397` |
 
 **CTest classification.** CTest's test set depends on configuration and
 platform. [`ci/ctest-classes.json`](../ci/ctest-classes.json) lists the
