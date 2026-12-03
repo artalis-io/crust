@@ -27,10 +27,11 @@ struct FormalArgument {
     unsigned slot = 0;
 };
 using CallArgument = std::variant<DefinitionSite,unsigned>;
+// Declaration-bound allocator instances (AllocatorCopy, AllocatorRequire,
+// AllocatorInvalidate, ReleaseSized): a descriptor slot designates an instance;
+// copy transports the designation, invalidate removes it.
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
-    // Declaration-bound allocator instances: a descriptor slot designates an
-    // instance; copy transports the designation, invalidate removes it.
-    AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized };
+        AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized };
 struct OwnedFieldDestination {
     unsigned receiver, record, member;
 };
