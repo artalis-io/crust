@@ -380,7 +380,7 @@ qualified on macOS only.
 | Typed memory, checked stores, exclusive mutation through a receiver | qualified, restricted shapes |
 | Modular contracts, provider certificates, composed callers | qualified under explicit trust |
 | Aggregate ownership, owned children, delegated cleanup | qualified, restricted shapes |
-| Allocator-instance compatibility, captured extents, sized release | qualified on real Keel and bitnet.c allocator interfaces, for test callers with literal sizes |
+| Allocator-instance compatibility, captured extents, sized release | qualified on real Keel and bitnet.c allocator interfaces, for test callers with literal sizes; `sizeof(T)` sizes qualified on a synthetic interface ([details](docs/sizeof-extents.md)) |
 | Integer arithmetic for extents and byte windows | qualified for admitted target profiles |
 | Independent Lean replay with a reusable compiled model | qualified; cache security on macOS/APFS and Linux/ext4 |
 | Region (arena) allocation and reset | native kernel semantics; not in the Lean replay profile |

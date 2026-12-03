@@ -374,6 +374,27 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## `sizeof(T)` allocation extents (2026-12-04)
+
+Check `contracts/sizeof-extents` (self-contained tier, `contracts` group) adds
+[the extension's qualification](sizeof-extents.md). It uses 16 fixtures on a
+synthetic allocator interface, plus foreign-target refusals. These are
+qualification fixtures, not production evidence.
+
+**Regression on macOS/APFS (arm64) with the extended build.** The whole
+inventory was run with the extended build: self-contained, external and
+platform tiers.
+
+- **Result:** 53 of 53 checks passed. The Keel CTest checks were run
+  separately with `CRUST_KEEL_SOURCE` configured.
+- **Unchanged receipts.** Results identical to the committed receipts: status,
+  ownership, requirements, guarantees, lowering, source correspondence,
+  contract digest and graph digest. The comparison covered:
+  - allocator Stage A (`acquire_pair`, `recopied`);
+  - allocator Stage B (`staged_pair`);
+  - the three production function receipts.
+- **Hosted Linux.** The new check is selected by the hosted `formal` job. Its x86-64 Linux layout table (`struct wide` = 32) has not yet been observed on a hosted run.
+
 ## Commit history rewrite (2026-12-03)
 
 The 15 commits after `a4679ff` were rewritten to remove attribution trailers

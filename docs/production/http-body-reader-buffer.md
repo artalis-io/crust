@@ -227,3 +227,133 @@ It does not by itself verify any function of the target.
 | Native performance | unchanged by construction. Verification adds no runtime code. |
 | Native behavioural tests covering the target | 7 `UTEST(buf, …)` cases in `tests/protocols/http/test_http_body_reader.c`, plus integration tests. No allocation-failure injection for resize. |
 | Production evidence classes overall | production functions 3, production-interface callers 2, production lifecycles 0 |
+
+## Reassessment after the `sizeof(T)` extension (2026-12-03)
+
+The assessment above is preserved as written. This section reruns the target
+after the single authorized extension,
+[`sizeof(T)` allocation extents](../sizeof-extents.md). The comparison used
+the frozen driver and the extended driver, with the same Keel revision, the
+same overlay contracts and the macOS SDK headers.
+
+### Results on the unmodified functions
+
+| Function (contract form) | Frozen | Extended | First refusal |
+|---|---|---|---|
+| `kl_http_body_reader_buffer` (descriptor caller) | unsupported | unsupported | `CR851` contract declaration binding failed |
+| `buf_destroy` (descriptor caller) | unsupported | unsupported | `CR851` contract declaration binding failed |
+| `buf_destroy` (owned member `data`) | unsupported | unsupported | `CR851` unresolved owned member on `self` |
+| `buf_on_data` (exclusive, owned `data`) | unsupported | unsupported | unsupported projected resource effects |
+| `buf_on_complete`, `buf_on_error` (exclusive) | unsupported | unsupported | unsupported exclusive method effects |
+
+With SDK headers, `buf_on_data` now gets past the `string.h` failure recorded
+earlier. It then stops at the projected-effects contract form, before lowering.
+
+**Change by stage:**
+
+| Stage | Change |
+|---|---|
+| Admission | none |
+| Lowering | none reached |
+| Kernel verification | none |
+| Lean replay | none |
+
+**Newly verified functions:** 0 of 5. **Newly discharged obligations on the
+production bodies:** 0 of 19.
+
+### What the extension does establish for this target
+
+- **Keel's own record type is now accepted.** A synthetic caller that
+  allocates and releases `sizeof(KlHttpBufReader)` through Keel's real
+  `kl_malloc`/`kl_free` contracts is verified with trust. Its correspondence
+  confirms 72 bytes on arm64 macOS, and Lean replays it. The frozen driver
+  refused the same caller (`allocation request requires a positive literal
+  extent`). This is a probe, not production evidence.
+- **Obligations whose size operand is now expressible:**
+  - F3: record release on data-allocation failure, with
+    `sizeof(KlHttpBufReader)`;
+  - X2: record release in `buf_destroy`.
+
+  Both remain undischarged on the production bodies because of the blockers
+  below.
+- **A blocker that was previously masked.** The factory's binding failure is
+  not about sizes. The allocator-caller route binds only functions whose formals
+  are all allocator descriptors:
+  - a minimal caller with an extra `void *` formal is refused in the same way;
+  - declaring both formals as descriptors is refused with `closed caller formals
+    must be distinct allocator descriptors`.
+
+  The factory's `const KlHttpRequest *` and `void *` formals therefore stop it
+  before any of its allocations are examined. `buf_destroy` takes a
+  `KlHttpBodyReader *`, not a descriptor, and its allocator is the record field
+  `br->alloc`.
+
+### Updated dependency graph
+
+```text
+ sizeof / symbolic extents ── sizeof(T) DONE; runtime sizes open ──┐
+ non-descriptor formals in allocator callers [newly exposed] ──────┤
+ field-resident allocator place (r->alloc = a; kl_free(r->alloc,…)) ┼──> factory (F1–F5)
+ owned-field source places (r->data = kl_malloc(…)) ────────────────┘          │
+                                                                               ├──> record invariant
+ field-loaded size_t arithmetic ───────────────────────────────────────────────┤
+ instance-bound resize contract ───────────────────────────────────────────────┼──> buf_on_data growth (D1–D4)
+ memcpy window contract (string.h now admitted with SDK headers) ──────────────┴──> buf_on_data copy (D5, D6)
+ field-resident allocator + record invariant + sized release ───────────────────> buf_destroy (X1–X3)
+ first-member projection, vtable ───────────────────────────────────────────────> export (F6, F7)  [deferred]
+ callback retention / dispatch ─────────────────────────────────────────────────> lifecycle (C1–C3) [deferred]
+```
+
+### Applicability to independent projects
+
+The counts come from a lexical scan of allocator-like calls (`*malloc`,
+`*alloc`, `*free`) that have a `sizeof` operand, excluding tests, examples,
+benchmarks and vendored code. They are approximate.
+
+| Project (revision) | Calls with `sizeof` | An argument exactly `sizeof(T)` | `sizeof` only inside expressions or arithmetic |
+|---|---|---|---|
+| Keel (`10fad33`) | 383 | 68 | 315 |
+| bitnet.c (`ab9e8e8`) | 240 | 71 | 169 |
+| OTTO (`ad177d2`) | 1,864 | 911 | 953 |
+| Hull (`974ccd0`, local checkout, not pinned) | 3,295 | 1,242 | 2,053 |
+
+The type-operand form recurs in every project, so the extension is general. In
+every project, though, most `sizeof` uses are the expression form
+(`sizeof *p`) or scaled (`n * sizeof(T)`), which remain refused. In each project
+the same record-with-allocator pattern also needs the field-resident allocator
+place before any function in it can verify.
+
+### Recommended next step (not implemented)
+
+**A field-resident allocator place.** This means storing an allocator descriptor
+pointer into a field of a record that the same function has just allocated, and
+using that field as the descriptor operand of a later acquisition or release:
+
+```c
+r->alloc = a;
+d = kl_malloc(r->alloc, n);
+kl_free(r->alloc, d, n);
+```
+
+This is exactly the `probe_field` refusal (`unsupported destination place`).
+
+Why this step:
+
+- **Critical path.** It is on the path of the factory (F5) and of `buf_destroy`
+  (X1, X2).
+- **Recurrence.** It recurs in every allocator-carrying record in Keel,
+  bitnet.c, OTTO and Hull.
+- **Reuse.** It can reuse the qualified designation semantics, so it needs no
+  new formal primitive:
+  - `AllocatorCopy` already transports designation;
+  - `AllocatorRequire` already checks it.
+
+On its own it verifies no target function either:
+
+- The factory also needs non-descriptor formals and owned-field stores.
+- `buf_destroy` also needs an entry contract over a record that carries its own
+  allocator.
+
+Admitting non-descriptor formals is smaller, but it would only move the
+factory's refusal to the next construct, the `(size_t)user_data` cast and the
+field stores. It is not independently justified.
