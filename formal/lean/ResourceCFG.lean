@@ -182,6 +182,10 @@ inductive Binding
   | sized (allocator : Family) (bytes : Slot) | extent (bytes : Slot)
   | bytes (allocator : Family) (extentKey : Slot) (initialized : Nat)
   | view (backing : Slot) (window : Window) (active : Bool)
+  -- An allocator descriptor that designates a declared instance other than its
+  -- own. It carries no ownership obligation. A declared descriptor that still
+  -- holds `.empty` designates itself; `.null` designates no instance.
+  | designates (inst : Slot)
   deriving DecidableEq, Repr
 abbrev Store := List Binding
 inductive AllocationName
@@ -269,6 +273,12 @@ inductive Effect
   | scalarLoad (field term : Nat) | scalarStore (field term : Nat)
   | setExtent (value metadata : Slot)
   | bindView (src dst : Slot) | park (src : Slot) | resume (src : Slot)
+  -- Declaration-bound allocator instances. A copy transports the designation,
+  -- a write to descriptor storage removes it, and an acquisition is preceded by
+  -- the check that its evaluated descriptor designates the captured instance.
+  | allocatorCopy (src dst : Slot) | allocatorRequire (descriptor inst : Slot)
+  | allocatorInvalidate (descriptor : Slot)
+  | releaseSized (src descriptor size offset : Nat)
   deriving DecidableEq, Repr
 inductive Exit | scalar (value : CInt.Expr) | plain | null | package (parent : Slot) | projected (src : Slot) (via : Family) deriving DecidableEq, Repr
 inductive FailureEffect | preserve | consume deriving DecidableEq, BEq, Repr
@@ -338,6 +348,8 @@ structure Program where
   localEntries : List (Nat × List FormalArgument) := []
   integerRecord : Option IntegerRecordLayout := none
   allocatorAlignments : List (Slot × Nat) := []
+  -- Descriptor slots whose instance is supplied by a declared entry premise.
+  allocatorInstances : List Slot := []
   sharedFormal : Option SharedFormal := none
   scalarSignature : Option ScalarSignature := none
   deriving DecidableEq, Repr
@@ -356,8 +368,14 @@ inductive Outcome | next (targets : List Fact) | leave (result : Exit)
 
 -- A metadata cell can retain its symbolic byte value after destruction. It
 -- contributes no outstanding capability and cannot be used as an owner place.
-def vacant : Binding → Bool | .empty | .null | .extent _ => true | _ => false
+def vacant : Binding → Bool | .empty | .null | .extent _ | .designates _ => true | _ => false
 def owner : Binding → Bool | .owner _ | .sized _ _ | .bytes .. => true | _ => false
+-- The instance currently designated by an allocator descriptor slot.
+def designated (p : Program) (s : Store) (d : Slot) : Option Slot :=
+  match s[d]? with
+  | some .empty => if p.allocatorInstances.contains d then some d else none
+  | some (.designates i) => some i
+  | _ => none
 def hasFamily (expected : Family) : Binding → Bool
   | .owner f | .sized f _ | .bytes f _ _ => expected == f
   | _ => false
@@ -556,6 +574,18 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     return ((relocate (clearMetadata p (clearFields p s src) dst) src (some dst)).set src .empty).set dst binding
   | .destroy src via => releaseResource p s src via
   | .destroySized src allocator _ => releaseResource p s src (some allocator)
+  | .releaseSized src descriptor _ _ => do
+    let i ← designated p s descriptor
+    releaseResource p s src (some i)
+  | .allocatorCopy src dst => do
+    guard (src != dst && p.slots[src]? == some .allocator && p.slots[dst]? == some .allocator)
+    return s.set dst (match designated p s src with | some i => .designates i | none => .null)
+  | .allocatorRequire descriptor i => do
+    guard (designated p s descriptor == some i)
+    return s
+  | .allocatorInvalidate descriptor => do
+    guard (p.slots[descriptor]? == some .allocator)
+    return s.set descriptor .null
   | .borrow mode src dst => do
     guard (rooted s (s.length+1) src mode && (s[dst]?).any vacant && fieldAccess p s src &&
            mayLendChildren p s src && permitted s src (mode == .shared))
@@ -773,6 +803,7 @@ def coherent (p : Program) (s : Store) : Bool :=
         (p.literals.lookup k).any (fun bytes => bytes > 0 && initialized ≤ bytes)
     | .bytes none .. => false
     | .extent k => p.slots[i]? == some .extent && p.slots[k]? == some .symbol
+    | .designates inst => p.slots[i]? == some .allocator && p.allocatorInstances.contains inst
     | .loan mode backing => p.slots[i]? == some .loan && rooted s (s.length+1) backing mode &&
         compatibleLoan s i backing mode
     | .view backing w active => p.slots[i]? == some .view && p.windows.lookup i == some w &&
@@ -1487,8 +1518,9 @@ theorem forget_bounded (prior : h.Bounded) : h.forgetContents.Bounded := by
 
 def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
   | .alloc dst => h.fresh dst
-  | .destroy src _ | .destroySized src .. => h.retire src
+  | .destroy src _ | .destroySized src .. | .releaseSized src .. => h.retire src
   | .move src dst => h.move src dst
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => h
   | .access _ true | .byteAccess _ _ _ true | .initialize _ | .scalarStore .. | .setExtent .. =>
     h.forgetContents
   | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
@@ -1881,6 +1913,11 @@ private def checkReleaseSize (p : Program) (frame : BlockValues) (src allocator 
   guard (allocation.allocator == allocator && [32,64].contains width && allocation.extent < 2^width &&
     CInt.fits value.value.ty value.value.z && value.value.z == (allocation.extent : Int))
 
+-- The released pointer is the captured base: its executed byte offset is zero.
+private def checkBaseOffset (frame : BlockValues) (id : Nat) : Option Unit := do
+  let offset ← executedOperand frame id
+  guard (offset.value.z == 0)
+
 private def checkBoundRelease (p : Program) (f : BlockValues) (src : Slot) (via : Family) : Option Unit := do
   let some b := p.boundChild | return ()
   let parent ← f.history.live b.receiver
@@ -1901,6 +1938,12 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
   | .destroySized src allocator id => do
     checkBoundRelease p f src (some allocator)
     checkReleaseSize p f src allocator id
+    return f.history.afterEffect op
+  | .releaseSized src descriptor size offset => do
+    let i ← designated p f.store descriptor
+    checkBoundRelease p f src (some i)
+    checkReleaseSize p f src i size
+    checkBaseOffset f offset
     return f.history.afterEffect op
   | _ => some (f.history.afterEffect op)
 
@@ -1935,6 +1978,40 @@ theorem sizedRelease_uses_executed_operand {id : Nat}
     · simp [size,guard] at good
   · simp [family,guard] at good
 
+-- A successful descriptor release names the instance captured at acquisition,
+-- the captured extent and the allocation base, all from executed operands.
+theorem releaseSized_uses_captured_instance {id off : Nat}
+    (ran : resourceTransition p f (.releaseSized src d id off) = some next) :
+    ∃ i value live allocation width base, designated p f.store d = some i ∧
+      executedOperand f id = some value ∧ f.history.live src = some live ∧
+      live.evidence = some allocation ∧ allocation.allocator = i ∧ p.sizeBits = some width ∧
+      allocation.extent < 2^width ∧ value.value.z = (allocation.extent : Int) ∧
+      executedOperand f off = some base ∧ base.value.z = 0 := by
+  obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp ran
+  obtain ⟨_,hist,_⟩ := Option.bind_eq_some.mp rest
+  obtain ⟨i,hi,r1⟩ := Option.bind_eq_some.mp hist
+  obtain ⟨_,_,r2⟩ := Option.bind_eq_some.mp r1
+  obtain ⟨_,sized,r3⟩ := Option.bind_eq_some.mp r2
+  obtain ⟨_,based,_⟩ := Option.bind_eq_some.mp r3
+  unfold checkReleaseSize at sized
+  obtain ⟨v,hv,rest⟩ := Option.bind_eq_some.mp sized
+  obtain ⟨live,hl,rest⟩ := Option.bind_eq_some.mp rest
+  obtain ⟨a,ha,rest⟩ := Option.bind_eq_some.mp rest
+  obtain ⟨width,hw,good⟩ := Option.bind_eq_some.mp rest
+  unfold checkBaseOffset at based
+  obtain ⟨o,ho,zero⟩ := Option.bind_eq_some.mp based
+  have hz : o.value.z = 0 := by
+    by_cases z : o.value.z = 0
+    · exact z
+    · simp [z,guard] at zero
+  by_cases family : a.allocator = i
+  · by_cases size : a.extent < 2^width
+    · by_cases eq : v.value.z = (a.extent : Int)
+      · exact ⟨i,v,live,a,width,o,hi,hv,hl,ha,family,hw,size,eq,ho,hz⟩
+      · simp [eq,guard] at good
+    · simp [size,guard] at good
+  · simp [family,guard] at good
+
 -- The ownership projection is independent of the memory result. For writes,
 -- the latter must be computed from the actual RHS in the executing frame.
 private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory) : Prop :=
@@ -1952,7 +2029,12 @@ private theorem resourceTransition_projects (ran : resourceTransition p f e = so
   cases e <;> simp [executionHistory] at hist
   all_goals first | exact hist.symm | exact ⟨hist.choose,hist.choose_spec.2.symm⟩ |
     obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp hist; exact (Option.some.inj eq).symm |
-    obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp hist; obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp rest; exact (Option.some.inj eq).symm
+    obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp hist; obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp rest; exact (Option.some.inj eq).symm |
+    obtain ⟨_,_,r1⟩ := Option.bind_eq_some.mp hist; obtain ⟨_,_,r2⟩ := Option.bind_eq_some.mp r1
+    obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp r2; exact (Option.some.inj eq).symm |
+    obtain ⟨_,_,r1⟩ := Option.bind_eq_some.mp hist; obtain ⟨_,_,r2⟩ := Option.bind_eq_some.mp r1
+    obtain ⟨_,_,r3⟩ := Option.bind_eq_some.mp r2; obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp r3
+    exact (Option.some.inj eq).symm
 
 def executeInstruction (p : Program) (frame : BlockValues)
     (op : Effect) : Option BlockValues := do
@@ -2916,6 +2998,25 @@ private def allowedTerm (p : Program) : Term → Bool
   | .create dst _ _ _ | .createSized dst _ _ _ _ _ => !rootOfOpen p dst
   | _ => true
 
+private def isRequire : Effect → Bool
+  | .allocatorRequire .. => true
+  | _ => false
+
+-- A closed invocation over declared allocator descriptors. Every acquisition
+-- names a declared instance and its block ends with the descriptor check.
+def instanceProfile (p : Program) : Bool :=
+  p.localEntries.isEmpty && p.shape.isNone && p.integerRecord.isNone && p.sharedFormal.isNone &&
+  p.projection.isNone && p.allocatorAlignments.isEmpty && p.relations.isEmpty &&
+  p.allocatorInstances.all (fun d => p.slots[d]? == some .allocator) &&
+  p.blocks.all fun b =>
+    (b.ops.all fun op => match op with | .destroy .. | .destroySized .. => false | _ => true) &&
+    match b.term with
+    | .createSized _ a _ _ _ none =>
+      p.allocatorInstances.contains a && (b.ops.getLast?.any fun op => match op with
+        | .allocatorRequire _ i => i == a | _ => false) && !(b.ops.dropLast.any isRequire)
+    | .createSized .. => false
+    | _ => !(b.ops.any isRequire)
+
 private def dests : Term → List Nat
   | .branchValue _ yes no => [yes,no]
   | .edges targets => targets
@@ -3137,6 +3238,11 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         let place : ScalarPlace := ⟨← natural record, ← natural member,ty⟩
         let formal : SharedFormal := ⟨← natural param, ← natural slot,place,← sizeNumber offset,z⟩
         p := {p with sharedFormal := some formal, scalarSignature := some ⟨[],ty⟩}
+      | ["allocator_instance", descriptor] =>
+        let d ← natural descriptor
+        guard (functionBoundary && p.scalarSignature.isSome && p.sharedFormal.isNone && p.slots.isEmpty &&
+               p.blocks.isEmpty && !p.allocatorInstances.contains d && p.allocatorInstances.length < 128)
+        p := {p with allocatorInstances := p.allocatorInstances ++ [d]}
       | ["size_bits", width] =>
         guard (p.sizeBits.isNone && p.slots.isEmpty && p.blocks.isEmpty && (width == "32" || width == "64"))
         p := {p with sizeBits := some (← natural width)}
@@ -3257,6 +3363,30 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
                location loc && p.sizeBits.isSome && !p.literals.isEmpty)
         let id ← decodedDefinition p ops (← natural block) (← natural index)
         ops := .destroySized src allocator id :: ops
+      | ["release_sized",owner,via,sb,si,ob,oi,loc] => do
+        let src ← natural owner
+        let d ← natural via
+        guard (functionBoundary && !p.allocatorInstances.isEmpty && hasKind p src .owner &&
+               hasKind p d .allocator && location loc && p.sizeBits.isSome && !p.literals.isEmpty)
+        let size ← decodedDefinition p ops (← natural sb) (← natural si)
+        let offset ← decodedDefinition p ops (← natural ob) (← natural oi)
+        ops := .releaseSized src d size offset :: ops
+      | ["allocator_copy",a,b,loc] => do
+        let src ← natural a
+        let dst ← natural b
+        guard (functionBoundary && !p.allocatorInstances.isEmpty && src != dst && location loc &&
+               hasKind p src .allocator && hasKind p dst .allocator)
+        ops := .allocatorCopy src dst :: ops
+      | ["allocator_require",a,b,loc] => do
+        let d ← natural a
+        let i ← natural b
+        guard (functionBoundary && p.allocatorInstances.contains i && location loc &&
+               hasKind p d .allocator && hasKind p i .allocator)
+        ops := .allocatorRequire d i :: ops
+      | ["allocator_invalidate",a,loc] => do
+        let d ← natural a
+        guard (functionBoundary && !p.allocatorInstances.isEmpty && location loc && hasKind p d .allocator)
+        ops := .allocatorInvalidate d :: ops
       | ["export_null",loc] => guard (!p.localStorage && (p.shape.isSome || p.projection.isSome) && p.intent == .construct && location loc); exported := some .null
       | ["export",s,loc] =>
         let id ← natural s
@@ -3276,6 +3406,8 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         guard (allowedEffect p subject)
         ops := subject :: ops
   guard (!inBlock && !p.blocks.isEmpty && p.blocks.all (fun b => (dests b.term).all (· < p.blocks.length)))
+  if !p.allocatorInstances.isEmpty then
+    guard (instanceProfile p)
   if p.localStorage then
     guard (p.intent == .construct && p.relations.isEmpty && p.prefixes.isEmpty &&
       p.metadataResults.isEmpty && p.initializedThrough.isEmpty && p.resizeSizes.isEmpty &&
@@ -3339,6 +3471,7 @@ def printBinding : Binding → String
       | .exclusive, true => "X" | .exclusive, false => "Q"
     s!"{m}{b}:{w.offset}:{w.bytes}"
   | .loan .shared b => s!"s{b}" | .loan .exclusive b => s!"x{b}"
+  | .designates i => s!"d{i}"
 private def parseBinding (p : Program) (k : Kind) (s : String) : Option Binding := do
   if s == "-" then return .empty
   if k == .owner then
@@ -5244,6 +5377,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => none
   return result
 
 private def roomAt (g : Graph) (ctx : Context) (s : Snapshot) (claim : Nat × Nat × Nat) : Bool :=
@@ -6676,6 +6810,23 @@ theorem effect_keys (ok : KnownStore d s)
     obtain ⟨_,_,hq⟩ := Option.bind_eq_some.mp run
     obtain rfl := Option.some.inj hq
     exact known_set (known_relocate (known_clearFields ok)) (by simp [KnownBinding,bindingKey])
+  | releaseSized src descriptor _ _ =>
+    obtain ⟨_,_,rel⟩ := Option.bind_eq_some.mp run
+    obtain ⟨_,_,hq⟩ := Option.bind_eq_some.mp rel
+    obtain rfl := Option.some.inj hq
+    exact known_set (known_relocate (known_clearFields ok)) (by simp [KnownBinding,bindingKey])
+  | allocatorCopy src dst =>
+    obtain ⟨_,_,hq⟩ := Option.bind_eq_some.mp run
+    obtain rfl := Option.some.inj hq
+    exact known_set ok (by cases designated p s src <;> simp [KnownBinding,bindingKey])
+  | allocatorInvalidate descriptor =>
+    obtain ⟨_,_,hq⟩ := Option.bind_eq_some.mp run
+    obtain rfl := Option.some.inj hq
+    exact known_set ok (by simp [KnownBinding,bindingKey])
+  | allocatorRequire descriptor i =>
+    obtain ⟨_,_,hq⟩ := Option.bind_eq_some.mp run
+    obtain rfl := Option.some.inj hq
+    exact ok
   | slice src dst off len =>
     obtain ⟨_,_,hq⟩ := Option.bind_eq_some.mp run
     obtain rfl := Option.some.inj hq
@@ -7218,7 +7369,9 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
   guard (p.sharedFormal.isSome || withinInvocationBudget p)
   let sized := p.blocks.any fun b =>
     (match b.term with | .createSized .. => true | _ => false) ||
-    b.ops.any (fun e => match e with | .destroySized .. => true | _ => false)
+    b.ops.any (fun e => match e with | .destroySized .. | .releaseSized .. => true | _ => false)
+  let instances := !p.allocatorInstances.isEmpty
+  guard (!instances || (sized && !parametric && instanceProfile p))
   guard (p.integerRecord.isNone || ((sized || parametric) && p.sharedFormal.isNone &&
     p.allocatorAlignments.all (fun (a,_) => hasKind p a .allocator && p.blocks.any fun b =>
       match b.term with | .createSized _ via .. => via == a | _ => false)))
@@ -7236,6 +7389,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       literals := if sized then p.literals else []
       integerRecord := p.integerRecord
       allocatorAlignments := p.allocatorAlignments
+      allocatorInstances := p.allocatorInstances
       sharedFormal := p.sharedFormal
       scalarSignature := p.scalarSignature }
   guard (p = admittedProgram)
@@ -7250,12 +7404,13 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .loadMember .. | .storeMember .. => p.integerRecord.isSome
       | .borrow .shared src _ => p.integerRecord.isSome && hasKind p src .owner
       | .defineScalar _ | .readField .. | .destroySized .. => true
+      | .releaseSized .. | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => instances
       | _ => false)
     let admitted : Bool := match b.term with
       | .ret (.scalar _) | .ret .plain => true
       | .branchValue .. => !p.localEntries.isEmpty && p.sharedFormal.isNone
       | .edges targets => !targets.isEmpty
-      | .present slot .. => p.sharedFormal.any (fun f => slot == f.slot) || (!p.localEntries.isEmpty && hasKind p slot .loan) || ((p.integerRecord.isSome || !p.localEntries.isEmpty) && hasKind p slot .owner)
+      | .present slot .. => p.sharedFormal.any (fun f => slot == f.slot) || (!p.localEntries.isEmpty && hasKind p slot .loan) || ((p.integerRecord.isSome || !p.localEntries.isEmpty || instances) && hasKind p slot .owner)
       | .createSized .. => sized
       | .resize .. => !p.localEntries.isEmpty && p.integerRecord.isNone && sized
       | _ => false
@@ -7864,6 +8019,7 @@ def Binding.rename (f : Slot → Slot) : Binding → Binding
   | .extent key => .extent (f key)
   | .bytes via key initialized => .bytes (via.map f) (f key) initialized
   | .view backing window active => .view (f backing) window active
+  | .designates inst => .designates (f inst)
 
 def exchangeStore (s : Store) (a b : Slot) : Option Store := do
   guard (a < s.length ∧ b < s.length)
@@ -7992,6 +8148,7 @@ namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
       match row with
@@ -8024,6 +8181,7 @@ private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
 
@@ -8074,6 +8232,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 
 def opsOK (p : Program) (s : Store) : List Effect → Bool

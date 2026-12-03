@@ -1,0 +1,86 @@
+{
+  "interface": "KEEL",
+  "contracts": "keel_interface.json",
+  "include": [
+    "include"
+  ],
+  "dispatch": [
+    "src/allocator.c"
+  ],
+  "fixtures": [
+    {
+      "source": "keel_caller.c",
+      "function": "acquire_pair",
+      "arity": 1,
+      "expect": "accept"
+    },
+    {
+      "source": "fixtures/recopied.c",
+      "function": "recopied",
+      "arity": 2,
+      "expect": "accept"
+    },
+    {
+      "source": "fixtures/cross_context.c",
+      "function": "cross_context",
+      "arity": 2,
+      "expect": "CR006"
+    },
+    {
+      "source": "fixtures/wrong_instance.c",
+      "function": "wrong_instance",
+      "arity": 2,
+      "expect": "CR006",
+      "distinct_callbacks": true
+    },
+    {
+      "source": "fixtures/changed_context.c",
+      "function": "changed_context",
+      "arity": 2,
+      "expect": "CR006"
+    },
+    {
+      "source": "fixtures/aliased_write.c",
+      "function": "aliased_write",
+      "arity": 2,
+      "expect": "CR006",
+      "aliased": true
+    },
+    {
+      "source": "fixtures/wrong_size.c",
+      "function": "wrong_size",
+      "arity": 1,
+      "expect": "CR008"
+    },
+    {
+      "source": "fixtures/interior.c",
+      "function": "interior",
+      "arity": 1,
+      "expect": "CR006"
+    },
+    {
+      "source": "fixtures/stale_lifetime.c",
+      "function": "stale_lifetime",
+      "arity": 1,
+      "expect": "CR008"
+    },
+    {
+      "source": "fixtures/double_release.c",
+      "function": "double_release",
+      "arity": 1,
+      "expect": "CR001"
+    },
+    {
+      "source": "fixtures/failure_leak.c",
+      "function": "failure_leak",
+      "arity": 1,
+      "expect": "CR004"
+    },
+    {
+      "source": "fixtures/result_binding.c",
+      "function": "result_binding",
+      "arity": 1,
+      "expect": "CR008"
+    }
+  ]
+}

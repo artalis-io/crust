@@ -100,6 +100,10 @@ Result parse(std::istream &stream, Program &output) {
         layout.offsets.push_back(offset);
       }
       parsed.integerRecord = std::move(layout);
+    } else if (w[0] == "allocator_instance") {
+      unsigned descriptor;
+      if (!parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 2 ||
+          !number(w[1],descriptor) || !parsed.allocatorInstances.insert(descriptor).second) return bad();
     } else if (w[0] == "allocator_alignment") {
       unsigned allocator, alignment;
       if ((!parsed.integerRecord && !(parsed.aggregate && !parsed.aggregate->mode)) || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
@@ -258,6 +262,23 @@ Result parse(std::istream &stream, Program &output) {
           !number(w[3],site.block) || !number(w[4],site.instruction) ||
           w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
       i.value = site;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "release_sized") {
+      // release_sized owner descriptor size-block size-index offset-block offset-index @line
+      Instruction i{Op::ReleaseSized,0};
+      DefinitionSite size{}, offset{};
+      if (w.size() != 8 || !number(w[1],i.a) || !number(w[2],i.b) ||
+          !number(w[3],size.block) || !number(w[4],size.instruction) ||
+          !number(w[5],offset.block) || !number(w[6],offset.instruction) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.value = size;
+      i.offset = offset;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "allocator_copy" || w[0] == "allocator_require" || w[0] == "allocator_invalidate") {
+      const bool copy = w[0] != "allocator_invalidate";
+      Instruction i{w[0] == "allocator_copy" ? Op::AllocatorCopy : w[0] == "allocator_require" ? Op::AllocatorRequire : Op::AllocatorInvalidate,0};
+      if (w.size() != (copy ? 4u : 3u) || !number(w[1],i.a) || (copy && !number(w[2],i.b)) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "store_root" || w[0] == "load_root") {
       const bool store = w[0] == "store_root";

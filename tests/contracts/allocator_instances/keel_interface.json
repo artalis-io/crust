@@ -1,0 +1,24 @@
+[
+  {
+    "function": "kl_malloc",
+    "linkage": "external",
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "parameter": {
+      "descriptor": 0,
+      "size": 1,
+      "copy": "same_instance"
+    }
+  },
+  {
+    "function": "kl_free",
+    "linkage": "external",
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "parameter": {
+      "descriptor": 0,
+      "base": 1,
+      "size": 2
+    }
+  }
+]

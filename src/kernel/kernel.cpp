@@ -62,11 +62,19 @@ struct State {
     unsigned nextIncarnation = 0;
     unsigned cursor = 0;
     std::optional<SuspendedCall> call = {};
+    // Allocator descriptor slot -> designated instance. An absent entry means the
+    // slot designates its own declared instance; nullopt designates none. This is
+    // not an ownership binding and carries no release obligation.
+    std::map<unsigned,std::optional<unsigned>> designations = {};
     bool operator<(const State& other) const {
-        return std::tie(bindings, extents, prefixes, definitions, allocations, nextIncarnation, cursor, call) <
-               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.allocations, other.nextIncarnation, other.cursor, other.call);
+        return std::tie(bindings, extents, prefixes, definitions, allocations, nextIncarnation, cursor, call, designations) <
+               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.allocations, other.nextIncarnation, other.cursor, other.call, other.designations);
     }
 };
+std::optional<unsigned> designated(const State& state, unsigned descriptor) {
+    const auto found = state.designations.find(descriptor);
+    return found == state.designations.end() ? std::optional<unsigned>(descriptor) : found->second;
+}
 constexpr int unknownExtent = -1;
 constexpr int empty = 0;
 constexpr int owning = 1;
@@ -82,7 +90,7 @@ int parkedTag(unsigned owner) { return firstParkedTag + static_cast<int>(owner);
 int allocatorTag(unsigned parameter) { return firstAllocatorTag + static_cast<int>(parameter); }
 
 bool binary(Op op) {
-    return op == Op::DestroySizedValue || op == Op::ScalarLoad || op == Op::ScalarStore || op == Op::ViewBind || op == Op::ExtentSet || op == Op::Move || op == Op::Shared || op == Op::Exclusive || op == Op::RegionAlloc || op == Op::DestroyWith || op == Op::ExportWith;
+    return op == Op::DestroySizedValue || op == Op::ReleaseSized || op == Op::AllocatorCopy || op == Op::AllocatorRequire || op == Op::ScalarLoad || op == Op::ScalarStore || op == Op::ViewBind || op == Op::ExtentSet || op == Op::Move || op == Op::Shared || op == Op::Exclusive || op == Op::RegionAlloc || op == Op::DestroyWith || op == Op::ExportWith;
 }
 const char* name(Op op) {
     switch (op) {
@@ -103,6 +111,10 @@ const char* name(Op op) {
     case Op::Move: return "move";
     case Op::Destroy: return "destroy";
     case Op::DestroySizedValue: return "destroy_sized_value";
+    case Op::ReleaseSized: return "release_sized";
+    case Op::AllocatorCopy: return "allocator_copy";
+    case Op::AllocatorInvalidate: return "allocator_invalidate";
+    case Op::AllocatorRequire: return "allocator_require";
     case Op::Shared: return "shared";
     case Op::Exclusive: return "exclusive";
     case Op::End: return "end";
@@ -156,7 +168,9 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::Read: case Op::Write: return a == Kind::Owner || a == Kind::Child || a == Kind::Loan || a == Kind::View;
     case Op::RegionAlloc: return a == Kind::Region && b == Kind::Child;
     case Op::Reset: return a == Kind::Region;
-    case Op::DestroySizedValue: case Op::DestroyWith: case Op::ExportWith: return a == Kind::Owner && b == Kind::Allocator;
+    case Op::DestroySizedValue: case Op::ReleaseSized: case Op::DestroyWith: case Op::ExportWith: return a == Kind::Owner && b == Kind::Allocator;
+    case Op::AllocatorCopy: case Op::AllocatorRequire: return a == Kind::Allocator && b == Kind::Allocator;
+    case Op::AllocatorInvalidate: return a == Kind::Allocator;
     case Op::Export: case Op::ExportAggregate: return a == Kind::Owner;
     case Op::ExtentSet: return (a == Kind::Extent || a == Kind::Symbol) && b == Kind::Extent;
     case Op::ArgumentInt: case Op::CallLocal: case Op::NotEqualInt: case Op::DefineInt: case Op::ScalarEval: case Op::ScalarStore: case Op::ScalarLoad: case Op::ExportNull: return false; // no slot operands
@@ -396,7 +410,7 @@ Result validate(const Program& p) {
                     return {"CR900", "scalar access differs from result field type", i.line};
                 continue;
             }
-            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StoreRoot || i.op == Op::LoadRoot) continue; // Operand schema validated on entry.
+            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StoreRoot || i.op == Op::LoadRoot) continue; // Operand schema validated on entry.
             if (i.op == Op::SetNull) {
                 if (p.scalars || !(kind(i.a, Kind::Owner) || (!p.localEntries.empty() && kind(i.a,Kind::Loan))) || i.b || (opened && i.a == p.aggregate->root))
                     return {"CR900", "invalid null initialization", i.line};
@@ -536,6 +550,10 @@ State entryState(const Program& p) {
         for (auto field : g.fields) initial.bindings[field] = family;
         for (const auto& r : g.extents) initial.extents[r.field] = initial.extents[r.metadata] = static_cast<int>(r.symbol);
     }
+    if (!p.allocatorInstances.empty())
+        for (unsigned slot = 0; slot < p.slots.size(); ++slot)
+            if (p.slots[slot].kind == Kind::Allocator && !p.allocatorInstances.count(slot))
+                initial.designations[slot] = std::nullopt;
     return initial;
 }
 Result step(const Program& p, const Instruction& i, State& current,
@@ -597,6 +615,45 @@ Result step(const Program& p, const Instruction& i, State& current,
             current.definitions[{site->block,site->instruction}] = cells.at(member);
         }
         return {};
+    }
+    if (i.op == Op::AllocatorCopy) {
+        // Declaration-bound copy: the destination designates the source's instance.
+        current.designations[i.b] = designated(current, i.a);
+        return {};
+    }
+    if (i.op == Op::AllocatorRequire) {
+        const auto instance = designated(current, i.a);
+        if (!instance)
+            return {"CR006", "acquisition descriptor '" + p.slots[i.a].name + "' designates no established allocator instance", i.line};
+        if (*instance != i.b)
+            return {"CR006", "acquisition descriptor '" + p.slots[i.a].name + "' designates instance '" +
+                    p.slots[*instance].name + "', not '" + p.slots[i.b].name + "'", i.line};
+        return {};
+    }
+    if (i.op == Op::AllocatorInvalidate) {
+        // A write to descriptor storage establishes no instance relationship.
+        current.designations[i.a] = std::nullopt;
+        return {};
+    }
+    if (i.op == Op::ReleaseSized) {
+        const auto instance = designated(current, i.b);
+        if (!instance)
+            return {"CR006", "release descriptor '" + p.slots[i.b].name + "' designates no established allocator instance", i.line};
+        const auto size = current.definitions.find({i.value->block,i.value->instruction});
+        const auto offset = current.definitions.find({i.offset->block,i.offset->instruction});
+        if (size == current.definitions.end() || offset == current.definitions.end())
+            return {"CR008", "sized release uses an unexecuted operand", i.line};
+        const auto allocation = current.allocations.find(i.a);
+        if (allocation == current.allocations.end() || vacant(current.bindings[i.a]))
+            return {"CR001", p.slots[i.a].name + " has no live allocation lifetime to release", i.line};
+        if (allocation->second.allocator != *instance)
+            return {"CR006", "release through allocator instance '" + p.slots[*instance].name +
+                    "' differs from acquiring instance '" + p.slots[allocation->second.allocator].name + "'", i.line};
+        if (offset->second != 0)
+            return {"CR006", "released pointer is not the captured allocation base", i.line};
+        if (size->second < 0 || static_cast<std::uint64_t>(size->second) != allocation->second.extent)
+            return {"CR008", "executed release size differs from captured allocation extent", i.line};
+        return step(p, Instruction{Op::DestroyWith,i.a,*instance,i.line}, current);
     }
     if (i.op == Op::DestroySizedValue) {
         const auto operand = current.definitions.find({i.value->block,i.value->instruction});
@@ -1001,8 +1058,45 @@ Result checkInstructionForms(const Program& p) {
     };
     const bool sizedInvocation = signature && std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
         return b.guard == Guard::TryAllocSized || std::any_of(b.instructions.begin(), b.instructions.end(),
-            [](const Instruction& i) { return i.op == Op::DestroySizedValue; });
+            [](const Instruction& i) { return i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized; });
     });
+    // Closed invocation over declared allocator descriptors: no record, aggregate,
+    // shared input, local provider or typed scalar graph participates.
+    const bool instanceProfile = sizedInvocation && !p.sharedInput && !p.integerRecord && !p.aggregate &&
+        p.localEntries.empty() && !p.scalars && p.allocatorAlignments.empty() && p.interfaceLayout.empty();
+    const bool descriptorOps = std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
+        return std::any_of(b.instructions.begin(), b.instructions.end(), [](const Instruction& i) {
+            return i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::ReleaseSized; }); });
+    // Inside the profile every release resolves its descriptor; the legacy
+    // forms that name an allocator directly are refused.
+    if (!p.allocatorInstances.empty() && std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
+            return std::any_of(b.instructions.begin(), b.instructions.end(), [](const Instruction& i) {
+                return i.op == Op::DestroySizedValue || i.op == Op::DestroyWith || i.op == Op::Destroy; }); }))
+        return {"CR900", "undesignated release inside the allocator instance profile"};
+    if ((descriptorOps || !p.allocatorInstances.empty()) && (!instanceProfile || p.allocatorInstances.empty() ||
+            std::any_of(p.allocatorInstances.begin(), p.allocatorInstances.end(), [&](unsigned s) {
+                return s >= p.slots.size() || p.slots[s].kind != Kind::Allocator; })))
+        return {"CR900", "allocator instance premises require the declared instance profile"};
+    for (const auto& b : p.blocks)
+        for (const auto& i : b.instructions) {
+            const bool descriptorOp = i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::ReleaseSized;
+            if (i.offset.has_value() != (i.op == Op::ReleaseSized))
+                return {"CR900", "base offset operand disagrees with opcode", i.line};
+            if (descriptorOp && (!instanceProfile || i.a >= p.slots.size() ||
+                    (i.op != Op::AllocatorInvalidate && i.b >= p.slots.size()) ||
+                    !accepts(i.op, p.slots[i.a].kind, i.op == Op::AllocatorInvalidate ? Kind::Allocator : p.slots[i.b].kind) ||
+                    (i.op == Op::AllocatorCopy && i.a == i.b) || (i.op == Op::AllocatorInvalidate && i.b) ||
+                    (i.op == Op::AllocatorRequire && (!p.allocatorInstances.count(i.b) || &i != &b.instructions.back() ||
+                     b.guard != Guard::TryAllocSized || b.allocator != i.b))))
+                return {"CR900", "allocator descriptor operation outside the instance profile", i.line};
+        }
+    // Every acquisition in the profile names a declared instance and is
+    // immediately preceded by the check of its evaluated descriptor.
+    if (instanceProfile && !p.allocatorInstances.empty())
+        for (const auto& b : p.blocks)
+            if (b.guard == Guard::TryAllocSized &&
+                (b.instructions.empty() || b.instructions.back().op != Op::AllocatorRequire))
+                return {"CR900", "acquisition lacks an evaluated descriptor instance check", b.line};
     if (!p.integerRecord && !localStorage && !p.allocatorAlignments.empty()) return {"CR900", "alignment outside record profile"};
     if (p.integerRecord) {
         const auto& layout = *p.integerRecord;
@@ -1092,7 +1186,7 @@ Result checkInstructionForms(const Program& p) {
                 std::any_of(p.literals.begin(),p.literals.end(),[&](const ExtentLiteral& l) {
                     return l.symbol == block.extent && l.bytes > 0; })) || (block.guard == Guard::Present &&
                 ((p.sharedInput && block.slot == p.sharedInput->slot) || (!p.localEntries.empty() &&
-                  block.slot < p.slots.size() && p.slots[block.slot].kind == Kind::Loan) || ((p.integerRecord || !p.localEntries.empty()) && block.slot < p.slots.size() &&
+                  block.slot < p.slots.size() && p.slots[block.slot].kind == Kind::Loan) || ((p.integerRecord || !p.localEntries.empty() || (instanceProfile && !p.allocatorInstances.empty())) && block.slot < p.slots.size() &&
                   p.slots[block.slot].kind == Kind::Owner)) && block.successors.size() == 2) ||
                 (block.guard == Guard::None && !block.unreachable && !block.scalarBranch);
             if (!admittedTerm || std::any_of(block.instructions.begin(), block.instructions.end(),
@@ -1105,6 +1199,7 @@ Result checkInstructionForms(const Program& p) {
                         if (p.integerRecord && (i.op == Op::LoadMember || i.op == Op::StoreMember ||
                             (i.op == Op::Shared && i.a < p.slots.size() && p.slots[i.a].kind == Kind::Owner) ||
                             i.op == Op::End || i.op == Op::DestroyWith)) return false;
+                        if (instanceProfile && (i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate)) return false;
                         return i.op != Op::DefineInt && i.op != Op::NotEqualInt && i.op != Op::ReadField && i.op != Op::DestroySizedValue; }))
                 return {"CR900", "unsupported instruction in shared-entry profile", block.line};
         }
@@ -1163,7 +1258,7 @@ Result checkInstructionForms(const Program& p) {
         for (const auto& i : block.instructions) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
             const bool bytes = i.op == Op::ScalarByteRead || i.op == Op::ScalarByteWrite;
-            if (i.op < Op::Alloc || i.op > Op::NotEqualInt || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
+            if (i.op < Op::Alloc || i.op > Op::ReleaseSized || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
                 (!binary(i.op) && !slice && !bytes && i.b) ||
                 (!slice && !bytes && i.endTerm) || (!slice && i.lengthTerm) ||
                 (i.op != Op::ScalarSliceRead && i.indexTerm))
@@ -1208,7 +1303,7 @@ Result checkInstructionForms(const Program& p) {
             if ((fn || parametric) && i.op != Op::NotEqualInt && i.op != Op::DefineInt && i.op != Op::ArgumentInt &&
                 (!bound(i.a) || (i.op == Op::Shared && !bound(i.b))))
                 return {"CR900","undeclared resource in local function instruction",i.line};
-            if (i.value.has_value() != (i.op == Op::DestroySizedValue || i.op == Op::StoreMember || i.op == Op::StoreRoot))
+            if (i.value.has_value() != (i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::StoreMember || i.op == Op::StoreRoot))
                 return {"CR900", "scalar use disagrees with opcode", i.line};
             if (i.value) {
                 if (!signature) return {"CR900", "sized release requires invocation execution", i.line};
@@ -1217,11 +1312,18 @@ Result checkInstructionForms(const Program& p) {
                 const auto site = *i.value;
                 if ((i.a >= p.slots.size() || (p.slots[i.a].kind != Kind::Owner &&
                     !(i.op == Op::StoreMember && p.slots[i.a].kind == Kind::Loan))) || functionAt(site.block) != fn ||
-                    (i.op == Op::DestroySizedValue && (i.b >= p.slots.size() || p.slots[i.b].kind != Kind::Allocator)) ||
+                    ((i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized) && (i.b >= p.slots.size() || p.slots[i.b].kind != Kind::Allocator)) ||
                     site.block > pc || (site.block == pc && site.instruction >= use) ||
                     site.instruction >= p.blocks[site.block].instructions.size() ||
                     !producesScalar(p.blocks[site.block].instructions[site.instruction]))
                     return {"CR900", "invalid sized release operands", i.line};
+                if (i.offset) {
+                    const auto base = *i.offset;
+                    if (functionAt(base.block) != fn || base.block > pc || (base.block == pc && base.instruction >= use) ||
+                        base.instruction >= p.blocks[base.block].instructions.size() ||
+                        !producesScalar(p.blocks[base.block].instructions[base.instruction]))
+                        return {"CR900", "invalid released base offset operand", i.line};
+                }
             }
             if (returns && exports(i.op))
                 return {"CR900", "resource export conflicts with scalar return", i.line};
@@ -1492,6 +1594,10 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             if (current.extents[slot] == unknownExtent || extentValue(p, current, block.extent) == unknownExtent)
                 return explain({"CR008", "unestablished replacement extent", block.line}, witness);
         }
+        // A sized acquisition captures the instance named by its operand. In the
+        // instance profile the preceding allocator_require has checked that the
+        // evaluated descriptor designates exactly this instance on this path.
+        const unsigned acquiring = block.allocator;
         std::optional<unsigned> selected;
         if (block.valueCondition) {
             const auto site = *block.valueCondition;
@@ -1544,7 +1650,7 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             }
             if (creates) {
                 next.second.allocations.erase(slot);
-                const int success = block.guard == Guard::TryAlloc ? owning : allocatorTag(block.allocator);
+                const int success = block.guard == Guard::TryAlloc ? owning : allocatorTag(acquiring);
                 if (block.guard == Guard::TryAllocSized && edge == 0) {
                     next.second.extents[slot] = static_cast<int>(block.extent);
                     next.second.prefixes[slot] = 0;
@@ -1553,9 +1659,9 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             }
             if (edge == 0 && (block.guard == Guard::TryAllocSized || block.guard == Guard::Resize)) {
                 const auto bytes = literalBytes(p,static_cast<int>(block.extent));
-                const auto alignment = p.allocatorAlignments.find(block.allocator);
+                const auto alignment = p.allocatorAlignments.find(acquiring);
                 if (bytes) {
-                    AllocationRecord record{block.allocator,*bytes,alignment == p.allocatorAlignments.end() ?
+                    AllocationRecord record{acquiring,*bytes,alignment == p.allocatorAlignments.end() ?
                         std::nullopt : std::optional<unsigned>(alignment->second),{}};
                     if (projected) record.incarnation = next.second.nextIncarnation++;
                     if (block.allocationField) {
@@ -1719,6 +1825,8 @@ std::string dump(const Program& p) {
     writeProjection(out, p);
     for (auto [allocator,alignment] : p.allocatorAlignments)
         out << "allocator_alignment " << allocator << ' ' << alignment << '\n';
+    for (auto descriptor : p.allocatorInstances)
+        out << "allocator_instance " << descriptor << '\n';
     if (p.sizeBits) out << "size_bits " << p.sizeBits << '\n';
     for (const auto& literal : p.literals)
         out << "extent_literal " << literal.symbol << ' ' << literal.bytes << '\n';
@@ -1756,6 +1864,17 @@ std::string dump(const Program& p) {
             }
             if (i.op == Op::DefineInt) {
                 out << "  define_int " << *i.literal << " @" << i.line << '\n';
+                continue;
+            }
+            if (i.op == Op::ReleaseSized) {
+                out << "  release_sized " << i.a << ' ' << i.b << ' ' << i.value->block << ' ' << i.value->instruction
+                    << ' ' << i.offset->block << ' ' << i.offset->instruction << " @" << i.line << '\n';
+                continue;
+            }
+            if (i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate) {
+                out << "  " << name(i.op) << ' ' << i.a;
+                if (i.op != Op::AllocatorInvalidate) out << ' ' << i.b;
+                out << " @" << i.line << '\n';
                 continue;
             }
             if (i.op == Op::DestroySizedValue) {

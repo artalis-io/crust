@@ -15,6 +15,8 @@ if(BUILD_TESTING)
     ${PROJECT_SOURCE_DIR}/tests/contracts/owned_children/local_inventory.py --kernel $<TARGET_FILE:crust-ir>)
   add_test(NAME projected-allocation-wire COMMAND ${Python3_EXECUTABLE}
     ${PROJECT_SOURCE_DIR}/tests/contracts/owned_children/projected_wire.py $<TARGET_FILE:crust-ir>)
+  add_test(NAME allocator-instance-graphs COMMAND ${Python3_EXECUTABLE}
+    ${PROJECT_SOURCE_DIR}/tests/contracts/allocator_instances/probes.py $<TARGET_FILE:crust-ir>)
   add_test(NAME concrete-ir COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/kernel/concrete.py $<TARGET_FILE:crust-ir>)
 endif()

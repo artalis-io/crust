@@ -225,7 +225,18 @@ struct ScalarInspection {
   int64_t onNull;
 };
 
+// An external allocator dispatch declaration bound by an explicit contract row.
+// Formals are named by ordinal; the descriptor record is the pointee of the
+// declared descriptor formal. Copy semantics belong to the declared interface.
+struct AllocatorPrimitive {
+  bool acquire = false;
+  unsigned descriptor = 0, size = 0, base = 0;
+  bool copyPreservesInstance = false;
+  const RecordDecl *record = nullptr;
+};
 struct ParameterEffects {
+  std::optional<AllocatorPrimitive> allocator;
+  std::vector<unsigned> allocatorParameters; // Closed caller descriptor formals.
   std::vector<unsigned> consumes;
   std::vector<unsigned> shared;
   std::optional<ScalarInspection> inspection;
@@ -285,6 +296,37 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         if (!plainParameter(param) || param->hasAttrs()) return false;
     }
     ParameterEffects parameters;
+    if (*effect == "allocator_acquire" || *effect == "allocator_release") {
+      const bool acquire = *effect == "allocator_acquire";
+      const auto *clause = o->getObject("parameter");
+      const unsigned arity = acquire ? 2 : 3;
+      if (checked || selected.empty() || !clause || clause->size() != 3 || fn->getNumParams() != arity ||
+          fn->getFormalLinkage() != Linkage::External)
+        return refuseDecl(fn, "malformed allocator interface contract");
+      const auto descriptor = clause->getInteger("descriptor"), size = clause->getInteger("size");
+      const auto base = clause->getInteger("base");
+      const auto copy = clause->getString("copy");
+      if (!descriptor || !size || (acquire ? (!copy || (*copy != "same_instance" && *copy != "none")) : !base))
+        return refuseDecl(fn, "malformed allocator interface contract");
+      std::set<int64_t> ordinals{*descriptor, *size};
+      if (!acquire) ordinals.insert(*base);
+      if (ordinals.size() != arity || *ordinals.begin() < 0 || *ordinals.rbegin() >= static_cast<int64_t>(arity))
+        return refuseDecl(fn, "allocator contract formals must be distinct declared positions");
+      const auto descriptorType = fn->getParamDecl(*descriptor)->getOriginalType();
+      const auto *record = handle(descriptorType) ? descriptorType->getPointeeType()->getAsRecordDecl() : nullptr;
+      if (!record || !(record = record->getDefinition()) || !record->isStruct() || record->hasAttrs() ||
+          !ctx.hasSameType(fn->getParamDecl(*size)->getOriginalType(), ctx.getSizeType()) ||
+          !ctx.hasSameType(fn->getReturnType(), acquire ? ctx.VoidPtrTy : ctx.VoidTy) ||
+          (!acquire && !ctx.hasSameType(fn->getParamDecl(*base)->getOriginalType(), ctx.VoidPtrTy)))
+        return refuseDecl(fn, "allocator interface declaration differs from contract");
+      for (auto *field : record->fields())
+        if (field->isBitField() || field->getType().isVolatileQualified())
+          return refuseDecl(fn, "unsupported allocator descriptor member");
+      parameters.allocator = AllocatorPrimitive{acquire, static_cast<unsigned>(*descriptor), static_cast<unsigned>(*size),
+          acquire ? 0u : static_cast<unsigned>(*base), acquire && *copy == "same_instance", record};
+      if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+      continue;
+    }
     if (*effect == "scalar_function") {
       if (const auto *clause = o->getObject("parameter")) {
         auto ordinal = clause->getInteger("exclusive");
@@ -322,8 +364,19 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       }
       if (*name != selected) return false;
       const auto *params = o->getArray("parameter");
-      if (!checked || selected.empty() || !params || !params->empty() || fn->getNumParams() ||
+      if (!checked || selected.empty() || !params || params->size() != fn->getNumParams() ||
           !ctx.hasSameType(fn->getReturnType(),ctx.IntTy)) return false;
+      // Each formal of a closed caller must be a declared allocator descriptor.
+      for (const auto &entry : *params) {
+        const auto *formal = entry.getAsObject();
+        const auto ordinal = formal ? formal->getInteger("allocator") : std::nullopt;
+        if (!formal || formal->size() != 1 || !ordinal || *ordinal < 0 ||
+            static_cast<uint64_t>(*ordinal) >= fn->getNumParams() ||
+            std::count(parameters.allocatorParameters.begin(), parameters.allocatorParameters.end(), *ordinal) ||
+            !handle(fn->getParamDecl(*ordinal)->getOriginalType()))
+          return refuseDecl(fn, "closed caller formals must be distinct allocator descriptors");
+        parameters.allocatorParameters.push_back(static_cast<unsigned>(*ordinal));
+      }
       parameters.closedScalar = true;
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
       continue;
@@ -552,6 +605,245 @@ struct Lower {
     block.line = line(loc);
     block.successors = {next,next};
     current = next;
+  }
+  // ---- Declaration-bound allocator instances (closed invocation) ----
+  // Descriptor storage (a formal pointer's pointee or a local record) maps to an
+  // allocator slot. `designation` is this lowerer's proposal of the instance each
+  // descriptor designates; the verifier re-establishes it on every path.
+  std::map<const VarDecl *, unsigned> descriptorSlots;
+  std::map<const VarDecl *, std::optional<unsigned>> designation;
+  std::vector<unsigned> declaredInstances;
+  std::vector<const ParmVarDecl *> descriptorFormals; // Declaration order.
+  const AllocatorPrimitive *primitive(const CallExpr *c, bool acquire) const {
+    const auto *fn = c ? c->getDirectCallee() : nullptr;
+    const auto *ref = c ? dyn_cast<DeclRefExpr>(operand(c->getCallee())) : nullptr;
+    if (!fn || !ref || ref->getDecl() != fn || !bound) return nullptr;
+    const auto found = bound->find(fn->getCanonicalDecl());
+    if (found == bound->end() || !found->second.allocator || found->second.allocator->acquire != acquire ||
+        c->getNumArgs() != fn->getNumParams()) return nullptr;
+    return &*found->second.allocator;
+  }
+  const AllocatorPrimitive *interfaceFor(const RecordDecl *record) const {
+    if (!bound || !record) return nullptr;
+    for (const auto &[fn,effects] : *bound)
+      if (effects.allocator && effects.allocator->acquire && effects.allocator->record == record)
+        return &*effects.allocator;
+    return nullptr;
+  }
+  static const RecordDecl *descriptorRecord(QualType t) {
+    const auto *record = t->getAsRecordDecl();
+    return record ? record->getDefinition() : nullptr;
+  }
+  // The evaluated descriptor of an allocator call: a declared formal pointer, or
+  // the address of a local descriptor. No other pointer value is admitted.
+  const VarDecl *descriptorOperand(const Expr *e, const RecordDecl *record) const {
+    e = operand(e);
+    if (const auto *address = dyn_cast<UnaryOperator>(e); address && address->getOpcode() == UO_AddrOf) {
+      const auto *local = binding(address->getSubExpr());
+      return local && !isa<ParmVarDecl>(local) && descriptorSlots.count(local) &&
+             descriptorRecord(local->getType()) == record ? local : nullptr;
+    }
+    const auto *formal = dyn_cast_or_null<ParmVarDecl>(binding(e));
+    return formal && descriptorSlots.count(formal) &&
+           descriptorRecord(formal->getType()->getPointeeType()) == record ? formal : nullptr;
+  }
+  // A descriptor-valued expression that is copied: `*formal` or a local descriptor.
+  const VarDecl *descriptorValue(const Expr *e, const RecordDecl *record) const {
+    e = operand(e);
+    if (const auto *deref = dyn_cast<UnaryOperator>(e); deref && deref->getOpcode() == UO_Deref) {
+      const auto *formal = dyn_cast_or_null<ParmVarDecl>(binding(deref->getSubExpr()));
+      return formal && descriptorSlots.count(formal) &&
+             descriptorRecord(formal->getType()->getPointeeType()) == record ? formal : nullptr;
+    }
+    const auto *local = binding(e);
+    return local && !isa<ParmVarDecl>(local) && descriptorSlots.count(local) &&
+           descriptorRecord(local->getType()) == record ? local : nullptr;
+  }
+  // Storage named by a descriptor-place expression: `local`, `local.m`, `*formal`, `formal->m`.
+  const VarDecl *descriptorPlace(const Expr *e) const {
+    e = e->IgnoreParens();
+    if (const auto *member = dyn_cast<MemberExpr>(e)) {
+      const auto *base = member->isArrow() ? dyn_cast_or_null<ParmVarDecl>(binding(member->getBase())) :
+                                             binding(member->getBase());
+      if (!base || !descriptorSlots.count(base) || (member->isArrow() != isa<ParmVarDecl>(base))) return nullptr;
+      return base;
+    }
+    if (const auto *deref = dyn_cast<UnaryOperator>(e); deref && deref->getOpcode() == UO_Deref) {
+      const auto *formal = dyn_cast_or_null<ParmVarDecl>(binding(deref->getSubExpr()));
+      return formal && descriptorSlots.count(formal) ? formal : nullptr;
+    }
+    const auto *local = binding(e);
+    return local && !isa<ParmVarDecl>(local) && descriptorSlots.count(local) ? local : nullptr;
+  }
+  bool mentionsOwner(const Stmt *s) const {
+    if (!s) return false;
+    if (const auto *ref = dyn_cast<DeclRefExpr>(s))
+      if (const auto *v = dyn_cast<VarDecl>(ref->getDecl()); v && slots.count(v)) return true;
+    for (const auto *child : s->children())
+      if (mentionsOwner(child)) return true;
+    return false;
+  }
+  bool bindDescriptors(const FunctionDecl *fn) {
+    const auto entry = bound ? bound->find(fn->getCanonicalDecl()) : BoundEffects::const_iterator{};
+    if (!bound || entry == bound->end() || entry->second.allocatorParameters.empty()) return true;
+    for (unsigned ordinal : entry->second.allocatorParameters) {
+      const auto *formal = fn->getParamDecl(ordinal);
+      const auto *record = descriptorRecord(formal->getType()->getPointeeType());
+      if (!interfaceFor(record)) return fail(formal->getLocation(),"descriptor formal has no declared allocator interface");
+      const auto slot = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({formal->getNameAsString(),Kind::Allocator});
+      program.allocatorInstances.insert(slot);
+      descriptorSlots.emplace(formal,slot);
+      descriptorFormals.push_back(formal);
+      designation[formal] = slot;
+      declaredInstances.push_back(slot);
+      trust.insert(fn->getNameAsString() + "." + formal->getNameAsString() + "=crust.allocator.instance " +
+                   formal->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy()) +
+                   ": valid descriptor; its instance and context stay live and are not modified by other agents during the invocation");
+    }
+    program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
+    for (const auto &[callee,effects] : *bound)
+      if (effects.allocator)
+        trust.insert(callee->getNameAsString() + (effects.allocator->acquire ?
+          "=crust.allocator.acquire: from the instance designated by formal " + std::to_string(effects.allocator->descriptor) +
+          ", a fresh base of exactly the requested extent (formal " + std::to_string(effects.allocator->size) + ") or null" +
+          (effects.allocator->copyPreservesInstance ? "; a whole-descriptor copy designates the same instance" : "; copies designate no instance") :
+          "=crust.allocator.release: consumes the live base (formal " + std::to_string(effects.allocator->base) +
+          ") acquired from the instance designated by formal " + std::to_string(effects.allocator->descriptor) +
+          " with its captured extent (formal " + std::to_string(effects.allocator->size) + ")"));
+    return true;
+  }
+  std::optional<uint64_t> sizeLiteral(const Expr *e) const {
+    e = e->IgnoreParens();
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_IntegralCast)
+      e = cast->getSubExpr()->IgnoreParens();
+    const auto *literal = dyn_cast<IntegerLiteral>(e);
+    if (!literal || literal->getValue().isZero() || literal->getValue().getActiveBits() > 31) return std::nullopt;
+    return literal->getValue().getZExtValue();
+  }
+  // Allocation result: `acquire(...)` or its implicit conversion to an object pointer.
+  const CallExpr *acquisitionCall(const Expr *e) const {
+    e = e->IgnoreParens();
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_BitCast)
+      e = cast->getSubExpr()->IgnoreParens();
+    const auto *c = dyn_cast<CallExpr>(e);
+    return primitive(c,true) ? c : nullptr;
+  }
+  bool acquireInto(const VarDecl *v, const CallExpr *c) {
+    const auto *prim = primitive(c,true);
+    const auto loc = c->getExprLoc();
+    if (!v->getType()->isObjectPointerType() || v->getType().hasQualifiers() ||
+        v->getType()->getPointeeType().hasQualifiers() || isa<ParmVarDecl>(v))
+      return fail(v->getLocation(),"allocation result requires an unqualified local object pointer");
+    const auto *d = descriptorOperand(c->getArg(prim->descriptor),prim->record);
+    if (!d || declaredInstances.empty()) return fail(loc,"unsupported allocator descriptor operand");
+    const auto bytes = sizeLiteral(c->getArg(prim->size));
+    if (!bytes) return fail(loc,"allocation request requires a positive literal extent");
+    if (!slots.count(v)) {
+      slots.emplace(v,static_cast<unsigned>(program.slots.size()));
+      program.slots.push_back({v->getNameAsString(),Kind::Owner});
+    }
+    const auto instance = designation[d];
+    emit(Op::AllocatorRequire,descriptorSlots.at(d),instance.value_or(declaredInstances.front()),loc);
+    const unsigned key = program.slots.size();
+    program.slots.push_back({"extent",Kind::Symbol});
+    program.literals.push_back({key,*bytes});
+    const unsigned next = fresh();
+    auto& block = program.blocks[current];
+    block.guard = Guard::TryAllocSized;
+    block.slot = slots.at(v);
+    block.allocator = instance.value_or(declaredInstances.front());
+    block.extent = key;
+    block.line = line(loc);
+    block.successors = {next,next};
+    current = next;
+    return true;
+  }
+  bool releaseThrough(const CallExpr *c, const AllocatorPrimitive &prim) {
+    const auto loc = c->getExprLoc();
+    const auto *d = descriptorOperand(c->getArg(prim.descriptor),prim.record);
+    if (!d) return fail(loc,"unsupported allocator descriptor operand");
+    const auto bytes = sizeLiteral(c->getArg(prim.size));
+    if (!bytes) return fail(loc,"release requires a positive literal size operand");
+    // The released pointer is a tracked base, or a byte-pointer displacement of one.
+    const Expr *pointer = c->getArg(prim.base)->IgnoreParens();
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(pointer); cast && cast->getCastKind() == CK_BitCast)
+      pointer = cast->getSubExpr()->IgnoreParens();
+    uint64_t offset = 0;
+    if (const auto *add = dyn_cast<BinaryOperator>(pointer); add && add->getOpcode() == BO_Add) {
+      const auto *cast = dyn_cast<CStyleCastExpr>(add->getLHS()->IgnoreParens());
+      const auto *literal = dyn_cast<IntegerLiteral>(add->getRHS()->IgnoreParens());
+      if (!cast || cast->getCastKind() != CK_BitCast || !literal || literal->getValue().getActiveBits() > 31 ||
+          !(ctx.hasSameType(cast->getType(),ctx.getPointerType(ctx.CharTy)) ||
+            ctx.hasSameType(cast->getType(),ctx.getPointerType(ctx.UnsignedCharTy))))
+        return fail(loc,"unsupported released pointer displacement");
+      offset = literal->getValue().getZExtValue();
+      pointer = cast->getSubExpr()->IgnoreParens();
+    }
+    const auto *owner = binding(pointer);
+    if (!slots.count(owner) || program.slots[slots.at(owner)].kind != Kind::Owner)
+      return fail(loc,"release requires a tracked allocation base");
+    const unsigned size = program.blocks[current].instructions.size();
+    emit(Op::DefineInt,0,0,loc);
+    program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(*bytes);
+    const unsigned displacement = program.blocks[current].instructions.size();
+    emit(Op::DefineInt,0,0,loc);
+    program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(offset);
+    emit(Op::ReleaseSized,slots.at(owner),descriptorSlots.at(d),loc);
+    auto& op = program.blocks[current].instructions.back();
+    op.value = DefinitionSite{current,size};
+    op.offset = DefinitionSite{current,displacement};
+    return true;
+  }
+  // A local descriptor: copied from a descriptor value, or otherwise initialized.
+  bool declareDescriptor(const VarDecl *v, const AllocatorPrimitive &prim) {
+    const auto loc = v->getLocation();
+    if (v->getType().hasQualifiers()) return fail(loc,"unsupported qualified allocator descriptor");
+    const auto slot = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({v->getNameAsString(),Kind::Allocator});
+    const auto *source = descriptorValue(v->getInit(),prim.record);
+    descriptorSlots.emplace(v,slot);
+    if (source && prim.copyPreservesInstance) {
+      emit(Op::AllocatorCopy,descriptorSlots.at(source),slot,loc);
+      designation[v] = designation[source];
+      return true;
+    }
+    if (!source && (v->getInit()->HasSideEffects(ctx) || mentionsOwner(v->getInit())))
+      return fail(loc,"unsupported allocator descriptor initializer");
+    emit(Op::AllocatorInvalidate,slot,0,loc);
+    designation[v] = std::nullopt;
+    return true;
+  }
+  // Assignment to descriptor storage: a whole-descriptor copy, or a member write.
+  // Distinct descriptor formals may designate the same storage. A write through
+  // one formal therefore removes the designation of every other formal.
+  void invalidateAliases(const VarDecl *d, SourceLocation loc) {
+    if (!isa<ParmVarDecl>(d)) return;
+    for (const auto *other : descriptorFormals)
+      if (other != d) {
+        emit(Op::AllocatorInvalidate,descriptorSlots.at(other),0,loc);
+        designation[other] = std::nullopt;
+      }
+  }
+  bool assignDescriptor(const VarDecl *d, const BinaryOperator *b) {
+    const auto loc = b->getExprLoc();
+    const auto *lhs = b->getLHS()->IgnoreParens();
+    const bool whole = !isa<MemberExpr>(lhs);
+    const auto *record = isa<ParmVarDecl>(d) ? descriptorRecord(d->getType()->getPointeeType()) : descriptorRecord(d->getType());
+    const auto *prim = interfaceFor(record);
+    const auto *source = whole && prim ? descriptorValue(b->getRHS(),record) : nullptr;
+    if (source && prim->copyPreservesInstance && source != d) {
+      emit(Op::AllocatorCopy,descriptorSlots.at(source),descriptorSlots.at(d),loc);
+      designation[d] = designation[source];
+      invalidateAliases(d,loc);
+      return true;
+    }
+    if (b->getRHS()->HasSideEffects(ctx) || mentionsOwner(b->getRHS()))
+      return fail(loc,"unsupported allocator descriptor assignment operand");
+    emit(Op::AllocatorInvalidate,descriptorSlots.at(d),0,loc);
+    designation[d] = std::nullopt;
+    invalidateAliases(d,loc);
+    return true;
   }
   const FieldDecl *receiverField(const Expr *expr) const {
     const auto *member = dyn_cast<MemberExpr>(operand(expr));
@@ -848,6 +1140,7 @@ struct Lower {
     return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), ctx.getIntWidth(field->getType()), ctx.getFieldOffset(field), scalarSignatureType(ctx,field->getType())};
   }
   bool body(const FunctionDecl *fn) {
+    if (closedScalar() && !inLocalProvider && !bindDescriptors(fn)) return false;
     if (!stmt(fn->getBody(), true)) return false;
     for (auto &block : program.blocks) {
       if (!block.successors.empty() || block.guard != Guard::None || block.unreachable) continue;
@@ -1503,6 +1796,10 @@ struct Lower {
       if (closedScalar()) {
         if (!v || v->hasAttrs() || v->getStorageClass()!=SC_None || !v->hasInit())
           return fail(loc,"expected plain initialized automatic declaration");
+        if (v->getType()->isStructureType())
+          if (const auto *prim = interfaceFor(descriptorRecord(v->getType())))
+            return declareDescriptor(v,*prim);
+        if (const auto *c = acquisitionCall(v->getInit())) return acquireInto(v,c);
         if (v->getType()->isPointerType()) {
           const auto pointee = v->getType()->getPointeeType();
           if (!pointee.isConstQualified()) return recordAllocation(v);
@@ -1592,6 +1889,7 @@ struct Lower {
           bound->at(c->getDirectCallee()).exclusiveReceiver) {
         return lowerCallSite(c).has_value() || fail(c->getExprLoc(),"unsupported void provider call");
       }
+      if (const auto *prim = primitive(c,false)) return releaseThrough(c,*prim);
       if (!libraryCall(c,Builtin::BIfree) || c->getNumArgs()!=1) return fail(loc,"unsupported call effect");
       auto *conv = dyn_cast<ImplicitCastExpr>(c->getArg(0));
       if (consumedMember) {
@@ -1620,6 +1918,12 @@ struct Lower {
       return true;
     }
     if (auto *b = dyn_cast<BinaryOperator>(s)) {
+      if (closedScalar() && b->getOpcode() == BO_Assign) {
+        if (const auto *d = descriptorPlace(b->getLHS())) return assignDescriptor(d,b);
+        if (const auto *c = acquisitionCall(b->getRHS()); c && isa<DeclRefExpr>(b->getLHS()->IgnoreParens()) &&
+            slots.count(binding(b->getLHS())))
+          return acquireInto(binding(b->getLHS()),c);
+      }
       if (closedScalar()) {
         auto *member = dyn_cast<MemberExpr>(b->getLHS());
         if (const auto *dst = receiverField(b->getLHS()); dst && b->getOpcode() == BO_Assign)

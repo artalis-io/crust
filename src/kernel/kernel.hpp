@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <variant>
 #include <vector>
@@ -26,7 +27,10 @@ struct FormalArgument {
     unsigned slot = 0;
 };
 using CallArgument = std::variant<DefinitionSite,unsigned>;
-enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt };
+enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
+    // Declaration-bound allocator instances: a descriptor slot designates an
+    // instance; copy transports the designation, invalidate removes it.
+    AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized };
 struct OwnedFieldDestination {
     unsigned receiver, record, member;
 };
@@ -44,6 +48,7 @@ struct Instruction {
     unsigned lengthTerm = 0; // captured size_t length for a symbolic slice
     std::optional<std::int64_t> literal = {}; // Executed signed int definition.
     std::optional<DefinitionSite> value = {}; // Executed operand for sized release.
+    std::optional<DefinitionSite> offset = {}; // Executed byte offset of a released pointer from its base.
     std::optional<IntProjection> projection = {};
     std::optional<std::array<DefinitionSite,2>> operands = {};
     std::optional<RootScalarPlace> rootScalar = {};
@@ -180,6 +185,9 @@ struct Program {
     unsigned scalarSignatureBits = 0;
     std::optional<IntegerRecordLayout> integerRecord = {};
     std::map<unsigned,unsigned> allocatorAlignments = {}; // Scalar-only entry signature, exclusive with sharedInput.
+    // Descriptor slots whose allocator instance is supplied by a declared entry premise.
+    // When present, every other allocator slot starts without an established instance.
+    std::set<unsigned> allocatorInstances = {};
 };
 struct Result {
     std::string code; // empty = accepted, CR9xx = unsupported
