@@ -15,6 +15,7 @@ correspondence has accepted the lowering. Frontend refusals are "unsupported".
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -79,7 +80,17 @@ def native(source, fixture):
     subprocess.run([opts.clang, "-std=c11", "-g", "-O1", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=undefined", *flags, *[f"-I{i}" for i in includes],
                     str(here / "harness.c"), str(source), *dispatch, "-o", str(binary)], check=True)
-    run = subprocess.run([binary], capture_output=True, text=True, timeout=60)
+    # A fixture marked deliberate_leak releases wrongly by design, so its
+    # allocation stays outstanding; the harness's own trackers report that
+    # violation. LeakSanitizer (on by default with AddressSanitizer on Linux) would
+    # end such a process at exit without flushing the report, so only these
+    # fixtures run without it. Accept fixtures always run with leak detection.
+    env = dict(os.environ)
+    if fixture.get("deliberate_leak"):
+        if fixture["expect"] == "accept":
+            raise SystemExit(f"{fixture['function']}: an accepted fixture cannot be a deliberate leak")
+        env["ASAN_OPTIONS"] = ":".join(filter(None, [os.environ.get("ASAN_OPTIONS"), "detect_leaks=0"]))
+    run = subprocess.run([binary], capture_output=True, text=True, timeout=60, env=env)
     kinds = sorted({line.split("violation: ", 1)[1] for line in run.stdout.splitlines() if "violation: " in line})
     return {"clean": run.returncode == 0, "summary": run.stdout.splitlines()[-1], "violations": kinds}
 

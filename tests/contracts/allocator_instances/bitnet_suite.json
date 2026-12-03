@@ -6,7 +6,7 @@
   "fixtures": [
     {"source": "bitnet/staged_pair.c", "function": "staged_pair", "arity": 1, "expect": "accept"},
     {"source": "bitnet/unguarded_release.c", "function": "unguarded_release", "arity": 1, "expect": "CR001"},
-    {"source": "bitnet/changed_context.c", "function": "bn_changed_context", "arity": 2, "expect": "CR006"},
-    {"source": "bitnet/wrong_size.c", "function": "bn_wrong_size", "arity": 1, "expect": "CR008"}
+    {"source": "bitnet/changed_context.c", "function": "bn_changed_context", "arity": 2, "expect": "CR006", "deliberate_leak": true},
+    {"source": "bitnet/wrong_size.c", "function": "bn_wrong_size", "arity": 1, "expect": "CR008", "deliberate_leak": true}
   ]
 }

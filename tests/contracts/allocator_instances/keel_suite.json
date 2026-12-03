@@ -24,45 +24,52 @@
       "source": "fixtures/cross_context.c",
       "function": "cross_context",
       "arity": 2,
-      "expect": "CR006"
+      "expect": "CR006",
+      "deliberate_leak": true
     },
     {
       "source": "fixtures/wrong_instance.c",
       "function": "wrong_instance",
       "arity": 2,
       "expect": "CR006",
+      "deliberate_leak": true,
       "distinct_callbacks": true
     },
     {
       "source": "fixtures/changed_context.c",
       "function": "changed_context",
       "arity": 2,
-      "expect": "CR006"
+      "expect": "CR006",
+      "deliberate_leak": true
     },
     {
       "source": "fixtures/aliased_write.c",
       "function": "aliased_write",
       "arity": 2,
       "expect": "CR006",
+      "deliberate_leak": true,
       "aliased": true
     },
     {
       "source": "fixtures/wrong_size.c",
       "function": "wrong_size",
       "arity": 1,
-      "expect": "CR008"
+      "expect": "CR008",
+      "deliberate_leak": true
     },
     {
       "source": "fixtures/interior.c",
       "function": "interior",
       "arity": 1,
-      "expect": "CR006"
+      "expect": "CR006",
+      "deliberate_leak": true
     },
     {
       "source": "fixtures/stale_lifetime.c",
       "function": "stale_lifetime",
       "arity": 1,
-      "expect": "CR008"
+      "expect": "CR008",
+      "deliberate_leak": true
     },
     {
       "source": "fixtures/double_release.c",
@@ -74,13 +81,15 @@
       "source": "fixtures/failure_leak.c",
       "function": "failure_leak",
       "arity": 1,
-      "expect": "CR004"
+      "expect": "CR004",
+      "deliberate_leak": true
     },
     {
       "source": "fixtures/result_binding.c",
       "function": "result_binding",
       "arity": 1,
-      "expect": "CR008"
+      "expect": "CR008",
+      "deliberate_leak": true
     }
   ]
 }
