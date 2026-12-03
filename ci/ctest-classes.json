@@ -1,0 +1,63 @@
+{
+  "description": "Classification of CTest cases that are not self-contained. Every configured CTest case must be self-contained (absent here) or appear in exactly one class; ci/qualification.py fails on an unclassified configuration.",
+  "keel": {
+    "reason": "defined only when configured with CRUST_KEEL_SOURCE (pinned Keel checkout); any platform",
+    "tests": [
+      "keel-allocator-ast-mutations",
+      "keel-factory-ast-mutations",
+      "keel-llhttp-native-forwarding",
+      "keel-native-lifecycle",
+      "keel-native-metadata-faults",
+      "keel-native-multipart-stream",
+      "keel-preprocessor-parity",
+      "keel-static-package",
+      "production-declarator-review",
+      "production-nullable-field-destruction",
+      "production-release-operands",
+      "production-window-advance"
+    ]
+  },
+  "keel-darwin": {
+    "reason": "defined only when configured with CRUST_KEEL_SOURCE and on Apple platforms",
+    "tests": [
+      "keel-llhttp-scoped-forwarding",
+      "keel-mutable-method-cases",
+      "keel-mutating-client",
+      "keel-mutation-link-boundaries",
+      "production-compact_cases",
+      "production-composition_cases",
+      "production-construction10_cases",
+      "production-counter_guard_cases",
+      "production-error_frame_cases",
+      "production-factory12_cases",
+      "production-growth_cases",
+      "production-loop12_cases",
+      "production-m10_operands",
+      "production-metadata12_cases",
+      "production-parser_entry_cases",
+      "production-search_prefix_cases",
+      "production-slice-exports"
+    ]
+  },
+  "darwin": {
+    "reason": "defined only on Apple platforms (macOS SDK system headers or APPLE-guarded fixtures)",
+    "tests": [
+      "byte-view-closed-production-boundary",
+      "byte-view-construction-boundary",
+      "byte-view-native-replacement",
+      "contracts-acquired-byte-views",
+      "contracts-creation-operand-binding",
+      "contracts-mutation-source-continuations",
+      "contracts-mutation-translation-faults",
+      "contracts-native-construction",
+      "contracts-native-mutation",
+      "contracts-opaque-mutation-cfg",
+      "contracts-production-scalar-graphs",
+      "contracts-public-view-review",
+      "contracts-source-mutation",
+      "contracts-source-qualification",
+      "contracts-target-profile-binding",
+      "contracts-view-operand-faults"
+    ]
+  }
+}

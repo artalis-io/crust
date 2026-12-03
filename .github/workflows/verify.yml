@@ -2,77 +2,68 @@ name: verification
 on: [push, pull_request]
 permissions:
   contents: read
+# Every check comes from ci/qualification.py; jobs only provide pinned tools.
+# A check whose inputs are missing is reported BLOCKED (exit status 2), never passed.
+env:
+  LLVM_ARCHIVE: LLVM-22.1.8-Linux-X64.tar.xz
+  LLVM_SHA256: df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384
+  LEAN_ARCHIVE: lean-4.19.0-linux.tar.zst
+  KEEL_REVISION: 10fad338355998829987d9dd51244799fd4ef087
+  BITNET_REVISION: ab9e8e8661371ee33fb086980b675aae88246de5
 jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ci/qualification.py --tier self-contained --group static --report "$RUNNER_TEMP/static.json"
   kernel:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -DCRUST_FRONTEND=OFF -DCRUST_SANITIZE=ON -DCMAKE_CXX_COMPILER=clang++
-      - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure
+      - run: python3 ci/qualification.py --tier self-contained --group kernel --cc clang --cxx clang++ --work "$RUNNER_TEMP/q"
   frontend:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python3 ci/general_boundary.py
-      - run: python3 ci/arithmetic_inventory.py
+      - uses: actions/checkout@v4
+        with: {repository: artalis-io/keel, ref: "${{ env.KEEL_REVISION }}", path: external/keel, persist-credentials: false}
       - name: Install qualified LLVM
         run: |
-          prefix="$RUNNER_TEMP/llvm"
-          archive=LLVM-22.1.8-Linux-X64.tar.xz
-          curl --fail --location --retry 3 "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/$archive" -o "$RUNNER_TEMP/$archive"
-          echo "df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384  $RUNNER_TEMP/$archive" | sha256sum --check
-          mkdir -p "$prefix"
-          tar -xf "$RUNNER_TEMP/$archive" --strip-components=1 -C "$prefix"
-          test "$("$prefix/bin/llvm-config" --version)" = 22.1.8
-          python3 tests/generality/separation.py --llvm "$prefix"
-          cmake -S . -B build -DCRUST_PRODUCTION_QUALIFICATION=ON -DCMAKE_PREFIX_PATH="$prefix" -DCMAKE_CXX_COMPILER="$prefix/bin/clang++" -DCRUST_SANITIZE=ON
-      - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure
+          curl --fail --location --retry 3 "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/$LLVM_ARCHIVE" -o "$RUNNER_TEMP/$LLVM_ARCHIVE"
+          echo "$LLVM_SHA256  $RUNNER_TEMP/$LLVM_ARCHIVE" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/llvm" && tar -xf "$RUNNER_TEMP/$LLVM_ARCHIVE" --strip-components=1 -C "$RUNNER_TEMP/llvm"
+          test "$("$RUNNER_TEMP/llvm/bin/llvm-config" --version)" = 22.1.8
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -DCRUST_PRODUCTION_QUALIFICATION=ON -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/llvm" \
+            -DCMAKE_C_COMPILER="$RUNNER_TEMP/llvm/bin/clang" -DCMAKE_CXX_COMPILER="$RUNNER_TEMP/llvm/bin/clang++" \
+            -DCRUST_SANITIZE=ON -DCRUST_KEEL_SOURCE="$GITHUB_WORKSPACE/external/keel"
+          cmake --build build --parallel
+      - run: python3 ci/qualification.py --tier self-contained --tier external --group frontend --llvm "$RUNNER_TEMP/llvm" --build build --keel external/keel --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/frontend.json"
+      - name: Platform-specific checks (Apple-only CTest cases are BLOCKED on Linux)
+        continue-on-error: true
+        run: python3 ci/qualification.py --tier platform --group frontend --build build --work "$RUNNER_TEMP/q"
   formal:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Check Lean model and compare sequential fixtures
+      - uses: actions/checkout@v4
+        with: {repository: artalis-io/keel, ref: "${{ env.KEEL_REVISION }}", path: external/keel, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: artalis-io/bitnet.c, ref: "${{ env.BITNET_REVISION }}", path: external/bitnet.c, persist-credentials: false}
+      - name: Install qualified LLVM and Lean
         run: |
-          curl --fail --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
-          tar -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
-          lean="$RUNNER_TEMP/lean-4.19.0-linux/bin/lean"
-          "$lean" formal/lean/Ownership.lean
-          "$lean" formal/lean/Construction.lean
-          "$lean" formal/lean/Interface.lean
-          "$lean" formal/lean/Package.lean
-          "$lean" formal/lean/Mutation.lean
-          "$lean" formal/lean/View.lean
-          "$lean" formal/lean/Range.lean
-          cmake -S . -B build -DCRUST_FRONTEND=OFF
-          cmake --build build --target crust-ir package_trace package_seal_trace mutation_trace range_trace
-          mkdir -p "$RUNNER_TEMP/r4-modules"
-          "$lean" -o "$RUNNER_TEMP/r4-modules/Ownership.olean" formal/lean/Ownership.lean
-          LEAN_PATH="$RUNNER_TEMP/r4-modules" "$lean" -o "$RUNNER_TEMP/r4-modules/ResourceCFG.olean" formal/lean/ResourceCFG.lean
-          LEAN_PATH="$RUNNER_TEMP/r4-modules" python3 tests/contracts/local_calls/qualification.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/compare.py "$lean" build/src/kernel/crust-ir
-          python3 tests/differential/resource_cfg.py "$lean" build/src/kernel/crust-ir
-          python3 tests/differential/reborrows.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/initialization.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/kernel/conditional.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/conditional_resize_review.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/scalar_graph_review.py --graph tests/g2/cfg/mutate.ir --kernel build/src/kernel/crust-ir --lean "$lean"
-          python3 tests/differential/consumer_completeness.py --provider-graph tests/g2/cfg/construct.ir --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/symbolic_room.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/bound_extents.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/c_integer_arithmetic.py --lean "$lean"
-          python3 tests/differential/arithmetic_entry_environments.py --lean "$lean"
-          python3 tests/differential/resource_views.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/resource_mutation.py --lean "$lean" --kernel build/src/kernel/crust-ir
-          python3 tests/differential/construction.py "$lean" build/src/kernel/crust-ir
-          python3 tests/differential/package.py "$lean" build/src/package/package_trace --depth 5
-          python3 tests/differential/package_seal.py "$lean" build/src/package/package_seal_trace
-          python3 tests/differential/mutation.py "$lean" build/src/package/mutation_trace
-          python3 tests/differential/range.py "$lean" build/src/package/range_trace
-          python3 tests/differential/temporal.py "$lean"
-          python3 tests/differential/package_witness.py "$lean" build/src/package/package_trace
-          "$lean" formal/lean/InputComposition.lean
-          "$lean" formal/lean/SearchPrefix.lean
-          "$lean" formal/lean/MultipartLedger.lean
-          python3 tests/differential/parser_cfg_witness.py "$lean"
+          curl --fail --location --retry 3 "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/$LLVM_ARCHIVE" -o "$RUNNER_TEMP/$LLVM_ARCHIVE"
+          echo "$LLVM_SHA256  $RUNNER_TEMP/$LLVM_ARCHIVE" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/llvm" && tar -xf "$RUNNER_TEMP/$LLVM_ARCHIVE" --strip-components=1 -C "$RUNNER_TEMP/llvm"
+          curl --fail --location --retry 3 "https://github.com/leanprover/lean4/releases/download/v4.19.0/$LEAN_ARCHIVE" -o "$RUNNER_TEMP/$LEAN_ARCHIVE"
+          tar -xf "$RUNNER_TEMP/$LEAN_ARCHIVE" -C "$RUNNER_TEMP"
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/llvm" \
+            -DCMAKE_C_COMPILER="$RUNNER_TEMP/llvm/bin/clang" -DCMAKE_CXX_COMPILER="$RUNNER_TEMP/llvm/bin/clang++"
+          cmake --build build --parallel
+      - run: python3 ci/qualification.py --tier self-contained --tier external --group formal --group contracts --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" --llvm "$RUNNER_TEMP/llvm" --build build --keel external/keel --bitnet external/bitnet.c --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal.json"
+      - name: Platform security checks (BLOCKED on Linux until the cache portability milestone)
+        continue-on-error: true
+        run: python3 ci/qualification.py --tier platform --group formal --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" --work "$RUNNER_TEMP/q"

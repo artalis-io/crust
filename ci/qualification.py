@@ -1,0 +1,271 @@
+"""Canonical CRust qualification inventory and runner.
+
+Hosted CI and frozen qualification both run their checks from this one list,
+so the set of mandatory checks cannot drift between them. Every check
+declares:
+
+  tier      self-contained  needs only this repository and pinned toolchains
+            external        needs a pinned external production repository
+            platform        a platform-specific security property
+  group     the CI job that runs it (static, kernel, frontend, formal, contracts)
+  needs     tools or sources (llvm, lean, keel, bitnet, build)
+  platforms operating systems on which the property is qualified
+
+`--tier release` selects every check. Run it inside
+`src/contracts/lean_model.py release`, which supplies the fresh pinned model
+cache (the runner refuses `release` otherwise).
+
+A selected check whose needs are unavailable, or whose platform is not
+supported, is BLOCKED, never passed. The exit status is 0 only if every
+selected check passed: 1 if any failed, 2 if none failed but some were
+blocked. Results go to `--report` as JSON.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import shlex
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+TIERS = ("self-contained", "external", "platform")
+PINS = {
+    "keel": {"repository": "https://github.com/artalis-io/keel", "revision": "10fad338355998829987d9dd51244799fd4ef087"},
+    "bitnet": {"repository": "https://github.com/artalis-io/bitnet.c", "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"},
+    "llvm": {"version": "22.1.8"},
+    "lean": {"version": "4.19.0"},
+}
+FORMAL_MODULES = ("Ownership", "Construction", "Interface", "Package", "Mutation", "View", "Range",
+                  "InputComposition", "SearchPrefix", "MultipartLedger")
+DIFFERENTIAL = (
+    "compare.py {lean} {kernel}", "resource_cfg.py {lean} {kernel}", "reborrows.py --lean {lean} --kernel {kernel}",
+    "initialization.py --lean {lean} --kernel {kernel}", "conditional_resize_review.py --lean {lean} --kernel {kernel}",
+    "scalar_graph_review.py --graph tests/g2/cfg/mutate.ir --kernel {kernel} --lean {lean}",
+    "consumer_completeness.py --provider-graph tests/g2/cfg/construct.ir --lean {lean} --kernel {kernel}",
+    "symbolic_room.py --lean {lean} --kernel {kernel}", "bound_extents.py --lean {lean} --kernel {kernel}",
+    "c_integer_arithmetic.py --lean {lean}", "arithmetic_entry_environments.py --lean {lean}",
+    "resource_views.py --lean {lean} --kernel {kernel}", "resource_mutation.py --lean {lean} --kernel {kernel}",
+    "construction.py {lean} {kernel}", "package.py {lean} {build}/src/package/package_trace --depth 5",
+    "package_seal.py {lean} {build}/src/package/package_seal_trace", "mutation.py {lean} {build}/src/package/mutation_trace",
+    "range.py {lean} {build}/src/package/range_trace", "temporal.py {lean}",
+    "package_witness.py {lean} {build}/src/package/package_trace", "parser_cfg_witness.py {lean}")
+CONTRACT = "--driver {driver} --lean {lean}"
+
+
+def inventory():
+    """The mandatory checks, in execution order."""
+    checks = [
+        dict(id="static/general-boundary", tier="self-contained", group="static", needs=[],
+             run="python3 ci/general_boundary.py"),
+        dict(id="static/arithmetic-inventory", tier="self-contained", group="static", needs=[],
+             run="python3 ci/arithmetic_inventory.py"),
+        dict(id="kernel/ctest", tier="self-contained", group="kernel", needs=["cxx"],
+             run="cmake -S . -B {work}/kernel -DCRUST_FRONTEND=OFF -DCRUST_SANITIZE=ON -DCMAKE_C_COMPILER={cc} -DCMAKE_CXX_COMPILER={cxx}"
+                 " && cmake --build {work}/kernel --parallel && ctest --test-dir {work}/kernel --output-on-failure"),
+        dict(id="frontend/separation", tier="self-contained", group="frontend", needs=["llvm"],
+             run="python3 tests/generality/separation.py --llvm {llvm}"),
+        dict(id="frontend/ctest-classification", tier="self-contained", group="frontend", needs=["build"],
+             run="python3 ci/qualification.py --classify-ctest {build}",
+             note="every configured CTest case is self-contained or in exactly one class of ci/ctest-classes.json"),
+        dict(id="frontend/ctest", tier="self-contained", group="frontend", needs=["build"], ctest="self-contained",
+             run="ctest --test-dir {build} --output-on-failure --timeout 3600 -E {ctest_exclude}"),
+        dict(id="external/ctest-keel", tier="external", group="frontend", needs=["build", "keel", "keel-build"],
+             ctest="keel", run="ctest --test-dir {build} --output-on-failure --timeout 3600 -R {ctest_keel}",
+             note="CTest cases defined only when the build is configured with CRUST_KEEL_SOURCE"),
+        dict(id="platform/ctest-darwin", tier="platform", group="frontend", needs=["build"], platforms=["Darwin"],
+             run="ctest --test-dir {build} --output-on-failure --timeout 3600 -R {ctest_darwin}",
+             note="CTest cases defined only on Apple platforms"),
+        dict(id="platform/ctest-keel-darwin", tier="platform", group="frontend", needs=["build", "keel", "keel-build"],
+             platforms=["Darwin"], run="ctest --test-dir {build} --output-on-failure --timeout 3600 -R {ctest_keel_darwin}",
+             note="Keel-dependent CTest cases defined only on Apple platforms"),
+    ]
+    checks += [dict(id=f"formal/lean-{m}", tier="self-contained", group="formal", needs=["lean"],
+                    run=f"{{lean}} formal/lean/{m}.lean") for m in FORMAL_MODULES]
+    checks.append(dict(id="formal/local-calls", tier="self-contained", group="formal", needs=["lean", "kernel"],
+                       run="env LEAN_PATH={modules} python3 tests/contracts/local_calls/qualification.py "
+                           "--lean {lean} --kernel {kernel}"))
+    checks += [dict(id="formal/differential-" + cmd.split(".py")[0], tier="self-contained", group="formal",
+                    needs=["lean", "kernel", "build"], run="python3 tests/differential/" + cmd) for cmd in DIFFERENTIAL]
+    checks.append(dict(id="formal/kernel-conditional", tier="self-contained", group="formal", needs=["lean", "kernel"],
+                       run="python3 tests/kernel/conditional.py --lean {lean} --kernel {kernel}"))
+    checks += [
+        dict(id="contracts/typed-memory", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/typed_memory/qualification.py --clang {clang} --audit {audit} --kernel {kernel} "
+                 + CONTRACT + " --modules {modules} --results {results}/typed_memory"),
+        dict(id="contracts/function-effects", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/function_effects/qualification.py " + CONTRACT +
+                 " --clang {clang} --plugin {audit} --modules {modules}"),
+        dict(id="contracts/mutable-receiver", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/mutable_receiver/qualification.py " + CONTRACT +
+                 " --clang {clang} --kernel {kernel} --plugin {audit} --modules {modules} --results {results}/mutable_receiver"),
+        dict(id="contracts/owned-children-f3", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/owned_children/qualification.py " + CONTRACT + " --results {results}/owned_children"),
+        dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
+             run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +
+                 " --clang {clang} --audit {audit} --kernel {kernel} --results {results}/stage_a --interface {keel}"),
+        dict(id="external/allocator-stage-b-bitnet", tier="external", group="contracts",
+             needs=["lean", "build", "llvm", "bitnet"],
+             run="python3 tests/contracts/allocator_instances/qualification.py --suite bitnet_suite.json " + CONTRACT +
+                 " --clang {clang} --audit {audit} --kernel {kernel} --results {results}/stage_b --interface {bitnet}"),
+        dict(id="platform/lean-model-cache-security", tier="platform", group="formal", needs=["lean"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/lean_model/cache.py --lean {lean}",
+             note="the hardened cache's security properties are qualified on macOS/APFS only; Linux equivalents "
+                  "(POSIX ACLs, renameat2) are the pending portability milestone"),
+    ]
+    return checks
+
+
+CLASSES = json.loads((ROOT / "ci/ctest-classes.json").read_text())
+
+
+def regex(names):
+    return "^(" + "|".join(n.replace(".", "\\.").replace("+", "\\+") for n in names) + ")$"
+
+
+def classify_ctest(build):
+    """Fail if a configured CTest case is unclassified for this platform and configuration."""
+    listing = subprocess.run(["ctest", "--test-dir", str(build), "-N"], capture_output=True, text=True, check=True).stdout
+    configured = {line.split()[2] for line in listing.splitlines() if line.strip().startswith("Test") and "#" in line}
+    classes = {name: set(CLASSES[name]["tests"]) for name in ("keel", "keel-darwin", "darwin")}
+    problems = []
+    names = sorted(classes)
+    for i, x in enumerate(names):
+        for y in names[i + 1:]:
+            if classes[x] & classes[y]:
+                problems.append(f"tests in both {x} and {y}: {sorted(classes[x] & classes[y])}")
+    keel = "CRUST_KEEL_SOURCE:PATH=/" in (Path(build) / "CMakeCache.txt").read_text()
+    darwin = platform.system() == "Darwin"
+    present = {"keel": keel, "keel-darwin": keel and darwin, "darwin": darwin}
+    for name, tests in classes.items():
+        expected = tests if present[name] else set()
+        if configured & tests != expected:
+            problems.append(f"class {name} does not match this configuration: missing {sorted(expected - configured)}, "
+                            f"unexpected {sorted((configured & tests) - expected)}")
+    self_contained = configured - set().union(*classes.values())
+    print(f"CTest: {len(configured)} configured = {len(self_contained)} self-contained + "
+          + " + ".join(f"{len(configured & t)} {n}" for n, t in classes.items()))
+    for p in problems:
+        print("unclassified CTest configuration:", p)
+    return 1 if problems else 0
+
+
+def git_revision(path):
+    try:
+        return subprocess.check_output(["git", "-C", path, "rev-parse", "HEAD"], text=True,
+                                       stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def available(args):
+    """Which needs can be met, with the reason for each that cannot."""
+    have, why = {}, {}
+    build = args.build
+    have["cxx"] = bool(args.cxx)
+    have["llvm"] = bool(args.llvm and (args.llvm / "bin/clang").exists())
+    have["lean"] = bool(args.lean and args.lean.exists())
+    have["build"] = bool(build and (build / "CMakeCache.txt").exists())
+    have["kernel"] = bool(build and (build / "src/kernel/crust-ir").exists())
+    for name, path in (("keel", args.keel), ("bitnet", args.bitnet)):
+        revision = git_revision(path) if path else None
+        have[name] = revision == PINS[name]["revision"]
+        if not path:
+            why[name] = f"no {name} checkout given (--{name})"
+        elif revision != PINS[name]["revision"]:
+            why[name] = f"{name} checkout is at {revision}, pinned revision is {PINS[name]['revision']}"
+    have["keel-build"] = bool(have["build"] and "CRUST_KEEL_SOURCE:PATH=/" in (build / "CMakeCache.txt").read_text())
+    if not have["keel-build"]:
+        why["keel-build"] = "the build was not configured with CRUST_KEEL_SOURCE"
+    for name in ("cxx", "llvm", "lean", "build", "kernel"):
+        if not have[name]:
+            why[name] = f"{name} not provided or not built"
+    return have, why
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    cli.add_argument("--tier", action="append", choices=[*TIERS, "release"], default=None)
+    cli.add_argument("--group", action="append", help="only checks of these CI groups")
+    cli.add_argument("--only", action="append", help="only checks whose id starts with this prefix")
+    cli.add_argument("--list", action="store_true", help="print the inventory and exit")
+    for name in ("lean", "llvm", "build", "keel", "bitnet", "work", "results"):
+        cli.add_argument("--" + name, type=Path)
+    cli.add_argument("--cc", default="clang")
+    cli.add_argument("--cxx", default="clang++")
+    cli.add_argument("--report", type=Path)
+    cli.add_argument("--classify-ctest", type=Path, help=argparse.SUPPRESS)
+    args = cli.parse_args()
+    if args.classify_ctest:
+        return classify_ctest(args.classify_ctest)
+    tiers = set(TIERS) if args.tier is None or "release" in args.tier else set(args.tier)
+    release = args.tier is not None and "release" in args.tier
+    checks = [c for c in inventory() if c["tier"] in tiers and (not args.group or c["group"] in args.group)
+              and (not args.only or any(c["id"].startswith(p) for p in args.only))]
+    if args.list:
+        for c in checks:
+            print(f"{c['id']:52} {c['tier']:15} {c['group']:10} needs={','.join(c['needs']) or '-'}"
+                  f"{' platforms=' + ','.join(c['platforms']) if c.get('platforms') else ''}")
+        return 0
+    if release and not os.environ.get("CRUST_LEAN_MODEL_PIN"):
+        sys.exit("release qualification must run inside `lean_model.py release` (no model pin is set)")
+    have, why = available(args)
+    work = (args.work or Path.cwd() / "qualification-work").resolve()
+    results = (args.results or work / "results").resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    results.mkdir(parents=True, exist_ok=True)
+    lean = args.lean.resolve() if args.lean else None
+    modules = os.environ.get("CRUST_LEAN_MODEL_PATH_RESOURCECFG")
+    if not modules and have["lean"]:
+        sys.path.insert(0, str(ROOT / "src/contracts"))
+        import lean_model
+        try:
+            modules = str(lean_model.shared(lean, ("ResourceCFG",)).path)
+        except lean_model.ModelIdentityError as error:
+            have["lean"], why["lean"] = False, f"compiled model unavailable: {error}"
+    build = args.build.resolve() if args.build else None
+    values = dict(lean=lean, llvm=args.llvm.resolve() if args.llvm else None, build=build,
+                  kernel=build / "src/kernel/crust-ir" if build else None,
+                  driver=build / "src/contracts/crust-contracts" if build else None,
+                  audit=build / "src/admission/libcrust-admission-audit.so" if build else None,
+                  clang=(args.llvm.resolve() / "bin/clang") if args.llvm else None,
+                  keel=args.keel.resolve() if args.keel else None, bitnet=args.bitnet.resolve() if args.bitnet else None,
+                  modules=modules, work=work, results=results, cc=args.cc, cxx=args.cxx,
+                  ctest_exclude=regex(CLASSES["keel"]["tests"] + CLASSES["keel-darwin"]["tests"] + CLASSES["darwin"]["tests"]),
+                  ctest_keel=regex(CLASSES["keel"]["tests"]), ctest_darwin=regex(CLASSES["darwin"]["tests"]),
+                  ctest_keel_darwin=regex(CLASSES["keel-darwin"]["tests"]))
+    report = {"platform": platform.system(), "machine": platform.machine(), "release": release,
+              "tiers": sorted(tiers), "pins": PINS, "repository_revision": git_revision(ROOT),
+              "external_revisions": {k: git_revision(v) if v else None for k, v in (("keel", args.keel), ("bitnet", args.bitnet))},
+              "checks": []}
+    for check in checks:
+        record = {k: check[k] for k in ("id", "tier", "group", "needs")}
+        missing = [n for n in check["needs"] if not have.get(n)]
+        unsupported = check.get("platforms") and platform.system() not in check["platforms"]
+        if missing or unsupported:
+            record.update(status="blocked", reason="; ".join(
+                [why.get(n, n + " unavailable") for n in missing] +
+                ([f"not qualified on {platform.system()} ({check.get('note', '')})"] if unsupported else [])))
+        else:
+            command = check["run"].format(**{k: shlex.quote(str(v)) for k, v in values.items() if v is not None})
+            start = time.monotonic()
+            print(f"== {check['id']}", flush=True)
+            run = subprocess.run(command, shell=True, cwd=ROOT)
+            record.update(status="passed" if run.returncode == 0 else "failed", returncode=run.returncode,
+                          seconds=round(time.monotonic() - start, 1), command=command)
+        print(f"{record['status']:8} {check['id']}" + (f"  ({record['reason']})" if "reason" in record else ""),
+              flush=True)
+        report["checks"].append(record)
+    counts = {s: sum(c["status"] == s for c in report["checks"]) for s in ("passed", "failed", "blocked")}
+    report["summary"] = counts
+    print(f"qualification: {counts['passed']} passed, {counts['failed']} failed, {counts['blocked']} blocked")
+    if args.report:
+        args.report.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    return 1 if counts["failed"] else 2 if counts["blocked"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
