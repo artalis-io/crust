@@ -1,0 +1,39 @@
+== warm-hardened-cache swap: 32768.38M
+  warm-hardened-cache rc=0 508.03s wall 308.50s user 152.75s sys rss=6484934656
+  warm-hardened-cache: /private/tmp/crust-bench-harden-cache/ccd33cf928a404d77b386c13d5d9dfdc9a1152b7ae0cd01a288857fc898eeb89
+== invocation-infra-1 swap: 36250.31M
+  invocation-infra-1 rc=0 1.89s wall 1.07s user 0.38s sys rss=358465536
+  invocation-infra-1: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "invocation", "seconds": 1.82, "result": "accepted"}
+== invocation-hard-1 swap: 36202.31M
+  invocation-hard-1 rc=0 1.69s wall 1.26s user 0.38s sys rss=357875712
+  invocation-hard-1: {"tree": "/private/tmp/crust-harden-qual/snapshot", "case": "invocation", "seconds": 1.63, "result": "accepted"}
+== invocation-hard-2 swap: 36154.25M
+  invocation-hard-2 rc=0 1.61s wall 1.25s user 0.34s sys rss=357842944
+  invocation-hard-2: {"tree": "/private/tmp/crust-harden-qual/snapshot", "case": "invocation", "seconds": 1.56, "result": "accepted"}
+== invocation-infra-2 swap: 36114.25M
+  invocation-infra-2 rc=0 1.36s wall 1.05s user 0.28s sys rss=358449152
+  invocation-infra-2: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "invocation", "seconds": 1.31, "result": "accepted"}
+== certificate-infra-1 swap: 36074.25M
+  certificate-infra-1 rc=0 1.65s wall 1.45s user 0.30s sys rss=403374080
+  certificate-infra-1: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "certificate", "seconds": 1.6, "result": "accepted"}
+== certificate-hard-1 swap: 36026.25M
+  certificate-hard-1 rc=0 1.90s wall 1.64s user 0.36s sys rss=403767296
+  certificate-hard-1: {"tree": "/private/tmp/crust-harden-qual/snapshot", "case": "certificate", "seconds": 1.85, "result": "accepted"}
+== certificate-hard-2 swap: 35986.25M
+  certificate-hard-2 rc=0 1.92s wall 1.64s user 0.37s sys rss=403324928
+  certificate-hard-2: {"tree": "/private/tmp/crust-harden-qual/snapshot", "case": "certificate", "seconds": 1.87, "result": "accepted"}
+== certificate-infra-2 swap: 35954.25M
+  certificate-infra-2 rc=0 1.63s wall 1.44s user 0.30s sys rss=402112512
+  certificate-infra-2: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "certificate", "seconds": 1.58, "result": "accepted"}
+== resource_mutation-infra swap: 35930.25M
+  resource_mutation-infra rc=0 8.76s wall 2.26s user 5.97s sys rss=358121472
+  resource_mutation-infra: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+  resource_mutation-infra: Lean agreed on all 88 verdicts; 9 C++ witnesses replayed; 6 corrupted proofs rejected
+== resource_mutation-hard swap: 35770.25M
+  resource_mutation-hard rc=0 9.19s wall 2.47s user 6.22s sys rss=358318080
+  resource_mutation-hard: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+  resource_mutation-hard: Lean agreed on all 88 verdicts; 9 C++ witnesses replayed; 6 corrupted proofs rejected
+== cold-hard swap: 35658.25M
+  cold-hard rc=0 356.54s wall 301.89s user 71.36s sys rss=6524190720
+  cold-hard: {"tree": "/private/tmp/crust-harden-qual/snapshot", "case": "cold", "seconds": 356.48, "result": {"Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370", "ResourceCFG.olean": "23e4d06d12253f5ba09432d142e600313c9f80a80d27b8fd3f88f0dd521df152"}}
+DONE

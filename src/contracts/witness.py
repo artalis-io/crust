@@ -28,18 +28,25 @@ def compile_model(lean, folder, formal, ownership, model, env):
          compiled.source_sha256("ResourceCFG") == sha(model.read_bytes()),
          "compiled model does not match the model sources")
     env.update(LEAN_PATH=f"{compiled.path}:{folder}", TMPDIR=str(folder))
+    return compiled
+
+
+def _model_fields(compiled):
+    # Name the model by the exact sources that were compiled, and record the
+    # compiled artifacts additively. Historical receipts lack `lean_model`.
+    return {"model_sha256": compiled.source_sha256("ResourceCFG"),
+            "ownership_sha256": compiled.source_sha256("Ownership"), "lean_model": compiled.receipt()}
 
 
 def replay(lean, kernel, entries):
     formal, ownership, model, env, version = model_environment(lean)
     result = {"engine": "Lean ResourceCFG", "version": version,
-              "model_sha256": sha(model.read_bytes()), "ownership_sha256": sha(ownership.read_bytes()),
               "scope": "reachable typed ownership states and all return obligations on the supplied CFG",
               "outside": ["C lowering completeness", "native scalar obligation derivation", "external effects"],
               "functions": {}}
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        compile_model(lean, folder, formal, ownership, model, env)
+        result.update(_model_fields(compile_model(lean, folder, formal, ownership, model, env)))
         runner = folder / "Run.lean"
         runner.write_text("import ResourceCFG\n")
         for role, entry in entries.items():
@@ -131,13 +138,13 @@ def replay_function(lean, bound):
     formal, ownership, model, env, version = model_environment(lean)
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        compile_model(lean, folder, formal, ownership, model, env)
+        compiled = compile_model(lean, folder, formal, ownership, model, env)
         (folder / "program.ir").write_bytes(graph.encode())
         accepted, diagnostic = check_candidate(lean, folder, env, certificate, bound)
         need(accepted, "parametric CFG proof failed: " + diagnostic)
     return {"verdict": "accepted", "engine": "Lean ResourceCFG.GraphProof", "version": version,
             "judgment": "SatisfiesSharedReturn", "graph_sha256": sha(graph.encode()),
-            "model_sha256": sha(model.read_bytes()), "ownership_sha256": sha(ownership.read_bytes()),
+            **_model_fields(compiled),
             "witness_sha256": sha(certificate.encode()), "certificate": certificate,
             "checker_sha256": sha(check_module(bound).encode()), "axiom_inventory": diagnostic}
 
@@ -145,7 +152,7 @@ def replay_invocation(lean, graph):
     formal, ownership, model, env, version = model_environment(lean)
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        compile_model(lean,folder,formal,ownership,model,env)
+        compiled = compile_model(lean,folder,formal,ownership,model,env)
         runner = folder / "Run.lean"
         runner.write_text("import ResourceCFG\n")
         source = folder / "invocation.ir"
@@ -156,7 +163,7 @@ def replay_invocation(lean, graph):
              "independent invocation replay refused")
     engine = "Lean ResourceCFG.checkLocalBlocks" if "\nlocal_entry " in graph else "Lean ResourceCFG.safeInvocation"
     return {"engine":engine, "version":version, "verdict":"accepted",
-            "model_sha256":sha(model.read_bytes()), "ownership_sha256":sha(ownership.read_bytes()),
+            **_model_fields(compiled),
             "graph_sha256":sha(graph.encode()), "scope":"closed single-program invocation under bound allocator premises"}
 
 
@@ -238,7 +245,7 @@ def _replay_provider_certificate(lean, graph, certificate, judgment, caller_grap
     formal_dir,ownership,model,env,version = model_environment(lean)
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        compile_model(lean,folder,formal_dir,ownership,model,env)
+        compiled = compile_model(lean,folder,formal_dir,ownership,model,env)
         (folder/"Provider.lean").write_text(certificate)
         replayed = subprocess.run([lean,"-DwarningAsError=true","Provider.lean"],cwd=folder,
                                   env=env,capture_output=True,text=True,timeout=60)
@@ -249,6 +256,5 @@ def _replay_provider_certificate(lean, graph, certificate, judgment, caller_grap
             **({"caller_graph_sha256":sha(caller_graph.encode()), "all_returns":expected_return,
                 "application":"verified universal postcondition through common continuation"} if caller_graph is not None else {}),
             "judgment":judgment,"entry_satisfiable":True,"version":version,
-            "graph_sha256":sha(graph.encode()),"model_sha256":sha(model.read_bytes()),
-            "ownership_sha256":sha(ownership.read_bytes()),"certificate":certificate,
+            "graph_sha256":sha(graph.encode()),**_model_fields(compiled),"certificate":certificate,
             "certificate_sha256":sha(certificate.encode()),"axiom_inventory":replayed.stdout.strip()}

@@ -177,7 +177,7 @@ def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None, e
         formal, ownership, model, env, _ = model_environment(lean)
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            compile_model(lean, directory, formal, ownership, model, env)
+            compiled = compile_model(lean, directory, formal, ownership, model, env)
             (directory/"Run.lean").write_text("import ResourceCFG\n")
             (directory/"provider.ir").write_text(bound["ir"])
             (directory/"image.ir").write_text(image)
@@ -188,7 +188,7 @@ def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None, e
                 raise ValueError("independent linked replay refused: " + checked.stdout + checked.stderr)
         if expected_return is not None:
             result["all_feasible_returns_equal"] = expected_return
-        result.update(cross_unit_import="checked", ownership="native-invocation-checked", caller_replay="accepted",
+        result.update(linked_lean_model=compiled.receipt(), cross_unit_import="checked", ownership="native-invocation-checked", caller_replay="accepted",
                       caller_graph=image, provider_graph=bound["ir"], provider_entry=provider_entry,
                       caller_graph_sha256=sha(image.encode()), caller_record=int(caller_record),
                       caller_member=caller_member, provider_record=0, provider_member=ordinal,

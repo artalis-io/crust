@@ -1,0 +1,54 @@
+configure rc=0 6s rss=56410112
+build rc=0 15s rss=1608204288
+cache-test rc=0 70s rss=225361920
+model /private/tmp/crust-harden-qual/release/crust-release.8g2mdywb/lean-model.4wwipt5w
+ctest rc=0 829s rss=184467456
+manifest-after-ctest rc=0
+lean-Ownership rc=0 2s rss=371212288
+lean-Construction rc=0 0s rss=359727104
+lean-Interface rc=0 1s rss=235159552
+lean-Package rc=0 0s rss=376094720
+lean-Mutation rc=0 1s rss=379731968
+lean-View rc=0 0s rss=360185856
+lean-Range rc=0 1s rss=427376640
+lean-InputComposition rc=0 1s rss=363167744
+lean-SearchPrefix rc=0 0s rss=353550336
+lean-MultipartLedger rc=0 1s rss=387170304
+local-calls rc=0 15s rss=359006208
+diff-compare rc=0 9s rss=392511488
+diff-resource_cfg rc=0 38s rss=428507136
+diff-reborrows rc=0 4s rss=357711872
+diff-initialization rc=0 6s rss=358711296
+diff-conditional_resize_review rc=0 5s rss=358465536
+diff-scalar_graph_review rc=0 6s rss=384040960
+diff-consumer_completeness rc=0 5s rss=384253952
+diff-symbolic_room rc=0 8s rss=359661568
+diff-bound_extents rc=0 3s rss=358793216
+diff-c_integer_arithmetic rc=0 3s rss=356630528
+diff-arithmetic_entry_environments rc=0 4s rss=875331584
+diff-resource_views rc=0 9s rss=359071744
+diff-resource_mutation rc=0 12s rss=358088704
+diff-construction rc=0 5s rss=381517824
+diff-package rc=0 3s rss=379207680
+diff-package_seal rc=0 1s rss=378322944
+diff-mutation rc=0 2s rss=383959040
+diff-range rc=0 1s rss=435716096
+diff-temporal rc=0 2s rss=330907648
+diff-package_witness rc=0 4s rss=389660672
+diff-parser_cfg_witness rc=0 2s rss=417513472
+kernel-conditional rc=0 7s rss=359235584
+typed-memory rc=0 15s rss=376143872
+function-effects rc=0 13s rss=419135488
+mutable-receiver rc=0 7s rss=395231232
+owned-children rc=0 10s rss=403521536
+stage-a rc=0 34s rss=358662144
+stage-b rc=0 13s rss=358334464
+manifest-after-run rc=0
+release rc=0 1525s rss=6387499008
+total 1616s
+manifest-final rc=0
+static-model-compile-sites        0
+release-builds 2 [['Ownership', 'ResourceCFG'], ['Temporal']]
+release-verification passed
+release-returncode 0
+DONE

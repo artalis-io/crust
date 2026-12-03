@@ -1,6 +1,6 @@
 # Proposal: hardening the shared compiled Lean model
 
-Status: **proposal, not implemented.** This addresses the open findings of the
+Status: **approved and implemented** in `src/contracts/lean_model.py`. The implemented mechanism is described in [lean-model-cache.md](lean-model-cache.md), which supersedes this proposal where they differ. The main difference: checks never load the shared entry by pathname. Each check loads a private clone made from the validated descriptors and hashes it. Original proposal follows. This addresses the open findings of the
 independent review ([review](../tests/contracts/lean_model/receipts/review.md))
 of the qualified infrastructure layer ([lean-model-cache.md](lean-model-cache.md)).
 It changes no formal semantics, no checker behaviour, no verification inputs

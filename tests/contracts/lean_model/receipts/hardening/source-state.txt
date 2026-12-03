@@ -1,0 +1,8 @@
+7ce4546f311bf7b0944d0d09151ec028f345f50c
+ M docs/lean-model-cache-hardening.md
+ M docs/lean-model-cache.md
+ M src/contracts/lean_model.py
+ M src/contracts/linked_provider.py
+ M src/contracts/witness.py
+ M tests/contracts/lean_model/cache.py
+?? tests/contracts/lean_model/receipts/hardening-review.md
