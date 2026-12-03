@@ -111,10 +111,10 @@ def inventory():
              run="python3 tests/contracts/allocator_instances/qualification.py --suite bitnet_suite.json " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --results {results}/stage_b --interface {bitnet}"),
         dict(id="platform/lean-model-cache-security", tier="platform", group="formal", needs=["lean"],
-             platforms=["Darwin"],
+             platforms=["Darwin", "Linux"],
              run="python3 tests/contracts/lean_model/cache.py --lean {lean}",
-             note="the hardened cache's security properties are qualified on macOS/APFS only; Linux equivalents "
-                  "(POSIX ACLs, renameat2) are the pending portability milestone"),
+             note="the cache's filesystem security properties, qualified on macOS/APFS and on Linux (ext4) "
+                  "as an unprivileged user; requires setfacl on Linux"),
     ]
     return checks
 

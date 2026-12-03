@@ -10,6 +10,8 @@ non-reproducible rebuilds, timeouts, clean mode, receipt provenance and
 historical receipt compatibility, and isolated release runs.
 """
 import argparse
+import ctypes
+import errno
 import fcntl
 import json
 import os
@@ -25,6 +27,46 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src/contracts"))
 import lean_model as lm  # noqa: E402
 from lean_model import ModelIdentityError  # noqa: E402
+
+DARWIN = sys.platform == "darwin"
+LIB = ".dylib" if DARWIN else ".so"
+if not DARWIN and not shutil.which("setfacl"):
+    raise SystemExit("FAILED: setfacl (the acl package) is required to test Linux ACL handling")
+
+
+# On Linux a write-granting named ACL entry raises the ACL mask, which is reflected in the
+# group mode bits, so the mode test refuses it first. The case the ACL test alone decides
+# (a named read-only entry) is checked separately.
+GRANT_REFUSAL = "ACL" if DARWIN else "writable"
+
+
+def copy_tree(src, dst):
+    """A private copy of a toolchain: an APFS clone on macOS, a full copy on Linux."""
+    subprocess.run(["cp", "-cR", src, dst] if DARWIN else ["cp", "-a", src, dst], check=True)
+
+
+def grant_acl(path, default=False):
+    """Give another principal write access through an extended ACL."""
+    if DARWIN:
+        subprocess.run(["chmod", "+a", "everyone allow write,add_file,delete_child", path], check=True)
+    else:
+        subprocess.run(["setfacl", *(["-d"] if default else []), "-m", "u:nobody:rwx", path], check=True)
+
+
+def clear_acl(*paths):
+    subprocess.run(["chmod", "-N", *paths] if DARWIN else ["setfacl", "-b", *paths], check=True)
+
+
+def fd_path(fd):
+    """Test-only: the pathname behind a descriptor, used to scope a simulation, never as identity evidence."""
+    if DARWIN:
+        return fcntl.fcntl(fd, 50, bytes(1024)).rstrip(b"\0").decode()  # F_GETPATH
+    return os.readlink(f"/proc/self/fd/{fd}")
+
+
+# Fixtures are built with a fixed umask so their permissions do not depend on the host
+# (Ubuntu user accounts default to 002, which would make every created directory group-writable).
+os.umask(0o022)
 
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("--lean", required=True, type=Path)
@@ -177,10 +219,10 @@ with tempfile.TemporaryDirectory() as work:
             "DYLD_INSERT_LIBRARIES")
     os.environ.pop("DYLD_INSERT_LIBRARIES")
 
-    # A changed toolchain (an APFS clone with one library file altered) is a different identity.
+    # A changed toolchain (a private copy with one library file altered) is a different identity.
     prefix = Path(subprocess.check_output([LEAN, "--print-prefix"], text=True).strip()).resolve()
     toolchain = WORK / "toolchain"
-    subprocess.run(["cp", "-cR", prefix, toolchain], check=True)
+    copy_tree(prefix, toolchain)
     lake = next((toolchain / "lib/lean/Lake").rglob("*.olean"))
     lake.chmod(0o644)
     with open(lake, "ab") as f:
@@ -193,13 +235,13 @@ with tempfile.TemporaryDirectory() as work:
     check("the restored toolchain clone has the original identity",
           lm.identity(toolchain / "bin/lean", ("Top",), formal)[1]["toolchain"]["library_sha256"]
           == inputs["toolchain"]["library_sha256"])
-    acl_target = toolchain / "lib/lean/libInit_shared.dylib"
-    subprocess.run(["chmod", "+a", "everyone allow write", acl_target], check=True)
+    acl_target = toolchain / ("lib/lean/libInit_shared" + LIB)
+    grant_acl(acl_target)
     lm._toolchains.clear()
     refused("a toolchain file with an access-granting ACL is refused",
             lambda: lm.identity(toolchain / "bin/lean", ("Top",), formal), "writable")
-    subprocess.run(["chmod", "-N", acl_target], check=True)
-    shutil.copy(toolchain / "lib/lean/libleanshared.dylib", toolchain / "lib/libleanshared.dylib")
+    clear_acl(acl_target)
+    shutil.copy(toolchain / ("lib/lean/libleanshared" + LIB), toolchain / ("lib/libleanshared" + LIB))
     lm._toolchains.clear()
     check("a library placed earlier on the binary's rpath changes the identity",
           lm.identity(toolchain / "bin/lean", ("Top",), formal)[0] != altered[0] and
@@ -215,6 +257,16 @@ with tempfile.TemporaryDirectory() as work:
     lm._compile = original_compile
     check("compilation uses the identified toolchain binary", compiled_with == [prefix / "bin/lean"] * 2)
     check("the cache root is private", (cache.stat().st_mode & 0o777) == 0o700)
+    fresh = WORK / "umask002/a/b/cache"
+    job = subprocess.run([sys.executable, "-c",
+                          "import os, sys, pathlib, tempfile; os.umask(0o002); "
+                          f"sys.path.insert(0, {str(ROOT / 'src/contracts')!r}); import lean_model as lm; "
+                          f"os.environ['CRUST_LEAN_MODEL_CACHE'] = {str(fresh)!r}; "
+                          f"lm.shared({str(LEAN)!r}, ('Top',), formal=pathlib.Path({str(formal)!r}))"],
+                         capture_output=True, text=True)
+    check("first use under umask 002 succeeds with private intermediate directories",
+          job.returncode == 0 and all((d.stat().st_mode & 0o077) == 0
+                                      for d in (WORK / "umask002", WORK / "umask002/a", WORK / "umask002/a/b", fresh)))
     check("Lean receives a private clone inside the scratch directory", (WORK / "scratch") in model.path.parents)
     check("the clone's digests are the recorded digests", model.digests == model.provenance["artifacts"])
     check("the compiled model runs", run_top(model, WORK) == "42")
@@ -242,7 +294,7 @@ with tempfile.TemporaryDirectory() as work:
 
     def foreign_fstat(fd):
         st = real_fstat(fd)
-        where = fcntl.fcntl(fd, 50, bytes(1024)).rstrip(b"\0").decode()  # F_GETPATH
+        where = fd_path(fd)
         if where.startswith(str(entry) + "/") and where.endswith(".olean"):
             return os.stat_result((st.st_mode, st.st_ino, st.st_dev, st.st_nlink, st.st_uid + 1, *st[5:10]))
         return st
@@ -251,13 +303,58 @@ with tempfile.TemporaryDirectory() as work:
             "not owned")
     os.fstat = real_fstat
     acl_dir = scratch_dir()
-    subprocess.run(["chmod", "+a", "everyone allow add_file,write,delete_child", acl_dir], check=True)
+    grant_acl(acl_dir)
     refused("a scratch directory with an access-granting ACL is refused",
-            lambda: lm.shared(LEAN, ("Top",), scratch=acl_dir, formal=formal), "ACL")
-    deny_dir = scratch_dir()
-    subprocess.run(["chmod", "+a", "everyone deny delete", deny_dir], check=True)
-    check("a deny-only ACL is accepted", lm.shared(LEAN, ("Top",), scratch=deny_dir, formal=formal).key == key)
-    subprocess.run(["chmod", "-N", deny_dir, acl_dir], check=True)
+            lambda: lm.shared(LEAN, ("Top",), scratch=acl_dir, formal=formal), GRANT_REFUSAL)
+    clear_acl(acl_dir)
+    if DARWIN:
+        deny_dir = scratch_dir()
+        subprocess.run(["chmod", "+a", "everyone deny delete", deny_dir], check=True)
+        check("a deny-only ACL is accepted", lm.shared(LEAN, ("Top",), scratch=deny_dir, formal=formal).key == key)
+        clear_acl(deny_dir)
+    else:
+        # Linux: the four ACL states are distinguished; only an absent ACL is accepted.
+        base_dir = scratch_dir()
+        subprocess.run(["setfacl", "-m", "u::rwx,g::---,o::---", base_dir], check=True)
+        # ext4 stores no attribute for an ACL equivalent to the mode bits, so this is the absent state.
+        check("a minimal (base-entry) POSIX ACL is accepted as absent",
+              lm.linux_acl_state(path=base_dir)[0] == "absent" and
+              lm.shared(LEAN, ("Top",), scratch=base_dir, formal=formal).key == key)
+        read_dir = scratch_dir()
+        subprocess.run(["setfacl", "-m", "u:nobody:r-x", read_dir], check=True)
+        check("a named read-only POSIX ACL entry is classified extended", lm.linux_acl_state(path=read_dir)[0] == "extended")
+        refused("an extended POSIX ACL is refused even without write", lambda: lm.shared(
+            LEAN, ("Top",), scratch=read_dir, formal=formal), "ACL")
+        inherit_dir = scratch_dir()
+        grant_acl(inherit_dir, default=True)
+        check("an inheritable default ACL is classified extended", lm.linux_acl_state(path=inherit_dir)[0] == "extended")
+        refused("an inheritable default ACL is refused", lambda: lm.shared(
+            LEAN, ("Top",), scratch=inherit_dir, formal=formal), "ACL")
+        clear_acl(read_dir, inherit_dir)
+        real_listxattr, real_getxattr = os.listxattr, os.getxattr
+        probe_dir = scratch_dir()
+
+        def fake_listxattr(error=None, names=None):
+            def fake(target=None, *a, **kw):
+                if str(target) == str(probe_dir):
+                    if error:
+                        raise OSError(error, os.strerror(error))
+                    return names
+                return real_listxattr(target, *a, **kw)
+            return fake
+        for label, fake, needle in (
+                ("an unreadable ACL is refused, not assumed safe", fake_listxattr(error=errno.EACCES), "ACL unreadable"),
+                ("an unsupported ACL mechanism is refused, not assumed safe", fake_listxattr(error=errno.ENOTSUP),
+                 "ACL unsupported"),
+                ("an NFSv4 ACL is refused", fake_listxattr(names=["system.nfs4_acl"]), "ACL")):
+            os.listxattr = fake
+            refused(label, lambda: lm.shared(LEAN, ("Top",), scratch=probe_dir, formal=formal), needle)
+            os.listxattr = real_listxattr
+        os.listxattr = fake_listxattr(names=[lm.POSIX_ACL_ACCESS])
+        os.getxattr = lambda target=None, *a, **kw: b"junk" if str(target) == str(probe_dir) else real_getxattr(target, *a, **kw)
+        refused("a malformed POSIX ACL is refused as unreadable",
+                lambda: lm.shared(LEAN, ("Top",), scratch=probe_dir, formal=formal), "malformed")
+        os.listxattr, os.getxattr = real_listxattr, real_getxattr
     loose_parent = WORK / "loose-parent"
     loose_parent.mkdir()
     loose_parent.chmod(0o755)
@@ -308,9 +405,45 @@ with tempfile.TemporaryDirectory() as work:
     (entry / "sources/Extra.lean").write_text("")
     refused("an unexpected source file is refused", lambda: use(cache, formal), "unexpected source")
     (entry / "sources/Extra.lean").unlink()
-    subprocess.run(["chmod", "+a", "everyone allow write", artifact], check=True)
-    refused("an artifact with an access-granting ACL is refused", lambda: use(cache, formal), "ACL")
-    subprocess.run(["chmod", "-N", artifact], check=True)
+    grant_acl(artifact)
+    refused("an artifact with an access-granting ACL is refused", lambda: use(cache, formal), GRANT_REFUSAL)
+    clear_acl(artifact)
+    if not DARWIN:
+        # Descriptor-based ACL decisions (artifacts are checked through open descriptors).
+        subprocess.run(["setfacl", "-m", "u:nobody:r--", artifact], check=True)
+        refused("an artifact with a named read-only ACL entry is refused at the descriptor",
+                lambda: use(cache, formal), "ACL")
+        clear_acl(artifact)
+        real_listxattr = os.listxattr
+
+        def fd_fake(error=None, names=None):
+            def fake(target=None, *a, **kw):
+                if isinstance(target, int) and fd_path(target) == str(artifact):
+                    if error:
+                        raise OSError(error, os.strerror(error))
+                    return names
+                return real_listxattr(target, *a, **kw)
+            return fake
+        for label, fake, needle in (
+                ("an artifact whose ACL is unreadable is refused at the descriptor", fd_fake(error=errno.EACCES), "ACL unreadable"),
+                ("an artifact on a filesystem without attribute support is refused at the descriptor",
+                 fd_fake(error=errno.ENOTSUP), "ACL unsupported"),
+                ("an artifact with an uninterpreted access attribute is refused at the descriptor",
+                 fd_fake(names=["system.cifs_acl"]), "ACL")):
+            os.listxattr = fake
+            refused(label, lambda: use(cache, formal), needle)
+            os.listxattr = real_listxattr
+        real_fs = lm._linux_filesystem
+        lm._linux_filesystem = lambda fd=None, path=None: 0x6969 if fd is not None and fd_path(fd) == str(artifact) \
+            else real_fs(fd=fd, path=path)
+        refused("an artifact on an unqualified filesystem type (NFS) is refused", lambda: use(cache, formal),
+                "not a qualified local filesystem")
+        lm._linux_filesystem = real_fs
+    real_clone = lm._clone
+    lm._clone = lambda *a: (real_clone(*a), (0, 0))[1]
+    refused("a clone that is not the file just copied is refused", lambda: use(cache, formal),
+            "not the file that was copied")
+    lm._clone = real_clone
     check("the restored entry validates", use(cache, formal).digests == model.digests)
     lm._fclonefileat, saved_clone = None, lm._fclonefileat
     check("the byte-copy fallback yields the same validated artifacts", use(cache, formal).digests == model.digests)
@@ -408,7 +541,7 @@ with tempfile.TemporaryDirectory() as work:
                    "released = time.time(); fcntl.flock(fd, fcntl.LOCK_UN); print(released, flush=True)", race)
     check("a reader holds the shared lock", holder.stdout.readline().strip() == "held")
     swap_times, real_swap = [], lm._swap
-    lm._swap = lambda a, b: (swap_times.append(time.time()), real_swap(a, b))[1]
+    lm._swap = lambda *a: (swap_times.append(time.time()), real_swap(*a))[1]
     lm.shared(LEAN, ("Top",), formal=racers, rebuild=True)
     lm._swap = real_swap
     swapped = swap_times[0]
@@ -422,6 +555,16 @@ with tempfile.TemporaryDirectory() as work:
     lm._compile = original_compile
     check("the published entry survives a refused rebuild", use(race, racers).digests == before)
     check("no residue after a refused rebuild", not any((race / ".staging").iterdir()))
+    real_exchange = lm._exchange_call
+    for label, call, needle in (("a rebuild without an atomic exchange is refused", None, "unavailable"),
+                                ("a rebuild whose atomic exchange fails is refused", lambda *a: (ctypes.set_errno(errno.EINVAL), -1)[1],
+                                 "exchange failed")):
+        lm._exchange_call = call
+        refused(label, lambda: lm.shared(LEAN, ("Top",), formal=racers, rebuild=True), needle)
+        lm._exchange_call = real_exchange
+        check(label.replace("is refused", "keeps the published entry, sealed"),
+              use(race, racers).digests == before and not any((race / ".staging").iterdir()) and
+              ((race / race_key).stat().st_mode & 0o777) == 0o555)
     race_entry = race / race_key
     loosen(race_entry)
     (race_entry / "Base.olean").write_bytes(b"damaged")

@@ -64,6 +64,7 @@ jobs:
             -DCMAKE_C_COMPILER="$RUNNER_TEMP/llvm/bin/clang" -DCMAKE_CXX_COMPILER="$RUNNER_TEMP/llvm/bin/clang++"
           cmake --build build --parallel
       - run: python3 ci/qualification.py --tier self-contained --tier external --group formal --group contracts --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" --llvm "$RUNNER_TEMP/llvm" --build build --keel external/keel --bitnet external/bitnet.c --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal.json"
-      - name: Platform security checks (BLOCKED on Linux until the cache portability milestone)
-        continue-on-error: true
-        run: python3 ci/qualification.py --tier platform --group formal --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" --work "$RUNNER_TEMP/q"
+      - name: Platform security checks (model cache, as the unprivileged runner user)
+        run: |
+          sudo apt-get install -y acl
+          python3 ci/qualification.py --tier platform --group formal --lean "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal-platform.json"

@@ -50,6 +50,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -118,21 +119,20 @@ if _acl_api:
     _libc.acl_free.argtypes = [ctypes.c_void_p]
 
 
-def _allow_acl(*, fd=None, path=None):
-    """True if the object carries an extended ACL with any allow entry (macOS).
-
-    Deny-only ACLs (such as a home directory's "everyone deny delete") cannot
-    grant access and are accepted.
-    """
+def _darwin_allow_acl(fd, path):
+    """macOS extended ACL: True if any allow entry exists (deny-only ACLs grant nothing)."""
     if not _acl_api:
-        return False
+        raise ModelIdentityError("the macOS ACL interface is unavailable; permissions cannot be established")
     ctypes.set_errno(0)
     acl = _libc.acl_get_fd_np(fd, ACL_TYPE_EXTENDED) if fd is not None else \
         _libc.acl_get_link_np(os.fsencode(path), ACL_TYPE_EXTENDED)
     if not acl:
-        if ctypes.get_errno() in (errno.ENOENT, 0):
+        err = ctypes.get_errno()
+        if err in (errno.ENOENT, 0):
             return False
-        raise ModelIdentityError(f"cannot read the ACL of {path or 'an open file'}")
+        state = "unsupported" if err in (errno.ENOTSUP, errno.EOPNOTSUPP) else "unreadable"
+        raise ModelIdentityError(f"cannot establish the permissions of {path or 'an open file'}: "
+                                 f"ACL {state} ({os.strerror(err)})")
     try:
         entry, which = ctypes.c_void_p(), ACL_FIRST_ENTRY
         while _libc.acl_get_entry(acl, which, ctypes.byref(entry)) == 0:
@@ -143,6 +143,76 @@ def _allow_acl(*, fd=None, path=None):
         return False
     finally:
         _libc.acl_free(acl)
+
+
+POSIX_ACL_ACCESS, POSIX_ACL_DEFAULT = "system.posix_acl_access", "system.posix_acl_default"
+ACL_USER_OBJ, ACL_GROUP_OBJ, ACL_OTHER = 0x01, 0x04, 0x20
+# Local filesystems whose permission model is mode bits plus POSIX ACLs exposed as
+# system.posix_acl_* (statfs f_type magic). Any other type (network, FUSE, overlay,
+# pseudo filesystems) is refused: its effective permissions cannot be established here.
+LINUX_FILESYSTEMS = {0xEF53: "ext4", 0x58465342: "xfs", 0x9123683E: "btrfs", 0x01021994: "tmpfs"}
+
+
+def _linux_filesystem(fd=None, path=None):
+    """The statfs f_type magic of the filesystem holding an object."""
+    buffer = ctypes.create_string_buffer(256)
+    ctypes.set_errno(0)
+    rc = _libc.fstatfs(fd, buffer) if fd is not None else _libc.statfs(os.fsencode(path), buffer)
+    if rc != 0:
+        raise ModelIdentityError(f"cannot establish the filesystem of {path or 'an open file'}: "
+                                 f"{os.strerror(ctypes.get_errno())}")
+    return ctypes.c_long.from_buffer(buffer).value   # f_type is the first (long) field of struct statfs
+
+
+def linux_acl_state(*, fd=None, path=None):
+    """Classify a Linux object's ACL: absent, extended, unreadable or unsupported, with a detail.
+
+    A POSIX access ACL is extended when it has any entry other than the owner,
+    owning-group and other entries; a default (inheritable) ACL counts as
+    extended, and so does any other system.* attribute (NFSv4, CIFS/SMB and
+    other ACL schemes), which this code does not interpret. Objects on a
+    filesystem outside LINUX_FILESYSTEMS are unsupported.
+    """
+    magic = _linux_filesystem(fd=fd, path=path)
+    if magic not in LINUX_FILESYSTEMS:
+        return "unsupported", f"filesystem type {magic:#x} is not a qualified local filesystem"
+    try:
+        names = os.listxattr(fd) if fd is not None else os.listxattr(path, follow_symlinks=False)
+    except OSError as error:
+        unsupported = error.errno in (errno.ENOTSUP, errno.EOPNOTSUPP)
+        return ("unsupported" if unsupported else "unreadable"), os.strerror(error.errno)
+    other = [n for n in names if n.startswith("system.") and n not in (POSIX_ACL_ACCESS, POSIX_ACL_DEFAULT)]
+    if other:
+        return "extended", "uninterpreted access attribute " + ", ".join(sorted(other))
+    if POSIX_ACL_DEFAULT in names:
+        return "extended", "inheritable default POSIX ACL"
+    if POSIX_ACL_ACCESS in names:
+        try:
+            data = os.getxattr(fd, POSIX_ACL_ACCESS) if fd is not None else \
+                os.getxattr(path, POSIX_ACL_ACCESS, follow_symlinks=False)
+        except OSError as error:
+            return "unreadable", os.strerror(error.errno)
+        if len(data) < 4 or (len(data) - 4) % 8 or int.from_bytes(data[:4], "little") != 2:
+            return "unreadable", "malformed POSIX ACL"
+        tags = {int.from_bytes(data[i:i + 2], "little") for i in range(4, len(data), 8)}
+        if tags - {ACL_USER_OBJ, ACL_GROUP_OBJ, ACL_OTHER}:
+            return "extended", "extended POSIX ACL entries"
+    return "absent", ""
+
+
+def _allow_acl(*, fd=None, path=None):
+    """True if an ACL may grant access beyond the mode bits; raises when that cannot be established."""
+    if sys.platform == "darwin":
+        return _darwin_allow_acl(fd, path)
+    if sys.platform.startswith("linux"):
+        state, detail = linux_acl_state(fd=fd, path=path)
+        if state == "absent":
+            return False
+        if state == "extended":
+            return True
+        raise ModelIdentityError(f"cannot establish the permissions of {path or 'an open file'}: "
+                                 f"ACL {state} ({detail})")
+    raise ModelIdentityError(f"ACL inspection is not implemented on {sys.platform}; permissions cannot be established")
 
 
 def _trusted_owner(st):
@@ -193,7 +263,7 @@ def secure_directory(path, what, *, private=False, root_owned=False):
         if st.st_mode & 0o022 and not st.st_mode & stat.S_ISVTX:
             raise ModelIdentityError(f"{what}: {candidate} is writable by other users")
         if _allow_acl(path=candidate):
-            raise ModelIdentityError(f"{what}: {candidate} has an access-granting ACL")
+            raise ModelIdentityError(f"{what}: {candidate} has an access-granting (extended) ACL")
         current = candidate
     st = os.lstat(current)
     if st.st_uid != _uid() and not (root_owned and st.st_uid == 0):
@@ -233,7 +303,7 @@ def _check_fd(fd, *, directory, what, private=False, single_link=True):
     if not directory and single_link and st.st_nlink != 1:
         raise ModelIdentityError(f"{what} has additional hard links")
     if _allow_acl(fd=fd):
-        raise ModelIdentityError(f"{what} has an access-granting ACL")
+        raise ModelIdentityError(f"{what} has an access-granting (extended) ACL")
     return st
 
 
@@ -371,7 +441,7 @@ def _secure_executable(path):
     raise ModelIdentityError(f"too many symlinks from {path}")
 
 
-UNSAFE_ENV = ("DYLD_", "LD_PRELOAD", "LD_LIBRARY_PATH", "LEAN_SYSROOT", "LEAN_CC")
+UNSAFE_ENV = ("DYLD_", "LD_PRELOAD", "LD_LIBRARY_PATH", "LD_AUDIT", "GLIBC_TUNABLES", "LEAN_SYSROOT", "LEAN_CC")
 
 
 def toolchain(lean, formal=FORMAL):
@@ -411,7 +481,11 @@ def toolchain(lean, formal=FORMAL):
     library, count = hashlib.sha256(), 0
     for path in sorted(prefix.rglob("*")):
         st = os.lstat(path)
-        if not _trusted_owner(st) or st.st_mode & 0o022 or (not stat.S_ISLNK(st.st_mode) and _allow_acl(path=path)):
+        if not _trusted_owner(st):
+            raise ModelIdentityError(f"Lean toolchain file {path} is not owned by root or the verifier")
+        # A symlink's own mode bits are meaningless on Linux (always 0777); replacing
+        # it requires writing its directory, which this walk also checks.
+        if not stat.S_ISLNK(st.st_mode) and (st.st_mode & 0o022 or _allow_acl(path=path)):
             raise ModelIdentityError(f"Lean toolchain file {path} is writable by other users")
         if stat.S_ISLNK(st.st_mode):
             target = (path.parent / os.readlink(path)).resolve()
@@ -420,7 +494,7 @@ def toolchain(lean, formal=FORMAL):
             continue
         loaded = stat.S_ISREG(st.st_mode) and (
             path.parent == prefix / "bin" or
-            (path.parent in rpaths and path.suffix in (".dylib", ".so", ".dll")) or
+            (path.parent in rpaths and re.search(r"\.(dylib|so|dll)(\.[0-9]+)*$", path.name)) or
             (path.is_relative_to(libdir) and path.suffix == ".olean"))
         if loaded:
             with _opened(path, FILE_FLAGS) as fd:
@@ -549,7 +623,11 @@ def cache_root():
 def _open_root(create):
     root = cache_root()
     if create and not os.path.lexists(root):
-        os.makedirs(root, mode=0o700, exist_ok=True)
+        mask = os.umask(0o077)   # every created component private, whatever the caller's umask
+        try:
+            os.makedirs(root, mode=0o700, exist_ok=True)
+        finally:
+            os.umask(mask)
     real = secure_directory(root, "cache root", private=True)
     fd = os.open(real, DIR_FLAGS)
     try:
@@ -598,9 +676,14 @@ if _fclonefileat is not None:
 
 
 def _clone(src_fd, dst_dir_fd, name):
-    """Copy an open file into a directory: an APFS clone when available, else a byte copy."""
+    """Copy an open file into a directory: an APFS clone where available, else a byte copy.
+
+    Returns the (device, inode) of the file created, so the caller can confirm
+    that the file it reopens and hashes is that file.
+    """
     if _fclonefileat is not None and _fclonefileat(src_fd, dst_dir_fd, os.fsencode(name), 0) == 0:
-        return
+        st = os.stat(name, dir_fd=dst_dir_fd, follow_symlinks=False)
+        return st.st_dev, st.st_ino
     fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=dst_dir_fd)
     try:
         offset = 0
@@ -609,6 +692,8 @@ def _clone(src_fd, dst_dir_fd, name):
             while view:
                 view = view[os.write(fd, view):]
             offset += len(chunk)
+        st = os.fstat(fd)
+        return st.st_dev, st.st_ino
     finally:
         os.close(fd)
 
@@ -617,16 +702,18 @@ def _materialize(efd, artifacts, scratch, what):
     """Clone validated artifacts into a private directory and hash the clones Lean will load."""
     scratch = secure_directory(scratch, "scratch directory", private=True)
     private = Path(tempfile.mkdtemp(prefix="lean-model.", dir=scratch))
-    digests = {}
+    digests, created = {}, {}
     with _opened(private, DIR_FLAGS, what="private model directory") as pfd:
         _check_fd(pfd, directory=True, private=True, what="private model directory")
         for name in artifacts:
             with _opened(name, FILE_FLAGS, efd, f"{what} {name}") as src:
                 _check_fd(src, directory=False, what=f"{what} {name}")
-                _clone(src, pfd, name)
+                created[name] = _clone(src, pfd, name)
         for name in artifacts:
             with _opened(name, FILE_FLAGS, pfd, f"private {name}") as fd:
-                _check_fd(fd, directory=False, what=f"private {name}")
+                st = _check_fd(fd, directory=False, what=f"private {name}")
+                if (st.st_dev, st.st_ino) != created[name]:
+                    raise ModelIdentityError(f"private {name} is not the file that was copied")
                 os.fchmod(fd, 0o400)
                 digests[name] = _hash_fd(fd)
     return private, digests
@@ -713,16 +800,40 @@ def _log_build(root_fd, record):
 
 
 RESIDUE_SECONDS = 24 * 3600
-RENAME_SWAP = 0x2
-_renamex_np = getattr(_libc, "renamex_np", None)
-if _renamex_np is not None:
-    _renamex_np.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+RENAME_SWAP = RENAME_EXCHANGE = 0x2   # macOS renameatx_np / Linux renameat2
 
 
-def _swap(a, b):
-    """Atomically exchange two directories (macOS renamex_np RENAME_SWAP)."""
-    if _renamex_np is None or _renamex_np(os.fsencode(a), os.fsencode(b), RENAME_SWAP) != 0:
-        raise ModelIdentityError(f"atomic directory exchange failed: {os.strerror(ctypes.get_errno())}")
+def _platform_exchange():
+    """The platform's atomic directory exchange, or None when it has none."""
+    if sys.platform == "darwin":
+        fn = getattr(_libc, "renameatx_np", None)
+    elif sys.platform.startswith("linux"):
+        fn = getattr(_libc, "renameat2", None)
+    else:
+        fn = None
+    if fn is None:
+        return None
+    fn.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    fn.restype = ctypes.c_int
+    return lambda dir_a, name_a, dir_b, name_b: fn(dir_a, os.fsencode(name_a), dir_b, os.fsencode(name_b), RENAME_EXCHANGE)
+
+
+_exchange_call = _platform_exchange()
+
+
+def _swap(dir_a, name_a, dir_b, name_b):
+    """Atomically exchange two directory entries relative to open directories.
+
+    There is no non-atomic fallback: if the exchange is unavailable or fails
+    (for example a filesystem without RENAME_EXCHANGE), the rebuild is refused.
+    """
+    if _exchange_call is None:
+        raise ModelIdentityError("atomic directory exchange is unavailable on this platform; rebuild refused, "
+                                 "the published entry is kept")
+    ctypes.set_errno(0)
+    if _exchange_call(dir_a, name_a, dir_b, name_b) != 0:
+        raise ModelIdentityError(f"atomic directory exchange failed ({os.strerror(ctypes.get_errno())}); "
+                                 "rebuild refused, the published entry is kept")
 
 
 def _actual_digests(efd, artifacts):
@@ -792,7 +903,11 @@ def _publish(lean, key, inputs, sources, real, root_fd, formal, rebuild):
                         replaced_damaged = damaged
                         work.chmod(0o755)
                         entry.chmod(0o755)  # moving a directory across parents updates its ".."
-                        _swap(work, entry)
+                        try:
+                            _swap(staging_fd, work.name, root_fd, key)
+                        except BaseException:
+                            entry.chmod(0o555)
+                            raise
                         entry.chmod(0o555)
                         os.fsync(root_fd)
                         _discard(work)
