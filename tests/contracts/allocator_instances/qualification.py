@@ -33,6 +33,7 @@ from translation import Translation  # noqa: E402
 from function_effects import normalize  # noqa: E402
 from allocator_correspondence import check as correspond  # noqa: E402
 from schema import Violation  # noqa: E402
+from lean_model import model_directory  # noqa: E402
 
 suite = json.loads((here / opts.suite).read_text())
 includes = [str(opts.interface / p) for p in suite["include"]]
@@ -60,9 +61,9 @@ def lower(source, function, rows):
 
 
 def lean_verdict(model, graph):
-    path = model / "graph.ir"
+    path = Path(WORK) / "graph.ir"
     path.write_text(graph)
-    run = subprocess.run([opts.lean, "--run", model / "Run.lean", "invocation", path], cwd=model,
+    run = subprocess.run([opts.lean, "--run", Path(WORK) / "Run.lean", "invocation", path], cwd=WORK,
                          env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(model)},
                          capture_output=True, text=True, timeout=120)
     return run.stdout.strip() or "error"
@@ -123,14 +124,9 @@ def mutations(ast, source, function, graph, rows, digest):
 
 with tempfile.TemporaryDirectory() as work:
     WORK = work
-    model = Path(work) / "model"
-    model.mkdir()
     formal = root / "formal/lean"
-    env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(model), "TMPDIR": str(model)}
-    for module in ("Ownership", "ResourceCFG"):
-        subprocess.run([opts.lean, "-o", model / f"{module}.olean", formal / f"{module}.lean"], cwd=formal,
-                       env=env, check=True, capture_output=True, timeout=2400)
-    (model / "Run.lean").write_text("import ResourceCFG\n")
+    model = model_directory(opts.lean, ("ResourceCFG",), scratch=work, formal=formal).path
+    (Path(work) / "Run.lean").write_text("import ResourceCFG\n")
     report = {"interface": suite["interface"], "model_sha256": hashlib.sha256((formal / "ResourceCFG.lean").read_bytes()).hexdigest(),
               "fixtures": {}}
     failures = []

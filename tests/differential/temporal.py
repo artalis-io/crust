@@ -1,10 +1,14 @@
 """Compare executable Lean against a concrete allocation/lease object interpreter."""
 from itertools import product
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 OPS = ("data", "other", "bad-span", "aliased", "save", "read", "read-saved",
        "end", "copy", "read-copy", "advance", "deliver", "replace", "overwrite",
        "destroy", "stable", "unstable")
@@ -76,9 +80,13 @@ def main():
         assert (execute(program.split())[-1] != "reject") == ok, program
     programs = [p for length in range(1, 4) for p in product(OPS, repeat=length)]
     programs += [tuple(p.split()) for p in cases]
-    observed = subprocess.run([sys.argv[1], "--run", ROOT / "formal/lean/Temporal.lean"],
-                              input="".join(" ".join(p) + "\n" for p in programs),
-                              capture_output=True, text=True, check=True).stdout.splitlines()
+    with tempfile.TemporaryDirectory() as work:
+        runner = Path(work) / "Run.lean"
+        runner.write_text("import Temporal\n")
+        env = dict(os.environ, LEAN_PATH=str(model_directory(sys.argv[1], ("Temporal",), scratch=work)))
+        observed = subprocess.run([sys.argv[1], "--run", runner],
+                                  input="".join(" ".join(p) + "\n" for p in programs), env=env,
+                                  capture_output=True, text=True, check=True).stdout.splitlines()
     assert len(programs) == len(observed)
     rejected = 0
     for program, row in zip(programs, observed):

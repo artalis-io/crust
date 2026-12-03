@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 LITERAL = """crust-ir 1
 size_bits 32
 extent_literal 2 4
@@ -91,9 +94,7 @@ def main():
     formal = ROOT / "formal/lean"
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        env = dict(os.environ, LEAN_PATH=str(folder))
-        for module in ("Ownership", "ResourceCFG"):
-            subprocess.run([lean, "-o", folder/(module+".olean"), module+".lean"], cwd=formal, env=env, check=True)
+        env = dict(os.environ, LEAN_PATH=str(model_directory(lean, scratch=folder, formal=formal)))
         cases = list(trials())
         if args.provider_graph:
             cases.extend(provider_cases(args.provider_graph.read_text()))

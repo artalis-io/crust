@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 
 
 def mutations(graph):
@@ -91,10 +94,7 @@ def main():
     formal = ROOT / "formal/lean"
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        env = dict(os.environ, LEAN_PATH=str(folder))
-        for module in ("Ownership", "ResourceCFG"):
-            subprocess.run([lean,"-o",folder/(module+".olean"),formal/(module+".lean")],
-                           cwd=formal,env=env,check=True)
+        env = dict(os.environ, LEAN_PATH=str(model_directory(lean, scratch=folder, formal=formal)))
         baseline = subprocess.run([kernel,"--witness"],input=graph,text=True,capture_output=True,check=True)
         fresh = 0
         # Removing the entire operation and all of its descendants at one site

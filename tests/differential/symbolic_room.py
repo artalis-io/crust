@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--lean", required=True, type=Path)
 parser.add_argument("--kernel", required=True, type=Path)
@@ -64,10 +67,7 @@ native_rejections.update({"indexed-use-after-end","indexed-substituted-length","
                           "indexed-ordinary-borrow","indexed-wrong-child"})
 with tempfile.TemporaryDirectory() as work:
     folder = Path(work)
-    env = dict(os.environ, LEAN_PATH=str(folder))
-    for module in ("Ownership", "ResourceCFG"):
-        subprocess.run([lean,"-o",folder/(module+".olean"),root/"formal/lean"/(module+".lean")],
-                       check=True,env=env,cwd=root/"formal/lean")
+    env = dict(os.environ, LEAN_PATH=str(model_directory(lean, scratch=folder, formal=root/"formal/lean")))
     runner = folder/"Run.lean"
     runner.write_text("import ResourceCFG\n")
     for name, ir, allowed in cases:

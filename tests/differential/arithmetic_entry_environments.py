@@ -1,8 +1,8 @@
 """Exercise the actual production graphs at concrete, separately specified entry values.
 
-Append test declarations to a private copy of ResourceCFG so the test uses its
-private graph parser, path explorer and initial constraints without exposing a
-fixture API from the independent checker.
+The test declarations import the compiled ResourceCFG and bind its private graph
+parser, path explorer and initial constraints by their exact private names, so
+the test uses them without exposing a fixture API from the independent checker.
 """
 import argparse
 import os
@@ -11,14 +11,42 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
+IMPORT = r"""import Lean
+import ResourceCFG
+
+/- The private declaration `id` of the imported checker module, by its exact
+private name. Fails when the checker has no such private declaration. -/
+open Lean Elab Term in
+elab "checker_private% " id:ident : term => do
+  let name := Name.mkNum `_private.ResourceCFG 0 ++ id.getId
+  unless (← getEnv).contains name do
+    throwError "no private checker declaration {id.getId}"
+  mkConstWithLevelParams name
+"""
+
 CHECK = r"""
 namespace CRust.ResourceCFG.GraphArithmetic
+
+private abbrev parse := checker_private% CRust.ResourceCFG.GraphArithmetic.parse
+private abbrev initialConstraints := checker_private% CRust.ResourceCFG.GraphArithmetic.initialConstraints
+private abbrev Pending := checker_private% CRust.ResourceCFG.GraphArithmetic.Pending
+private abbrev entryFrame := checker_private% CRust.ResourceCFG.GraphArithmetic.entryFrame
+private abbrev step := checker_private% CRust.ResourceCFG.GraphArithmetic.step
+private abbrev expr := checker_private% CRust.ResourceCFG.GraphArithmetic.expr
+-- Field notation on the checker's private Graph and Node structures is refused
+-- across modules, so their three projections are bound like the definitions above.
+private abbrev terms := checker_private% CRust.ResourceCFG.GraphArithmetic.Graph.terms
+private abbrev atoms := checker_private% CRust.ResourceCFG.GraphArithmetic.Graph.atoms
+private abbrev op := checker_private% CRust.ResourceCFG.GraphArithmetic.Node.op
 
 private def probe (p : Program) (params fields : Int) :
     Option (List (Nat × Int)) := do
   let g ← parse p
   let env := fun (i : Nat) =>
-    if (g.terms[g.atoms[i]!]!).op == "param" then params else fields
+    if op ((terms g)[(atoms g)[i]!]!) == "param" then params else fields
   let holds := fun (cs : Context) => cs.all (fun r => decide (value r env ≤ 0))
   let entry := initialConstraints g
   guard (holds entry)
@@ -41,7 +69,7 @@ private def concreteRequests (p : Program) (params fields : Int) :
     Option (List (Nat × Int)) := do
   let g ← parse p
   let env := fun (i : Nat) =>
-    if (g.terms[g.atoms[i]!]!).op == "param" then params else fields
+    if op ((terms g)[(atoms g)[i]!]!) == "param" then params else fields
   guard ((initialConstraints g).all fun r => decide (value r env ≤ 0))
   let mut pending := [machineEntry p]
   let mut observed : List (Nat × Int) := []
@@ -141,11 +169,10 @@ def main():
         folder = Path(work)
         for role in ("construct", "mutate", "consume"):
             (folder/f"{role}.ir").write_bytes((ROOT/f"tests/g2/cfg/{role}.ir").read_bytes())
-        env = dict(os.environ, LEAN_PATH=str(folder))
         lean = args.lean.resolve()
-        subprocess.run([lean,"-o",folder/"Ownership.olean","Ownership.lean"], cwd=formal,env=env,check=True)
+        env = dict(os.environ, LEAN_PATH=str(model_directory(lean, scratch=folder, formal=formal)))
         source = folder/"Audit.lean"
-        source.write_text((formal/"ResourceCFG.lean").read_text()+CHECK)
+        source.write_text(IMPORT+CHECK)
         subprocess.run([lean,source],cwd=folder,env=env,check=True)
 
 

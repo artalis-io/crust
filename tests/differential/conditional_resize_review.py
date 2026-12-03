@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 
 def lifecycle(policy, extent=8):
     failure = ("view_resume 6 @7\nread 6 @7\nend 6 @7\ndestroy_with 1 2 @7\n"
@@ -155,9 +158,7 @@ def main():
         if args.lean:
             lean = args.lean.resolve()
             formal=ROOT/"formal"/"lean"
-            env=dict(os.environ,LEAN_PATH=str(folder))
-            for mod in ("Ownership","ResourceCFG"):
-                subprocess.run([lean,"-o",folder/(mod+".olean"),mod+".lean"], cwd=formal,env=env,check=True)
+            env=dict(os.environ,LEAN_PATH=str(model_directory(lean,scratch=folder,formal=formal)))
             runner=folder/"Run.lean"
             runner.write_text("import ResourceCFG\n")
             def output(mode, inputs):

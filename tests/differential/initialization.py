@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 constructor = (Path(__file__).parent / "cfg/initialize.ir").read_text()
 
 
@@ -136,9 +139,9 @@ def main():
                 trial(forged, run.stdout, "rejected")
         if args.lean:
             lean = args.lean.resolve()
-            subprocess.run([lean, "-o", tmp / "Ownership.olean", root / "formal/lean/Ownership.lean"], check=True, cwd=root)
-            env = dict(os.environ, LEAN_PATH=str(tmp))
-            module = root / "formal/lean/ResourceCFG.lean"
+            env = dict(os.environ, LEAN_PATH=str(model_directory(lean, scratch=tmp)))
+            module = tmp / "Run.lean"
+            module.write_text("import ResourceCFG\n")
             for mode, inputs, expected in [("decisions", paths, decisions), ("batch", pairs, verdicts)]:
                 result = subprocess.check_output([lean, "--run", module, mode, *inputs], text=True, env=env)
                 assert result.splitlines() == expected, list(zip(expected, result.splitlines()))

@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 
 # Slot 0 starts uninitialized. Establish null explicitly, obtain a two-byte
 # allocation, write both bytes, then request five bytes with a parked pointer.
@@ -154,10 +157,7 @@ def main():
         if args.lean:
             lean = args.lean.resolve()
             formal = ROOT / "formal/lean"
-            env = dict(os.environ, LEAN_PATH=str(tmp))
-            for module in ("Ownership","ResourceCFG"):
-                subprocess.run([lean,"-o",tmp/(module+".olean"),formal/(module+".lean")],
-                               cwd=formal,env=env,check=True)
+            env = dict(os.environ, LEAN_PATH=str(model_directory(lean, scratch=tmp, formal=formal)))
             runner = tmp/"Run.lean"
             runner.write_text("import ResourceCFG\n")
             def replay(mode, inputs):

@@ -18,13 +18,16 @@ def model_environment(lean):
 
 
 def compile_model(lean, folder, formal, ownership, model, env):
-    env.update(LEAN_PATH=str(folder), TMPDIR=str(folder))
-    subprocess.run([lean, "-o", folder/"Ownership.olean", ownership], cwd=formal, env=env,
-                   check=True, capture_output=True, timeout=60)
-    # Elaborate the checker once. All roles and numerical replays use this
-    # exact module, including the independent checks on the supplied graph.
-    subprocess.run([lean, "-o", folder/"ResourceCFG.olean", model], cwd=formal, env=env,
-                   check=True, capture_output=True, timeout=900)
+    # Import the checker compiled once for this exact model version. All roles
+    # and numerical replays use this module, including the independent checks
+    # on the supplied graph. The private folder follows it on the search path
+    # only for per-check modules such as a proposed Candidate.
+    from lean_model import model_directory
+    compiled = model_directory(lean, ("ResourceCFG",), scratch=folder, formal=formal)
+    need(compiled.source_sha256("Ownership") == sha(ownership.read_bytes()) and
+         compiled.source_sha256("ResourceCFG") == sha(model.read_bytes()),
+         "compiled model does not match the model sources")
+    env.update(LEAN_PATH=f"{compiled.path}:{folder}", TMPDIR=str(folder))
 
 
 def replay(lean, kernel, entries):

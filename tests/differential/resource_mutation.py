@@ -7,6 +7,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 # a=0, root=1, child=2, result=3, relation metadata=4, old/new=5/6,
 # loan=7, incompatible allocator=8. Extents are SSA values of effective bytes.
 HEADER = """crust-ir 1
@@ -117,9 +120,9 @@ def main():
             return
 
         lean = cfg.lean.resolve()
-        env = dict(os.environ,LEAN_PATH=str(tmp))
-        module = ROOT/"formal/lean/ResourceCFG.lean"
-        output([lean,"-o",tmp/"Ownership.olean",ROOT/"formal/lean/Ownership.lean"],cwd=ROOT,check=True)
+        env = dict(os.environ,LEAN_PATH=str(model_directory(lean,scratch=tmp)))
+        module = tmp/"Run.lean"
+        module.write_text("import ResourceCFG\n")
         reference = output([lean,"--run",module,"decisions",*programs],env=env,check=True)
         assert reference.stdout.splitlines() == verdicts, [
             (i,v,want) for i,(v,want) in enumerate(zip(reference.stdout.splitlines(),verdicts)) if v != want

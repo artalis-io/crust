@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 MODEL = ROOT / "formal/lean/ResourceCFG.lean"
 
 # Each printf prints operands, followed by observed intermediate/final values.
@@ -114,10 +117,7 @@ def main():
         witness = tmp/"arithmetic.txt"
         witness.write_text("integer_profile " + " ".join(map(str,widths)) + "\n" +
                            "".join(t+"\n" for t,_ in trials))
-        subprocess.run([args.lean, "-o", tmp/"Ownership.olean", ROOT/"formal/lean/Ownership.lean"],
-                       check=True, cwd=ROOT)
-        env = dict(os.environ,LEAN_PATH=str(tmp))
-        subprocess.run([args.lean,"-o",tmp/"ResourceCFG.olean",MODEL],env=env,check=True,cwd=ROOT)
+        env = dict(os.environ,LEAN_PATH=str(model_directory(args.lean,scratch=tmp,formal=MODEL.parent)))
         runner = tmp/"Run.lean"
         runner.write_text("import ResourceCFG\n")
         result = subprocess.run([args.lean,"--run",runner,"arithmetic",witness],env=env,

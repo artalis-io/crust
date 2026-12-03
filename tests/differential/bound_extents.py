@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 from resource_mutation import BASE, EDGE, ROOT
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--lean", required=True, type=Path)
@@ -16,10 +19,7 @@ model = ROOT / "formal/lean"
 
 with tempfile.TemporaryDirectory() as work:
     folder = Path(work)
-    env = dict(os.environ, LEAN_PATH=str(folder))
-    for module in ("Ownership", "ResourceCFG"):
-        subprocess.run([lean, "-o", folder / (module + ".olean"), module + ".lean"],
-                       cwd=model, env=env, check=True)
+    env = dict(os.environ, LEAN_PATH=str(model_directory(lean, scratch=folder, formal=model)))
     entry = folder / "Run.lean"
     entry.write_text("import ResourceCFG\n")
     # Symbol 6 is requested. Symbol 5 describes the entry allocation.

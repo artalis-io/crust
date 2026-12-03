@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 root=Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 parser=argparse.ArgumentParser()
 parser.add_argument("--kernel",type=Path,required=True)
 parser.add_argument("--lean",type=Path)
@@ -24,10 +27,11 @@ for ends in (True,False):
     cases.append((prefix+"exclusive 0 1 @2\nshared 1 2 @2\nedges 1 2\nblock 1\nend 2 @3\nedges 3\nblock 2\n"+
         ("end 2 @4\n" if ends else "")+"edges 3\nblock 3\nend 1 @5\ndestroy 0 @6\nreturn\n",ends))
 with tempfile.TemporaryDirectory() as tmp:
-    out=Path(tmp); model=root/"formal/lean/ResourceCFG.lean"; pairs=[]; verdicts=[]; paths=[]; expected=[]
-    env=dict(os.environ,LEAN_PATH=str(out))
+    out=Path(tmp); model=out/"Run.lean"; pairs=[]; verdicts=[]; paths=[]; expected=[]
+    env=dict(os.environ)
     if args.lean:
-        subprocess.run([args.lean,"-o",out/"Ownership.olean",root/"formal/lean/Ownership.lean"],check=True,cwd=root)
+        env["LEAN_PATH"]=str(model_directory(args.lean,scratch=out))
+        model.write_text("import ResourceCFG\n")
     for i,(graph,ok) in enumerate(cases):
         if ok and "block 1" not in graph:
             pos=graph.index("\n",graph.index(" 1 2 @2"))+1

@@ -7,6 +7,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 HEADER = """crust-ir 1
 aggregate_mut 1 0 2
 extent_relation 2 4 5
@@ -131,11 +134,11 @@ def main():
     parser.add_argument("graphs", type=Path, nargs="*", help="additional accepted source-derived CFGs")
     args = parser.parse_args()
     kernel,lean=args.kernel.resolve(),args.lean.resolve()
-    module=ROOT/"formal/lean/ResourceCFG.lean"
     with tempfile.TemporaryDirectory() as work:
         tmp=Path(work)
-        env=dict(os.environ,LEAN_PATH=str(tmp))
-        subprocess.run([lean,"-o",tmp/"Ownership.olean",ROOT/"formal/lean/Ownership.lean"],check=True,cwd=ROOT)
+        env=dict(os.environ,LEAN_PATH=str(model_directory(lean,scratch=tmp)))
+        module=tmp/"Run.lean"
+        module.write_text("import ResourceCFG\n")
         paths,expected,proofs,verdicts=[],[],[],[]
         def proof(path,text,expect):
             witness=tmp/f"proof-{len(verdicts)}"

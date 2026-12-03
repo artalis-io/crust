@@ -6,6 +6,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src/contracts"))
+from lean_model import model_directory  # noqa: E402
 
 # No application names or allocator implementation enter the executable checker.
 TREE = """crust-ir 1
@@ -63,11 +66,8 @@ def main():
     kernel, lean = str(Path(args.kernel).resolve()), str(Path(args.lean).resolve())
     with tempfile.TemporaryDirectory() as work:
         tmp = Path(work)
-        module = "formal/lean/ResourceCFG.lean"
-        subprocess.run([lean,"-o",tmp/"Ownership.olean","formal/lean/Ownership.lean"],cwd=ROOT,check=True)
-        env = dict(os.environ,LEAN_PATH=str(tmp))
-        subprocess.run([lean, "-o", tmp/"ResourceCFG.olean", module], cwd=ROOT, env=env,
-                       check=True)
+        # The scratch directory follows the shared model for per-check Candidate modules.
+        env = dict(os.environ,LEAN_PATH=f"{model_directory(lean,scratch=tmp)}:{tmp}")
         subprocess.run([lean, "tests/contracts/shared_field/FieldCases.lean"], cwd=ROOT, env=env,
                        check=True, timeout=30)
         subprocess.run([lean, "tests/contracts/shared_field/LifetimeCases.lean"], cwd=ROOT, env=env,
