@@ -1,0 +1,3403 @@
+{
+  "production": {
+    "selection_sha256": "1454135c66d2b54487e8a12976df18e9d16dbf607988815b985ffcb11b00a028",
+    "verifier": {
+      "/private/tmp/crust-authority-frozen.PZ2oUB/manifest": "c2c43503f2737baaf9452e1fd2fb01d3077792879a25138bab5151760231d35a",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/kernel/crust-ir": "2178010400b8a4e1896bf99b623a57ceb93f802ee35290f9aa80015bf6e37140",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/contracts/crust-contracts": "d1d1eb70479377c01f08b4be91362c036cb2c48407d9ebe92babe03dcf79b9a4",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/admission/libcrust-admission-audit.so": "de2f2b6737711e3730644e1978a7cbf8cd960e44cf857db50845b01d443f3046",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/modules/cached-lean": "f3b02cb2fb2522254423d9b1fe4bb06566ebe70af8887ad0b0daec61ca73e561",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/modules/ResourceCFG.olean": "b05fe3fa4e79da12f5e4c322a8a0e17e040ebe48c0e5c39b313d8e045bd171e7"
+    },
+    "rows": [
+      {
+        "function": "kl_http_response_status",
+        "project": "keel",
+        "source": "src/protocols/http/http_response.c",
+        "source_sha256": "984b6969008f31a0c6246f1bc9f6cf08a0d757df3d59aad5e7c5df74735c561f",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/protocols/http",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Needs scalar argument plus writable receiver field in a standalone public method.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.182,
+          "admission": 9.116,
+          "contract_verification": 7.689
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "kl_http_response_status",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_response_status\n1 error generated.\n"
+      },
+      {
+        "function": "hl_pv_reader_init",
+        "project": "hull",
+        "source": "src/hull/shared/plain_value.c",
+        "source_sha256": "79b1e1589cfb26c5673355d5741220b102e3f0f437b858dc6a7ccfd89c81c834",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/shared",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Needs multi-field initialization and a receiver field borrowing an external span.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.156,
+          "admission": 8.994,
+          "contract_verification": 8.913
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "hl_pv_reader_init",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for hl_pv_reader_init\n1 error generated.\n"
+      },
+      {
+        "function": "luaZ_init",
+        "project": "lua",
+        "source": "vendor/lua/lzio.c",
+        "source_sha256": "fba61ceeeb257a3fe5f63310f21e14fc26c4be647583dcf8e74cbc7fb7e43e8a",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-Ivendor/lua"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "A receiver initialization contract must cover stored callback and context identities.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.094,
+          "admission": 7.125,
+          "contract_verification": 7.04
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "luaZ_init",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for luaZ_init\n1 error generated.\n"
+      },
+      {
+        "function": "stage_release",
+        "project": "keel",
+        "source": "src/protocols/http/http_compress.c",
+        "source_sha256": "1ee27d9588fe980d1399254fe4b2e64043601522ad781ce04e6abc1c5c9ae30a",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/protocols/http",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Needs field ownership, sized release and unconditional post-release reset.",
+        "contract_binding": "not_established",
+        "cfg_construction": "not_established",
+        "source_correspondence": "not_established",
+        "native_ownership": "not_established",
+        "independent_lean": "not_established",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.081,
+          "admission": 7.383,
+          "contract_verification": 6.598
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "stage_release",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            },
+            {
+              "parameter": 0,
+              "member": "stage",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "stage"
+              }
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: /private/tmp/crust-r6-qualified/projects/keel/src/protocols/http/http_compress.c:94:13: error: CR851: unsupported conditional expression\n   94 | static void stage_release(KlHttpCompressStream *cs) {\n      |             ^\n1 error generated.\n"
+      },
+      {
+        "function": "kl_drain_set_max_size",
+        "project": "keel",
+        "source": "src/drain.c",
+        "source_sha256": "4673980f647fb6035098a0e68fe38672036173ff69d9204813f3636b371c4507",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Write the supplied limit to the live receiver only when nonnull.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.079,
+          "admission": 6.922,
+          "contract_verification": 6.841
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "kl_drain_set_max_size",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_drain_set_max_size\n1 error generated.\n"
+      },
+      {
+        "function": "kv_clear_err",
+        "project": "hull",
+        "source": "src/hull/cap/kv.c",
+        "source_sha256": "9268e3afbed041cef3ceb709ee430b20f6b6a690ab4497db3287de31bc992ff1",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Initialize byte zero of the error buffer under exclusive access.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.101,
+          "admission": 8.395,
+          "contract_verification": 9.086
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "kv_clear_err",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for kv_clear_err\n1 error generated.\n"
+      },
+      {
+        "function": "bn_sampler_reset_recent",
+        "project": "bitnet.c",
+        "source": "src/sampler.c",
+        "source_sha256": "22158dc18ae42425f856786c4a69bcea94419faee58d4c9ea9ecb863db0a879a",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Reset both cursor fields without losing any allocation.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.079,
+          "admission": 7.671,
+          "contract_verification": 6.432
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "bn_sampler_reset_recent",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for bn_sampler_reset_recent\n1 error generated.\n"
+      },
+      {
+        "function": "ct_lod_init",
+        "project": "otto",
+        "source": "carta/src/ct_lod.c",
+        "source_sha256": "5af3d150066b1480c620b04f9fe0d7616fbf2f845e535527d3912efafdeba1fe",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Initialize an empty record with no child and zero count and capacity.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.147,
+          "admission": 8.209,
+          "contract_verification": 6.382
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ct_lod_init",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for ct_lod_init\n1 error generated.\n"
+      },
+      {
+        "function": "agg_free",
+        "project": "hull",
+        "source": "src/hull/agent/capabilities.c",
+        "source_sha256": "5bc396e7a6403c938c03639e2fc361195cfa08def43255526a8d60068755fc75",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/agent",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Release the buffer child while retaining the outer record.",
+        "contract_binding": "not_established",
+        "cfg_construction": "not_established",
+        "source_correspondence": "not_established",
+        "native_ownership": "not_established",
+        "independent_lean": "not_established",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.098,
+          "admission": 7.151,
+          "contract_verification": 8.307
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "agg_free",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            },
+            {
+              "parameter": 0,
+              "member": "buf",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "buf"
+              }
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "unsupported receiver type"
+      },
+      {
+        "function": "kl_dgram_slots_free",
+        "project": "keel",
+        "source": "src/datagram_slots.c",
+        "source_sha256": "890903131ce6be5c907709bcc35d2646946ec6da7ab8d2211f318b509e913464",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Release an owned block through its allocator and reset the record when present.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.088,
+          "admission": 5.978,
+          "contract_verification": 6.287
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "kl_dgram_slots_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            },
+            {
+              "parameter": 0,
+              "member": "block",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "block"
+              }
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_dgram_slots_free\n1 error generated.\n"
+      },
+      {
+        "function": "bn_backend_session_clear_gpu_cached_ops",
+        "project": "bitnet.c",
+        "source": "src/backend_session.c",
+        "source_sha256": "50452f644d456221196683b51861d28304a702a2b1d0d1a916c70122235bad06",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Reset both cache flags on a nonnull receiver.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.1,
+          "admission": 8.222,
+          "contract_verification": 7.369
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "bn_backend_session_clear_gpu_cached_ops",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for bn_backend_session_clear_gpu_cached_ops\n1 error generated.\n"
+      },
+      {
+        "function": "ct_lod_free",
+        "project": "otto",
+        "source": "carta/src/ct_lod.c",
+        "source_sha256": "5af3d150066b1480c620b04f9fe0d7616fbf2f845e535527d3912efafdeba1fe",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Release the rules array then reinitialize the record with the helper.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.164,
+          "admission": 7.959,
+          "contract_verification": 7.34
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ct_lod_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            },
+            {
+              "parameter": 0,
+              "member": "rules",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "rules"
+              }
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for ct_lod_free\n1 error generated.\n"
+      },
+      {
+        "function": "hl_my_writer_reset",
+        "project": "hull",
+        "source": "src/hull/cap/mysqlwire.c",
+        "source_sha256": "1a3f1938314deaf859ad88b6e3ff97d185641b76dfa14b5ce2d477b3684e6597",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Write zero length and error to the receiver without freeing storage.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.093,
+          "admission": 8.859,
+          "contract_verification": 8.688
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "hl_my_writer_reset",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for hl_my_writer_reset\n1 error generated.\n"
+      },
+      {
+        "function": "kl_dgram_send_set_closing",
+        "project": "keel",
+        "source": "src/datagram_send.c",
+        "source_sha256": "d86098832c888d512f40ed09d1f31f038e816a3e853b13382a14f93d3a7dc3bd",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: On nonnull input update closing with normalized boolean.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.097,
+          "admission": 6.835,
+          "contract_verification": 7.063
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "kl_dgram_send_set_closing",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_dgram_send_set_closing\n1 error generated.\n"
+      },
+      {
+        "function": "ct_label_set_point_offset",
+        "project": "otto",
+        "source": "carta/src/ct_label.c",
+        "source_sha256": "80fa9a822b470003d81695ced46665872ac133bcf4e8fc6dd1f56e2039654993",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: On nonnull receiver write the nonnegative clamped offset.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.111,
+          "admission": 8.099,
+          "contract_verification": 7.562
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ct_label_set_point_offset",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for ct_label_set_point_offset\n1 error generated.\n"
+      },
+      {
+        "function": "hl_my_writer_init",
+        "project": "hull",
+        "source": "src/hull/cap/mysqlwire.c",
+        "source_sha256": "1a3f1938314deaf859ad88b6e3ff97d185641b76dfa14b5ce2d477b3684e6597",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Establish an empty writer with null buffer and cleared capacity and error.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.086,
+          "admission": 9.252,
+          "contract_verification": 8.726
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "hl_my_writer_init",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for hl_my_writer_init\n1 error generated.\n"
+      },
+      {
+        "function": "fw_free_snapped_stations",
+        "project": "otto",
+        "source": "fuelwise/src/fw_route.c",
+        "source_sha256": "d1a6842a70c259011a934ef5d6fd486427a3b06105d739879d39d330d0415a39",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Ifuelwise/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "straight-line calls, parameter bindings, discards and return compared to CFG",
+        "native_ownership": "checked",
+        "independent_lean": {
+          "engine": "Lean ResourceCFG",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "reachable typed ownership states and all return obligations on the supplied CFG",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        },
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 2,
+        "trusted_premises": [
+          "distinct live unborrowed default-family allocation bases without children",
+          "each named shared argument supplies a distinct live readable shared permission for the entire call",
+          "other pointer inputs are valid and independent of consumed allocations"
+        ],
+        "times_seconds": {
+          "native": 0.097,
+          "admission": 7.611,
+          "contract_verification": 12.741
+        },
+        "final_judgment": "verified_with_trust",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "fw_free_snapped_stations",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": null
+      },
+      {
+        "function": "fw_api_free",
+        "project": "otto",
+        "source": "fuelwise/src/fw_api.c",
+        "source_sha256": "127e20baa85389e2db0eafe0d7ef91362f2fc12cdcd5e2f5cd96e304ddfc27de",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Ifuelwise/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "straight-line calls, parameter bindings, discards and return compared to CFG",
+        "native_ownership": "checked",
+        "independent_lean": {
+          "engine": "Lean ResourceCFG",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "reachable typed ownership states and all return obligations on the supplied CFG",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        },
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 2,
+        "trusted_premises": [
+          "distinct live unborrowed default-family allocation bases without children",
+          "each named shared argument supplies a distinct live readable shared permission for the entire call",
+          "other pointer inputs are valid and independent of consumed allocations"
+        ],
+        "times_seconds": {
+          "native": 0.156,
+          "admission": 8.703,
+          "contract_verification": 12.732
+        },
+        "final_judgment": "verified_with_trust",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "fw_api_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": null
+      },
+      {
+        "function": "kl_decompress_stream_free",
+        "project": "keel",
+        "source": "src/decompress.c",
+        "source_sha256": "ce04c2bba6d03c40840eabf179bd7c0acdf43f440f36ccd9f6f2848e87e4f086",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: When an installed decompressor exists invoke its destroy operation and clear the child field.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.089,
+          "admission": 9.145,
+          "contract_verification": 8.886
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "kl_decompress_stream_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            },
+            {
+              "parameter": 0,
+              "member": "decomp",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "decomp"
+              }
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_decompress_stream_free\n1 error generated.\n"
+      },
+      {
+        "function": "bn_backend_model_bind_gpu",
+        "project": "bitnet.c",
+        "source": "src/backend_model.c",
+        "source_sha256": "adb3e995c911c5de550a9690ad5e5230a9f9e053cbbf0f487350eb2f001bf4f5",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: When backend exists store the GPU reference and clear disabled flag.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.117,
+          "admission": 9.669,
+          "contract_verification": 9.658
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "bn_backend_model_bind_gpu",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for bn_backend_model_bind_gpu\n1 error generated.\n"
+      },
+      {
+        "function": "hl_exec_buf_free",
+        "project": "hull",
+        "source": "src/hull/cap/exec.c",
+        "source_sha256": "e9d707ddcabddf216daed85afc350d7d7bdc1b3224f25e3c8345506c8340b58f",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Release the owned payload through the associated allocator with its capacity, then clear descriptor.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.21,
+          "admission": 11.282,
+          "contract_verification": 12.449
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "hl_exec_buf_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            },
+            {
+              "parameter": 0,
+              "member": "data",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "data"
+              }
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for hl_exec_buf_free\n1 error generated.\n"
+      },
+      {
+        "function": "ct_label_placer_reset",
+        "project": "otto",
+        "source": "carta/src/ct_label.c",
+        "source_sha256": "80fa9a822b470003d81695ced46665872ac133bcf4e8fc6dd1f56e2039654993",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Reset the collision child then clear placement count on a live receiver.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.137,
+          "admission": 10.694,
+          "contract_verification": 9.658
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ct_label_placer_reset",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for ct_label_placer_reset\n1 error generated.\n"
+      }
+    ]
+  },
+  "additional-production": {
+    "selection_sha256": "f8802e90a36cc600caa32d5204688577952b1a18307adb38d26b8983780db658",
+    "verifier": {
+      "/private/tmp/crust-authority-frozen.PZ2oUB/manifest": "c2c43503f2737baaf9452e1fd2fb01d3077792879a25138bab5151760231d35a",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/kernel/crust-ir": "2178010400b8a4e1896bf99b623a57ceb93f802ee35290f9aa80015bf6e37140",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/contracts/crust-contracts": "d1d1eb70479377c01f08b4be91362c036cb2c48407d9ebe92babe03dcf79b9a4",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/admission/libcrust-admission-audit.so": "de2f2b6737711e3730644e1978a7cbf8cd960e44cf857db50845b01d443f3046",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/modules/cached-lean": "f3b02cb2fb2522254423d9b1fe4bb06566ebe70af8887ad0b0daec61ca73e561",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/modules/ResourceCFG.olean": "b05fe3fa4e79da12f5e4c322a8a0e17e040ebe48c0e5c39b313d8e045bd171e7"
+    },
+    "rows": [
+      {
+        "function": "read_u16",
+        "project": "bitnet.c",
+        "source": "src/gguf.c",
+        "source_sha256": "8354702c946c142ef5ae88b8dd88d822484d65e2fa09c4cac907c68f7014036b",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Needs actual memcpy and range precondition supplied by reader_ok, plus cursor mutation.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.175,
+          "admission": 8.444,
+          "contract_verification": 9.071
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "read_u16",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "exclusive"
+            }
+          ],
+          "effects": [
+            {
+              "write": 0
+            }
+          ],
+          "result": {
+            "scalar": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for read_u16\n1 error generated.\n"
+      },
+      {
+        "function": "hl_exec_reply_free",
+        "project": "hull",
+        "source": "src/hull/cap/exec_broker.c",
+        "source_sha256": "bc40a91302cbd509945a1efba05ce4ee74fdffacdf8739ffa759ff1f9d3f61e8",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "A consume-only scalar summary would hide the two owned child obligations.",
+        "contract_binding": "not_established",
+        "cfg_construction": "not_established",
+        "source_correspondence": "not_established",
+        "native_ownership": "not_established",
+        "independent_lean": "not_established",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.392,
+          "admission": 11.723,
+          "contract_verification": 11.01
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "hl_exec_reply_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            },
+            {
+              "parameter": 0,
+              "member": "out",
+              "permission": "owned"
+            },
+            {
+              "parameter": 0,
+              "member": "err",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "err"
+              }
+            },
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "out"
+              }
+            },
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "unsupported projected resource effects"
+      },
+      {
+        "function": "sh_json_buf_take",
+        "project": "otto",
+        "source": "shared/src/sh_json.c",
+        "source_sha256": "68b45ca16307823a77feb15feebdfe03ac75af90665dd73abf6335d2e58ade4f",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Ishared/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "conditional owned-child transfer to return plus pointer clearing and two metadata updates",
+        "contract_binding": "not_run",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 0,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.112,
+          "admission": 10.257
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": null,
+        "refusal": "conditional owned-child transfer to return plus pointer clearing and two metadata updates"
+      },
+      {
+        "function": "ifn_stream_destroy",
+        "project": "inkleberry",
+        "source": "src/stream.c",
+        "source_sha256": "f08b4f16b66febe06cd95948b460d7951a86f8f5ff51c78418fc7912aae4cb7f",
+        "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-D_FILE_OFFSET_BITS=64",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/yyjson",
+          "-Ivendor/keel/include"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "conditional pointer-to-owner release, output clearing and instance-dependent indirect call",
+        "contract_binding": "not_run",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 0,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.094,
+          "admission": 8.692
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": null,
+        "refusal": "conditional pointer-to-owner release, output clearing and instance-dependent indirect call"
+      },
+      {
+        "function": "ifn_tool_destroy",
+        "project": "inkleberry",
+        "source": "src/serving/tools/inkling.c",
+        "source_sha256": "512b7907cec1368cbeb7fb2646dff0957e6d92006f45d4250925c1e741486017",
+        "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-D_FILE_OFFSET_BITS=64",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/serving/tools",
+          "-Ivendor/yyjson",
+          "-Ivendor/keel/include"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Use the allocator stored in the object to consume the nonnull turn.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.223,
+          "admission": 10.916,
+          "contract_verification": 10.997
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ifn_tool_destroy",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for ifn_tool_destroy\n1 error generated.\n"
+      },
+      {
+        "function": "hl_cap_crypto_key_free",
+        "project": "hull",
+        "source": "src/hull/cap/crypto_key.c",
+        "source_sha256": "b936d1eb1111e64c671727a5a80b876008eb100b42e9cc508673698d88372ee8",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: On nonnull input zero the key before consuming the allocation.",
+        "contract_binding": "refused",
+        "cfg_construction": "not_run",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.114,
+          "admission": 11.334,
+          "contract_verification": 12.026
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "hl_cap_crypto_key_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: error: CR851: contract declaration binding failed for hl_cap_crypto_key_free\n1 error generated.\n"
+      },
+      {
+        "function": "sh_arena_free",
+        "project": "bitnet.c",
+        "source": "src/sh_arena.c",
+        "source_sha256": "ed080da9c2d03386cb4c098e8257702cbbf0894692b04b7a6e67819e9deefb97",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Release the backing buffer before the nonnull arena owner.",
+        "contract_binding": "not_established",
+        "cfg_construction": "not_established",
+        "source_correspondence": "not_established",
+        "native_ownership": "not_established",
+        "independent_lean": "not_established",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.099,
+          "admission": 9.407,
+          "contract_verification": 7.399
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "sh_arena_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            },
+            {
+              "parameter": 0,
+              "member": "buffer",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "buffer"
+              }
+            },
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "unsupported projected resource effects"
+      },
+      {
+        "function": "ifn_infer_free",
+        "project": "inkleberry",
+        "source": "src/infer.c",
+        "source_sha256": "2e30ee588de9549bb15d6a6ae02fa5c1ac1e2904123b27102858406ee6f6e4f1",
+        "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-D_FILE_OFFSET_BITS=64",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/yyjson",
+          "-Ivendor/keel/include"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: On nonnull allocation delegate release to the options callback and matching context.",
+        "contract_binding": "not_established",
+        "cfg_construction": "not_established",
+        "source_correspondence": "not_established",
+        "native_ownership": "not_established",
+        "independent_lean": "not_established",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.122,
+          "admission": 8.578,
+          "contract_verification": 7.443
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ifn_infer_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 1,
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": 1
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: /private/tmp/crust-r6-qualified/projects/inkleberry/src/infer.c:62:40: error: CR851: \n   62 | void ifn_infer_free(const ifn_options *a, void *p) {\n      |                                        ^\n1 error generated.\n"
+      },
+      {
+        "function": "dns_free_self",
+        "project": "keel",
+        "source": "src/protocols/dns/dns_resolver.c",
+        "source_sha256": "e39eabe6a258a378d664d4b1c051355910db121b3a1f20a65fb2c314b059d876",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/protocols/dns",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Release the resolver using its stored allocator and the exact object extent.",
+        "contract_binding": "bound",
+        "cfg_construction": "refused",
+        "source_correspondence": "not_run",
+        "native_ownership": "not_run",
+        "independent_lean": "not_run",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.176,
+          "admission": 7.355,
+          "contract_verification": 7.377
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "dns_free_self",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: /private/tmp/crust-r6-qualified/projects/keel/src/protocols/dns/dns_resolver.c:1542:13: error: unsupported configured lowering: expected plain automatic owner handle\n 1542 | static void dns_free_self(void *ud) {\n      |             ^\n1 error generated.\n"
+      },
+      {
+        "function": "ct_collision_free",
+        "project": "otto",
+        "source": "carta/src/ct_collision.c",
+        "source_sha256": "ddcd75f4c924228abc211165ae629371b275c5d84b4d27cc5fe616c5697325c9",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: Release owned cells before releasing nonnull grid.",
+        "contract_binding": "not_established",
+        "cfg_construction": "not_established",
+        "source_correspondence": "not_established",
+        "native_ownership": "not_established",
+        "independent_lean": "not_established",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.111,
+          "admission": 7.726,
+          "contract_verification": 7.15
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ct_collision_free",
+          "linkage": "external",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "owned"
+            },
+            {
+              "parameter": 0,
+              "member": "cells",
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": {
+                "parameter": 0,
+                "member": "cells"
+              }
+            },
+            {
+              "consume": 0
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "unsupported projected resource effects"
+      },
+      {
+        "function": "ifn_http_free",
+        "project": "inkleberry",
+        "source": "src/serving/http/server.c",
+        "source_sha256": "5c65cfb2d8ffa9282e826e5bd5a5794fb8587b7db4256e8d32a07f20e5163d89",
+        "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-D_FILE_OFFSET_BITS=64",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/serving/http",
+          "-Ivendor/yyjson",
+          "-Ivendor/keel/include"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "Requires a standalone behavioral contract that establishes the following effect: If the allocation exists route destruction through the configured allocator and context.",
+        "contract_binding": "not_established",
+        "cfg_construction": "not_established",
+        "source_correspondence": "not_established",
+        "native_ownership": "not_established",
+        "independent_lean": "not_established",
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [],
+        "times_seconds": {
+          "native": 0.186,
+          "admission": 8.33,
+          "contract_verification": 7.449
+        },
+        "final_judgment": "unsupported",
+        "source_level_receipt": false,
+        "contract": {
+          "function": "ifn_http_free",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 1,
+              "permission": "owned"
+            }
+          ],
+          "effects": [
+            {
+              "consume": 1
+            }
+          ],
+          "result": {
+            "void": true
+          }
+        },
+        "refusal": "Clang rejected production TU: /private/tmp/crust-r6-qualified/projects/inkleberry/src/serving/http/server.c:104:44: error: CR851: \n  104 | static void ifn_http_free(ifn_http_server *s, void *p) {\n      |                                            ^\n1 error generated.\n"
+      }
+    ]
+  },
+  "previous-receipts": {
+    "selection_sha256": "544890ca619b63d3bbc3892a6b22a231ca289bcd6c6503022061b6d39050adff",
+    "verifier": {
+      "/private/tmp/crust-authority-frozen.PZ2oUB/manifest": "c2c43503f2737baaf9452e1fd2fb01d3077792879a25138bab5151760231d35a",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/kernel/crust-ir": "2178010400b8a4e1896bf99b623a57ceb93f802ee35290f9aa80015bf6e37140",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/contracts/crust-contracts": "d1d1eb70479377c01f08b4be91362c036cb2c48407d9ebe92babe03dcf79b9a4",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/build/src/admission/libcrust-admission-audit.so": "de2f2b6737711e3730644e1978a7cbf8cd960e44cf857db50845b01d443f3046",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/modules/cached-lean": "f3b02cb2fb2522254423d9b1fe4bb06566ebe70af8887ad0b0daec61ca73e561",
+      "/private/tmp/crust-authority-frozen.PZ2oUB/modules/ResourceCFG.olean": "b05fe3fa4e79da12f5e4c322a8a0e17e040ebe48c0e5c39b313d8e045bd171e7"
+    },
+    "rows": [
+      {
+        "function": "kl_datagram_provider_caps",
+        "project": "keel",
+        "source": "src/datagram.c",
+        "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "e16970642b948e63e83754f0a24783863f8d6fb0eda4986365156933e824c244",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "96e9017ccf41e378f68ccf8956bf244385b30310e4c9b627480fc07870e56f8d",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "eb0df3deff18b47b921a60c1ba6d1696af756a59285f7144f522a7b40bc99b27"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.131,
+          "admission": 10.253,
+          "contract_verification": 15.559
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "kl_datagram_provider_caps",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "provider_caps",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "hl_http_stream_buffered",
+        "project": "hull",
+        "source": "src/hull/cap/http_stream.c",
+        "source_sha256": "f1c4def03fe33a8809fe50bcdad24caf6774aee96f188c034f4dcbe1c896096a",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "5aef6658fcb7188347a09a2ae69cfaa04f2797093bda55eff390ab4b7a40678b",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "0e4faaf82414b25694482ac3f96a008d433f84b0c1872f86f9347873bf60ab74",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "a684ad03bea7d84ffad00c644610249e53afbcb4bc42bca594c1e2bd330d9b9d"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.122,
+          "admission": 12.734,
+          "contract_verification": 15.826
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "hl_http_stream_buffered",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "len",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "bn_model_arch_has_ffn_gate",
+        "project": "bitnet.c",
+        "source": "src/model_arch.c",
+        "source_sha256": "161f58b3c8accf939a637eb7534ab3e076cdc75752e03f28f3445e82dc5dffdf",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "f171c783d8f145f9d80c54ee39aaf1e32726b93253d67dbd87e4ee8c0ece0326",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "83dbc8e5aec6ea4c1a7b4cf6897f44c0ea946b7a41497b21f33b563ded6bdff9",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "5a2a5e6dddb0ddc27293b12e9f02b9beaecb86109f1bef3f2676834f85c30e70"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.174,
+          "admission": 6.964,
+          "contract_verification": 11.904
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "bn_model_arch_has_ffn_gate",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "has_ffn_gate",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "ifn_safetensors_count",
+        "project": "inkleberry",
+        "source": "src/safetensors.c",
+        "source_sha256": "7954bfd1409b3738c96a718557466d5f7a80daee0f1872aae3a84cc666ed7c85",
+        "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-D_FILE_OFFSET_BITS=64",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/yyjson",
+          "-Ivendor/keel/include"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "76b052fe549d0793ad35e519550b87ce7d643e488a217b75508c436fa95b3c34",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "6dc022ec03017df6fd592aacebe61381d6623910b7c1a10355eeb70c0b90b3b0",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "295829a96a7f217dc20681dbb3dbb1346f13b7b7d4d85960ae538b9cadaaae8f"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.09,
+          "admission": 7.04,
+          "contract_verification": 11.813
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "ifn_safetensors_count",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "count",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "ifn_foundation_local_default_release",
+        "project": "inkleberry",
+        "source": "src/foundation.c",
+        "source_sha256": "efb2790e2a9df19e1afd794710a5fb7c18a974f9262f468c25b3c8f716063a60",
+        "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-D_FILE_OFFSET_BITS=64",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/yyjson",
+          "-Ivendor/keel/include"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "straight-line calls, parameter bindings, discards and return compared to CFG",
+        "native_ownership": "checked",
+        "independent_lean": {
+          "engine": "Lean ResourceCFG",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "reachable typed ownership states and all return obligations on the supplied CFG",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        },
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 2,
+        "trusted_premises": [
+          "distinct live unborrowed default-family allocation bases without children",
+          "each named shared argument supplies a distinct live readable shared permission for the entire call",
+          "other pointer inputs are valid and independent of consumed allocations"
+        ],
+        "times_seconds": {
+          "native": 0.087,
+          "admission": 6.748,
+          "contract_verification": 8.687
+        },
+        "final_judgment": "verified_with_trust",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "ifn_foundation_local_default_release",
+          "linkage": "internal",
+          "effect": "consume",
+          "parameter": 1,
+          "evidence": "definition"
+        },
+        "refusal": null
+      },
+      {
+        "function": "fw_free_json",
+        "project": "otto",
+        "source": "fuelwise/src/fuelwise.c",
+        "source_sha256": "ab3a7b8508da7a75eee55ece25f6c2cef1d34fdb5ce412238b9deff47154e5ab",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Ifuelwise/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "straight-line calls, parameter bindings, discards and return compared to CFG",
+        "native_ownership": "checked",
+        "independent_lean": {
+          "engine": "Lean ResourceCFG",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "reachable typed ownership states and all return obligations on the supplied CFG",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        },
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 2,
+        "trusted_premises": [
+          "distinct live unborrowed default-family allocation bases without children",
+          "each named shared argument supplies a distinct live readable shared permission for the entire call",
+          "other pointer inputs are valid and independent of consumed allocations"
+        ],
+        "times_seconds": {
+          "native": 0.101,
+          "admission": 6.909,
+          "contract_verification": 8.988
+        },
+        "final_judgment": "verified_with_trust",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "fw_free_json",
+          "linkage": "external",
+          "effect": "consume",
+          "parameter": 0,
+          "evidence": "definition"
+        },
+        "refusal": null
+      },
+      {
+        "function": "kl_datagram_truncated",
+        "project": "keel",
+        "source": "src/datagram.c",
+        "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "b32810b40f3701f163d9b1532d0c02aad44abfebfc550c3b55f7094953b45bc5",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "b016161d7edec8e6f8aad29e02c6d885662194c0ff680e5c04e4d5eb6675eeaa",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "0e537572d87857cdd1286fbbd10aef6f60cc3d9ea5b94cadf3006bad29f994cd"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.146,
+          "admission": 5.089,
+          "contract_verification": 10.165
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "kl_datagram_truncated",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "truncated",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "hl_cap_gpu_device_count",
+        "project": "hull",
+        "source": "src/hull/cap/gpu.c",
+        "source_sha256": "117e930cbfbd376e48ded3242527d4e2c3d9e44b1aba9415ad38b3239618e5c4",
+        "revision": "974ccd0358c6eacb6078aa15c3bed58ca273092d",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-DHL_QJS_VERSION=\"2026-06-04\"",
+          "-DMBEDTLS_CONFIG_FILE=\"hull_config.h\"",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/hull/cap",
+          "-Ivendor/quickjs",
+          "-Ivendor/lua",
+          "-Ivendor/keel/include",
+          "-Ivendor/keel/integrations/tls/mbedtls",
+          "-Ivendor/keel/integrations/codec/miniz",
+          "-Ivendor/keel/vendor/llhttp",
+          "-Ivendor/sh_seal_arena",
+          "-Ivendor/mbedtls/include",
+          "-Ivendor/mbedtls",
+          "-Ivendor/sqlite",
+          "-Ivendor/log.c",
+          "-Ivendor/sh_arena",
+          "-Ivendor/sh_json",
+          "-Ivendor/tweetnacl",
+          "-Ivendor/stb",
+          "-Ivendor",
+          "-Ibuild"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "b0ac5f73e712a4e6cfa218daef155b346a9a622e5dfdecd2cdb86a2f6581e702",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "4e9795ebd86b72d80ab518e83876df1651a93b36a13653c169dbbda79ec750a9",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "d93b776de632ccad347cdb83d1114c656090d64a634374363838d2dad2afe27b"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.215,
+          "admission": 7.298,
+          "contract_verification": 10.284
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "hl_cap_gpu_device_count",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "device_count",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "bn_backend_session_gpu_cached_op_count",
+        "project": "bitnet.c",
+        "source": "src/backend_session.c",
+        "source_sha256": "50452f644d456221196683b51861d28304a702a2b1d0d1a916c70122235bad06",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "4e244e60f562e7a1f5472a7b56449182b5426bfb44e313d913fd67131f687980",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "f622a13fc09c839600e86d326e27997ed3568d635113d2ccde207e6c9d8ed814",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "35b5e237e57102c0667f34762a678620b74529e479ee30b58ae763ddba9f2ebb"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.071,
+          "admission": 4.166,
+          "contract_verification": 9.228
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "bn_backend_session_gpu_cached_op_count",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "gpu_cached_op_count",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "ifn_tool_calls",
+        "project": "inkleberry",
+        "source": "src/serving/tools/inkling.c",
+        "source_sha256": "512b7907cec1368cbeb7fb2646dff0957e6d92006f45d4250925c1e741486017",
+        "revision": "b0c07c12f9fb7630fd17f80bd5b94dd5070d5674",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-D_FILE_OFFSET_BITS=64",
+          "-Iinclude",
+          "-Isrc",
+          "-Isrc/serving/tools",
+          "-Ivendor/yyjson",
+          "-Ivendor/keel/include"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "e095995094bf409042f8f5af85ff7d06aaf745ce88a24751127ad463987128f1",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "17e95f78e8519145e1af843c7060d7148126d2336edae974d6be657ca7e0b7ff",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "fe2014a84699f4ce76e7ccd75af3a7fa685cea71480d91cb6c04e20d44a68a36"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.133,
+          "admission": 6.198,
+          "contract_verification": 9.465
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "ifn_tool_calls",
+          "linkage": "internal",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "call_count",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "ct_collision_get_count",
+        "project": "otto",
+        "source": "carta/src/ct_collision.c",
+        "source_sha256": "ddcd75f4c924228abc211165ae629371b275c5d84b4d27cc5fe616c5697325c9",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "2d416b4064252193c4868b2aa026de46ad1cf9f19eb59d427025043bf230057b",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "4c94445ff3199cad2cb202e6ef688f31b5e6a210d0154f7dcb6818eac226679a",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "4587c99adacfd4de9dbaf8b67af8c8b705d8660b286fc08825d6207661d04791"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.132,
+          "admission": 4.404,
+          "contract_verification": 8.589
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "ct_collision_get_count",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "num_placements",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "wasm_free",
+        "project": "otto",
+        "source": "carta/wasm/src/carta_wasm.c",
+        "source_sha256": "d6430f2f1ca838e02bd391c4e1e7f68b5c2150d53d6e58eb48e66583975d82e0",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/wasm/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "straight-line calls, parameter bindings, discards and return compared to CFG",
+        "native_ownership": "checked",
+        "independent_lean": {
+          "engine": "Lean ResourceCFG",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "scope": "reachable typed ownership states and all return obligations on the supplied CFG",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+        },
+        "caller_composition": "not_evaluated",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 2,
+        "trusted_premises": [
+          "distinct live unborrowed default-family allocation bases without children",
+          "each named shared argument supplies a distinct live readable shared permission for the entire call",
+          "other pointer inputs are valid and independent of consumed allocations"
+        ],
+        "times_seconds": {
+          "native": 0.067,
+          "admission": 4.905,
+          "contract_verification": 6.018
+        },
+        "final_judgment": "verified_with_trust",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "wasm_free",
+          "linkage": "external",
+          "effect": "consume",
+          "parameter": 0,
+          "evidence": "definition"
+        },
+        "refusal": null
+      },
+      {
+        "function": "kl_datagram_dropped",
+        "project": "keel",
+        "source": "src/datagram.c",
+        "source_sha256": "212d1d2953313d809fe347351a188ddad721861dff2f7b68aa25e5f28e0a5f3a",
+        "revision": "10fad338355998829987d9dd51244799fd4ef087",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Iinclude",
+          "-Isrc",
+          "-Ivendor/llhttp",
+          "-Iintegrations/codec/miniz"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "5376f8d7f5c5c5782060dc2599494b78d3891f07aa9f085348854b84abe6797b",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "442ab1f5463282ab65f26dcc47c599d82aebdbcebef756fe2016a06ce94e7eef",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "9a8a31a68b7082bc70c1dc2776b86e621a39cd954eb3d120f9d8cbc9152c52f4"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.12,
+          "admission": 3.544,
+          "contract_verification": 7.08
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "kl_datagram_dropped",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "dropped",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "bn_moe_cache_gate_bytes",
+        "project": "bitnet.c",
+        "source": "src/moe_cache.c",
+        "source_sha256": "efafd810d01dbfa9eb48512c6196fab14f869c20d0b8a22d331fcc777e48ea86",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "592ab61defed5ff0285b537a3c7bd8a77362563734556ee19daf593e2bbfdbd9",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "cf7ff0a10246f24d8a0e19fc4ff3501211c88d2afb47a34dc28d3c606f9e1ad1",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "6a9512206aebb904d7a8c1668b396d53c019924bc39901e5d8e39441069cddc5"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.089,
+          "admission": 3.134,
+          "contract_verification": 6.974
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "bn_moe_cache_gate_bytes",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "gate_bytes",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "ct_pbf_get_label_count",
+        "project": "otto",
+        "source": "carta/src/ct_pbf.c",
+        "source_sha256": "794e65d94c5b9a6003647e1fa16363570034c2158d57770299f466d9aff171ba",
+        "revision": "ad177d22752cb8f30dc4666496984e4056c52397",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-Icarta/src",
+          "-Iarbor/include",
+          "-Icarta/include",
+          "-Ifuelwise/include",
+          "-Ilocus/include",
+          "-Inexus/include",
+          "-Iralph/include",
+          "-Ishared/include",
+          "-Isurge/include",
+          "-Ivelo/include",
+          "-Iclayshards/clay-shards/include",
+          "-Iclayshards/clay-shards-soft/include",
+          "-Iclayshards/clay-shards-tui/include",
+          "-Ivendor",
+          "-Ivendor/clay",
+          "-Ivendor/miniz",
+          "-Ivendor/keel/include",
+          "-Ivendor/tre"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "3fa3d5ddc85ee0258d645ff43199c96a092ee22a3f809703291069c1084484e8",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "aaa5503c7ef0878b58e75f9f0a320750905cda99222bb0b6b76a1302dd96820e",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "ec7ef1c3ea1c8375501e79bab757fa15d69d07a2c81e9eb106c15a3cc508cc1e"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.161,
+          "admission": 3.169,
+          "contract_verification": 7.277
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "ct_pbf_get_label_count",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "num_labeled_points",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      },
+      {
+        "function": "bn_backend_session_gpu_cached_has_logits",
+        "project": "bitnet.c",
+        "source": "src/backend_session.c",
+        "source_sha256": "50452f644d456221196683b51861d28304a702a2b1d0d1a916c70122235bad06",
+        "revision": "ab9e8e8661371ee33fb086980b675aae88246de5",
+        "flags": [
+          "-std=c11",
+          "-D_DARWIN_C_SOURCE",
+          "-mcpu=apple-m1",
+          "-Iinclude",
+          "-Isrc"
+        ],
+        "native_compilation": true,
+        "native_diagnostic": "",
+        "frontend_admission": true,
+        "frontend_status": "source_audited",
+        "frontend_refusal": null,
+        "contract_expressibility": "declared",
+        "contract_binding": "bound",
+        "cfg_construction": "constructed",
+        "source_correspondence": "nullable parameter paths, member loads and returned definitions compared to CFG",
+        "native_ownership": "not_separately_reported",
+        "independent_lean": {
+          "axiom_inventory": "'_private.Check.0.checked' depends on axioms: [propext, Quot.sound]",
+          "checker_sha256": "b21c3906f53e9e5842a5f1bb93dad445c1e45956d6d5835f564cbe20e0fee1f6",
+          "engine": "Lean ResourceCFG.GraphProof",
+          "graph_sha256": "b6a16f8c7a5779a026e744c0dc409e22e07b2b3f7b80f95a0f2d25df95d2ebae",
+          "judgment": "SatisfiesSharedReturn",
+          "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+          "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+          "verdict": "accepted",
+          "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+          "witness_sha256": "44a0b02da2169673157373a237116691c1356b381b15d8a898f2b7932d6732f2"
+        },
+        "caller_composition": "not_established",
+        "source_modifications": 0,
+        "source_annotations": 0,
+        "proposed_contract_rows": 1,
+        "trusted_premises": [
+          "nullable argument; when present, a live shared loan of the declared record",
+          "the selected integer subobject is initialized and valid in that lifetime",
+          "no unmodeled interfering writer during the call"
+        ],
+        "times_seconds": {
+          "native": 0.1,
+          "admission": 3.102,
+          "contract_verification": 6.424
+        },
+        "final_judgment": "verified_provider",
+        "source_level_receipt": true,
+        "contract": {
+          "function": "bn_backend_session_gpu_cached_has_logits",
+          "linkage": "external",
+          "effect": "inspect_shared",
+          "parameter": {
+            "source": 0,
+            "member": "gpu_cached_has_logits",
+            "on_null": 0
+          },
+          "evidence": "definition"
+        },
+        "provider_ownership": "parametric_provider_checked",
+        "refusal": null
+      }
+    ]
+  }
+}

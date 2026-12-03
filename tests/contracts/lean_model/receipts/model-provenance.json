@@ -1,0 +1,58 @@
+{
+  "artifacts": {
+    "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+    "ResourceCFG.olean": "23e4d06d12253f5ba09432d142e600313c9f80a80d27b8fd3f88f0dd521df152"
+  },
+  "built_at": "2026-12-03T06:37:02Z",
+  "compile_seconds": {
+    "Ownership": 0.544,
+    "ResourceCFG": 493.947
+  },
+  "inputs": {
+    "compile": {
+      "command": [
+        "<lean>",
+        "-o",
+        "<module>.olean",
+        "<module>.lean"
+      ],
+      "cwd": "<staged sources>",
+      "env": {
+        "LC_ALL": "C",
+        "LEAN_PATH": "<artifact directory>",
+        "PATH": "/usr/bin:/bin",
+        "TMPDIR": "<private temporary directory>"
+      },
+      "options": []
+    },
+    "format": "crust-lean-model/1",
+    "modules": [
+      {
+        "imports": [
+          "Std"
+        ],
+        "name": "Ownership",
+        "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+      },
+      {
+        "imports": [
+          "Ownership"
+        ],
+        "name": "ResourceCFG",
+        "source_sha256": "c974ffbb5f3e773f2aba17e9737afceed28361b05e0f0a051510308fc01936b6"
+      }
+    ],
+    "toolchain": {
+      "executable_sha256": "e9c691618e53afd2596d076ae8af61e98e48303f7802370edd6e4d4fe5d00834",
+      "library_files": 1475,
+      "library_sha256": "b1eee7a434663be31778719160784bf49f32cb779119417813fbf826e5dea506",
+      "prefix_lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+      "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+    },
+    "toolchain_imports": [
+      "Std"
+    ]
+  },
+  "key": "b9b2e8ad1de835dc67f5161ccfc3fb19dee28c45d243e277bccf87b0b313a5ab",
+  "note": "built_at and compile_seconds are informational and not part of the identity"
+}

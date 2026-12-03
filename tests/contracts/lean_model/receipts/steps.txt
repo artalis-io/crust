@@ -1,0 +1,57 @@
+configure rc=0 7s rss=56492032
+build rc=0 15s rss=1822621696
+ctest rc=8 781s rss=189317120
+modules rc=0 498s rss=6387400704
+model /private/tmp/crust-infra-qual/cache/b9b2e8ad1de835dc67f5161ccfc3fb19dee28c45d243e277bccf87b0b313a5ab
+cache-test rc=0 5s rss=225050624
+lean-Ownership rc=0 0s rss=371916800
+lean-Construction rc=0 0s rss=358662144
+lean-Interface rc=0 1s rss=234930176
+lean-Package rc=0 0s rss=376684544
+lean-Mutation rc=0 1s rss=380076032
+lean-View rc=0 0s rss=360529920
+lean-Range rc=0 1s rss=426557440
+lean-InputComposition rc=0 0s rss=362692608
+lean-SearchPrefix rc=0 0s rss=350044160
+lean-MultipartLedger rc=0 1s rss=379764736
+local-calls rc=0 15s rss=359350272
+diff-compare rc=0 9s rss=391053312
+diff-resource_cfg rc=0 37s rss=426524672
+diff-reborrows rc=0 3s rss=357498880
+diff-initialization rc=0 5s rss=358547456
+diff-conditional_resize_review rc=0 5s rss=358252544
+diff-scalar_graph_review rc=0 6s rss=383582208
+diff-consumer_completeness rc=0 4s rss=384598016
+diff-symbolic_room rc=0 8s rss=359120896
+diff-bound_extents rc=0 2s rss=357580800
+diff-c_integer_arithmetic rc=0 3s rss=356925440
+diff-arithmetic_entry_environments rc=0 3s rss=896172032
+diff-resource_views rc=0 10s rss=359006208
+diff-resource_mutation rc=0 11s rss=358432768
+diff-construction rc=0 5s rss=382697472
+diff-package rc=0 3s rss=378830848
+diff-package_seal rc=0 1s rss=378486784
+diff-mutation rc=0 2s rss=385646592
+diff-range rc=0 1s rss=433799168
+diff-temporal rc=0 4s rss=409927680
+diff-package_witness rc=0 4s rss=391299072
+diff-parser_cfg_witness rc=0 2s rss=418578432
+kernel-conditional rc=0 8s rss=358842368
+typed-memory rc=0 16s rss=375603200
+function-effects rc=0 12s rss=419627008
+mutable-receiver rc=0 7s rss=394231808
+owned-children rc=0 10s rss=404258816
+stage-a rc=0 33s rss=358924288
+stage-b rc=0 15s rss=358612992
+total 1556s
+manifest-verify rc=0
+lean-invocations      325
+compilations-Ownership 1
+compilations-ResourceCFG 1
+compilations-Temporal 1
+other-o-outputs 16
+73ecd6f58258c983a82c62df06f40139e0c6c01e0fbfa288efc6979679803447
+b9b2e8ad1de835dc67f5161ccfc3fb19dee28c45d243e277bccf87b0b313a5ab
+DONE
+manifest-final-verify rc=0
+ctest-rerun rc=0 (2 permission-dependent tests)

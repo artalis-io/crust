@@ -1,0 +1,20 @@
+== baseline-1 load: 6.45 7.24 9.56
+  baseline-1: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+  baseline-1: exit=1
+  baseline-1:       310.31 real       196.21 user        89.22 sys
+  baseline-1:           6235078656  maximum resident set size
+== candidate-1 load: 8.10 9.12 9.88
+  candidate-1: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+  candidate-1: exit=1
+  candidate-1:       308.65 real       162.73 user       109.01 sys
+  candidate-1:           5372084224  maximum resident set size
+== candidate-2 load: 21.02 16.71 12.90
+  candidate-2: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+  candidate-2: exit=1
+  candidate-2:       309.19 real       178.41 user       102.18 sys
+  candidate-2:           6619643904  maximum resident set size
+== baseline-2 load: 9.53 12.50 12.04
+  baseline-2: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+  baseline-2: exit=1
+  baseline-2:       308.90 real       201.31 user        92.77 sys
+  baseline-2:           6331842560  maximum resident set size

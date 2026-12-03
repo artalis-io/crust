@@ -1,0 +1,51 @@
+== certificate-old-1 load: { 8.16 8.51 8.68 } swap: 34589.38M
+  certificate-old-1 rc=0 480.32s wall 299.78s user 160.24s sys rss=5781323776
+  certificate-old-1: {"tree": "/private/tmp/crust-alloc-qual/snapshot", "case": "certificate", "seconds": 480.27, "result": "accepted"}
+== certificate-new-1 load: { 6.31 7.99 8.48 } swap: 35410.38M
+  certificate-new-1 rc=0 2.15s wall 1.43s user 0.37s sys rss=402276352
+  certificate-new-1: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "certificate", "seconds": 2.08, "result": "accepted"}
+== certificate-new-2 load: { 6.31 7.99 8.48 } swap: 35394.38M
+  certificate-new-2 rc=0 1.60s wall 1.41s user 0.28s sys rss=401915904
+  certificate-new-2: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "certificate", "seconds": 1.55, "result": "accepted"}
+== certificate-old-2 load: { 6.28 7.96 8.47 } swap: 35394.38M
+  certificate-old-2 rc=0 384.24s wall 291.85s user 100.38s sys rss=6374735872
+  certificate-old-2: {"tree": "/private/tmp/crust-alloc-qual/snapshot", "case": "certificate", "seconds": 384.16, "result": "accepted"}
+== cold-old load: { 7.36 7.51 8.02 } swap: 35581.38M
+  cold-old rc=0 423.97s wall 295.55s user 126.44s sys rss=6179717120
+  cold-old: {"tree": "/private/tmp/crust-alloc-qual/snapshot", "case": "cold", "seconds": 423.89, "result": {"Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370", "ResourceCFG.olean": "23e4d06d12253f5ba09432d142e600313c9f80a80d27b8fd3f88f0dd521df152"}}
+== cold-new load: { 10.69 9.85 8.89 } swap: 35667.31M
+  cold-new rc=0 341.72s wall 298.51s user 62.35s sys rss=6542409728
+  cold-new: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "cold", "seconds": 341.64, "result": {"Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370", "ResourceCFG.olean": "23e4d06d12253f5ba09432d142e600313c9f80a80d27b8fd3f88f0dd521df152"}}
+== resource_views-old load: { 11.48 9.87 9.03 } swap: 35476.62M
+  resource_views-old rc=0 745.19s wall 595.14s user 163.62s sys rss=6831521792
+  resource_views-old: 77 CFGs agreed, 20 accepted, 29 violations, 28 unsupported; 20 independently replayed and 138 corrupted proofs rejected
+== resource_views-new load: { 14.38 12.29 10.44 } swap: 36150.12M
+  resource_views-new rc=0 8.45s wall 2.33s user 5.30s sys rss=357859328
+  resource_views-new: 77 CFGs agreed, 20 accepted, 29 violations, 28 unsupported; 20 independently replayed and 138 corrupted proofs rejected
+== resource_mutation-old load: { 13.25 12.12 10.40 } swap: 36126.12M
+  resource_mutation-old rc=1 128.66s wall 116.69s user 22.80s sys rss=4962549760
+  resource_mutation-old: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+== resource_mutation-new load: { 9.93 10.56 9.98 } swap: 35854.12M
+  resource_mutation-new rc=0 9.13s wall 2.25s user 5.99s sys rss=357466112
+  resource_mutation-new: 88 canonical CFGs exercised; 9 accepted and 76 rejected; 3 unsupported
+  resource_mutation-new: Lean agreed on all 88 verdicts; 9 C++ witnesses replayed; 6 corrupted proofs rejected
+== initialization-old load: { 9.17 10.37 9.92 } swap: 35830.12M
+  initialization-old rc=0 687.81s wall 592.54s user 129.01s sys rss=6668025856
+  initialization-old: 39 matching graph decisions, 11 real witnesses and 11 corrupted witnesses or graphs independently checked
+== initialization-new load: { 7.99 8.95 9.26 } swap: 36749.12M
+  initialization-new rc=0 5.09s wall 1.66s user 2.81s sys rss=357253120
+  initialization-new: 39 matching graph decisions, 11 real witnesses and 11 corrupted witnesses or graphs independently checked
+DONE
+== invocation-old-1b load: { 7.03 8.69 9.16 } swap: 36669.12M
+  invocation-old-1b rc=0 357.48s wall 295.60s user 77.79s sys rss=6453788672
+  invocation-old-1b: {"tree": "/private/tmp/crust-alloc-qual/snapshot", "case": "invocation", "seconds": 357.41, "result": "accepted"}
+== invocation-new-1b load: { 9.23 9.05 9.10 } swap: 35924.62M
+  invocation-new-1b rc=0 1.71s wall 1.05s user 0.32s sys rss=358367232
+  invocation-new-1b: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "invocation", "seconds": 1.66, "result": "accepted"}
+== invocation-new-2b load: { 9.23 9.05 9.10 } swap: 35924.62M
+  invocation-new-2b rc=0 1.33s wall 1.04s user 0.27s sys rss=357859328
+  invocation-new-2b: {"tree": "/private/tmp/crust-infra-qual/snapshot", "case": "invocation", "seconds": 1.28, "result": "accepted"}
+== invocation-old-2b load: { 9.21 9.05 9.10 } swap: 35924.62M
+  invocation-old-2b rc=0 359.99s wall 297.60s user 74.97s sys rss=6386499584
+  invocation-old-2b: {"tree": "/private/tmp/crust-alloc-qual/snapshot", "case": "invocation", "seconds": 359.94, "result": "accepted"}
+DONE

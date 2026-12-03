@@ -1,0 +1,91 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "925429426cf50a9df2beb567db6c16224d042623bc733eb7b5456263318d5e5e",
+  "contract_binding": "bound",
+  "contracts_sha256": "f81e86f3fcc0201dd73fe2c24e72bf3888790d411046bb4e29fec41e42ba6fc5",
+  "dependencies": {
+    "/Users/mark/artalis.io/src/bitnet.c/include/bn_alloc.h": "f159f89122f4f69a94171f54dd88e1a0495c90c2e4c100ec6e05e3500bb85d84",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e",
+    "/private/tmp/crust-alloc-qual/snapshot/tests/contracts/allocator_instances/bitnet/staged_pair.c": "18eba4cfd13296728271991247a5076cbe5b5da4551a3650a0c022c0cac16567"
+  },
+  "ensures": [
+    "every acquired allocation is released on every feasible exit",
+    "each release names the live base, the captured extent and the acquiring instance"
+  ],
+  "function": "staged_pair",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function int 32\nallocator_instance 0\nsize_bits 64\nextent_literal 3 64\nextent_literal 6 24\nslot 0 allocator\nslot 1 allocator\nslot 2 owner\nslot 3 symbol\nslot 4 allocator\nslot 5 owner\nslot 6 symbol\nblock 0\n  allocator_copy 0 1 @8\n  allocator_require 1 0 @9\n  try_alloc_sized 2 0 3 @9 1 1\nblock 1\n  present 2 @10 3 2\nblock 2\n  define_int 1 @11\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_copy 1 4 @12\n  allocator_require 4 0 @13\n  try_alloc_sized 5 0 6 @13 6 6\nblock 6\n  present 5 @14 8 7\nblock 7\n  define_int 64 @15\n  define_int 0 @15\n  release_sized 2 0 7 0 7 1 @15\n  define_int 2 @16\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 64 @18\n  define_int 0 @18\n  release_sized 2 4 10 0 10 1 @18\n  define_int 24 @19\n  define_int 0 @19\n  release_sized 5 1 10 3 10 4 @19\n  define_int 0 @20\n  return_value 10 6\nblock 11\n  return\n",
+    "trust": [
+      "bn_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+      "bn_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+      "staged_pair.alloc=crust.allocator.instance BnAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation"
+    ]
+  },
+  "operands": {
+    "CallExpr": 5,
+    "CompoundStmt": 2,
+    "DeclRefExpr": 17,
+    "IfStmt": 2,
+    "ImplicitCastExpr": 19,
+    "IntegerLiteral": 8,
+    "ReturnStmt": 3,
+    "UnaryOperator": 7,
+    "integer_result_types": 15
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "aa4054f36f0053cc7255103ca57c861938444a48b9fa47e90c6829bf7393d3a2",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/artalis.io/src/bitnet.c/include"
+    ],
+    "namespace_sha256": "2c7ac3d8cf86f5260d740d5595dbc1b589e66cc0d306e51a464bc0f85d66bd04",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "bn_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "bn_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "staged_pair.alloc=crust.allocator.instance BnAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+    "no external interference with tracked allocations"
+  ],
+  "source": "/private/tmp/crust-alloc-qual/snapshot/tests/contracts/allocator_instances/bitnet/staged_pair.c",
+  "source_correspondence": {
+    "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results",
+    "descriptor_formals": 1,
+    "feasible_source_paths": 3,
+    "graph_sha256": "df2b7c109ef2b228127bcbf5e9018c1fe4e29e76078d70007a59ad7424405edb",
+    "source_sha256": "18eba4cfd13296728271991247a5076cbe5b5da4551a3650a0c022c0cac16567"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+    "engine": "Lean ResourceCFG.safeInvocation",
+    "graph_sha256": "df2b7c109ef2b228127bcbf5e9018c1fe4e29e76078d70007a59ad7424405edb",
+    "model_sha256": "c974ffbb5f3e773f2aba17e9737afceed28361b05e0f0a051510308fc01936b6",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "closed single-program invocation under bound allocator premises",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

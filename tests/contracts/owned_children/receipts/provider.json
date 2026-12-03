@@ -1,0 +1,90 @@
+{
+  "status": "verified_provider",
+  "ownership": "parametric_provider_checked",
+  "arithmetic": "not_run",
+  "witness": {
+    "verdict": "accepted",
+    "engine": "Lean ResourceCFG.CheckedPath",
+    "judgment": "OutcomePath.void",
+    "entry_satisfiable": true,
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+    "graph_sha256": "52192c86cce98174b8d5e6e8ff1dadd7a4dfcd5fdc52ca6ecc436c78396b65d8",
+    "model_sha256": "96111d71bedc08953cc450cd1f6566fa73ce7a746e0c8c7abafc1b7321abe65b",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "certificate": "import ResourceCFG\nopen CRust.ResourceCFG\nset_option maxRecDepth 8192\ndef wire := \"crust-ir 1\\nscalar_function int 32\\nformal_entry 0 void params exclusive 0\\nconsume_child 0 0 0 0 1 2\\nslot 0 loan\\nslot 1 owner\\nslot 2 allocator\\nblock 0\\n  destroy_with 1 2 @13\\n  return\\nblock 1\\n  return\\n\"\ndef projection : OwnedProjection := \u27e80,0\u27e9\ndef graph : Program :=\n  {slots := [.loan,.owner,.allocator], shape := none,\n   scalarSignature := some \u27e8[],\u27e8true,32,3\u27e9\u27e9,\n   voidEntries := [0], localEntries := [(0,[some (.exclusive,0)])],\n   consumedChildren := [(0,\u27e80,projection,1,2\u27e9)],\n   blocks := [\u27e8[.destroy 1 (some 2)],.ret .plain\u27e9,\u27e8[],.ret .plain\u27e9]}\n#guard decodeProviderGraph wire == some graph\n\n-- The body, including its release-family operand, is instantiated by the\n-- ordinary operand substitution on the decoded provider graph.\nprivate def code (g : Shape) (fields : List (OwnedProjection \u00d7 CRust.Slot)) (b : ChildBinding) : Program :=\n  {graph with\n   shape := some g\n   ownedProjections := fields\n   boundChild := some b\n   blocks := [\u27e8[.destroy b.child (some b.allocation.allocator)],.ret .plain\u27e9,\u27e8[],.ret .plain\u27e9]}\nprivate def receiverStorage (s : Store) (h : AllocationHistory) (b : ChildBinding) : Bool := Id.run do\n  let some parent := h.live b.receiver | return false\n  let some allocation := parent.evidence | return false\n  let some guarantee := allocation.alignment | return false\n  return parent.object.isNone && parent.identity == b.receiverLifetime &&\n    (s[b.receiver]?).any (hasFamily (some allocation.allocator)) &&\n    allocation.extent \u2265 16 && guarantee > 0 && guarantee % 8 == 0\ntheorem cert (g : Shape) (fields : List (OwnedProjection \u00d7 CRust.Slot)) (b : ChildBinding) (s h invocation) (_ : b.projection = projection)\n    (_ : receiverStorage s h b = true)\n    (requires : ChildReleaseEntry (code g fields b) s h b) :\n    (instantiateProvider graph 0 [(0,b.loan),(1,b.child)] [none] [(2,b.allocation.allocator)]).map\n        (fun p => {p with shape := some g, ownedProjections := fields, boundChild := some b}) =\n        some (code g fields b) \u2227\n    OutcomePath .void (code g fields b) [] (fun _ => True) (childReleasePost s h b.child invocation 0)\n      \u27e80,0,s,h,[],invocation\u27e9 := by\n  exact \u27e8rfl,childReleaseReturn requires rfl\u27e9\n\nprivate def shape : Shape := \u27e80,some 3,[1]\u27e9\nprivate def evidence : AllocationEvidence := \u27e83,16,some 8\u27e9\nprivate def b : ChildBinding := \u27e82,0,.created 0,1,.created 1,projection,evidence\u27e9\nprivate def installed := [(projection,1)]\nprivate def s : Store := [.owner (some 3),.owner (some 3),.loan .exclusive 0,.empty]\nprivate def h0 := AllocationHistory.entry [] (fun _ => none)\nprivate def h := (h0.fresh 0 (some evidence)).fresh 1 (some evidence) (some (0,projection))\ntheorem inhabitedEntry : receiverStorage s h b = true \u2227 ChildReleaseEntry (code shape installed b) s h b := by\n  refine \u27e8rfl,?_\u27e9\n  have v := AllocationHistory.entry_valid [] (fun _ => none)\n  refine \u27e8\u27e8AllocationHistory.fresh_bounded (AllocationHistory.fresh_bounded v.1),\n    AllocationHistory.unique_fresh (AllocationHistory.unique_fresh v.2 v.1)\n      (AllocationHistory.fresh_bounded v.1)\u27e9,rfl,rfl,?_,\u27e8shape,rfl,rfl\u27e9,rfl,rfl\u27e9\n  exact \u27e8\u27e8.created 0,none,some evidence\u27e9,\u27e8.created 1,none,some evidence\u27e9,rfl,rfl,rfl,rfl,rfl,rfl\u27e9\n\n#print axioms cert\n#print axioms inhabitedEntry\n",
+    "certificate_sha256": "da40f331d6e927de927a79245a3defdc7d401c0aa936c93e557d6aeffcdf680f",
+    "axiom_inventory": "'cert' depends on axioms: [propext, Quot.sound]\n'inhabitedEntry' depends on axioms: [propext, Quot.sound]"
+  },
+  "function": "release_first",
+  "source": "/private/tmp/crust-authority-frozen.PZ2oUB/crust/tests/contracts/owned_children/two_children.c",
+  "dependencies": {
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e",
+    "/private/tmp/crust-authority-frozen.PZ2oUB/crust/tests/contracts/owned_children/two_children.c": "2b2fc6f74fa3e2f3a2ee4f7de3d8d3d5b93ff9b31360ed43b99142b9c926767d"
+  },
+  "profile": {
+    "clang": "Homebrew clang version 22.1.8",
+    "target": "arm64-apple-darwin25.6.0",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "namespace_sha256": "ea880cb4dab2dfce64d19d720f969476238fc91f6b325705f111985f8744b977",
+    "include_dirs": [],
+    "absent_include_dirs": [],
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "environment": "fixed native C11"
+  },
+  "audit_sha256": "de2f2b6737711e3730644e1978a7cbf8cd960e44cf857db50845b01d443f3046",
+  "operands": {
+    "CallExpr": 1,
+    "CompoundStmt": 1,
+    "DeclRefExpr": 2,
+    "ImplicitCastExpr": 4,
+    "MemberExpr": 1,
+    "ReturnStmt": 1,
+    "integer_result_types": 0
+  },
+  "caller_discharge": "not_established",
+  "requires": [
+    "compatible receiver storage with sufficient captured extent and guaranteed alignment, exclusive loan and source-installed designated child",
+    "live child base in the linked ISO C release family, captured allocation evidence",
+    "explicit child consumption authority, no conflicting permissions or descendant owners",
+    "coherent allocation history and no external interference"
+  ],
+  "ensures": [
+    "void return and retirement of the designated child",
+    "dependent dormant descriptors invalidated, receiver and sibling ownership preserved"
+  ],
+  "contract_binding": "bound",
+  "source_correspondence": {
+    "source_sha256": "2b2fc6f74fa3e2f3a2ee4f7de3d8d3d5b93ff9b31360ed43b99142b9c926767d",
+    "graph_sha256": "52192c86cce98174b8d5e6e8ff1dadd7a4dfcd5fdc52ca6ecc436c78396b65d8",
+    "record_offset": 84,
+    "field_offset": 100,
+    "receiver_parameter": 0,
+    "member_ordinal": 0,
+    "receiver_bytes": 16,
+    "receiver_alignment": 8
+  },
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function int 32\nformal_entry 0 void params exclusive 0\nconsume_child 0 0 0 0 1 2\nslot 0 loan\nslot 1 owner\nslot 2 allocator\nblock 0\n  destroy_with 1 2 @13\n  return\nblock 1\n  return\n",
+    "trust": []
+  },
+  "production_analysis_tokens_sha256": "102a36a279e12bafc618c5e61c0db5dc46eb8ea0ece347f6e02a3425033d9000",
+  "contracts_sha256": "9a40216346670420ce983031816f0f8eb305ab0df6000caf211e8ffc5e395430"
+}

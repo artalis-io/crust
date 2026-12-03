@@ -1,0 +1,74 @@
+{
+  "failures": [],
+  "fixtures": {
+    "bn_changed_context": {
+      "driver": "rejected",
+      "expected": "CR006",
+      "graph_sha256": "3cbcdb2adb09f22e4d5efa1c80c63bd0e6550e6566205e935db946b85664cdbd",
+      "kernel": "CR006",
+      "lean": "rejected",
+      "native": {
+        "clean": false,
+        "summary": "VIOLATION: 16 schedules, 12 violating",
+        "violations": [
+          "base was not acquired from this allocator instance"
+        ]
+      },
+      "qualified": true,
+      "reason": "CR006 11 release descriptor '2' designates no established allocator instance (possible IR block path 0 1 3 5)\n"
+    },
+    "bn_wrong_size": {
+      "driver": "rejected",
+      "expected": "CR008",
+      "graph_sha256": "1917de7cea7c38ea0e7e4c9d203d5f707d9fbce0b57b13e82a06deb6d270a3c4",
+      "kernel": "CR008",
+      "lean": "rejected",
+      "native": {
+        "clean": false,
+        "summary": "VIOLATION: 4 schedules, 3 violating",
+        "violations": [
+          "release size differs from acquisition"
+        ]
+      },
+      "qualified": true,
+      "reason": "CR008 9 executed release size differs from captured allocation extent (possible IR block path 0 1 3 5)\n"
+    },
+    "staged_pair": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "df2b7c109ef2b228127bcbf5e9018c1fe4e29e76078d70007a59ad7424405edb",
+      "kernel": "accepted",
+      "lean": "accepted",
+      "mutations": {
+        "changed_release_size": "refused",
+        "copy_replaced_by_write": "refused",
+        "redirected_release_descriptor": "refused",
+        "swapped_release_bases": "refused"
+      },
+      "native": {
+        "clean": true,
+        "summary": "CLEAN: 4 schedules, 0 violating",
+        "violations": []
+      },
+      "qualified": true
+    },
+    "unguarded_release": {
+      "driver": "rejected",
+      "expected": "CR001",
+      "graph_sha256": "7dc4f9fc41991bc2c9fc010ef566ee99d98b3282f8574054b9a3fb0a7d135973",
+      "kernel": "CR001",
+      "lean": "rejected",
+      "native": {
+        "clean": false,
+        "summary": "VIOLATION: 4 schedules, 1 violating",
+        "violations": [
+          "null base passed to free hook"
+        ]
+      },
+      "qualified": true,
+      "reason": "CR001 7 1 has no live allocation lifetime to release (possible IR block path 0 1)\n"
+    }
+  },
+  "interface": "BITNET",
+  "model_sha256": "c974ffbb5f3e773f2aba17e9737afceed28361b05e0f0a051510308fc01936b6"
+}

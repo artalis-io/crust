@@ -1,0 +1,20 @@
+--- /private/tmp/crust-scratch/harness-t300/original.py	2026-12-02 23:41:49.557314779 +0100
++++ /private/tmp/crust-scratch/harness-t300/resource_mutation_t300.py	2026-12-02 23:41:49.566659899 +0100
+@@ -6,7 +6,7 @@
+ import subprocess
+ import tempfile
+ 
+-ROOT = Path(__file__).resolve().parents[2]
++ROOT = Path(os.environ["CRUST_QUALIFIED_ROOT"]).resolve()
+ # a=0, root=1, child=2, result=3, relation metadata=4, old/new=5/6,
+ # loan=7, incompatible allocator=8. Extents are SSA values of effective bytes.
+ HEADER = """crust-ir 1
+@@ -83,7 +83,7 @@
+ 
+ 
+ def output(args, **kw):
+-    return subprocess.run(args,capture_output=True,text=True,timeout=120,**kw)
++    return subprocess.run(args,capture_output=True,text=True,timeout=300,**kw)
+ 
+ 
+ def main():
