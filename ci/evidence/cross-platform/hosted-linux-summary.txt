@@ -1,0 +1,68 @@
+Hosted GitHub Actions run 47167783348 (ubuntu-24.04, x86-64), commit 7272db5, all jobs success.
+== static
+passed   static/general-boundary
+passed   static/arithmetic-inventory
+qualification: 2 passed, 0 failed, 0 blocked
+== kernel
+100% tests passed, 0 tests failed out of 17
+passed   kernel/ctest
+qualification: 1 passed, 0 failed, 0 blocked
+== frontend
+100% tests passed, 0 tests failed out of 70
+passed   frontend/separation
+CTest: 90 configured = 78 self-contained + 12 keel + 0 keel-darwin + 0 darwin
+passed   frontend/ctest-classification
+100% tests passed, 0 tests failed out of 78
+passed   frontend/ctest
+100% tests passed, 0 tests failed out of 12
+passed   external/ctest-keel
+qualification: 4 passed, 0 failed, 0 blocked
+blocked  platform/ctest-darwin  (not qualified on Linux (CTest cases defined only on Apple platforms))
+blocked  platform/ctest-keel-darwin  (no keel checkout given (--keel); not qualified on Linux (Keel-dependent CTest cases defined only on Apple platforms))
+qualification: 0 passed, 0 failed, 2 blocked
+== formal
+passed   formal/lean-Ownership
+passed   formal/lean-Construction
+passed   formal/lean-Interface
+passed   formal/lean-Package
+passed   formal/lean-Mutation
+passed   formal/lean-View
+passed   formal/lean-Range
+passed   formal/lean-InputComposition
+passed   formal/lean-SearchPrefix
+passed   formal/lean-MultipartLedger
+passed   formal/local-calls
+passed   formal/differential-compare
+passed   formal/differential-resource_cfg
+passed   formal/differential-reborrows
+passed   formal/differential-initialization
+passed   formal/differential-conditional_resize_review
+passed   formal/differential-scalar_graph_review
+passed   formal/differential-consumer_completeness
+passed   formal/differential-symbolic_room
+passed   formal/differential-bound_extents
+passed   formal/differential-c_integer_arithmetic
+passed   formal/differential-arithmetic_entry_environments
+passed   formal/differential-resource_views
+passed   formal/differential-resource_mutation
+passed   formal/differential-construction
+passed   formal/differential-package
+passed   formal/differential-package_seal
+passed   formal/differential-mutation
+passed   formal/differential-range
+passed   formal/differential-temporal
+passed   formal/differential-package_witness
+passed   formal/differential-parser_cfg_witness
+passed   formal/kernel-conditional
+passed   contracts/typed-memory
+passed   contracts/function-effects
+passed   contracts/mutable-receiver
+passed   contracts/owned-children-f3
+All fixtures qualified.
+passed   external/allocator-stage-a-keel
+All fixtures qualified.
+passed   external/allocator-stage-b-bitnet
+qualification: 39 passed, 0 failed, 0 blocked
+128 model cache checks passed
+passed   platform/lean-model-cache-security
+qualification: 1 passed, 0 failed, 0 blocked

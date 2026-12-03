@@ -1,0 +1,31 @@
+# file: /
+# owner: root
+user::rwx
+group::r-x
+other::r-x
+# file: /home
+# owner: root
+user::rwx
+group::r-x
+other::r-x
+default:user::rwx
+default:user:runner:rwx
+default:group::r-x
+default:mask::rwx
+default:other::r-x
+# file: /opt
+# owner: root
+user::rwx
+group::rwx
+other::rwx
+default:user::rwx
+default:user:runner:rwx
+default:group::rwx
+default:mask::rwx
+default:other::rwx
+# file: /tmp
+# owner: root
+# flags: --t
+user::rwx
+group::rwx
+other::rwx

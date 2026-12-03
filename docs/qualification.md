@@ -316,9 +316,39 @@ predates the filesystem gate. It placed the cache and toolchain on the
 container's virtiofs mount, which the cache now refuses. Rerun it with the
 cache and toolchain on ext4, as the portability qualification did.
 
+## Cross-platform qualification
+
+Both platforms ran the canonical inventory
+([evidence](../ci/evidence/cross-platform/)):
+
+| Platform | Commit | Result |
+|---|---|---|
+| Hosted Linux (GitHub Actions run 47167783348, `ubuntu-24.04` x86-64, unprivileged `runner` user) | `7272db5` | All jobs passed. static 2/2; kernel 1/1 (CTest 17/17); frontend 4/4 (separation 70/70, classification 90 = 78 + 12, self-contained CTest 78/78, Keel CTest 12/12); formal and contracts 39/39 (10 formal modules, local calls, 21 differential suites including `resource_mutation`, kernel conditional, typed memory, function effects, mutable receiver, owned children (F3), Stages A and B); cache security 128 checks. Blocked: the two Apple-only CTest classes. |
+| macOS/APFS frozen release (snapshot of `d6c3cd7`, inside `lean_model.py release`) | `d6c3cd7` | 49/49 passed, 0 blocked, including all 123 CTest cases and the cache security test (114 checks; the snapshot has no Git metadata, so the Git-only check is skipped). 2 model builds; post-run verification passed; manifest unchanged. |
+
+`7272db5` differs from `d6c3cd7` only in `.github/workflows/verify.yml`.
+
+**Identical semantic judgments.** 47 checks ran on both platforms. 45 have
+identical verdict output, including every differential suite's results and
+all 16 Stage A/B fixture judgments. The other two differ only in
+platform-specific counts: the CTest classification totals, and the number of
+cache security checks. The only checks run on just one platform are the two
+Apple-only CTest classes (macOS).
+
+**Hosted runner image.** The runner image sets an inheritable default ACL on
+`/home` (granting the `runner` user `rwx` on new children) and makes `/opt`
+world-writable without the sticky bit. The cache refused a toolchain beneath
+either, as designed; the first two hosted attempts reported every
+Lean-dependent check blocked. The workflow therefore installs the pinned
+toolchain root-owned in `/crust-toolchain` (mode `755`, directly under `/`)
+and keeps the cache in a private directory under the sticky `/tmp`. The cache
+policy was not changed.
+
 ## Remaining blockers
 
-- **Hosted confirmation** on Linux, including
-  `platform/lean-model-cache-security` as the unprivileged runner user. It
-  requires a push. Until then, the evidence is local x86-64 emulation: the
-  baseline as root, and the cache security as an unprivileged user.
+None for this milestone. Limitations that remain:
+
+- The cache refuses hosts whose cache, scratch, toolchain or any ancestor
+  directory is on an unqualified filesystem, or carries an extended ACL.
+- Same-account and compromised-host threats are detected only by
+  reproduction elsewhere.
