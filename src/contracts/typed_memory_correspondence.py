@@ -7,6 +7,23 @@ import re
 from schema import need
 from translation import sha
 
+# Supported integer member types and their graph spellings. Signed and unsigned
+# counterparts share storage and alignment (C11 6.2.5p6); each is probed anyway.
+INTEGER_MEMBERS = {"int": "int", "unsigned int": "uint", "long": "long", "unsigned long": "ulong",
+                   "long long": "llong", "unsigned long long": "ullong"}
+
+
+def member_type(field):
+    """The graph spelling of a typed-record member: an integer type or `ptr`."""
+    ty = field["type"]
+    plain = ty.get("desugaredQualType", ty["qualType"])
+    if plain in INTEGER_MEMBERS:
+        return INTEGER_MEMBERS[plain]
+    # An unqualified pointer to an object type. Function pointers spell "(*)".
+    if plain.endswith("*") and "(" not in plain and not re.search(r"\*\s*(const|volatile|restrict)", plain):
+        return "ptr"
+    return None
+
 
 def check(tx, ast, source, name, graph, *, external=None, declarations=(), local_bindings=None):
     body_fn, = [f for f in ast["inner"] if f["kind"] == "FunctionDecl" and f.get("name") == name
@@ -146,13 +163,24 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                    "struct " + d.get("name","") == tag and d.get("completeDefinition")]
         fs = record["inner"]
         need(all(f["kind"] == "FieldDecl" and f.get("name") and not f.get("isBitfield") and
-                 f["type"]["qualType"] == ("int *" if aggregate else "int") and not f.get("inner") for f in fs),
+                 (f["type"]["qualType"] == "int *" if aggregate else member_type(f) is not None) and
+                 not f.get("inner") for f in fs),
              "unsupported record representation")
         fields = [f["id"] for f in fs]
         (size,align,offsets), = layouts[tag]
         need(len(offsets) == len(fields) and all(v%8 == 0 for v in [size,align,int_align,*offsets]),
              "invalid complete record layout")
-        header = (size//8,align//8,int_align//8,[off//8 for off in offsets])
+        # Member widths and alignments come from a separate probe compilation of
+        # the unchanged source, never from the lowerer.
+        kinds = ["int" if aggregate else member_type(f) for f in fs]
+        spelled = [f["type"]["qualType"] for f in fs]
+        widths = tx.type_sizes(source, spelled)
+        aligns = tx.type_alignments(source, spelled)
+        pointer_bits = types["pointer_bytes"]*8
+        members = [(k,widths[s]*8,aligns[s]) for k,s in zip(kinds,spelled)]
+        need(all(bits == pointer_bits if k == "ptr" else bits in (16,32,64) for k,bits,_ in members),
+             "unsupported member width")
+        header = (size//8,align//8,int_align//8,[off//8 for off in offsets],members,pointer_bits)
         return record,header
 
     receiver_records = {}
@@ -168,10 +196,52 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
             need(n["kind"] == "MemberExpr" and n["isArrow"] and ref(child(n)) == owner,
                  "incorrect typed access base")
             idx = fields.index(n["referencedMemberDecl"])
-            f = facts[n["id"]]
-            need(f["parent"] == record["id"] and f["field"] == fields[idx] and
-                 f["bit_offset"] == header[3][idx]*8, "member declaration or offset mismatch")
+            f = facts.get(n["id"])
+            # Plain int members also carry the audit's independent layout facts.
+            need(f is not None or header[4][idx][0] != "int", "missing member layout facts")
+            need(f is None or (f["parent"] == record["id"] and f["field"] == fields[idx] and
+                 f["bit_offset"] == header[3][idx]*8), "member declaration or offset mismatch")
             return idx
+
+        def strip(n, casts):
+            while n["kind"] == "ParenExpr" or (n["kind"] == "ImplicitCastExpr" and n.get("castKind") in casts):
+                n = child(n)
+            return n
+
+        def null_constant(n):
+            n = strip(n, ("NullToPointer","BitCast","NoOp"))
+            if n["kind"] == "CStyleCastExpr" and n.get("castKind") == "NullToPointer" and n["type"]["qualType"] == "void *":
+                n = strip(child(n), ())
+            return n["kind"] == "IntegerLiteral" and int(n["value"]) == 0
+
+        def pointer_constant(n):
+            # A null pointer constant, a string literal, or the address of a
+            # file-scope object. The representation confers no authority.
+            if null_constant(n):
+                return False
+            n = strip(n, ("BitCast","NoOp"))
+            if n.get("castKind") == "ArrayToPointerDecay":
+                array = strip(child(n), ())
+                if array["kind"] == "StringLiteral":
+                    return True
+                target = decls.get(ref(array))
+                need(target is not None and target["kind"] == "VarDecl", "pointer operand is not a file-scope object")
+                return True
+            need(n["kind"] == "UnaryOperator" and n["opcode"] == "&", "unsupported pointer member operand")
+            target = decls.get(ref(child(n)))
+            need(target is not None and target["kind"] == "VarDecl", "pointer operand is not a file-scope object")
+            return True
+
+        def pointer_test(n):
+            if n["kind"] != "BinaryOperator" or n["opcode"] != "!=":
+                return None
+            for load,other in (n["inner"], n["inner"][::-1]):
+                if load.get("castKind") == "LValueToRValue" and null_constant(other):
+                    v = strip(child(load), ())
+                    if (v["kind"] == "MemberExpr" and v.get("isArrow") and owner is not None and
+                            v.get("referencedMemberDecl") in fields and header[4][fields.index(v["referencedMemberDecl"])][0] == "ptr"):
+                        return member(v)
+            return None
 
         live = {}
         def projected(n):
@@ -234,6 +304,8 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                             pure.extend(expr.get("inner", []))
                         receiver_records[target] = record
                         events.append(("mutcall",providers.index(target),scalar(actuals[1-pos]),line(n)))
+            elif not aggregate and pointer_test(n) is not None:
+                events.append(("ptest",pointer_test(n),line(n)))
             elif n["kind"] == "BinaryOperator" and n["opcode"] == "!=":
                 left,right = n["inner"]
                 def contains_call(expr):
@@ -316,9 +388,19 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                     else:
                         events.append(("root_store",root(dst),scalar(rhs),line(dst)))
                     return False
-                need(n["opcode"] == "=" and facts[n["id"]]["operand"] == rhs["id"], "unbound store operand")
+                need(n["opcode"] == "=", "unbound store operand")
                 i = member(dst)
-                events.append(("store",i,scalar(rhs),line(dst)))
+                kind = header[4][i][0]
+                if kind == "ptr":
+                    events.append(("pstore",i,pointer_constant(rhs),line(dst)))
+                elif kind == "int":
+                    need(facts[n["id"]]["operand"] == rhs["id"], "unbound store operand")
+                    events.append(("store",i,scalar(rhs),line(dst)))
+                else:
+                    # An int operand converted to the member's integer type.
+                    need(rhs.get("castKind") == "IntegralCast" and child(rhs)["type"]["qualType"] == "int",
+                         "unsupported converted member operand")
+                    events.append(("store",i,scalar(child(rhs)),line(dst)))
             elif k == "IfStmt":
                 test,yes,*no = n["inner"]
                 if test["type"]["qualType"] == "int" and test.get("opcode") != "!":
@@ -515,7 +597,8 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
         local_bindings.update((decls[target]["name"],pc) for target,pc in zip(providers,entries))
 
     if standalone:
-        size,align,int_alignment,offsets = layout
+        size,align,int_alignment,offsets,members,_ = layout
+        need(all(m[0] == "int" for m in members), "typed records are not admitted for standalone providers")
         need(entries == [0] and loan == "0" and headers == [
              ["crust-ir","1"],["scalar_function","int",str(bits)],
              ["integer_record","0",*map(str,[size,align,int_alignment,*offsets])],["slot","0","loan"]],
@@ -523,6 +606,7 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
         return "source-checked exclusive formal, scalar definitions, stores and return"
 
     record_id = "0"
+    members, pointer_bits = [], 0
     if external:
         records = [d["id"] for d in ast["inner"] if d.get("kind") == "RecordDecl" and
                    d.get("completeDefinition") and not d.get("isImplicit")]
@@ -555,8 +639,13 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
              "unexpected resource prerequisites in scalar-only function")
         offsets,base,family,key = [],None,None,None
     else:
-        size,align,int_align_bytes,offsets = layout
+        size,align,int_align_bytes,offsets,members,pointer_bits = layout
         allocation_size, = allocation_sizes
+        typed = any(m[0] != "int" or m[1] != bits for m in members)
+        record_row = (["typed_record",record_id,*map(str,[size,align,pointer_bits]),
+                       *[f"{k}:{b}:{o}:{a}" for (k,b,a),o in zip(members,offsets)]] if typed else
+                      ["integer_record",record_id,*map(str,[size,align,int_align_bytes,*offsets])])
+        guarantee = max(align,int_align_bytes) if typed else int_align_bytes
         kinds = [row[2] for row in headers[6:] if len(row) == 3 and row[0] == "slot"]
         family = kinds.index("allocator")
         base,key = str(family+1),str(family+2)
@@ -564,8 +653,8 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
              "unexpected invocation slot kinds")
         family = str(family)
         need(headers[:6] == [["crust-ir","1"],["scalar_function","int",str(bits)],
-             ["integer_record",record_id,*map(str,[size,align,int_align_bytes,*offsets])],
-             ["allocator_alignment",family,str(int_align_bytes)],["size_bits",str(tx.size_width())],
+             record_row,
+             ["allocator_alignment",family,str(guarantee)],["size_bits",str(tx.size_width())],
              ["extent_literal",key,str(allocation_size)]], "configured record, extent or allocator premise differs")
         need(headers[6:] == [["slot",str(n),k] for n,k in enumerate(kinds)], "unexpected invocation slots")
 
@@ -682,9 +771,16 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                         events.append(("root_load",idx,loc))
                 elif op == "store_member":
                     idx = int(w[3])
-                    need(w[:7] == ["store_member",base,record_id,str(idx),"int",str(bits),str(offsets[idx]*8)],
+                    kind,width,_ = members[idx]
+                    need(kind != "ptr" and w[:7] == ["store_member",base,record_id,str(idx),kind,str(width),str(offsets[idx]*8)],
                          "wrong store place")
                     events.append(("store",idx,defs[tuple(w[7:9])],loc))
+                elif op == "store_pointer":
+                    idx = int(w[3])
+                    need(members[idx][0] == "ptr" and len(w) == 7 and
+                         w[:5] == ["store_pointer",base,record_id,str(idx),str(offsets[idx]*8)] and
+                         w[5] in ("null","nonnull"), "wrong pointer store place or representation")
+                    events.append(("pstore",idx,w[5] == "nonnull",loc))
                 elif op == "shared":
                     _,backing,loan,site = w
                     if external and ops[j+1:j+3] == [["call_local",str(external_entry),"args","place",loan,site],["end",loan,site]]:
@@ -695,6 +791,17 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                         events.append(("external",external["declaration"],"owner",loc))
                         j += 2
                         continue
+                    if ops[j+1][:1] == ["test_pointer"]:
+                        test,end = ops[j+1:j+3]
+                        idx = int(test[3])
+                        need(backing == base and members[idx][0] == "ptr" and
+                             test == ["test_pointer",loan,record_id,str(idx),str(offsets[idx]*8),site] and
+                             end == ["end",loan,site], "incorrect pointer test authority or projection")
+                        j += 1
+                        defs[(str(pc),str(j))] = len(events)
+                        events.append(("ptest",idx,loc))
+                        j += 2
+                        continue
                     if ops[j+1][:1] != ["load_member"]:
                         need(backing == base,"incorrect loan backing")
                         places[loan] = len(events)
@@ -703,7 +810,8 @@ def check(tx, ast, source, name, graph, *, external=None, declarations=(), local
                         continue
                     load,end = ops[j+1:j+3]
                     idx = int(load[3])
-                    need(backing == base and load == ["load_member",loan,record_id,str(idx),"int",str(bits),
+                    kind,width,_ = members[idx]
+                    need(backing == base and kind != "ptr" and load == ["load_member",loan,record_id,str(idx),kind,str(width),
                          str(offsets[idx]*8),site] and end == ["end",loan,site], "incorrect load authority or projection")
                     j += 1
                     defs[(str(pc),str(j))] = len(events)

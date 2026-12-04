@@ -515,12 +515,29 @@ struct Lower {
     integerRecord = record;
     IntegerRecordLayout layout{0,static_cast<unsigned>(bytes),
       static_cast<unsigned>(ctx.getTypeAlignInChars(object).getQuantity()),
-      static_cast<unsigned>(ctx.getTypeAlignInChars(ctx.IntTy).getQuantity()),{}};
+      static_cast<unsigned>(ctx.getTypeAlignInChars(ctx.IntTy).getQuantity()),{},false,0,{}};
+    // Members are signed or unsigned int/long/long long, or unqualified data
+    // pointers. A record of only int members keeps the legacy integer_record form.
+    bool uniform = true;
     for (auto *f : record->fields()) {
-      if (!f->getIdentifier() || f->hasAttrs() || f->isBitField() ||
-          !ctx.hasSameType(f->getType(),ctx.IntTy) || ctx.getFieldOffset(f)%8)
+      const auto type = f->getType();
+      const bool pointer = dataPointerMember(f);
+      const auto name = pointer ? std::string("ptr") : scalarSignatureType(ctx,type);
+      if (!f->getIdentifier() || f->hasAttrs() || f->isBitField() || type.hasQualifiers() ||
+          name.empty() || ctx.getFieldOffset(f)%8)
         return fail(f->getLocation(),"unsupported integer record member");
+      const unsigned bits = static_cast<unsigned>(ctx.getTypeSize(type));
+      uniform = uniform && name == "int";
+      if (pointer) layout.pointerBits = bits;
       layout.offsets.push_back(ctx.getFieldOffset(f)/8);
+      layout.members.push_back({name,bits,static_cast<unsigned>(ctx.getFieldOffset(f)/8),
+        static_cast<unsigned>(ctx.getTypeAlignInChars(type).getQuantity())});
+    }
+    if (!uniform) {
+      layout.typed = true;
+      layout.pointerBits = static_cast<unsigned>(ctx.getTypeSize(ctx.VoidPtrTy));
+      layout.intAlignment = 0;
+      layout.offsets.clear();
     }
     if (externalDeclaration) {
       for (auto *decl : ctx.getTranslationUnitDecl()->decls()) {
@@ -573,7 +590,14 @@ struct Lower {
       } else if (!bindIntegerLayout(record,object,bytes)) return false;
       heapFamily = program.slots.size();
       program.slots.push_back({"heap",Kind::Allocator});
-      program.allocatorAlignments[heapFamily] = (pointerFields ? std::max(ctx.getTypeAlignInChars(object),ctx.getTypeAlignInChars(ctx.IntTy)) : ctx.getTypeAlignInChars(ctx.IntTy)).getQuantity();
+      // A typed record needs its own alignment; malloc guarantees alignment for
+      // every fundamental type, so an over-aligned record is refused. For an
+      // all-int record this is the int alignment, as before.
+      const bool typedRecord = !pointerFields && program.integerRecord && program.integerRecord->typed;
+      if (typedRecord && ctx.getTypeAlignInChars(object) > ctx.toCharUnitsFromBits(ctx.getTargetInfo().getNewAlign()))
+        return fail(v->getLocation(),"record alignment exceeds the allocation guarantee");
+      program.allocatorAlignments[heapFamily] = (pointerFields || typedRecord ?
+        std::max(ctx.getTypeAlignInChars(object),ctx.getTypeAlignInChars(ctx.IntTy)) : ctx.getTypeAlignInChars(ctx.IntTy)).getQuantity();
       program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
       trust.insert("ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base");
     }
@@ -906,6 +930,60 @@ struct Lower {
     return field && field->getParent() == integerRecord && ctx.hasSameType(member->getType(),ctx.IntTy) ?
       field : nullptr;
   }
+  // A member of the configured record with a supported integer type other than
+  // int. It may be assigned from an int operand; the engines check that the
+  // stored value is representable in the member type.
+  const FieldDecl *wideIntegerMember(const MemberExpr *member) const {
+    if (!member || !member->isArrow() || !slots.count(binding(member->getBase()))) return nullptr;
+    auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+    return field && field->getParent() == integerRecord && !dataPointerMember(field) &&
+      !scalarSignatureType(ctx,member->getType()).empty() ? field : nullptr;
+  }
+  bool dataPointerMember(const FieldDecl *field) const {
+    const auto type = field->getType();
+    return type->isPointerType() && !type->getPointeeType()->isFunctionType();
+  }
+  const FieldDecl *pointerMember(const MemberExpr *member) const {
+    if (!member || !member->isArrow() || !slots.count(binding(member->getBase()))) return nullptr;
+    auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+    return field && field->getParent() == integerRecord && dataPointerMember(field) ? field : nullptr;
+  }
+  // The pointer representation an assignment stores: a null pointer constant, or
+  // the address of a string literal or of an object with static storage duration.
+  std::optional<bool> pointerConstant(const Expr *rhs) const {
+    if (rhs->HasSideEffects(ctx)) return {};
+    if (rhs->isNullPointerConstant(ctx,Expr::NPC_NeverValueDependent)) return false;
+    const Expr *e = rhs->IgnoreParens();
+    while (const auto *cast = dyn_cast<ImplicitCastExpr>(e)) {
+      if (cast->getCastKind() != CK_NoOp && cast->getCastKind() != CK_BitCast &&
+          cast->getCastKind() != CK_ArrayToPointerDecay) return {};
+      if (cast->getCastKind() == CK_ArrayToPointerDecay) {
+        const auto *array = cast->getSubExpr()->IgnoreParens();
+        if (isa<StringLiteral>(array)) return true;
+        if (const auto *ref = dyn_cast<DeclRefExpr>(array))
+          if (const auto *var = dyn_cast<VarDecl>(ref->getDecl()); var && var->isFileVarDecl()) return true;
+        return {};
+      }
+      e = cast->getSubExpr()->IgnoreParens();
+    }
+    if (const auto *address = dyn_cast<UnaryOperator>(e); address && address->getOpcode() == UO_AddrOf)
+      if (const auto *ref = dyn_cast<DeclRefExpr>(address->getSubExpr()->IgnoreParens()))
+        if (const auto *var = dyn_cast<VarDecl>(ref->getDecl()); var && var->isFileVarDecl())
+          return true;
+    return {};
+  }
+  // `member != NULL` (either operand order) on a data-pointer member.
+  const MemberExpr *pointerTest(const BinaryOperator *binary) const {
+    if (binary->getOpcode() != BO_NE) return nullptr;
+    for (auto [load,other] : {std::pair{binary->getLHS(),binary->getRHS()},std::pair{binary->getRHS(),binary->getLHS()}}) {
+      const auto *cast = dyn_cast<ImplicitCastExpr>(load->IgnoreParens());
+      if (!cast || cast->getCastKind() != CK_LValueToRValue ||
+          !other->isNullPointerConstant(ctx,Expr::NPC_NeverValueDependent) || other->HasSideEffects(ctx)) continue;
+      const auto *member = dyn_cast<MemberExpr>(cast->getSubExpr()->IgnoreParens());
+      if (pointerMember(member)) return member;
+    }
+    return nullptr;
+  }
   std::optional<DefinitionSite> lowerCallSite(const CallExpr *call) {
     auto loc = call->getExprLoc();
     const auto *callee = call->getDirectCallee();
@@ -1007,6 +1085,17 @@ struct Lower {
     expr = expr->IgnoreParens();
     const auto loc = expr->getExprLoc();
     auto definition = [&]() { return DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())}; };
+    if (const auto *binary = dyn_cast<BinaryOperator>(expr); binary && integerRecord)
+      if (const auto *member = pointerTest(binary)) {
+        unsigned loan = program.slots.size();
+        program.slots.push_back({"reader",Kind::Loan});
+        emit(Op::Shared,slots.at(binding(member->getBase())),loan,loc);
+        auto site = definition();
+        emit(Op::TestPointer,loan,0,loc);
+        program.blocks[current].instructions.back().projection = pointerProjection(pointerMember(member));
+        emit(Op::End,loan,0,loc);
+        return site;
+      }
     if (const auto *binary = dyn_cast<BinaryOperator>(expr); binary && binary->getOpcode() == BO_NE) {
       // Only impose a lowering order when both operands are pure or the other
       // operand is a literal. Side effects can change an ordinary lvalue read.
@@ -1152,6 +1241,10 @@ struct Lower {
     }
     current = fresh();
     return true;
+  }
+  IntProjection pointerProjection(const FieldDecl *field) const {
+    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), 0,
+            ctx.getFieldOffset(field), "ptr"};
   }
   IntProjection project(const FieldDecl *field) const {
     // This profile introduces exactly one record, designated by the formal.
@@ -1953,6 +2046,28 @@ struct Lower {
           auto& op = program.blocks[current].instructions.back();
           op.rootScalar = rootPlace(child);
           op.value = *rhs;
+          return true;
+        }
+        if (const auto *pointer = pointerMember(member); pointer && b->getOpcode() == BO_Assign) {
+          const auto value = pointerConstant(b->getRHS());
+          if (!value) return fail(loc,"unsupported pointer member operand");
+          emit(Op::StorePointer,slots.at(binding(member->getBase())),0,loc);
+          auto& store = program.blocks[current].instructions.back();
+          store.projection = pointerProjection(pointer);
+          store.literal = *value ? 1 : 0;
+          return true;
+        }
+        if (const auto *wide = wideIntegerMember(member); wide && !integerMember(member) && b->getOpcode() == BO_Assign) {
+          // An int operand implicitly converted to the member type.
+          const auto *conversion = dyn_cast<ImplicitCastExpr>(b->getRHS()->IgnoreParens());
+          if (!conversion || conversion->getCastKind() != CK_IntegralCast)
+            return fail(loc,"unsupported converted assignment operand");
+          auto val = scalarValue(conversion->getSubExpr());
+          if (!val) return fail(loc,"unsupported converted assignment operand");
+          emit(Op::StoreMember,slots.at(binding(member->getBase())),0,loc);
+          auto& store = program.blocks[current].instructions.back();
+          store.projection = project(wide);
+          store.value = *val;
           return true;
         }
         auto *field = integerMember(member);

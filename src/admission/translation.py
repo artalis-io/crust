@@ -401,12 +401,19 @@ class Translation:
         do not come from the C++ lowerer. A type that is not nameable at file scope,
         incomplete or variably modified makes the probe fail, and no size is returned.
         """
+        return self._type_constants(source, types, "sizeof")
+
+    def type_alignments(self, source, types):
+        """Clang's `_Alignof` of each named file-scope type, as `type_sizes`."""
+        return self._type_constants(source, types, "_Alignof")
+
+    def _type_constants(self, source, types, operator):
         source = Path(source).resolve(strict=True)
         types = sorted(set(types))
         if source not in self.sources or not all(re.fullmatch(r"[A-Za-z_][\w *]*(\[\d+\])*", t) for t in types):
             raise ValueError("unsupported sizeof operand")
         probe = "#include \"%s\"\n" % source + "".join(
-            "enum { crust_sizeof_probe_%d = sizeof(%s) };\n" % (i, t) for i, t in enumerate(types))
+            "enum { crust_sizeof_probe_%d = %s(%s) };\n" % (i, operator, t) for i, t in enumerate(types))
         args = [*self.compile_args(), "-fsyntax-only", "-Werror=vla", "-Xclang", "-ast-dump=json",
                 "-Xclang", "-ast-dump-filter=crust_sizeof_probe_", "-"]
         run = subprocess.run(args, cwd=self.work, env=self.env, input=probe.encode(),
