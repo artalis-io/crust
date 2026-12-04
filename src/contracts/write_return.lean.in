@@ -6,7 +6,7 @@ def wire := $wire
 def place : ScalarPlace := ⟨0,$member,⟨true,$width,3⟩⟩
 def graph : Program :=
   {slots := [.loan],shape := none, scalarSignature := some ⟨[],place.ty⟩,
-   integerRecord := some ⟨0,$extent,$align,$intalign,place.ty,[$offsets]⟩,
+   integerRecord := some (IntegerRecordLayout.uniform 0 $extent $align $intalign place.ty [$offsets]),
    voidEntries := $void_entries
    localEntries := [(0,[$formals])],
    blocks := [⟨[.argumentInt $ordinal,.storeMember 0 place 0],.ret $exit⟩,⟨[],.ret .plain⟩]}
@@ -40,7 +40,7 @@ theorem inhabitedEntry : ∃ s h arg backing old, WriteEntry graph s h arg backi
       (outcome := 0) (by rfl : nextPoint acquisition q1 0 = some q2)
   let live := (q2.history.live 1).getD ⟨.incoming 0,none,none⟩
   let old := live.fields.getD ⟨0,[]⟩
-  let layout : IntegerRecordLayout := ⟨0,$extent,$align,$intalign,place.ty,[$offsets]⟩
+  let layout : IntegerRecordLayout := IntegerRecordLayout.uniform 0 $extent $align $intalign place.ty [$offsets]
   refine ⟨q2.store,q2.history,0,1,old,reached.valid_history (AllocationHistory.entry_valid ..),by rfl,by rfl,?_⟩
   exact ⟨live,layout,rfl,rfl,rfl,rfl⟩
 

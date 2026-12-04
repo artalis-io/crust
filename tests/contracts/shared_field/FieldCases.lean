@@ -7,7 +7,7 @@ private def left : ScalarPlace := ⟨4, 0, ty⟩
 private def right : ScalarPlace := ⟨4, 1, ty⟩
 private def live : Store := [.owner none, .loan .shared 0]
 private def initialized : InitializedFields :=
-  fun backing => if backing == 0 then some ⟨4, [some ⟨ty,19⟩, some ⟨ty,19⟩]⟩ else none
+  fun backing => if backing == 0 then some ⟨4, [some (.int ⟨ty,19⟩), some (.int ⟨ty,19⟩)]⟩ else none
 
 example : returnSharedField program live initialized 1 left left 0 = some ⟨ty,19⟩ := by decide
 example : returnSharedField program live initialized 1 left right 0 = none := by decide
@@ -21,9 +21,9 @@ example : apply program live (.access 0 true) = none := by decide
 example : loadSharedField program [.owner none,.loan .shared 0,.loan .shared 0]
     initialized 1 left = some ⟨ty,19⟩ := by decide
 
-example : loadSharedField program live (fun _ => some ⟨4, [none, some ⟨ty,19⟩]⟩) 1 left =
+example : loadSharedField program live (fun _ => some ⟨4, [none, some (.int ⟨ty,19⟩)]⟩) 1 left =
     none := by decide
-example : loadSharedField program live (fun _ => some ⟨5, [some ⟨ty,19⟩]⟩) 1 left =
+example : loadSharedField program live (fun _ => some ⟨5, [some (.int ⟨ty,19⟩)]⟩) 1 left =
     none := by decide
 
 -- Concrete caller store. Neither return consumes either reader's permission.

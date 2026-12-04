@@ -42,12 +42,15 @@ struct AllocationRecord {
     std::uint64_t extent;
     std::optional<unsigned> alignment;
     std::map<std::optional<unsigned>,std::int64_t> cells;
+    // Initialized data-pointer members of this lifetime: true when non-null.
+    // A pointer cell is representation evidence only; it confers no authority.
+    std::map<unsigned,bool> pointers = {};
     unsigned incarnation = 0;
     // Receiver incarnation, declaration, member. Present only after success.
     std::optional<std::tuple<unsigned,unsigned,unsigned>> installed = {};
     bool operator<(const AllocationRecord& other) const {
-        return std::tie(allocator,extent,alignment,cells,incarnation,installed) <
-               std::tie(other.allocator,other.extent,other.alignment,other.cells,other.incarnation,other.installed);
+        return std::tie(allocator,extent,alignment,cells,pointers,incarnation,installed) <
+               std::tie(other.allocator,other.extent,other.alignment,other.cells,other.pointers,other.incarnation,other.installed);
     }
 };
 struct State {
@@ -126,6 +129,8 @@ const char* name(Op op) {
     case Op::LoadRoot: return "load_root";
     case Op::StoreMember: return "store_member";
     case Op::LoadMember: return "load_member";
+    case Op::StorePointer: return "store_pointer";
+    case Op::TestPointer: return "test_pointer";
     case Op::ReadField: return "read_field";
     case Op::Read: return "read";
     case Op::Write: return "write";
@@ -162,8 +167,8 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::ViewBind: return a == Kind::Owner && b == Kind::View;
     case Op::InitBytes: case Op::ViewPark: case Op::ViewResume: return a == Kind::View;
     case Op::StoreRoot: case Op::LoadRoot: return a == Kind::Owner;
-    case Op::StoreMember: return a == Kind::Owner || a == Kind::Loan;
-    case Op::LoadMember: case Op::ReadField: return a == Kind::Loan;
+    case Op::StoreMember: case Op::StorePointer: return a == Kind::Owner || a == Kind::Loan;
+    case Op::LoadMember: case Op::ReadField: case Op::TestPointer: return a == Kind::Loan;
     case Op::End: return a == Kind::Loan || a == Kind::View;
     case Op::Read: case Op::Write: return a == Kind::Owner || a == Kind::Child || a == Kind::Loan || a == Kind::View;
     case Op::RegionAlloc: return a == Kind::Region && b == Kind::Child;
@@ -410,7 +415,7 @@ Result validate(const Program& p) {
                     return {"CR900", "scalar access differs from result field type", i.line};
                 continue;
             }
-            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StoreRoot || i.op == Op::LoadRoot) continue; // Operand schema validated on entry.
+            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreRoot || i.op == Op::LoadRoot) continue; // Operand schema validated on entry.
             if (i.op == Op::SetNull) {
                 if (p.scalars || !(kind(i.a, Kind::Owner) || (!p.localEntries.empty() && kind(i.a,Kind::Loan))) || i.b || (opened && i.a == p.aggregate->root))
                     return {"CR900", "invalid null initialization", i.line};
@@ -572,8 +577,9 @@ Result step(const Program& p, const Instruction& i, State& current,
         current.definitions[{site->block,site->instruction}] = *i.literal;
         return {};
     }
-    if (i.op == Op::StoreMember || i.op == Op::LoadMember || i.op == Op::StoreRoot || i.op == Op::LoadRoot) {
-        const bool write = i.op == Op::StoreMember || i.op == Op::StoreRoot;
+    if (i.op == Op::StoreMember || i.op == Op::LoadMember || i.op == Op::StoreRoot || i.op == Op::LoadRoot ||
+        i.op == Op::StorePointer || i.op == Op::TestPointer) {
+        const bool write = i.op == Op::StoreMember || i.op == Op::StoreRoot || i.op == Op::StorePointer;
         unsigned backing = i.a;
         if (p.slots[i.a].kind == Kind::Loan) {
             const int loan = current.bindings[i.a];
@@ -604,10 +610,34 @@ Result step(const Program& p, const Instruction& i, State& current,
                 return {"CR003","scalar access lacks a current accessible owned field",i.line};
         } else member = i.projection->member;
         auto& cells = allocation->second.cells;
+        auto& pointers = allocation->second.pointers;
+        if (i.op == Op::StorePointer) {
+            pointers[*member] = *i.literal != 0;
+            return {};
+        }
+        if (i.op == Op::TestPointer) {
+            const auto cell = pointers.find(*member);
+            if (!site || cell == pointers.end())
+                return {"CR008", "pointer test requires an initialized member", i.line};
+            current.definitions[{site->block,site->instruction}] = cell->second ? 1 : 0;
+            return {};
+        }
         if (write) {
             const auto rhs = current.definitions.find({i.value->block,i.value->instruction});
             if (rhs == current.definitions.end())
                 return {"CR003", "store lacks an executed operand or exclusive authority", i.line};
+            if (member) {
+                // Value-preserving store: the operand must be representable in
+                // the member's declared type; an unsigned wrap is refused.
+                const auto& m = p.integerRecord->members[*member];
+                const bool isSigned = m.type == "int" || m.type == "long" || m.type == "llong";
+                const std::int64_t v = rhs->second;
+                const bool fitsMember = isSigned
+                    ? (m.bits == 64 || (v >= -(std::int64_t(1) << (m.bits-1)) && v < (std::int64_t(1) << (m.bits-1))))
+                    : (v >= 0 && (m.bits == 64 || v < (std::int64_t(1) << m.bits)));
+                if (!fitsMember)
+                    return {"CR008", "member store does not preserve its value in the declared type", i.line};
+            }
             cells[member] = rhs->second;
         } else {
             if (!site || !cells.count(member))
@@ -1021,7 +1051,7 @@ Result checkInstructionForms(const Program& p) {
             auto signature = p.localEntries.find(instruction.a);
             return signature != p.localEntries.end() && !signature->second.returnsVoid;
         }
-        return op == Op::ArgumentInt || op == Op::ReadField || op == Op::NotEqualInt || op == Op::DefineInt || op == Op::LoadMember || op == Op::LoadRoot; };
+        return op == Op::ArgumentInt || op == Op::ReadField || op == Op::NotEqualInt || op == Op::DefineInt || op == Op::LoadMember || op == Op::TestPointer || op == Op::LoadRoot; };
     const bool parametric = p.localEntries.count(0);
     for (const auto& entry : p.localEntries) {
         const auto& formals = entry.second.parameters;
@@ -1100,14 +1130,23 @@ Result checkInstructionForms(const Program& p) {
     if (!p.integerRecord && !localStorage && !p.allocatorAlignments.empty()) return {"CR900", "alignment outside record profile"};
     if (p.integerRecord) {
         const auto& layout = *p.integerRecord;
-        if (!p.scalarSignatureBits || (!sizedInvocation && !parametric) || layout.offsets.empty() || layout.offsets.size() > 128 ||
-            !layout.intAlignment || !layout.alignment || layout.alignment % layout.intAlignment ||
-            layout.bytes % layout.alignment) return {"CR900", "invalid integer record layout"};
+        if (!p.scalarSignatureBits || (!sizedInvocation && !parametric) || layout.members.empty() || layout.members.size() > 128 ||
+            !layout.alignment || layout.bytes % layout.alignment ||
+            (!layout.typed && (!layout.intAlignment || layout.alignment % layout.intAlignment)))
+            return {"CR900", "invalid integer record layout"};
+        // Members lie inside the record at their own alignment, in declaration
+        // order, with pairwise disjoint intervals. Padding belongs to no member.
         std::uint64_t end = 0;
-        for (auto off : layout.offsets) {
-            if (off < end || off % layout.intAlignment || off > layout.bytes || signature/8 > layout.bytes-off)
+        for (const auto& m : layout.members) {
+            const bool pointer = m.type == "ptr";
+            if ((pointer && ((layout.pointerBits != 32 && layout.pointerBits != 64) || m.bits != layout.pointerBits)) ||
+                (!pointer && m.bits != 16 && m.bits != 32 && m.bits != 64))
+                return {"CR900", "invalid record member type"};
+            const std::uint64_t width = m.bits / 8;
+            if (!m.alignment || layout.alignment % m.alignment || m.offset % m.alignment || m.offset < end ||
+                m.offset > layout.bytes || width > layout.bytes - m.offset)
                 return {"CR900", "overlapping or invalid integer member range"};
-            end = std::uint64_t(off) + signature/8;
+            end = std::uint64_t(m.offset) + width;
         }
         for (const auto& entry : p.allocatorAlignments) {
             const unsigned slot = entry.first;
@@ -1197,6 +1236,7 @@ Result checkInstructionForms(const Program& p) {
                         if (localStorage && (i.op == Op::DestroyWith || i.op == Op::StoreRoot || i.op == Op::LoadRoot || i.op == Op::End)) return false;
                         if (!p.localEntries.empty() && (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DestroyWith)) return false;
                         if (p.integerRecord && (i.op == Op::LoadMember || i.op == Op::StoreMember ||
+                            i.op == Op::StorePointer || i.op == Op::TestPointer ||
                             (i.op == Op::Shared && i.a < p.slots.size() && p.slots[i.a].kind == Kind::Owner) ||
                             i.op == Op::End || i.op == Op::DestroyWith)) return false;
                         if (instanceProfile && (i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate)) return false;
@@ -1258,7 +1298,7 @@ Result checkInstructionForms(const Program& p) {
         for (const auto& i : block.instructions) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
             const bool bytes = i.op == Op::ScalarByteRead || i.op == Op::ScalarByteWrite;
-            if (i.op < Op::Alloc || i.op > Op::ReleaseSized || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
+            if (i.op < Op::Alloc || i.op > Op::TestPointer || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
                 (!binary(i.op) && !slice && !bytes && i.b) ||
                 (!slice && !bytes && i.endTerm) || (!slice && i.lengthTerm) ||
                 (i.op != Op::ScalarSliceRead && i.indexTerm))
@@ -1275,8 +1315,9 @@ Result checkInstructionForms(const Program& p) {
                         return {"CR900","comparison lacks its defining operand",i.line};
                 }
             }
-            if (i.literal.has_value() != (i.op == Op::DefineInt) ||
-                (i.literal && (i.a || !signature || !fits(signature,*i.literal))))
+            if (i.literal.has_value() != (i.op == Op::DefineInt || i.op == Op::StorePointer) ||
+                (i.op == Op::DefineInt && (i.a || !signature || !fits(signature,*i.literal))) ||
+                (i.op == Op::StorePointer && *i.literal != 0 && *i.literal != 1))
                 return {"CR900", "invalid scalar definition", i.line};
             if (i.op == Op::ArgumentInt && ((!fn && !parametric) || i.a >= p.localEntries.at(fn).parameters.size() || p.localEntries.at(fn).parameters[i.a].use != FormalUse::Int)) return {"CR900","scalar parameter outside provider",i.line};
             if (i.op == Op::CallLocal) {
@@ -1342,14 +1383,22 @@ Result checkInstructionForms(const Program& p) {
                     return {"CR900","invalid scalar root place",i.line};
             }
             const bool typed = i.op == Op::LoadMember || i.op == Op::StoreMember;
-            if (i.projection.has_value() != (i.op == Op::ReadField || typed))
+            const bool pointer = i.op == Op::StorePointer || i.op == Op::TestPointer;
+            if (i.projection.has_value() != (i.op == Op::ReadField || typed || pointer))
                 return {"CR900", "field projection disagrees with opcode", i.line};
-            if (typed && (!p.integerRecord || i.a >= p.slots.size() ||
-                    (p.slots[i.a].kind != Kind::Loan && (i.op == Op::LoadMember || p.slots[i.a].kind != Kind::Owner)) ||
-                    i.projection->type != "int" || i.projection->record != p.integerRecord->record || i.projection->bits != signature ||
-                    i.projection->member >= p.integerRecord->offsets.size() ||
-                    i.projection->bitOffset != std::uint64_t(p.integerRecord->offsets[i.projection->member])*8))
+            if ((typed || pointer) && (!p.integerRecord || i.a >= p.slots.size() ||
+                    (p.slots[i.a].kind != Kind::Loan &&
+                     (i.op == Op::LoadMember || i.op == Op::TestPointer || p.slots[i.a].kind != Kind::Owner)) ||
+                    i.projection->record != p.integerRecord->record ||
+                    i.projection->member >= p.integerRecord->members.size() ||
+                    (pointer && i.literal.has_value() != (i.op == Op::StorePointer))))
                 return {"CR900", "unbound typed memory operand", i.line};
+            if (typed || pointer) {
+                const auto& m = p.integerRecord->members[i.projection->member];
+                if ((typed && (m.type == "ptr" || i.projection->type != m.type || i.projection->bits != m.bits)) ||
+                    (pointer && m.type != "ptr") || i.projection->bitOffset != std::uint64_t(m.offset)*8)
+                    return {"CR900", "unbound typed memory operand", i.line};
+            }
             if (i.op == Op::ReadField && (!p.sharedInput || i.a != p.sharedInput->slot ||
                     !(*i.projection == p.sharedInput->resultField)))
                 return {"CR900", "field instruction disagrees with entry declaration", i.line};
@@ -1790,8 +1839,13 @@ std::string dump(const Program& p) {
     }
     if (p.integerRecord) {
         const auto& r = *p.integerRecord;
-        out << "integer_record " << r.record << ' ' << r.bytes << ' ' << r.alignment << ' ' << r.intAlignment;
-        for (unsigned offset : r.offsets) out << ' ' << offset;
+        if (r.typed) {
+            out << "typed_record " << r.record << ' ' << r.bytes << ' ' << r.alignment << ' ' << r.pointerBits;
+            for (const auto& m : r.members) out << ' ' << m.type << ':' << m.bits << ':' << m.offset << ':' << m.alignment;
+        } else {
+            out << "integer_record " << r.record << ' ' << r.bytes << ' ' << r.alignment << ' ' << r.intAlignment;
+            for (unsigned offset : r.offsets) out << ' ' << offset;
+        }
         out << '\n';
 
     }
@@ -1887,6 +1941,13 @@ std::string dump(const Program& p) {
                 out << "  " << name(i.op) << ' ' << i.a << ' ' << r.field.receiver << ' '
                     << r.field.record << ' ' << r.field.member << " int " << r.bits << ' ' << r.alignment;
                 if (i.value) out << ' ' << i.value->block << ' ' << i.value->instruction;
+                out << " @" << i.line << '\n';
+                continue;
+            }
+            if (i.op == Op::StorePointer || i.op == Op::TestPointer) {
+                const auto& f = *i.projection;
+                out << "  " << name(i.op) << ' ' << i.a << ' ' << f.record << ' ' << f.member << ' ' << f.bitOffset;
+                if (i.op == Op::StorePointer) out << (*i.literal ? " nonnull" : " null");
                 out << " @" << i.line << '\n';
                 continue;
             }

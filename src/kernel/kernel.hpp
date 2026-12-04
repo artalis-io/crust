@@ -31,7 +31,9 @@ using CallArgument = std::variant<DefinitionSite,unsigned>;
 // AllocatorInvalidate, ReleaseSized): a descriptor slot designates an instance;
 // copy transports the designation, invalidate removes it.
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
-        AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized };
+        AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer };
+// StorePointer/TestPointer: typed data-pointer members of the configured record.
+// Store a null or non-null representation constant; evaluate `member != NULL` as an int.
 struct OwnedFieldDestination {
     unsigned receiver, record, member;
 };
@@ -151,9 +153,18 @@ struct NullableSharedInput {
     IntProjection resultField;
     std::int64_t onNull;
 };
+struct RecordMember {
+    std::string type; // int, uint, long, ulong, llong, ullong, or ptr
+    unsigned bits, offset, alignment; // offset and alignment in eight-bit bytes
+};
+// A configured flat record. `integer_record` (typed == false) is the legacy
+// spelling of a record whose members are all the signature's int type.
 struct IntegerRecordLayout {
-    unsigned record, bytes, alignment, intAlignment;
-    std::vector<unsigned> offsets; // Declaration order, in eight-bit bytes.
+    unsigned record, bytes, alignment, intAlignment = 0;
+    std::vector<unsigned> offsets; // Declaration order, in eight-bit bytes (legacy form).
+    bool typed = false;
+    unsigned pointerBits = 0;
+    std::vector<RecordMember> members; // Declaration order; filled for both forms.
 };
 struct ChildFormal {
     unsigned receiverOrdinal, record, member, operandSlot, allocatorSlot;

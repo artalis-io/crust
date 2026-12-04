@@ -250,6 +250,12 @@ inductive CallArgument
   | place (slot : Slot)
   deriving DecidableEq, BEq, Repr
 
+-- A data-pointer member's stored representation. `nonnull` is a pointer to
+-- storage outside every tracked resource (a string literal or an object of static
+-- storage duration); it is evidence of initialization and non-nullness only.
+inductive PointerValue | null | nonnull
+  deriving DecidableEq, BEq, Repr
+
 inductive Effect
   | alloc (atSlot : Slot) | move (src dst : Slot) | destroy (src : Slot) (via : Family)
   | callLocal (entry : Nat) (arguments : List CallArgument)
@@ -257,6 +263,10 @@ inductive Effect
   | defineScalar (expr : CInt.Expr)
   | storeMember (owner : Slot) (place : ScalarPlace) (rhs : Nat)
   | loadMember (loan : Slot) (place : ScalarPlace)
+  -- Typed data-pointer members: store a constant representation, or evaluate
+  -- `member != NULL` as an int. Neither confers authority over the pointee.
+  | storePointer (owner : Slot) (record member : Nat) (value : PointerValue)
+  | testPointer (loan : Slot) (record member : Nat)
   | storeRoot (slot receiver : Slot) (field : OwnedProjection) (ty : CInt.Ty) (alignment rhs : Nat)
   | loadRoot (slot receiver : Slot) (field : OwnedProjection) (ty : CInt.Ty) (alignment : Nat)
   | destroySized (src allocator definition : Nat)
@@ -307,16 +317,56 @@ structure SharedFormal where
   onNull : Int
   deriving DecidableEq, Repr
 
--- Configured layout of a complete flat struct of ordinary, naturally aligned
--- signed int fields. Offsets and alignments are in eight-bit C bytes.
+-- The declared type of one member of a configured flat record. A data pointer
+-- member holds an object representation only: no access, ownership, lifetime or
+-- allocator authority is ever derived from it.
+inductive MemberKind
+  | int (ty : CInt.Ty)
+  | dataPointer
+  deriving DecidableEq, BEq, Repr
+
+structure RecordMember where
+  offset : Nat
+  alignment : Nat
+  kind : MemberKind
+  deriving DecidableEq, BEq, Repr
+
+-- Configured layout of a complete flat struct of integer and data-pointer
+-- members, in declaration order. Offsets and alignments are in eight-bit C bytes;
+-- `pointerBits` is the target's data-pointer width. Bytes outside every member
+-- interval (padding) carry no member and no evidence.
 structure IntegerRecordLayout where
   declaration : Nat
   bytes : Nat
   alignment : Nat
-  intAlignment : Nat
-  intType : CInt.Ty
-  offsets : List Nat
+  pointerBits : Nat
+  members : List RecordMember
   deriving DecidableEq, Repr
+
+def RecordMember.width (pointerBits : Nat) (m : RecordMember) : Nat :=
+  match m.kind with
+  | .int ty => ty.bits / 8
+  | .dataPointer => pointerBits / 8
+
+def IntegerRecordLayout.offsets (r : IntegerRecordLayout) : List Nat := r.members.map (·.offset)
+
+-- The legacy `integer_record` form: every member is the signature's int type.
+def IntegerRecordLayout.uniform (declaration bytes alignment intAlignment : Nat) (ty : CInt.Ty)
+    (offsets : List Nat) : IntegerRecordLayout :=
+  ⟨declaration,bytes,alignment,0,offsets.map fun o => ⟨o,intAlignment,.int ty⟩⟩
+
+-- Every member lies inside the record at its own alignment, the record alignment
+-- is a multiple of every member alignment, and member intervals are ordered and
+-- pairwise disjoint.
+def IntegerRecordLayout.valid (r : IntegerRecordLayout) : Bool :=
+  r.alignment > 0 && r.bytes % r.alignment == 0 && !r.members.isEmpty && r.members.length ≤ 128 &&
+  r.members.all (fun m =>
+    (match m.kind with
+     | .int ty => [16,32,64].contains ty.bits
+     | .dataPointer => [32,64].contains r.pointerBits) &&
+    m.alignment > 0 && r.alignment % m.alignment == 0 && m.offset % m.alignment == 0 &&
+    m.offset ≤ r.bytes && m.width r.pointerBits ≤ r.bytes - m.offset) &&
+  r.members.Pairwise (fun a b => a.offset + a.width r.pointerBits ≤ b.offset)
 
 structure Program where
   slots : List Kind
@@ -597,7 +647,7 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     | _ => none
   | .access src write => accessResource p s src write
   | .argumentInt _ | .callLocal .. => none
-  | .scalarEval _ | .defineScalar _ | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. => some s
+  | .scalarEval _ | .defineScalar _ | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. => some s
   | .readField src _ => accessResource p s src false
   | .initialize v => do
     let some (.view b w true) := s[v]? | none
@@ -812,7 +862,7 @@ def coherent (p : Program) (s : Store) : Bool :=
 def closedEntryProfile (p : Program) : Bool :=
   p.boundChild.isNone && p.sharedFormal.isNone && p.scalarSignature.isNone && p.blocks.all fun b =>
     (match b.term with | .ret (.scalar _) | .createSized _ _ _ _ _ (some _) => false | _ => true) &&
-    b.ops.all fun op => match op with | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .readField .. | .destroySized .. => false | _ => true
+    b.ops.all fun op => match op with | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .readField .. | .destroySized .. => false | _ => true
 
 def check (p : Program) (w : List Fact) : Bool :=
   (closedEntryProfile p && decide (initial p ∈ w)) && w.all (fun f => coherent p f.store && covered p w f)
@@ -1231,10 +1281,16 @@ theorem initialized_read (vref : s[v]? = some (.view b w true))
 
 -- The concrete record contains initialized, valid scalar values at declaration
 -- ordinals. A callable instance obtains it from the current allocation history.
+inductive CellValue
+  | int (v : CInt.Val)
+  | pointer (v : PointerValue)
+  deriving DecidableEq, BEq, Repr
+
 structure ScalarRecord where
   declaration : Nat
-  -- The member ordinal is relative to this record declaration.
-  cells : List (Option CInt.Val)
+  -- The member ordinal is relative to this record declaration. A cell is
+  -- `none` until a store of its declared kind in the current allocation lifetime.
+  cells : List (Option CellValue)
 
 abbrev InitializedFields := Slot → Option ScalarRecord
 
@@ -1242,7 +1298,8 @@ def initializedField (fields : InitializedFields) (backing : Slot) (place : Scal
     Option CInt.Val := do
   let object ← fields backing
   guard (object.declaration = place.record)
-  (← object.cells[place.member]?)
+  let some (.int v) := (← object.cells[place.member]?) | none
+  return v
 
 def loadSharedField (p : Program) (s : Store) (fields : InitializedFields)
     (arg : Slot) (place : ScalarPlace) : Option CInt.Val := do
@@ -1524,7 +1581,7 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
   | .access _ true | .byteAccess _ _ _ true | .initialize _ | .scalarStore .. | .setExtent .. =>
     h.forgetContents
   | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
-    .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
+    .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
     .byteAccess _ _ _ false => h
 
 -- The ordinal is the outcome of the resource transition, not its target PC.
@@ -1560,7 +1617,7 @@ end AllocationHistory
 -- outcome is supplied by a witness in place of executing the common rule.
 def applyWithHistory (p : Program) (s : Store) (h : AllocationHistory) (op : Effect) :=
   match op with
-  | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. => none
+  | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. => none
   | _ => (apply p s op).map fun next => (next, h.afterEffect op)
 
 def successorWithHistory (p : Program) (s : Store) (h : AllocationHistory) (t : Term) (i : Nat) := do
@@ -1757,6 +1814,8 @@ inductive DefinitionOrigin where
   | root (slot : Slot) (lifetime : AllocationName) (field : OwnedProjection)
   | callResult (provider : Nat) (arguments : List CallArgument) (calleeInvocation returnBlock : Nat)
   | expression (rhs : CInt.Expr)
+  -- `member != NULL` evaluated on the pointer cell of one allocation lifetime.
+  | pointerTest (argument : Slot) (lifetime : AllocationName) (record member : Nat)
 
 structure ScalarDefinition where
   value : CInt.Val
@@ -1782,25 +1841,27 @@ def executedOperand (f : BlockValues) (id : Nat) : Option ScalarDefinition := do
   guard (value.invocation == f.invocation && value.instruction == id)
   pure value
 
-def checkedRecord (p : Program) (f : BlockValues) (slot : Slot)
-    (place : ScalarPlace) : Option (LiveAllocation × IntegerRecordLayout) := do
+-- One member of the configured record in the live allocation at `slot`: the
+-- allocation is byte storage of the record's family, its captured extent and
+-- guaranteed alignment cover the complete record, and the layout is valid.
+def checkedMember (p : Program) (f : BlockValues) (slot : Slot) (record member : Nat) :
+    Option (LiveAllocation × IntegerRecordLayout × RecordMember) := do
   let layout ← p.integerRecord
   let some (.bytes (some allocator) _ _) := f.store[slot]? | none
   let live ← f.history.live slot
   guard ((match live.object with | some (.scalar _) => false | _ => true) : Bool)
   let allocation ← live.evidence
   guard (allocation.allocator == allocator)
-  let extent := allocation.extent
   let alignment ← allocation.alignment
-  guard (p.shape.isNone && layout.declaration == place.record && layout.intType == place.ty &&
-    place.ty.signed && [16,32,64].contains place.ty.bits && place.member < layout.offsets.length &&
-    layout.bytes ≤ extent && layout.alignment > 0 && alignment > 0 &&
-    alignment % layout.alignment == 0 && layout.intAlignment > 0 &&
-    layout.alignment % layout.intAlignment == 0 && layout.bytes % layout.alignment == 0)
-  let width := place.ty.bits / 8
-  guard (layout.offsets.all (fun o => o % layout.intAlignment == 0 &&
-     o ≤ layout.bytes && width ≤ layout.bytes - o) &&
-     layout.offsets.Pairwise (fun a b => a + width ≤ b))
+  let m ← layout.members[member]?
+  guard (p.shape.isNone && layout.declaration == record && layout.valid &&
+    layout.bytes ≤ allocation.extent && alignment > 0 && alignment % layout.alignment == 0)
+  return (live,layout,m)
+
+def checkedRecord (p : Program) (f : BlockValues) (slot : Slot)
+    (place : ScalarPlace) : Option (LiveAllocation × IntegerRecordLayout) := do
+  let (live,layout,m) ← checkedMember p f slot place.record place.member
+  guard (m.kind == .int place.ty)
   return (live,layout)
 
 -- Only a direct exclusive loan designates its origin as a writable backing.
@@ -1809,19 +1870,57 @@ def writeBacking (s : Store) (arg : Slot) : Slot :=
   | some (.loan .exclusive backing) => backing
   | _ => arg
 
+-- The record of the current lifetime with one cell replaced. A lifetime without
+-- a record starts from all-uninitialized cells; cells never outlive it.
+def updatedCells (live : LiveAllocation) (layout : IntegerRecordLayout) (record member : Nat)
+    (value : CellValue) : Option ScalarRecord := do
+  let cells ← match live.fields with
+    | none => pure (List.replicate layout.members.length none)
+    | some r => do
+      guard (r.declaration == record && r.cells.length == layout.members.length)
+      pure r.cells
+  return ⟨record,cells.set member (some value)⟩
+
+theorem updatedCells_frame (previous : live.fields = some old)
+    (ok : updatedCells live layout record member value = some r) (apart : member ≠ j) :
+    r.cells[j]? = old.cells[j]? := by
+  unfold updatedCells at ok
+  simp only [previous] at ok
+  by_cases g : (old.declaration == record && old.cells.length == layout.members.length) = true
+  · simp [g,guard] at ok
+    cases ok
+    exact List.getElem?_set_ne apart
+  · simp [g,guard,failure,Option.bind] at ok
+
+-- The stored cell is exactly the written value.
+theorem updatedCells_written (ok : updatedCells live layout record member value = some r)
+    (inside : member < layout.members.length) : r.cells[member]? = some (some value) := by
+  unfold updatedCells at ok
+  cases hf : live.fields with
+  | none =>
+    simp [hf] at ok
+    cases ok
+    simp [inside]
+  | some old =>
+    simp only [hf] at ok
+    by_cases g : (old.declaration == record && old.cells.length == layout.members.length) = true
+    · simp [g,guard] at ok
+      cases ok
+      simp at g
+      simp [g.2,inside]
+    · simp [g,guard,failure,Option.bind] at ok
+
 def storeRecord (p : Program) (f : BlockValues) (slot : Slot) (place : ScalarPlace)
     (id : Nat) : Option ScalarRecord := do
   guard (canStore f.store slot)
   let (live,layout) ← checkedRecord p f (writeBacking f.store slot) place
   let rhs ← executedOperand f id
-  guard (CInt.fits rhs.value.ty rhs.value.z)
+  -- A member store is value-preserving: the operand fits both its own type and
+  -- the member's declared type (for a signed member this is the checked
+  -- conversion; an unsigned wrap is refused rather than modelled).
+  guard (CInt.fits rhs.value.ty rhs.value.z && CInt.fits place.ty rhs.value.z)
   let z ← CInt.convert place.ty rhs.value.z
-  let cells ← match live.fields with
-    | none => pure (List.replicate layout.offsets.length none)
-    | some record => do
-      guard (record.declaration == place.record && record.cells.length == layout.offsets.length)
-      pure record.cells
-  return ⟨place.record,cells.set place.member (some ⟨place.ty,z⟩)⟩
+  updatedCells live layout place.record place.member (.int ⟨place.ty,z⟩)
 
 -- A retained sibling comes from the same checked allocation and layout.
 -- The layout guard establishes ordered disjoint storage intervals for all
@@ -1833,13 +1932,31 @@ private theorem storeRecord_frame
     record.cells[j]? = old.cells[j]? := by
   unfold storeRecord at ok
   obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp ok
-  simp only [layoutOk,previous,bind,Option.some_bind] at rest
+  simp only [layoutOk,bind,Option.some_bind] at rest
   obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp rest
   obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp rest
   obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp rest
-  obtain ⟨_,_,doneStep⟩ := Option.bind_eq_some.mp rest
-  cases doneStep
-  exact List.getElem?_set_ne apart
+  exact updatedCells_frame previous rest apart
+
+-- A data-pointer store writes a representation constant into a pointer member.
+-- It requires the same direct write authority as an integer member store.
+def storePointerRecord (p : Program) (f : BlockValues) (slot : Slot) (record member : Nat)
+    (value : PointerValue) : Option ScalarRecord := do
+  guard (canStore f.store slot)
+  let (live,layout,m) ← checkedMember p f (writeBacking f.store slot) record member
+  guard (m.kind == .dataPointer)
+  updatedCells live layout record member (.pointer value)
+
+theorem storePointerRecord_frame
+    (memberOk : checkedMember p f (writeBacking f.store slot) record member = some (live,layout,m))
+    (previous : live.fields = some old)
+    (ok : storePointerRecord p f slot record member value = some r) (apart : member ≠ j) :
+    r.cells[j]? = old.cells[j]? := by
+  unfold storePointerRecord at ok
+  obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp ok
+  simp only [memberOk,bind,Option.some_bind] at rest
+  obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp rest
+  exact updatedCells_frame previous rest apart
 
 def installObject (h : AllocationHistory) (slot : Slot) (object : TypedObject) :=
   {h with contentEpoch := h.contentEpoch + 1, live := fun i =>
@@ -1895,6 +2012,18 @@ def scalarResult (p : Program) (frame : BlockValues)
       guard (v.ty == place.ty && CInt.fits v.ty v.z)
       let stamp := ⟨live.identity,frame.history.contentEpoch,place⟩
       pure (some ⟨v,.field arg stamp,frame.cursor,frame.visit,frame.pc,frame.invocation⟩)
+    | .testPointer arg record member => do
+      let some (.loan .shared backing) := frame.store[arg]? | none
+      guard (permitted frame.store backing true && permitted frame.store arg true)
+      let (live,_,m) ← checkedMember p frame backing record member
+      guard (m.kind == .dataPointer)
+      let sig ← p.scalarSignature
+      guard (sig.result.signed && sig.result.rank == 3)
+      let object ← live.fields
+      guard (object.declaration == record)
+      let some (.pointer v) := (← object.cells[member]?) | none
+      let value : CInt.Val := ⟨sig.result,if v == .null then 0 else 1⟩
+      pure (some ⟨value,.pointerTest arg live.identity record member,frame.cursor,frame.visit,frame.pc,frame.invocation⟩)
     | .readField arg place => do
       let some (.loan .shared backing) := frame.store[arg]? | none
       let live ← frame.history.live backing
@@ -1932,6 +2061,8 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
   | .storeRoot slot receiver field ty align rhs =>
     (rootStoreValue p f slot receiver field ty align rhs).map fun v => installObject f.history slot (.scalar v)
   | .storeMember slot place rhs => (storeRecord p f slot place rhs).map (installRecord f.history (writeBacking f.store slot))
+  | .storePointer slot record member value =>
+    (storePointerRecord p f slot record member value).map (installRecord f.history (writeBacking f.store slot))
   | .destroy src via => do
     checkBoundRelease p f src via
     return f.history.afterEffect op
@@ -2018,6 +2149,7 @@ private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory
   match op with
   | .storeRoot slot .. => ∃ v, h = installObject f.history slot (.scalar v)
   | .storeMember slot _ _ => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
+  | .storePointer slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | other => h = f.history.afterEffect other
 
 private theorem resourceTransition_projects (ran : resourceTransition p f e = some (s,h)) :
@@ -2064,6 +2196,40 @@ theorem executed_store_sibling {p f slot place rhs after j}
 -- allocation survive, including their initialized cells.
 theorem executed_store_frame {p f slot place rhs after}
     (ran : executeInstruction p f (.storeMember slot place rhs) = some after) :
+    after.store = f.store ∧ after.history.next = f.history.next ∧
+    after.history.contentEpoch = f.history.contentEpoch + 1 ∧
+    ∀ other, other ≠ writeBacking f.store slot → after.history.live other = f.history.live other := by
+  obtain ⟨⟨_,_⟩,transfer,last⟩ := Option.bind_eq_some.mp ran
+  cases last
+  obtain ⟨history,hh,last⟩ := Option.bind_eq_some.mp transfer
+  cases last
+  obtain ⟨record,_,rfl⟩ := Option.map_eq_some'.mp hh
+  refine ⟨rfl,rfl,rfl,?_⟩
+  intro other apart
+  cases h : f.history.live other <;> simp [installRecord,installObject,LiveAllocation.fields,h,apart]
+
+-- Typed data-pointer members confer no authority: both operations have the
+-- ownership projection of a no-op, so no binding, loan or permission changes.
+theorem pointer_effects_confer_no_authority (p : Program) (s : Store) (a r m : Nat) (v : PointerValue) :
+    apply p s (.storePointer a r m v) = some s ∧ apply p s (.testPointer a r m) = some s := ⟨rfl,rfl⟩
+
+theorem executed_pointer_sibling {p f slot record member value after j}
+    (ran : executeInstruction p f (.storePointer slot record member value) = some after)
+    (memberOk : checkedMember p f (writeBacking f.store slot) record member = some (live,layout,m))
+    (previous : live.fields = some old) (atSlot : f.history.live (writeBacking f.store slot) = some live)
+    (apart : member ≠ j) :
+    ∃ updated, after.history.fieldEnv (writeBacking f.store slot) = some updated ∧ updated.cells[j]? = old.cells[j]? := by
+  obtain ⟨⟨_,_⟩,transfer,last⟩ := Option.bind_eq_some.mp ran
+  cases last
+  obtain ⟨_,hist,last⟩ := Option.bind_eq_some.mp transfer
+  cases last
+  obtain ⟨record,stored,rfl⟩ := Option.map_eq_some'.mp hist
+  exact ⟨record,by simp [AllocationHistory.fieldEnv,installRecord,installObject,LiveAllocation.fields,atSlot],
+    storePointerRecord_frame memberOk previous stored apart⟩
+
+-- A pointer store changes only the content of its own backing allocation.
+theorem executed_pointer_frame {p f slot record member value after}
+    (ran : executeInstruction p f (.storePointer slot record member value) = some after) :
     after.store = f.store ∧ after.history.next = f.history.next ∧
     after.history.contentEpoch = f.history.contentEpoch + 1 ∧
     ∀ other, other ≠ writeBacking f.store slot → after.history.live other = f.history.live other := by
@@ -2459,10 +2625,12 @@ private theorem observed_memory {p before op after}
 theorem observed_legacy_history {p before op after}
     (legacy : ∀ slot place rhs, op ≠ .storeMember slot place rhs)
     (root : ∀ s r f t a v, op ≠ .storeRoot s r f t a v)
+    (pointer : ∀ s r m v, op ≠ .storePointer s r m v)
     (ran : executeInstruction p before op = some after) :
     after.history = before.history.afterEffect op := by
   have observed := observed_memory ran
-  cases op <;> first | exact observed | exact False.elim (legacy _ _ _ rfl) | exact False.elim (root _ _ _ _ _ _ rfl)
+  cases op <;> first | exact observed | exact False.elim (legacy _ _ _ rfl) | exact False.elim (root _ _ _ _ _ _ rfl) |
+    exact False.elim (pointer _ _ _ _ rfl)
 
 private theorem updates_preserved (p : Program) (ops : List Effect) (frame after : BlockValues)
     (inv : AllocationHistory → Prop)
@@ -3087,7 +3255,7 @@ private def identifier (s : String) : Bool :=
 private def decodedDefinition (p : Program) (revOps : List Effect) (pc k : Nat) : Option Nat := do
   let ops ← if pc == p.blocks.length then pure revOps.reverse else (p.blocks[pc]?).map (·.ops)
   let op ← ops[k]?
-  guard (match op with | .callLocal entry _ => !p.voidEntries.contains entry | .argumentInt _ | .readField .. | .loadMember .. | .loadRoot .. | .defineScalar _ => true | _ => false : Bool)
+  guard (match op with | .callLocal entry _ => !p.voidEntries.contains entry | .argumentInt _ | .readField .. | .loadMember .. | .testPointer .. | .loadRoot .. | .defineScalar _ => true | _ => false : Bool)
   return definitionBase p.blocks pc + k
 
 private def projectionTy (name : String) (bits : Nat) : Option CInt.Ty := do
@@ -3119,18 +3287,32 @@ private def typedArguments (p : Program) (ops : List Effect) : List String → O
   | "place" :: n :: tail => return .place (← natural n) :: (← typedArguments p ops tail)
   | _ => none
 
+private def recordMember (pointerBits : Nat) (token : String) : Option RecordMember := do
+  let [kind,bits,offset,alignment] := token.splitOn ":" | none
+  let width ← natural bits
+  let member : RecordMember := ⟨← natural offset,← natural alignment,.dataPointer⟩
+  if kind == "ptr" then
+    guard (width == pointerBits)
+    return member
+  return {member with kind := .int (← projectionTy kind width)}
+
 private def recordHeader (p : Program) (line : List String) : Option Program := do
   guard (p.slots.isEmpty && p.blocks.isEmpty && p.sharedFormal.isNone)
   match line with
   | "integer_record" :: recId :: bytes :: align :: intAlign :: offsets =>
     let sig ← p.scalarSignature
     guard (p.integerRecord.isNone && !offsets.isEmpty && offsets.length ≤ 128)
-    let r : IntegerRecordLayout := ⟨← natural recId,← natural bytes,← natural align,
-      ← natural intAlign,sig.result,← offsets.mapM natural⟩
-    let width := sig.result.bits / 8
-    guard (r.intAlignment > 0 && r.alignment > 0 && r.alignment % r.intAlignment == 0 &&
-      r.bytes % r.alignment == 0 && r.offsets.all (fun o => o % r.intAlignment == 0 &&
-      o ≤ r.bytes && width ≤ r.bytes-o) && r.offsets.Pairwise (fun a b => a + width ≤ b))
+    let intAlignment ← natural intAlign
+    let r := IntegerRecordLayout.uniform (← natural recId) (← natural bytes) (← natural align)
+      intAlignment sig.result (← offsets.mapM natural)
+    guard (intAlignment > 0 && r.valid)
+    return {p with integerRecord := some r}
+  | "typed_record" :: recId :: bytes :: align :: pointerWidth :: members =>
+    guard (p.scalarSignature.isSome && p.integerRecord.isNone && !members.isEmpty && members.length ≤ 128)
+    let pointerBits ← natural pointerWidth
+    let r : IntegerRecordLayout := ⟨← natural recId,← natural bytes,← natural align,pointerBits,
+      ← members.mapM (recordMember pointerBits)⟩
+    guard r.valid
     return {p with integerRecord := some r}
   | ["allocator_alignment",via,guarantee] =>
     let a ← natural via
@@ -3139,22 +3321,45 @@ private def recordHeader (p : Program) (line : List String) : Option Program := 
     return {p with allocatorAlignments := p.allocatorAlignments ++ [(a,n)]}
   | _ => none
 
-private def recordInstruction (p : Program) (ops : List Effect) (line : List String) : Option Effect := do
-  let op :: slot :: recId :: ordinal :: "int" :: bits :: bitOffset :: tail := line | none
-  let r ← p.integerRecord
+private def pointerInstruction (p : Program) (r : IntegerRecordLayout) (op slot recId ordinal : String)
+    (tail : List String) : Option Effect := do
+  let bitOffset :: rest := tail | none
   let member ← natural ordinal
-  let offset ← r.offsets[member]?
-  let place : ScalarPlace := ⟨← natural recId,member,⟨true,← natural bits,3⟩⟩
+  let m ← r.members[member]?
+  let record ← natural recId
   let arg ← natural slot
-  guard (place.record == r.declaration && place.ty == r.intType && (← sizeNumber bitOffset) == offset*8)
-  match op,tail with
-  | "store_member",[block,index,loc] =>
+  guard (record == r.declaration && m.kind == .dataPointer && (← sizeNumber bitOffset) == m.offset*8)
+  match op,rest with
+  | "store_pointer",[value,loc] =>
     guard (location loc && (hasKind p arg .owner || hasKind p arg .loan))
-    return .storeMember arg place (← decodedDefinition p ops (← natural block) (← natural index))
-  | "load_member",[loc] =>
+    let v ← match value with | "null" => some PointerValue.null | "nonnull" => some .nonnull | _ => none
+    return .storePointer arg record member v
+  | "test_pointer",[loc] =>
     guard (location loc && hasKind p arg .loan)
-    return .loadMember arg place
+    return .testPointer arg record member
   | _,_ => none
+
+private def recordInstruction (p : Program) (ops : List Effect) (line : List String) : Option Effect := do
+  let r ← p.integerRecord
+  match line with
+  | op :: slot :: recId :: ordinal :: kind :: bits :: bitOffset :: tail =>
+    if op == "store_pointer" || op == "test_pointer" then pointerInstruction p r op slot recId ordinal (kind :: bits :: bitOffset :: tail) else
+    guard (op == "store_member" || op == "load_member")
+    let member ← natural ordinal
+    let m ← r.members[member]?
+    let place : ScalarPlace := ⟨← natural recId,member,← projectionTy kind (← natural bits)⟩
+    let arg ← natural slot
+    guard (place.record == r.declaration && m.kind == .int place.ty && (← sizeNumber bitOffset) == m.offset*8)
+    match op,tail with
+    | "store_member",[block,index,loc] =>
+      guard (location loc && (hasKind p arg .owner || hasKind p arg .loan))
+      return .storeMember arg place (← decodedDefinition p ops (← natural block) (← natural index))
+    | "load_member",[loc] =>
+      guard (location loc && hasKind p arg .loan)
+      return .loadMember arg place
+    | _,_ => none
+  | op :: slot :: recId :: ordinal :: tail => pointerInstruction p r op slot recId ordinal tail
+  | _ => none
 
 private def parseProgramCore (source : String) (functionBoundary := false) : Option Program := do
   let ["crust-ir","1"] :: lines ← rows source | none
@@ -3195,7 +3400,7 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         ops := .callLocal (← natural entry) (.scalar (← decodedDefinition p ops (← natural block) (← natural idx)) ::
           (← tail.dropLast.mapM natural).map CallArgument.place) :: ops
       | _ => none
-    else if line.head? == some "integer_record" || line.head? == some "allocator_alignment" then
+    else if line.head? == some "integer_record" || line.head? == some "typed_record" || line.head? == some "allocator_alignment" then
       guard (functionBoundary && !inBlock)
       p ← recordHeader p line
     else if line.head? == some "store_root" || line.head? == some "load_root" then
@@ -3219,7 +3424,8 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
           pure (.loadRoot slot receiver field ty align)
         | _,_ => none
       ops := instruction :: ops
-    else if line.head? == some "store_member" || line.head? == some "load_member" then
+    else if line.head? == some "store_member" || line.head? == some "load_member" ||
+        line.head? == some "store_pointer" || line.head? == some "test_pointer" then
       guard (functionBoundary && inBlock && exported.isNone)
       ops := (← recordInstruction p ops line) :: ops
     else if !inBlock then
@@ -5376,7 +5582,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       sizes := s.sizes.filter (·.1 != src)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => none
   return result
 
@@ -5652,7 +5858,7 @@ private def validBlock (p : Program) (g : Graph) (entry : Block × Nat) : Bool :
   let (b,pc) := entry
   for e in b.ops do
     match e with
-    | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ => return false
+    | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ => return false
     | .access src _ | .borrow _ src _ =>
       if p.blocks.any (fun block => block.ops.any (fun op => match op with
         | .slice _ loan _ _ => loan == src
@@ -5970,7 +6176,7 @@ def concreteEffect (p : Program) (d : Nat → Option Int) (s : NumericSnapshot)
   | .destroy src _ =>
     r := {r with initialized := setAt s.initialized src 0, sizes := s.sizes.filter (·.1 != src),
                  fields := if src == root.parent then [] else s.fields}
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. => none
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. => none
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | _ => none
   return r
@@ -6847,7 +7053,7 @@ theorem effect_keys (ok : KnownStore d s)
     cases obj <;> try (solve | obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last; cases endEq; exact ok)
     case view bk w active => cases active <;> obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last <;> cases endEq <;> exact ok
   | argumentInt _ | callLocal _ _ => cases run
-  | storeRoot _ _ _ _ _ _ | loadRoot _ _ _ _ _ | storeMember _ _ _ | loadMember _ _ | defineScalar _ | scalarEval _ => cases run; exact ok
+  | storeRoot _ _ _ _ _ _ | loadRoot _ _ _ _ _ | storeMember _ _ _ | loadMember _ _ | storePointer _ _ _ _ | testPointer _ _ _ | defineScalar _ | scalarEval _ => cases run; exact ok
   | scalarLoad f id | scalarStore f id =>
     cases hp : p.shape with
     | none => simp [apply,hp] at run
@@ -7401,7 +7607,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .destroy _ (some _) => p.localStorage || p.integerRecord.isSome || !p.localEntries.isEmpty
       | .loadRoot .. | .storeRoot .. => p.localStorage && !p.ownedProjections.isEmpty
       | .finish _ => p.integerRecord.isSome || p.localStorage
-      | .loadMember .. | .storeMember .. => p.integerRecord.isSome
+      | .loadMember .. | .storeMember .. | .storePointer .. | .testPointer .. => p.integerRecord.isSome
       | .borrow .shared src _ => p.integerRecord.isSome && hasKind p src .owner
       | .defineScalar _ | .readField .. | .destroySized .. => true
       | .releaseSized .. | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => instances
@@ -7662,7 +7868,7 @@ structure WriteEntry (p : Program) (s : Store) (h : AllocationHistory)
   permission : s[arg]? = some (.loan .exclusive backing)
   write : canStore s arg = true
   storage : ∃ live layout, checkedRecord p ⟨s,h,[],0,0,0,0⟩ backing place = some (live,layout) ∧
-    live.fields = some old ∧ old.declaration = place.record ∧ old.cells.length = layout.offsets.length
+    live.fields = some old ∧ old.declaration = place.record ∧ old.cells.length = layout.members.length
 
 def writeReturnExit (kind : ReturnKind) (ty : CInt.Ty) (id : Nat) : Exit :=
   match kind with
@@ -7672,7 +7878,7 @@ def writeReturnExit (kind : ReturnKind) (ty : CInt.Ty) (id : Nat) : Exit :=
 def writePost (kind : ReturnKind) (s : Store) (h : AllocationHistory) (backing : Slot)
     (place : ScalarPlace) (old : ScalarRecord) (v : CInt.Val) (invocation pc : Nat) (f : BlockValues) (r : kind.Evidence) : Prop :=
   f.store = s ∧ f.history = installRecord h backing
-      ⟨place.record,old.cells.set place.member (some v)⟩ ∧ outcomeValue kind r = expectedValue kind v ∧ f.invocation = invocation ∧ f.pc = pc
+      ⟨place.record,old.cells.set place.member (some (.int v))⟩ ∧ outcomeValue kind r = expectedValue kind v ∧ f.invocation = invocation ∧ f.pc = pc
 
 theorem scalarStoreReturn {kind : ReturnKind} {p : Program} {s h arg backing place old z invocation pc}
     (entry : WriteEntry p s h arg backing place old)
@@ -7699,12 +7905,12 @@ theorem scalarStoreReturn {kind : ReturnKind} {p : Program} {s h arg backing pla
     change checkedRecord p g (writeBacking s arg) place = _
     rw [atBacking]
     exact storage
-  let record : ScalarRecord := ⟨place.record,old.cells.set place.member (some v)⟩
+  let record : ScalarRecord := ⟨place.record,old.cells.set place.member (some (.int v))⟩
   have stored : storeRecord p g arg place k = some record := by
     unfold storeRecord
     have authority : canStore g.store arg = true := write
     simp [authority,access,executedOperand,g,d,start,v,record,List.lookup,fits,
-      CInt.representable_cast fits,fields,decl,len,guard]
+      CInt.representable_cast fits,fields,decl,len,guard,updatedCells]
   let out : BlockValues := {g with history := installRecord h backing record, cursor := k+2}
   have second : executeInstruction p g (.storeMember arg place k) = some out := by
     simp [executeInstruction,scalarResult,resourceTransition,executionHistory,apply,stored,g,start,atBacking,out]
@@ -7826,7 +8032,7 @@ def supplyWrite (caller provider : Program) (scalar : Nat) (place : ScalarPlace)
           match fields : live.fields with
           | some old =>
             if decl : old.declaration = place.record then
-              if len : old.cells.length = layout.offsets.length then
+              if len : old.cells.length = layout.members.length then
                 match resolved : prepareProvider provider 0 args f caller with
                 | some bound =>
                   if subst : instantiateProvider provider 0 [(0,actual)]
@@ -7845,7 +8051,7 @@ def supplyWrite (caller provider : Program) (scalar : Nat) (place : ScalarPlace)
 
 def writeContinuation {caller provider scalar place args f}
     (b : SuppliedWrite caller provider scalar place args f) (entry : Nat) :=
-  let h := installRecord f.history b.backing ⟨place.record,b.old.cells.set place.member (some ⟨place.ty,b.z⟩)⟩
+  let h := installRecord f.history b.backing ⟨place.record,b.old.cells.set place.member (some (.int ⟨place.ty,b.z⟩))⟩
   bindOutcome f entry args f.store h (f.cursor+1) 0 (expectedValue (resultKind provider 0) ⟨place.ty,b.z⟩)
 
 -- A provider-local scalar definition is relocated to the block's absolute
@@ -8147,7 +8353,7 @@ theorem parsed_numeric_verified {source : String} {p : Program}
 namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
@@ -8180,7 +8386,7 @@ def symbolicSyntax (p : Program) : Bool :=
 private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
@@ -8231,7 +8437,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
   | .setExtent src _ => ((token p s src).bind p.literals.lookup).any fun n =>
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 
@@ -8400,9 +8606,9 @@ def linkedReadBody (provider image : Program) (entry callerRecord callerMember :
     let [some (.nullableShared,slot)] ← image.localEntries.lookup entry | none
     guard (image.localEntries.length == 1 && formal.parameter == 0 &&
       entry + provider.blocks.length == image.blocks.length &&
-      layout.declaration == callerRecord && layout.intType == formal.field.ty &&
-      (layout.offsets[callerMember]?).map (· * 8) == some formal.offsetBits)
-    let target : ScalarPlace := ⟨callerRecord,callerMember,layout.intType⟩
+      layout.declaration == callerRecord &&
+      (layout.members[callerMember]?).any (fun m => m.kind == .int formal.field.ty && m.offset * 8 == formal.offsetBits))
+    let target : ScalarPlace := ⟨callerRecord,callerMember,formal.field.ty⟩
     let base := definitionBase image.blocks entry
     for (b,pc) in provider.blocks.zipIdx do
       let ops ← b.ops.mapM fun op => do

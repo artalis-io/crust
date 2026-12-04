@@ -5,7 +5,7 @@ private def ty : CInt.Ty := ⟨true,32,3⟩
 private def place : ScalarPlace := ⟨2,0,ty⟩
 private def s : Store := [.owner none, .loan .shared 0]
 private def cells : InitializedFields :=
-  fun i => if i = 0 then some ⟨2,[some ⟨ty,13⟩,some ⟨ty,13⟩]⟩ else none
+  fun i => if i = 0 then some ⟨2,[some (.int ⟨ty,13⟩),some (.int ⟨ty,13⟩)]⟩ else none
 private def h := AllocationHistory.entry s cells
 private def stamp : FieldStamp := ⟨.incoming 0,0,place⟩
 private def base : Program := {slots := [.owner,.loan],shape := none,blocks := []}
@@ -210,7 +210,7 @@ example : (nextPoint reentry point 0 >>= fun q => do
 -- is an actual scalar definition executed after successful nullable allocation.
 private def memory : Program := {base with
   slots := [.owner,.allocator,.symbol,.loan,.loan], literals := [(2,8)],
-  integerRecord := some ⟨2,8,4,4,ty,[0,4]⟩, allocatorAlignments := [(1,4)]}
+  integerRecord := some (IntegerRecordLayout.uniform 2 8 4 4 ty [0,4]), allocatorAlignments := [(1,4)]}
 
 private def allocateFrame (p : Program) (outcome := 0) : Option BlockValues := do
   let empty := List.replicate 5 Binding.empty
@@ -250,7 +250,7 @@ private def writeSucceeds (p : Program) := (allocateFrame p >>= fun f => writeCe
 example : writeSucceeds {memory with allocatorAlignments := []} = false := by decide
 example : writeSucceeds {memory with allocatorAlignments := [(1,2)]} = false := by decide
 example : writeSucceeds {memory with literals := [(2,4)]} = false := by decide
-example : writeSucceeds {memory with integerRecord := some ⟨2,8,4,4,ty,[0,0]⟩} = false := by decide
+example : writeSucceeds {memory with integerRecord := some (IntegerRecordLayout.uniform 2 8 4 4 ty [0,0])} = false := by decide
 example : (allocateFrame memory 1 >>= fun f => writeCell memory f 0 19).isNone := by decide
 example : (allocateFrame memory >>= fun f => executeInstruction memory f (.storeMember 0 place 99)).isNone := by decide
 example : (allocateFrame memory >>= fun f => do

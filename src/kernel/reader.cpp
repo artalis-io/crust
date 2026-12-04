@@ -98,6 +98,30 @@ Result parse(std::istream &stream, Program &output) {
         unsigned offset;
         if (!number(w[j],offset)) return bad();
         layout.offsets.push_back(offset);
+        layout.members.push_back({"int", parsed.scalarSignatureBits, offset, layout.intAlignment});
+      }
+      parsed.integerRecord = std::move(layout);
+    } else if (w[0] == "typed_record") {
+      // typed_record REC BYTES ALIGN POINTER_BITS KIND:BITS:OFFSET:ALIGN...
+      IntegerRecordLayout layout{};
+      layout.typed = true;
+      if (!parsed.scalarSignatureBits || parsed.integerRecord || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          w.size() < 6 || w.size() > 133 || !number(w[1],layout.record) || !number(w[2],layout.bytes) ||
+          !number(w[3],layout.alignment) || !number(w[4],layout.pointerBits)) return bad();
+      for (size_t j = 5; j < w.size(); ++j) {
+        RecordMember m{};
+        const auto& token = w[j];
+        const auto a = token.find(':'), b = token.find(':', a == std::string::npos ? a : a + 1),
+                   c = token.find(':', b == std::string::npos ? b : b + 1);
+        if (a == std::string::npos || b == std::string::npos || c == std::string::npos ||
+            token.find(':', c + 1) != std::string::npos) return bad();
+        m.type = token.substr(0, a);
+        if (!number(token.substr(a + 1, b - a - 1), m.bits) || !number(token.substr(b + 1, c - b - 1), m.offset) ||
+            !number(token.substr(c + 1), m.alignment)) return bad();
+        const bool integer = m.type == "int" || m.type == "uint" || m.type == "long" || m.type == "ulong" ||
+                             m.type == "llong" || m.type == "ullong";
+        if (!(integer || m.type == "ptr")) return bad();
+        layout.members.push_back(m);
       }
       parsed.integerRecord = std::move(layout);
     } else if (w[0] == "allocator_instance") {
@@ -307,6 +331,24 @@ Result parse(std::istream &stream, Program &output) {
         if (!number(w[7],rhs.block) || !number(w[8],rhs.instruction)) return bad();
         i.value = rhs;
       }
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "store_pointer" || w[0] == "test_pointer") {
+      // store_pointer SLOT REC MEMBER BIT_OFFSET null|nonnull @L
+      // test_pointer LOAN REC MEMBER BIT_OFFSET @L
+      const bool store = w[0] == "store_pointer";
+      Instruction i{store ? Op::StorePointer : Op::TestPointer,0};
+      IntProjection field{};
+      field.type = "ptr";
+      field.bits = 0;
+      if (w.size() != (store ? 7u : 6u) || !number(w[1],i.a) || !number(w[2],field.record) ||
+          !number(w[3],field.member) || !number(w[4],field.bitOffset) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      if (store) {
+        if (w[5] == "null") i.literal = 0;
+        else if (w[5] == "nonnull") i.literal = 1;
+        else return bad();
+      }
+      i.projection = field;
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "read_field") {
       Instruction i{Op::ReadField,0};
