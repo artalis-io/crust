@@ -595,6 +595,9 @@ Result step(const Program& p, const Instruction& i, State& current,
                 return {"CR003", "typed access requires a current direct permission", i.line};
             backing = static_cast<unsigned>(origin);
         }
+        // With owned fields, typed cells belong to the record root only.
+        if (p.aggregate && !i.rootScalar && backing != p.aggregate->root)
+            return {"CR003", "typed access outside the record root", i.line};
         if (write && conflictingWriterAccess(current.bindings,backing,i.a))
             return {"CR003", "typed write conflicts with another live permission", i.line};
         const int family = current.bindings[backing] - firstAllocatorTag;
@@ -1001,13 +1004,33 @@ Result step(const Program& p, const Instruction& i, State& current,
 }
 Result checkInstructionForms(const Program& p) {
     const bool localStorage = p.aggregate && !p.aggregate->mode;
+    // Owned record fields (D3c): local storage composed with a typed record inside the
+    // allocator-instance profile. The children are exactly the declared owned fields,
+    // each bound to one `own` member, so an owned member is never also a cell.
+    const bool ownedComposition = localStorage && p.integerRecord && !p.allocatorInstances.empty();
+    if (ownedComposition) {
+        const auto& g = *p.aggregate;
+        const auto& layout = *p.integerRecord;
+        std::set<unsigned> declared;
+        for (const auto& [slot, field] : p.ownedFields) {
+            declared.insert(slot);
+            if (field.first != layout.record || field.second >= layout.members.size() ||
+                layout.members[field.second].type != "own")
+                return {"CR900","owned field outside the record's owned members"};
+        }
+        if (declared != std::set<unsigned>(g.fields.begin(),g.fields.end()) || declared.count(g.root))
+            return {"CR900","owned fields differ from the record's children"};
+        for (const auto& b : p.blocks)
+            if (b.guard == Guard::TryAllocSized && isField(g,b.slot) && !b.allocationField)
+                return {"CR900","missing owned-field allocation destination",b.line};
+    } else if (!p.ownedFields.empty()) return {"CR900","owned field outside a typed local record"};
     if (localStorage) {
         const auto& g = *p.aggregate;
         std::set<unsigned> owners{g.root};
         const auto owner = [&](unsigned s) { return s < p.slots.size() && p.slots[s].kind == Kind::Owner; };
         if (!owner(g.root) || g.fields.empty() || !g.extents.empty() || p.firstMember || p.scalars ||
             !p.prefixes.empty() || !p.metadataResults.empty() || !p.initializedThrough.empty() ||
-            !p.resizeSizes.empty() || !p.interfaceLayout.empty() || p.integerRecord || p.sharedInput ||
+            !p.resizeSizes.empty() || !p.interfaceLayout.empty() || (p.integerRecord && !ownedComposition) || p.sharedInput ||
             (g.allocator && (*g.allocator >= p.slots.size() || p.slots[*g.allocator].kind != Kind::Allocator)) ||
             std::any_of(g.fields.begin(),g.fields.end(),[&](unsigned s){return !owner(s) || !owners.insert(s).second;}))
             return {"CR900","invalid local aggregate storage"};
@@ -1034,6 +1057,7 @@ Result checkInstructionForms(const Program& p) {
                 b.guard == Guard::Replace || b.guard == Guard::Resize)
                 return {"CR902","projected allocation requires sized acquisitions without replacement",b.line};
             for (const auto& i : b.instructions) {
+                if (ownedComposition) break; // The instance profile governs its instructions.
                 if (i.op != Op::DestroyWith && i.op != Op::Shared && i.op != Op::Exclusive &&
                     i.op != Op::End && !(localStorage && (i.op == Op::DefineInt || i.op == Op::StoreRoot || i.op == Op::LoadRoot || i.op == Op::NotEqualInt || i.op == Op::CallLocal)) && i.op != Op::ExportAggregate && i.op != Op::ExportNull)
                     return {"CR902","instruction outside projected ownership profile",i.line};
@@ -1046,6 +1070,8 @@ Result checkInstructionForms(const Program& p) {
                 f.receiver == b.slot || !isField(*p.aggregate,b.slot))
                 return {"CR900","invalid owned-field allocation destination",b.line};
             const auto identity = std::make_pair(f.record,f.member);
+            if (ownedComposition && p.ownedFields.at(b.slot) != identity)
+                return {"CR900","owned-field acquisition differs from the declared member",b.line};
             if ((!declarations.empty() && declarations.begin()->second.first != f.record) ||
                 declarations.emplace(b.slot,identity).first->second != identity ||
                 slots.emplace(identity,b.slot).first->second != b.slot)
@@ -1113,7 +1139,7 @@ Result checkInstructionForms(const Program& p) {
     // shared input, local provider or typed scalar graph participates.
     // A configured typed record is compatible with the profile: its alignment
     // evidence may come only from a premise on a declared instance.
-    const bool instanceProfile = sizedInvocation && !p.sharedInput && !p.aggregate &&
+    const bool instanceProfile = sizedInvocation && !p.sharedInput && (!p.aggregate || ownedComposition) &&
         p.localEntries.empty() && !p.scalars && p.interfaceLayout.empty() &&
         std::all_of(p.allocatorAlignments.begin(), p.allocatorAlignments.end(), [&](const auto& entry) {
             return p.allocatorInstances.count(entry.first) != 0; });
@@ -1161,7 +1187,7 @@ Result checkInstructionForms(const Program& p) {
         // order, with pairwise disjoint intervals. Padding belongs to no member.
         std::uint64_t end = 0;
         for (const auto& m : layout.members) {
-            const bool pointer = m.type == "ptr" || m.type == "desc";
+            const bool pointer = m.type == "ptr" || m.type == "desc" || m.type == "own";
             if ((pointer && ((layout.pointerBits != 32 && layout.pointerBits != 64) || m.bits != layout.pointerBits)) ||
                 (!pointer && m.bits != 16 && m.bits != 32 && m.bits != 64))
                 return {"CR900", "invalid record member type"};
@@ -1256,6 +1282,10 @@ Result checkInstructionForms(const Program& p) {
                         if (!p.localEntries.empty() && i.a < p.slots.size() &&
                             ((i.op == Op::SetNull && p.slots[i.a].kind == Kind::Loan) ||
                              (i.op == Op::Exclusive && p.slots[i.a].kind == Kind::Owner))) return false;
+                        if (ownedComposition && i.a < p.slots.size() && i.b < p.slots.size() &&
+                            ((i.op == Op::SetNull && isField(*p.aggregate,i.a)) ||
+                             (i.op == Op::Move && isField(*p.aggregate,i.a) != isField(*p.aggregate,i.b) &&
+                              i.a != p.aggregate->root && i.b != p.aggregate->root))) return false;
                         if (localStorage && (i.op == Op::DestroyWith || i.op == Op::StoreRoot || i.op == Op::LoadRoot || i.op == Op::End)) return false;
                         if (!p.localEntries.empty() && (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DestroyWith)) return false;
                         if (p.integerRecord && instanceProfile && !p.allocatorInstances.empty() &&
@@ -1902,6 +1932,8 @@ std::string dump(const Program& p) {
             << (tree.allocator ? std::to_string(*tree.allocator) : "default");
         for (auto field : tree.fields) out << ' ' << field;
         out << '\n';
+        for (const auto& [child, field] : p.ownedFields)
+            out << "owned_field " << child << ' ' << field.first << ' ' << field.second << '\n';
         for (const auto& r : tree.extents)
             out << "extent_relation " << r.field << ' ' << r.metadata << ' ' << r.symbol << '\n';
     }

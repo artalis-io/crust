@@ -330,6 +330,10 @@ inductive MemberKind
   -- A pointer to allocator-descriptor storage. It is the authoritative
   -- representation of such a member; it is never also an opaque pointer cell.
   | descriptor
+  -- An ownership-bearing pointer member. Its only representation is the child
+  -- owner slot that the program's shape binds to it (`owned_field`); it never
+  -- has a cell, so no integer, pointer or descriptor operation applies to it.
+  | owned
   deriving DecidableEq, BEq, Repr
 
 structure RecordMember where
@@ -353,7 +357,7 @@ structure IntegerRecordLayout where
 def RecordMember.width (pointerBits : Nat) (m : RecordMember) : Nat :=
   match m.kind with
   | .int ty => ty.bits / 8
-  | .dataPointer | .descriptor => pointerBits / 8
+  | .dataPointer | .descriptor | .owned => pointerBits / 8
 
 def IntegerRecordLayout.offsets (r : IntegerRecordLayout) : List Nat := r.members.map (·.offset)
 
@@ -370,7 +374,7 @@ def IntegerRecordLayout.valid (r : IntegerRecordLayout) : Bool :=
   r.members.all (fun m =>
     (match m.kind with
      | .int ty => [16,32,64].contains ty.bits
-     | .dataPointer | .descriptor => [32,64].contains r.pointerBits) &&
+     | .dataPointer | .descriptor | .owned => [32,64].contains r.pointerBits) &&
     m.alignment > 0 && r.alignment % m.alignment == 0 && m.offset % m.alignment == 0 &&
     m.offset ≤ r.bytes && m.width r.pointerBits ≤ r.bytes - m.offset) &&
   r.members.Pairwise (fun a b => a.offset + a.width r.pointerBits ≤ b.offset)
@@ -1865,7 +1869,7 @@ def checkedMember (p : Program) (f : BlockValues) (slot : Slot) (record member :
   guard (allocation.allocator == allocator)
   let alignment ← allocation.alignment
   let m ← layout.members[member]?
-  guard (p.shape.isNone && layout.declaration == record && layout.valid &&
+  guard (p.shape.all (·.parent == slot) && layout.declaration == record && layout.valid &&
     layout.bytes ≤ allocation.extent && alignment > 0 && alignment % layout.alignment == 0)
   return (live,layout,m)
 
@@ -3334,19 +3338,212 @@ private def isRequire : Effect → Bool
 -- Typed records compose with instance allocations instead of excluding them:
 -- the compatibility condition is that alignment evidence for typed access comes
 -- only from a premise on a declared instance, captured at its acquisitions.
+-- Owned record fields (D3c) compose the local-storage shape with a typed record.
+-- Compatibility condition: the shape's parent holds the record, and its
+-- children are exactly the declared `owned_field` slots, each bound to one
+-- `owned` member of that record. An owned member therefore has one
+-- representation, its child owner slot, and never a cell.
+def ownedFieldsCompose (p : Program) : Bool :=
+  match p.shape with
+  | none => true
+  | some g =>
+    p.localStorage && p.intent == .construct && !g.children.contains g.parent &&
+    p.integerRecord.any fun layout =>
+      g.children.all (fun c => p.ownedProjections.any (·.2 == c)) &&
+      p.ownedProjections.all fun (f,d) => g.children.contains d && f.record == layout.declaration &&
+        (layout.members[f.member]?).any (·.kind == .owned)
+
 def instanceProfile (p : Program) : Bool :=
-  p.localEntries.isEmpty && p.shape.isNone && p.sharedFormal.isNone &&
+  p.localEntries.isEmpty && ownedFieldsCompose p && p.sharedFormal.isNone &&
   p.projection.isNone && p.relations.isEmpty &&
   p.allocatorAlignments.all (fun (a,_) => p.allocatorInstances.contains a) &&
   p.allocatorInstances.all (fun d => p.slots[d]? == some .allocator) &&
   p.blocks.all fun b =>
     (b.ops.all fun op => match op with | .destroy .. | .destroySized .. => false | _ => true) &&
     match b.term with
-    | .createSized _ a _ _ _ none =>
+    | .createSized _ a _ _ _ _ =>
       p.allocatorInstances.contains a && (b.ops.getLast?.any fun op => match op with
         | .allocatorRequire _ i => i == a | _ => false) && !(b.ops.dropLast.any isRequire)
-    | .createSized .. => false
     | _ => !(b.ops.any isRequire)
+
+
+/-! ### D3c: owned record fields
+
+Stated over the existing resource transitions; D3c adds no transition. An owned
+member is represented only by its child owner slot. -/
+section OwnedFields
+variable {p : Program} {s s' : Store}
+theorem foldl_set_length (l : List Nat) (s : Store) (v : Binding) :
+    (l.foldl (fun t i => t.set i v) s).length = s.length := by
+  induction l generalizing s with
+  | nil => rfl
+  | cons x xs ih => simp [List.foldl, ih]
+
+theorem relocate_length (s : Store) (old : Slot) (d : Option Slot) : (relocate s old d).length = s.length := by
+  simp [relocate]
+
+theorem clearFields_length (p : Program) (s : Store) (a : Slot) : (clearFields p s a).length = s.length := by
+  unfold clearFields clearMetadata
+  cases p.shape with
+  | none => rfl
+  | some g =>
+    simp only
+    split <;> (try split) <;> simp [foldl_set_length]
+
+theorem clearMetadata_length (p : Program) (s : Store) (a : Slot) : (clearMetadata p s a).length = s.length := by
+  unfold clearMetadata
+  split <;> simp [foldl_set_length]
+theorem owned_move_transfers (ok : apply p s (.move src dst) = some s') :
+    ∃ b, s[src]? = some b ∧ owner b = true ∧ (s[dst]?).any vacant = true ∧ src ≠ dst ∧
+      s'[dst]? = some b ∧ s'[src]? = some .empty := by
+  simp only [apply,bind,Option.bind_eq_some] at ok
+  obtain ⟨b,hb,rest⟩ := ok
+  simp [guard,failure] at rest
+  obtain ⟨⟨own,_,_,ne,vac,_⟩,rfl⟩ := rest
+  have dlen : dst < s.length := by
+    cases h : s[dst]? with
+    | none => simp [h] at vac
+    | some _ => exact (List.getElem?_eq_some_iff.mp h).1
+  have slen : src < s.length := (List.getElem?_eq_some_iff.mp hb).1
+  have len : (relocate (clearMetadata p (clearFields p s src) dst) src (some dst)).length = s.length := by
+    simp [relocate_length,clearMetadata_length,clearFields_length]
+  refine ⟨b,hb,own,vac,ne,?_,?_⟩
+  · rw [List.getElem?_set_self]
+    simp [len,dlen]
+  · rw [List.getElem?_set_ne (Ne.symm ne),List.getElem?_set_self]
+    simp [len,slen]
+
+-- No cell operation applies to an owned member: integer, pointer and
+-- descriptor stores each require their own member kind.
+theorem owned_member_has_no_cell
+    (memberOk : checkedMember p f (writeBacking f.store slot) record member = some (live,layout,m))
+    (owned : m.kind = .owned) :
+    storePointerRecord p f slot record member v = none ∧
+    storeDescriptorRecord p f slot record member storage = none ∧
+    (∀ ty, checkedRecord p f (writeBacking f.store slot) ⟨record,member,ty⟩ = none) := by
+  have np : (MemberKind.owned == .dataPointer) = false := rfl
+  have nd : (MemberKind.owned == .descriptor) = false := rfl
+  refine ⟨?_,?_,fun ty => ?_⟩
+  · unfold storePointerRecord
+    cases canStore f.store slot <;> simp [memberOk,owned,np,guard,failure]
+  · unfold storeDescriptorRecord
+    cases canStore f.store slot && p.slots[storage]? == some .allocator <;> simp [memberOk,owned,nd,guard,failure]
+  · have ni : (MemberKind.owned == .int ty) = false := rfl
+    unfold checkedRecord
+    simp [memberOk,owned,ni,guard,failure]
+
+-- Acquisition into an owned field: only a vacant field, only through the
+-- shape's declared projection, and only under write authority to the record.
+-- Success installs a fresh allocation; failure leaves an explicit null that
+-- carries no ownership.
+theorem owned_acquisition_outcomes
+    (step : successors p s (.createSized c a k yes no (some (r,field))) = some targets) :
+    (s[c]?).any vacant = true ∧ canStore s r = true ∧
+    p.ownedProjections.lookup field = some c ∧
+    targets = [⟨yes,s.set c (.bytes (some a) k 0)⟩, ⟨no,s.set c .null⟩] ∧ owner .null = false := by
+  simp [successors,guard,failure] at step
+  split at step
+  · rename_i cond
+    simp at step
+    exact ⟨cond.1.1.1.1.2,cond.2.2,cond.2.1.2,step.symm,rfl⟩
+  · simp at step
+
+-- An occupied field refuses every installation: acquisition, move and null
+-- assignment. A live child therefore cannot be overwritten without first
+-- being discharged or extracted.
+theorem occupied_field_refuses_installation (occupied : (s[c]?).any vacant = false) :
+    successors p s (.createSized c a k yes no d) = none ∧
+    apply p s (.move src c) = none ∧
+    apply p s (.setNull c) = none := by
+  refine ⟨?_,?_,?_⟩
+  · simp [successors,occupied,guard,failure]
+  · simp only [apply]
+    cases s[src]? <;> simp [occupied,guard,failure]
+  · simp [apply,occupied,guard,failure]
+
+-- A record with an outstanding child cannot be released, and a successful
+-- record release leaves every child field empty: neither ownership nor a stale
+-- null field survives into a reacquired record.
+theorem record_release_requires_discharged_children (shape : p.shape = some g) (child : c ∈ g.children)
+    (live : (s[c]?).any vacant = false) : releaseResource p s g.parent via = none := by
+  have : childrenVacant p s g.parent = false := by
+    simp only [childrenVacant,shape,Option.all_some,bne_self_eq_false,Bool.false_or,List.all_eq_false]
+    exact ⟨c,child,by simp [live]⟩
+  simp [releaseResource,this,guard,failure]
+
+-- Inside the composition every child is exactly one declared owned member of
+-- the record: an owned member is never also a cell or an unrelated value.
+theorem composed_children_are_owned_members (ok : ownedFieldsCompose p = true) (shape : p.shape = some g)
+    (declared : (field,c) ∈ p.ownedProjections) :
+    c ∈ g.children ∧ ∃ layout, p.integerRecord = some layout ∧ field.record = layout.declaration ∧
+      ∃ m, layout.members[field.member]? = some m ∧ (m.kind == .owned) = true := by
+  cases hl : p.integerRecord with
+  | none => simp [ownedFieldsCompose,shape,hl] at ok
+  | some layout =>
+    simp [ownedFieldsCompose,shape,hl] at ok
+    obtain ⟨⟨inside,rec⟩,kind⟩ := ok.2.2 field c declared
+    cases hm : layout.members[field.member]? with
+    | none => simp [hm] at kind
+    | some m =>
+      simp [hm] at kind
+      exact ⟨inside,layout,rfl,rec,m,hm,kind⟩
+
+theorem foldl_set_other (l : List Nat) (s : Store) (v : Binding) (c : Nat) (h : c ∉ l) :
+    (l.foldl (fun t i => t.set i v) s)[c]? = s[c]? := by
+  induction l generalizing s with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.mem_cons,not_or] at h
+    simp only [List.foldl]
+    rw [ih _ h.2,List.getElem?_set_ne (Ne.symm h.1)]
+
+theorem foldl_set_mem (l : List Nat) (s : Store) (v : Binding) (c : Nat) (mem : c ∈ l) (inside : c < s.length) :
+    (l.foldl (fun t i => t.set i v) s)[c]? = some v := by
+  induction l generalizing s with
+  | nil => simp at mem
+  | cons x xs ih =>
+    simp only [List.foldl]
+    by_cases h : c ∈ xs
+    · exact ih _ h (by simpa using inside)
+    · have e : c = x := by simpa [h] using mem
+      subst e
+      rw [foldl_set_other _ _ _ _ h]
+      simp [inside]
+
+-- A successful record release empties every child field: neither ownership
+-- nor a null field state survives into a reacquired record.
+theorem record_release_clears_children (shape : p.shape = some g) (child : c ∈ g.children)
+    (other : c ≠ g.parent) (inside : c < s.length)
+    (ok : releaseResource p s g.parent via = some s') : s'[c]? = some .empty := by
+  simp only [releaseResource,bind,Option.bind_eq_some,guard,pure] at ok
+  split at ok
+  · obtain ⟨_,_,h⟩ := ok
+    simp only [Option.some.injEq] at h
+    subst h
+    rw [List.getElem?_set_ne (Ne.symm other)]
+    have meta : c < (clearMetadata p s g.parent).length := by simpa [clearMetadata_length] using inside
+    have cleared : (clearFields p s g.parent)[c]? = some .empty := by
+      simp only [clearFields,shape,beq_self_eq_true,if_true]
+      exact foldl_set_mem _ _ _ _ child meta
+    simp [relocate,List.getElem?_map,cleared]
+  · simp [failure] at ok
+
+-- Field access to a child requires its record to be owned and unlent; with no
+-- declared callee-bound child (closed invocations), a lent record blocks
+-- release, extraction and null assignment of its children.
+theorem lent_record_blocks_children (shape : p.shape = some g) (child : c ∈ g.children)
+    (lent : permitted s g.parent false = false) (unbound : p.boundChild = none) :
+    releaseResource p s c via = none ∧ apply p s (.move c d) = none ∧ apply p s (.setNull c) = none := by
+  have access : fieldAccess p s c = false := by
+    simp [fieldAccess,shape,child,lent]
+  have projected : hasProjectedRelease p s c via = false := by simp [hasProjectedRelease,unbound]
+  refine ⟨?_,?_,?_⟩
+  · simp [releaseResource,access,projected,guard,failure]
+  · simp only [apply]
+    cases s[c]? <;> simp [access,guard,failure]
+  · simp [apply,access,guard,failure]
+
+end OwnedFields
 
 private def dests : Term → List Nat
   | .branchValue _ yes no => [yes,no]
@@ -3460,6 +3657,9 @@ private def recordMember (pointerBits : Nat) (token : String) : Option RecordMem
   if kind == "desc" then
     guard (width == pointerBits)
     return {member with kind := .descriptor}
+  if kind == "own" then
+    guard (width == pointerBits)
+    return {member with kind := .owned}
   return {member with kind := .int (← projectionTy kind width)}
 
 private def recordHeader (p : Program) (line : List String) : Option Program := do
@@ -3655,6 +3855,13 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         guard (p.slots.isEmpty && p.blocks.isEmpty && (mode == "exclusive" || mode == "shared"))
         let w : Window := ⟨← sizeNumber o, ← sizeNumber l, if mode == "shared" then .shared else .exclusive⟩
         p := {p with windows := p.windows ++ [(← natural v, w)]}
+      | ["owned_field", child, record, member] =>
+        guard (p.shape.isSome && p.localStorage && p.slots.isEmpty && p.blocks.isEmpty &&
+               p.ownedProjections.length < 128)
+        let field : OwnedProjection := ⟨← natural record, ← natural member⟩
+        let slot ← natural child
+        guard (p.ownedProjections.all fun (other,dst) => other.record == field.record && other != field && dst != slot)
+        p := {p with ownedProjections := (field,slot) :: p.ownedProjections}
       | op :: root :: via :: cs =>
         if op == "aggregate_storage" || op == "aggregate_result" || op == "aggregate_mut" || op == "aggregate_drop" then
           guard (p.shape.isNone && p.projection.isNone && p.slots.isEmpty && p.blocks.isEmpty && !cs.isEmpty)
@@ -3710,6 +3917,8 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
       if let .createSized slot _ _ _ _ (some (_,field)) := t then
         guard (p.ownedProjections.all fun (other,dst) =>
           other.record == field.record && ((other == field) == (dst == slot)))
+        -- Owned record fields are declared up front; an acquisition cannot add one.
+        guard (p.integerRecord.isNone || p.ownedProjections.contains (field,slot))
         if !(p.ownedProjections.contains (field,slot)) then
           p := {p with ownedProjections := (field,slot)::p.ownedProjections}
       if let some field := p.resizeSizes.lookup p.blocks.length then
@@ -3793,7 +4002,8 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
   if p.localStorage then
     guard (p.intent == .construct && p.relations.isEmpty && p.prefixes.isEmpty &&
       p.metadataResults.isEmpty && p.initializedThrough.isEmpty && p.resizeSizes.isEmpty &&
-      p.firstMember.isNone && p.projection.isNone && p.integerRecord.isNone && p.sharedFormal.isNone)
+      p.firstMember.isNone && p.projection.isNone && p.sharedFormal.isNone &&
+      (p.integerRecord.isNone || (!p.allocatorInstances.isEmpty && ownedFieldsCompose p)))
   if !p.ownedProjections.isEmpty then
     let g ← p.shape
     guard ((p.scalarSignature.isNone || p.localStorage) && (p.localEntries.isEmpty ||
@@ -3801,7 +4011,9 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
       fun (b,pc) => (dests b.term).all (pc < ·) &&
         (b.ops.all fun op => match op with
           | .destroy _ (some _) | .borrow .. | .finish _ => true
-          | .callLocal .. | .defineScalar .. | .storeRoot .. | .loadRoot .. => p.localStorage | _ => false) &&
+          | .callLocal .. | .defineScalar .. | .storeRoot .. | .loadRoot .. => p.localStorage
+          -- Owned record fields: the invocation filter admits these individually.
+          | _ => p.localStorage && p.integerRecord.isSome) &&
         match b.term with
         | .create .. | .replace .. | .resize .. => false
         | .createSized dst _ _ _ _ none => !g.children.contains dst
@@ -7777,7 +7989,13 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
   guard (p = admittedProgram)
   for b in p.blocks do
     guard (b.ops.all fun op => match op with
-      | .setNull s => !p.localEntries.isEmpty && hasKind p s .loan
+      | .setNull s => (!p.localEntries.isEmpty && hasKind p s .loan) ||
+          (instances && p.shape.any (·.children.contains s))
+      -- Installation into, or extraction from, an owned field: exactly one
+      -- endpoint is a child and the other lies outside the shape.
+      | .move src dst => instances && p.shape.any fun g =>
+          (g.children.contains src && !(members g).contains dst) ||
+          (g.children.contains dst && !(members g).contains src)
       | .borrow .exclusive src _ => !p.localEntries.isEmpty && hasKind p src .owner
       | .callLocal .. | .argumentInt _ => !p.localEntries.isEmpty
       | .destroy _ (some _) => p.localStorage || p.integerRecord.isSome || !p.localEntries.isEmpty

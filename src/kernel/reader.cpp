@@ -1,5 +1,6 @@
 #include "reader.hpp"
 #include "scalar_cfg.hpp"
+#include <algorithm>
 #include <charconv>
 #include <istream>
 #include <iterator>
@@ -120,10 +121,19 @@ Result parse(std::istream &stream, Program &output) {
             !number(token.substr(c + 1), m.alignment)) return bad();
         const bool integer = m.type == "int" || m.type == "uint" || m.type == "long" || m.type == "ulong" ||
                              m.type == "llong" || m.type == "ullong";
-        if (!(integer || m.type == "ptr" || m.type == "desc")) return bad();
+        if (!(integer || m.type == "ptr" || m.type == "desc" || m.type == "own")) return bad();
         layout.members.push_back(m);
       }
       parsed.integerRecord = std::move(layout);
+    } else if (w[0] == "owned_field") {
+      // owned_field CHILD REC MEMBER: the child owner slot is the only representation of the member.
+      unsigned child, record, member;
+      if (!parsed.aggregate || parsed.aggregate->mode || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          w.size() != 4 || !number(w[1],child) || !number(w[2],record) || !number(w[3],member) ||
+          parsed.ownedFields.size() >= 128 ||
+          std::any_of(parsed.ownedFields.begin(),parsed.ownedFields.end(),[&](const auto& e) {
+              return e.second.first != record || e.second.second == member; }) ||
+          !parsed.ownedFields.emplace(child,std::make_pair(record,member)).second) return bad();
     } else if (w[0] == "allocator_instance") {
       unsigned descriptor;
       if (!parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 2 ||

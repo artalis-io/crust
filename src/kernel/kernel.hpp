@@ -157,7 +157,7 @@ struct NullableSharedInput {
     std::int64_t onNull;
 };
 struct RecordMember {
-    std::string type; // int, uint, long, ulong, llong, ullong, ptr, or desc
+    std::string type; // int, uint, long, ulong, llong, ullong, ptr, desc, or own (an owned child field)
     unsigned bits, offset, alignment; // offset and alignment in eight-bit bytes
 };
 // A configured flat record. `integer_record` (typed == false) is the legacy
@@ -203,6 +203,8 @@ struct Program {
     // Descriptor slots whose allocator instance is supplied by a declared entry premise.
     // When present, every other allocator slot starts without an established instance.
     std::set<unsigned> allocatorInstances = {};
+    // Owned record fields (D3c): child owner slot -> (record, member) of an `own` member.
+    std::map<unsigned,std::pair<unsigned,unsigned>> ownedFields = {};
 };
 struct Result {
     std::string code; // empty = accepted, CR9xx = unsupported
