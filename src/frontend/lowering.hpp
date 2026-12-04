@@ -533,8 +533,10 @@ struct Lower {
     for (auto *f : record->fields()) {
       const auto type = f->getType();
       const bool descriptor = descriptorMember(f);
-      const bool pointer = descriptor || dataPointerMember(f);
-      const auto name = descriptor ? std::string("desc") : pointer ? std::string("ptr") : scalarSignatureType(ctx,type);
+      const bool owned = ownedMembers.count(f) != 0;
+      const bool pointer = descriptor || owned || dataPointerMember(f);
+      const auto name = descriptor ? std::string("desc") : owned ? std::string("own") :
+                        pointer ? std::string("ptr") : scalarSignatureType(ctx,type);
       if (!f->getIdentifier() || f->hasAttrs() || f->isBitField() || type.hasQualifiers() ||
           name.empty() || ctx.getFieldOffset(f)%8)
         return fail(f->getLocation(),"unsupported integer record member");
@@ -826,22 +828,23 @@ struct Lower {
     const auto *c = dyn_cast<CallExpr>(e);
     return primitive(c,true) ? c : nullptr;
   }
-  bool acquireInto(const VarDecl *v, const CallExpr *c) {
+  bool acquireInto(const VarDecl *v, const CallExpr *c, std::optional<unsigned> child = std::nullopt,
+                   std::optional<OwnedFieldDestination> field = std::nullopt) {
     const auto *prim = primitive(c,true);
     const auto loc = c->getExprLoc();
-    if (!v->getType()->isObjectPointerType() || v->getType().hasQualifiers() ||
-        v->getType()->getPointeeType().hasQualifiers() || isa<ParmVarDecl>(v))
+    if (!child && (!v->getType()->isObjectPointerType() || v->getType().hasQualifiers() ||
+        v->getType()->getPointeeType().hasQualifiers() || isa<ParmVarDecl>(v)))
       return fail(v->getLocation(),"allocation result requires an unqualified local object pointer");
     const auto *d = evalDescriptor(c->getArg(prim->descriptor),prim->record);
     if (!d || declaredInstances.empty()) return fail(loc,"unsupported allocator descriptor operand");
     const auto bytes = sizeLiteral(c->getArg(prim->size));
     if (!bytes) return fail(loc,"allocation request requires a positive literal extent");
-    if (!slots.count(v)) {
+    if (!child && !slots.count(v)) {
       slots.emplace(v,static_cast<unsigned>(program.slots.size()));
       program.slots.push_back({v->getNameAsString(),Kind::Owner});
     }
     const auto instance = designation[d];
-    if (const auto *record = v->getType()->getPointeeType()->getAsRecordDecl())
+    if (const auto *record = child ? nullptr : v->getType()->getPointeeType()->getAsRecordDecl())
       if ((record = record->getDefinition()) && record->isStruct())
         instanceRecords[v].push_back({record,instance.value_or(declaredInstances.front()),prim->alignment,
                                       c->getDirectCallee()->getNameAsString()});
@@ -852,9 +855,10 @@ struct Lower {
     const unsigned next = fresh();
     auto& block = program.blocks[current];
     block.guard = Guard::TryAllocSized;
-    block.slot = slots.at(v);
+    block.slot = child ? *child : slots.at(v);
     block.allocator = instance.value_or(declaredInstances.front());
     block.extent = key;
+    block.allocationField = field;
     block.line = line(loc);
     block.successors = {next,next};
     current = next;
@@ -882,15 +886,17 @@ struct Lower {
       pointer = cast->getSubExpr()->IgnoreParens();
     }
     const auto *owner = binding(pointer);
-    if (!slots.count(owner) || program.slots[slots.at(owner)].kind != Kind::Owner)
+    const auto child = ownedChild(pointer);
+    if (!child && (!slots.count(owner) || program.slots[slots.at(owner)].kind != Kind::Owner))
       return fail(loc,"release requires a tracked allocation base");
+    const unsigned released = child ? *child : slots.at(owner);
     const unsigned size = program.blocks[current].instructions.size();
     emit(Op::DefineInt,0,0,loc);
     program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(*bytes);
     const unsigned displacement = program.blocks[current].instructions.size();
     emit(Op::DefineInt,0,0,loc);
     program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(offset);
-    emit(Op::ReleaseSized,slots.at(owner),descriptorSlots.at(d),loc);
+    emit(Op::ReleaseSized,released,descriptorSlots.at(d),loc);
     auto& op = program.blocks[current].instructions.back();
     op.value = DefinitionSite{current,size};
     op.offset = DefinitionSite{current,displacement};
@@ -1028,7 +1034,56 @@ struct Lower {
   }
   bool dataPointerMember(const FieldDecl *field) const {
     const auto type = field->getType();
-    return type->isPointerType() && !type->getPointeeType()->isFunctionType() && !descriptorMember(field);
+    return type->isPointerType() && !type->getPointeeType()->isFunctionType() && !descriptorMember(field) &&
+           !ownedMembers.count(field);
+  }
+  // ---- Owned record members (D3c) ----
+  // A data-pointer member of the instance-acquired record that the function
+  // assigns an acquisition result or a local object pointer. Its only
+  // representation is a child owner slot of the local-storage shape; it never
+  // has a pointer cell. The classification is a syntactic pre-scan of the body,
+  // recomputed independently by source correspondence.
+  std::set<const FieldDecl *> ownedMembers;
+  std::map<const FieldDecl *,unsigned> ownedChildSlots;
+  void classifyOwnedMembers(const Stmt *s) {
+    if (!s) return;
+    if (const auto *b = dyn_cast<BinaryOperator>(s); b && b->getOpcode() == BO_Assign)
+      if (const auto *member = dyn_cast<MemberExpr>(b->getLHS()->IgnoreParens()); member && member->isArrow())
+        if (const auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+            field && field->getType()->isObjectPointerType() && !descriptorMember(field)) {
+          const auto *rhs = operand(b->getRHS());
+          const auto *local = dyn_cast<DeclRefExpr>(rhs) ? dyn_cast<VarDecl>(cast<DeclRefExpr>(rhs)->getDecl()) : nullptr;
+          if (acquisitionCall(b->getRHS()) || (local && !isa<ParmVarDecl>(local) && local->isLocalVarDecl() &&
+                                               local->getType()->isObjectPointerType()))
+            ownedMembers.insert(field);
+        }
+    for (const auto *child : s->children()) classifyOwnedMembers(child);
+  }
+  // The child owner slot named by `r->f` for an owned member f of the record
+  // acquired into r. The first use binds the record as the shape's root.
+  std::optional<unsigned> ownedChild(const Expr *e) {
+    const auto *member = e ? dyn_cast<MemberExpr>(operand(e)->IgnoreParenImpCasts()) : nullptr;
+    const auto *field = member && member->isArrow() ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+    const auto *owner = member ? binding(member->getBase()) : nullptr;
+    if (!field || !ownedMembers.count(field) || !owner || !slots.count(owner) || !instanceRecords.count(owner))
+      return std::nullopt;
+    if (!bindInstanceRecord(member) || !program.integerRecord) return std::nullopt;
+    const unsigned root = slots.at(owner);
+    if (!program.aggregate) {
+      program.aggregate.emplace();
+      program.aggregate->mode.reset();
+      program.aggregate->root = root;
+    } else if (program.aggregate->mode || program.aggregate->root != root) {
+      fail(member->getExprLoc(),"owned members require one record owner");
+      return std::nullopt;
+    }
+    const auto [it,inserted] = ownedChildSlots.emplace(field,program.slots.size());
+    if (inserted) {
+      program.slots.push_back({field->getNameAsString(),Kind::Owner});
+      program.aggregate->fields.push_back(it->second);
+      program.ownedFields[it->second] = {program.integerRecord->record,field->getFieldIndex()};
+    }
+    return it->second;
   }
   const FieldDecl *pointerMember(const MemberExpr *member) const {
     if (!member || !member->isArrow() || !slots.count(binding(member->getBase()))) return nullptr;
@@ -1270,6 +1325,11 @@ struct Lower {
       branch.slot = slots.at(owner);
       branch.line = line(predicate->getExprLoc());
       if (negated) branch.successors = {no,yes};
+    } else if (const auto child = closedScalar() ? ownedChild(test) : std::nullopt) {
+      branch.guard = Guard::Present;
+      branch.slot = *child;
+      branch.line = line(predicate->getExprLoc());
+      if (negated) branch.successors = {no,yes};
     } else if (const auto *field = receiverField(test); field && ownedFieldSlots.count(field)) {
       branch.guard = Guard::Present;
       branch.slot = ownedFieldSlots.at(field);
@@ -1342,6 +1402,7 @@ struct Lower {
   }
   bool body(const FunctionDecl *fn) {
     if (closedScalar() && !inLocalProvider && !bindDescriptors(fn)) return false;
+    if (closedScalar() && !inLocalProvider && !descriptorFormals.empty()) classifyOwnedMembers(fn->getBody());
     if (!stmt(fn->getBody(), true)) return false;
     for (auto &block : program.blocks) {
       if (!block.successors.empty() || block.guard != Guard::None || block.unreachable) continue;
@@ -2001,6 +2062,16 @@ struct Lower {
           if (const auto *prim = interfaceFor(descriptorRecord(v->getType())))
             return declareDescriptor(v,*prim);
         if (const auto *c = acquisitionCall(v->getInit())) return acquireInto(v,c);
+        if (const auto child = ownedChild(v->getInit())) {
+          // Extraction: the local becomes the owner and the field is vacated.
+          if (!v->getType()->isObjectPointerType() || v->getType().hasQualifiers() ||
+              !ctx.hasSameType(v->getType(),operand(v->getInit())->getType()))
+            return fail(loc,"extraction requires an unqualified local of the member type");
+          slots.emplace(v,static_cast<unsigned>(program.slots.size()));
+          program.slots.push_back({v->getNameAsString(),Kind::Owner});
+          emit(Op::Move,*child,slots.at(v),loc);
+          return true;
+        }
         if (v->getType()->isPointerType() && !v->getType().hasQualifiers())
           if (const auto *prim = interfaceFor(descriptorRecord(v->getType()->getPointeeType()))) {
             // A local pointer to descriptor storage, copied from a descriptor
@@ -2130,6 +2201,24 @@ struct Lower {
     if (auto *b = dyn_cast<BinaryOperator>(s)) {
       if (closedScalar() && b->getOpcode() == BO_Assign) {
         if (const auto *d = descriptorPlace(b->getLHS())) return assignDescriptor(d,b);
+        if (const auto child = ownedChild(b->getLHS())) {
+          const auto *member = cast<MemberExpr>(operand(b->getLHS())->IgnoreParenImpCasts());
+          const auto *field = cast<FieldDecl>(member->getMemberDecl());
+          if (const auto *c = acquisitionCall(b->getRHS()))
+            return acquireInto(nullptr,c,*child,OwnedFieldDestination{program.aggregate->root,
+                               program.integerRecord->record,field->getFieldIndex()});
+          if (const auto value = pointerConstant(b->getRHS()); value && !*value) {
+            emit(Op::SetNull,*child,0,loc);
+            return true;
+          }
+          const auto *local = binding(b->getRHS());
+          if (local && slots.count(local) && program.slots[slots.at(local)].kind == Kind::Owner &&
+              !instanceRecords.count(local) && ctx.hasSameType(operand(b->getRHS())->getType(),field->getType())) {
+            emit(Op::Move,slots.at(local),*child,loc);
+            return true;
+          }
+          return fail(loc,"unsupported owned member operand");
+        }
         if (const auto *c = acquisitionCall(b->getRHS()); c && isa<DeclRefExpr>(b->getLHS()->IgnoreParens()) &&
             slots.count(binding(b->getLHS())))
           return acquireInto(binding(b->getLHS()),c);

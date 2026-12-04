@@ -20,6 +20,16 @@ and each `allocator_alignment` premise must name an acquiring instance and equal
 the alignment the acquisition contract declares. The premise is a declared
 guarantee of the interface, recorded in the trust inventory, not a property
 proved about the allocator's implementation.
+
+Owned members (D3c). A data-pointer member that the function assigns an
+acquisition result or a local object pointer is an owned member, classified
+here by an independent syntactic scan of the body. Its graph representation is
+a child owner slot declared by `owned_field` under the record's
+`aggregate_storage` root. Acquisitions into it (with their field destination),
+installation of a local owner, extraction into a local, null assignment, null
+tests and releases through it are events on the same path traversal, and the
+child slot is bound to the source member in the same bijection. Ownership is
+judged only by the engines.
 """
 import re
 
@@ -132,6 +142,40 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
 
     typed_tags = set()  # struct types accessed through acquired pointers
 
+    # Owned members: assigned an acquisition result or a local object pointer.
+    body_locals = set()
+    owned_fields = set()
+
+    def scan(n):
+        if n.get("kind") == "VarDecl":
+            body_locals.add(n["id"])
+        if n.get("kind") == "BinaryOperator" and n.get("opcode") == "=":
+            dst, rhs = n["inner"]
+            dst = strip(dst)
+            if dst["kind"] == "MemberExpr" and dst.get("isArrow") and qual(dst).endswith("*") and \
+                    "(" not in qual(dst) and qual(dst) != descriptor_pointer:
+                value = strip(rhs, "BitCast", "LValueToRValue", "NoOp")
+                if (value["kind"] == "CallExpr" and value["inner"] and
+                        strip(value["inner"][0], "FunctionToPointerDecay").get("referencedDecl", {}).get("id") in acq_ids):
+                    owned_fields.add(dst["referencedMemberDecl"])
+                elif value["kind"] == "DeclRefExpr" and value["referencedDecl"].get("kind") == "VarDecl":
+                    owned_fields.add(("local?", dst["referencedMemberDecl"], value["referencedDecl"]["id"]))
+        for c in n.get("inner", []):
+            scan(c)
+    scan(body)
+    owned_fields = {f[1] if isinstance(f, tuple) else f for f in owned_fields
+                    if not isinstance(f, tuple) or f[2] in body_locals}
+
+    def layout(tag):
+        row, members, record_id, fields = records(tag, (descriptor_pointer,))
+        if any(f in owned_fields for f in fields):
+            members = [("own", *m[1:]) if fields[i] in owned_fields and m[0] == "ptr" else m
+                       for i, m in enumerate(members)]
+            need(row[0] == "typed_record" and all(m[0] == "own" for i, m in enumerate(members)
+                                                  if fields[i] in owned_fields), "unsupported owned member type")
+            row = row[:5] + [f"{k}:{b}:{o}:{al}" for k, b, o, al in members]
+        return row, members, record_id, fields
+
     def source_path(choices):
         descriptors = set(formals)  # declaration ids naming descriptor storage
         owners = set()
@@ -160,7 +204,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             need(n["kind"] == "MemberExpr" and n.get("isArrow"), "unsupported member place")
             owner = ref(child(n))
             need(owner in owners and owner in tags, "member access through an untracked pointer")
-            row, members, record_id, fields = records(tags[owner], (descriptor_pointer,))
+            row, members, record_id, fields = layout(tags[owner])
             typed_tags.add(tags[owner])
             need(n["referencedMemberDecl"] in fields, "member of another record")
             return owner, fields.index(n["referencedMemberDecl"]), members
@@ -241,7 +285,19 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             if d in formals:
                 events.extend(("invalidate", other, site) for other in formals if other != d)
 
-        def acquisition(var, call):
+        def owned(n):
+            # The child token of an owned member read or place, or None.
+            m = strip(n, "LValueToRValue", "NoOp", "BitCast")
+            if m["kind"] != "MemberExpr" or not m.get("isArrow"):
+                return None
+            owner, idx, members = member_of(m)
+            if members[idx][0] != "own":
+                return None
+            token = ("child", owner, idx)
+            owners.add(token)
+            return token
+
+        def acquisition(var, call, dest=None):
             need(call_target(call) in acq_ids and len(call["inner"]) == 3, "expected declared acquisition")
             args = call["inner"][1:]
             d = descriptor_ref(args[a["descriptor"]])
@@ -251,7 +307,10 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             if ok is None:
                 raise MoreChoices()
             live[var] = ok
-            events.append(("acquire", var, d, size, line(call)))
+            # A reacquired record starts without children.
+            for token in [t for t in live if isinstance(t, tuple) and t[1] == var]:
+                live[token] = False
+            events.append(("acquire", var, d, size, line(call), dest))
 
         def visit(n):
             k = n["kind"]
@@ -277,6 +336,15 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 if qual(v) == descriptor_pointer:
                     pointer_aliases[v["id"]] = descriptor_ref(init)
                     return False
+                token = owned(init)
+                if token is not None:
+                    # Extraction: the local becomes the owner; the member is vacated.
+                    need(qual(v).endswith("*") and not qual(v).startswith("const"), "unsupported extraction")
+                    owners.add(v["id"])
+                    live[v["id"]] = live.get(token, False)
+                    live[token] = False
+                    events.append(("move", token, v["id"], line(v)))
+                    return False
                 call = strip(init, "BitCast")
                 need(qual(v).endswith("*") and not qual(v).startswith("const") and call["kind"] == "CallExpr",
                      "unsupported local declaration")
@@ -294,6 +362,22 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 if dst["kind"] == "MemberExpr" and dst.get("isArrow") and ref(child(dst)) in owners:
                     owner, idx, members = member_of(dst)
                     kind = members[idx][0]
+                    if kind == "own":
+                        token = owned(dst)
+                        value = strip(rhs, "BitCast")
+                        if value["kind"] == "CallExpr":
+                            acquisition(token, value, (owner, idx))
+                        elif null_constant(rhs):
+                            live[token] = False
+                            events.append(("setnull", token, line(dst)))
+                        else:
+                            local = ref(rhs)
+                            need(local in owners and local in live and local not in tags,
+                                 "unsupported owned member operand")
+                            live[token] = live[local]
+                            live[local] = False
+                            events.append(("move", local, token, line(dst)))
+                        return False
                     if kind == "desc":
                         events.append(("dstore", owner, idx, descriptor_ref(rhs), line(dst)))
                         return False
@@ -345,17 +429,18 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                          "unsupported released pointer displacement")
                     offset = int(rhs["value"])
                     ptr = child(lhs)
-                base = ref(ptr)
+                base = owned(ptr) or ref(ptr)
                 need(base in owners, "release operand is not a tracked pointer")
                 events.append(("release", base, d, size, offset, line(n)))
                 return False
             if k == "IfStmt":
                 test, yes, *no = n["inner"]
                 neg = test["kind"] == "UnaryOperator" and test["opcode"] == "!"
-                var = ref(child(test) if neg else test)
+                operand_ = child(test) if neg else test
+                var = owned(operand_) or ref(operand_)
                 need(var in owners, "branch does not test an acquired pointer")
                 events.append(("test", var, line(test)))
-                return any(visit(c) for c in ([yes] if live[var] != neg else no))
+                return any(visit(c) for c in ([yes] if live.get(var, False) != neg else no))
             if k == "ReturnStmt":
                 value = child(n)
                 if value["kind"] == "IntegerLiteral":
@@ -398,9 +483,16 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     instances = [h[1] for h in headers if h[:1] == ["allocator_instance"]]
     record_rows = [h for h in headers if h[0] in ("typed_record", "integer_record")]
     alignments = {h[1]: int(h[2]) for h in headers if h[:1] == ["allocator_alignment"]}
+    storage = [h for h in headers if h[:1] == ["aggregate_storage"]]
+    owned_rows = {h[1]: (h[2], int(h[3])) for h in headers if h[:1] == ["owned_field"]}
+    children = storage[0][3:] if storage else []
+    need(len(storage) <= 1 and (not storage or (storage[0][2] == "default" and
+                                                sorted(children) == sorted(owned_rows))) and
+         len(owned_rows) == len([h for h in headers if h[:1] == ["owned_field"]]),
+         "owned members differ from the record's children")
     if typed_tags:
         need(len(typed_tags) == 1 and records is not None, "one configured record per invocation")
-        row, members, _, _ = records(next(iter(typed_tags)), (descriptor_pointer,))
+        row, members, _, _ = layout(next(iter(typed_tags)))
         need(record_rows == [row], "configured record layout differs from the source declaration")
         # The premise must be the declared guarantee of the acquisition contract.
         # Without a declared guarantee there must be no premise, and both engines
@@ -413,7 +505,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         members = []
     need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "int", headers[1][2]]] and
          all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot",
-                      "typed_record", "integer_record", "allocator_alignment")
+                      "typed_record", "integer_record", "allocator_alignment", "aggregate_storage", "owned_field")
              for h in headers) and len(instances) == len(set(instances)) == len(formals) and
          all(kinds.get(i) == "allocator" for i in instances) and
          all(kinds.get(k) == "symbol" for k in extents) and
@@ -442,8 +534,13 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     elif op == "present":
                         _, slot, loc, yes, no = w
                         events.append(("test", slot, int(loc[1:])))
-                        target = yes if live[slot] else no
+                        target = yes if live.get(slot, False) else no
                     else:
+                        dest = None
+                        if len(w) == 11:
+                            need(w[4] == "field", "malformed acquisition destination")
+                            dest = (w[5], w[6], int(w[7]))
+                            w = w[:4] + w[8:]
                         _, slot, inst, key, loc, yes, no = w
                         need(j >= 1 and ops[j-1][0] == "allocator_require" and ops[j-1][2] == inst and
                              ops[j-1][3] == loc and kinds.get(slot) == "owner" and yes == no,
@@ -451,7 +548,10 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                         ok = next(choices, None)
                         need(ok is not None, "graph acquisitions differ from source")
                         live[slot] = ok
-                        events.append(("acquire", slot, ops[j-1][1], extents[key], int(loc[1:])))
+                        if storage and slot == storage[0][1]:
+                            for c in children:
+                                live[c] = False
+                        events.append(("acquire", slot, ops[j-1][1], extents[key], int(loc[1:]), dest))
                         target = yes
                     need(pc < int(target) < len(blocks), "unsupported control edge")
                     pc = int(target)
@@ -469,6 +569,15 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     defs[(str(pc), str(j))] = int(w[1])
                 elif op == "allocator_require":
                     need(j == len(ops) - 2, "descriptor check outside an acquisition")
+                elif op == "set_null":
+                    need(len(w) == 3, "malformed null assignment")
+                    live[w[1]] = False
+                    events.append(("setnull", w[1], loc))
+                elif op == "move":
+                    need(len(w) == 4, "malformed move")
+                    live[w[2]] = live.get(w[1], False)
+                    live[w[1]] = False
+                    events.append(("move", w[1], w[2], loc))
                 elif op == "allocator_copy":
                     events.append(("copy", w[1], w[2], loc))
                 elif op == "allocator_invalidate":
@@ -549,8 +658,17 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         for position, (s, g) in enumerate(zip(expected, actual)):
             need(s[0] == g[0], "source and CFG event kinds differ")
             if s[0] == "acquire":
-                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[3:] == g[3:],
+                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[3:5] == g[3:5],
                      "acquisition operand, extent or site differs")
+                need((s[5] is None) == (g[5] is None), "acquisition destination differs")
+                if s[5] is not None:
+                    need(bind(s[5][0], g[5][0], "owner") and g[5][1] == row[1] and s[5][1] == g[5][2] and
+                         owned_rows.get(g[1]) == (row[1], s[5][1]), "acquisition destination differs")
+            elif s[0] == "setnull":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2], "owned member null assignment differs")
+            elif s[0] == "move":
+                need(bind(s[1], g[1], "owner") and bind(s[2], g[2], "owner") and s[3] == g[3],
+                     "owned member installation or extraction differs")
             elif s[0] == "release":
                 need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[3:] == g[3:],
                      "release operand, size, base displacement or site differs")
@@ -574,13 +692,23 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 need(s == g, "returned result differs")
     used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
             ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
-             "store_member", "store_pointer", "store_descriptor", "shared") else [])}
+             "store_member", "store_pointer", "store_descriptor", "shared", "set_null") else
+            w[1:3] if w and w[0] == "move" else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
+    # Every child slot is the bound representation of exactly its source member,
+    # and the shape's root is the record owner that holds them.
+    for slot, (rec, idx) in owned_rows.items():
+        tokens_ = [s for s, g in binding.items() if g == slot]
+        need(len(tokens_) == 1 and isinstance(tokens_[0], tuple) and tokens_[0][0] == "child" and
+             tokens_[0][2] == idx and rec == row[1] and binding.get(tokens_[0][1]) == storage[0][1],
+             "owned member declaration differs from the source member")
     return {"source_sha256": sha(data), "graph_sha256": sha(graph.encode()),
             "feasible_source_paths": len(paths), "descriptor_formals": len(formals),
             "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
                        "released base displacement, null tests and literal results" +
                        (", typed record layout, declared alignment premise, member stores, loads and pointer tests, "
                         "descriptor member stores and reads, and the allocator operands that use them"
-                        if typed_tags else ""),
+                        if typed_tags else "") +
+                       (", owned members: acquisition destinations, installation, extraction, null assignment, "
+                        "null tests and releases through the member" if owned_rows else ""),
             **({"sizeof_extents": dict(sorted(confirmed.items()))} if confirmed else {})}
