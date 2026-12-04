@@ -1090,10 +1090,14 @@ Result checkInstructionForms(const Program& p) {
         return b.guard == Guard::TryAllocSized || std::any_of(b.instructions.begin(), b.instructions.end(),
             [](const Instruction& i) { return i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized; });
     });
-    // Closed invocation over declared allocator descriptors: no record, aggregate,
+    // Closed invocation over declared allocator descriptors: no aggregate,
     // shared input, local provider or typed scalar graph participates.
-    const bool instanceProfile = sizedInvocation && !p.sharedInput && !p.integerRecord && !p.aggregate &&
-        p.localEntries.empty() && !p.scalars && p.allocatorAlignments.empty() && p.interfaceLayout.empty();
+    // A configured typed record is compatible with the profile: its alignment
+    // evidence may come only from a premise on a declared instance.
+    const bool instanceProfile = sizedInvocation && !p.sharedInput && !p.aggregate &&
+        p.localEntries.empty() && !p.scalars && p.interfaceLayout.empty() &&
+        std::all_of(p.allocatorAlignments.begin(), p.allocatorAlignments.end(), [&](const auto& entry) {
+            return p.allocatorInstances.count(entry.first) != 0; });
     const bool descriptorOps = std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
         return std::any_of(b.instructions.begin(), b.instructions.end(), [](const Instruction& i) {
             return i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::ReleaseSized; }); });

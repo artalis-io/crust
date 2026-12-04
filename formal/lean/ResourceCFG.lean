@@ -2213,6 +2213,49 @@ theorem executed_store_frame {p f slot place rhs after}
 theorem pointer_effects_confer_no_authority (p : Program) (s : Store) (a r m : Nat) (v : PointerValue) :
     apply p s (.storePointer a r m v) = some s ∧ apply p s (.testPointer a r m) = some s := ⟨rfl,rfl⟩
 
+-- Typed-field operations never change ownership, borrowing or allocator
+-- designation: their ownership projection is the identity on the whole store,
+-- which holds every owner and loan binding and every `designates` entry.
+theorem typed_effects_preserve_store (p : Program) (s : Store) (a r m k : Nat) (pl : ScalarPlace)
+    (v : PointerValue) :
+    apply p s (.storeMember a pl k) = some s ∧ apply p s (.loadMember a pl) = some s ∧
+    apply p s (.storePointer a r m v) = some s ∧ apply p s (.testPointer a r m) = some s := ⟨rfl,rfl,rfl,rfl⟩
+
+-- Installing a record creates, revives and retires no lifetime, and keeps the
+-- identity and captured evidence (allocator, extent, alignment) of every one.
+theorem installObject_preserves_allocation (h : AllocationHistory) (slot i : Slot) (object : TypedObject) :
+    ((installObject h slot object).live i).map (fun a => (a.identity,a.evidence)) =
+      (h.live i).map (fun a => (a.identity,a.evidence)) ∧
+    (installObject h slot object).next = h.next := by
+  refine ⟨?_,rfl⟩
+  cases hl : h.live i with
+  | none => simp [installObject,hl]
+  | some a =>
+    by_cases e : i = slot
+    · subst e
+      simp [installObject,hl]
+    · simp [installObject,hl,e]
+
+-- Field reads and pointer tests leave the allocation history unchanged.
+theorem typed_reads_preserve_history (p : Program) (f : BlockValues) (a r m : Nat) (pl : ScalarPlace) :
+    executionHistory p f (.loadMember a pl) = some f.history ∧
+    executionHistory p f (.testPointer a r m) = some f.history := by
+  simp [executionHistory,AllocationHistory.afterEffect]
+
+-- Typed access requires the live allocation's captured evidence: an alignment
+-- that is a multiple of the record alignment and an extent covering the record.
+theorem checkedMember_requires_evidence
+    (ok : checkedMember p f slot record member = some (live,layout,m)) :
+    f.history.live slot = some live ∧ p.integerRecord = some layout ∧ layout.valid = true ∧
+      ∃ allocation alignment, live.evidence = some allocation ∧ allocation.alignment = some alignment ∧
+        layout.bytes ≤ allocation.extent ∧ alignment % layout.alignment = 0 := by
+  revert ok
+  unfold checkedMember
+  intro ok
+  split at ok <;> simp_all [Option.bind_eq_some,guard]
+  · obtain ⟨lay,hl,lv,hlv,_,ev,hev,_,al,hal,mm,hm,cond,rfl,rfl,rfl⟩ := ok
+    simp_all
+
 theorem executed_pointer_sibling {p f slot record member value after j}
     (ran : executeInstruction p f (.storePointer slot record member value) = some after)
     (memberOk : checkedMember p f (writeBacking f.store slot) record member = some (live,layout,m))
@@ -2621,6 +2664,26 @@ private theorem observed_memory {p before op after}
   | mk s h =>
     cases doneStep
     exact (resourceTransition_projects resource).2
+
+-- A typed store keeps the identity and captured evidence of every allocation,
+-- the fresh-name supply and the ownership store.
+theorem executed_typed_store_preserves_evidence {p f op after}
+    (store : (∃ s pl k, op = .storeMember s pl k) ∨ (∃ s r m v, op = .storePointer s r m v))
+    (ran : executeInstruction p f op = some after) (i : Slot) :
+    (after.history.live i).map (fun a => (a.identity,a.evidence)) =
+      (f.history.live i).map (fun a => (a.identity,a.evidence)) ∧
+    after.history.next = f.history.next ∧ after.store = f.store := by
+  have mem := observed_memory ran
+  have st := observed_store ran
+  rcases store with ⟨s,pl,k,rfl⟩ | ⟨s,r,m,v,rfl⟩
+  · obtain ⟨record,eq⟩ := mem
+    rw [eq]
+    exact ⟨(installObject_preserves_allocation _ _ i _).1,(installObject_preserves_allocation _ _ i _).2,
+      Option.some.inj (st.symm.trans (typed_effects_preserve_store p f.store s 0 0 k pl .null).1)⟩
+  · obtain ⟨record,eq⟩ := mem
+    rw [eq]
+    exact ⟨(installObject_preserves_allocation _ _ i _).1,(installObject_preserves_allocation _ _ i _).2,
+      Option.some.inj (st.symm.trans (typed_effects_preserve_store p f.store s r m 0 ⟨0,0,⟨true,32,3⟩⟩ v).2.2.1)⟩
 
 theorem observed_legacy_history {p before op after}
     (legacy : ∀ slot place rhs, op ≠ .storeMember slot place rhs)
@@ -3172,9 +3235,13 @@ private def isRequire : Effect → Bool
 
 -- A closed invocation over declared allocator descriptors. Every acquisition
 -- names a declared instance and its block ends with the descriptor check.
+-- Typed records compose with instance allocations instead of excluding them:
+-- the compatibility condition is that alignment evidence for typed access comes
+-- only from a premise on a declared instance, captured at its acquisitions.
 def instanceProfile (p : Program) : Bool :=
-  p.localEntries.isEmpty && p.shape.isNone && p.integerRecord.isNone && p.sharedFormal.isNone &&
-  p.projection.isNone && p.allocatorAlignments.isEmpty && p.relations.isEmpty &&
+  p.localEntries.isEmpty && p.shape.isNone && p.sharedFormal.isNone &&
+  p.projection.isNone && p.relations.isEmpty &&
+  p.allocatorAlignments.all (fun (a,_) => p.allocatorInstances.contains a) &&
   p.allocatorInstances.all (fun d => p.slots[d]? == some .allocator) &&
   p.blocks.all fun b =>
     (b.ops.all fun op => match op with | .destroy .. | .destroySized .. => false | _ => true) &&
