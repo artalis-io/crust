@@ -45,12 +45,15 @@ struct AllocationRecord {
     // Initialized data-pointer members of this lifetime: true when non-null.
     // A pointer cell is representation evidence only; it confers no authority.
     std::map<unsigned,bool> pointers = {};
+    // Initialized descriptor members of this lifetime: the referenced storage slot.
+    std::map<unsigned,unsigned> descriptors = {};
     unsigned incarnation = 0;
     // Receiver incarnation, declaration, member. Present only after success.
     std::optional<std::tuple<unsigned,unsigned,unsigned>> installed = {};
     bool operator<(const AllocationRecord& other) const {
-        return std::tie(allocator,extent,alignment,cells,pointers,incarnation,installed) <
-               std::tie(other.allocator,other.extent,other.alignment,other.cells,other.pointers,other.incarnation,other.installed);
+        return std::tie(allocator,extent,alignment,cells,pointers,descriptors,incarnation,installed) <
+               std::tie(other.allocator,other.extent,other.alignment,other.cells,other.pointers,other.descriptors,
+                        other.incarnation,other.installed);
     }
 };
 struct State {
@@ -131,6 +134,8 @@ const char* name(Op op) {
     case Op::LoadMember: return "load_member";
     case Op::StorePointer: return "store_pointer";
     case Op::TestPointer: return "test_pointer";
+    case Op::StoreDescriptor: return "store_descriptor";
+    case Op::LoadDescriptor: return "load_descriptor";
     case Op::ReadField: return "read_field";
     case Op::Read: return "read";
     case Op::Write: return "write";
@@ -167,8 +172,8 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::ViewBind: return a == Kind::Owner && b == Kind::View;
     case Op::InitBytes: case Op::ViewPark: case Op::ViewResume: return a == Kind::View;
     case Op::StoreRoot: case Op::LoadRoot: return a == Kind::Owner;
-    case Op::StoreMember: case Op::StorePointer: return a == Kind::Owner || a == Kind::Loan;
-    case Op::LoadMember: case Op::ReadField: case Op::TestPointer: return a == Kind::Loan;
+    case Op::StoreMember: case Op::StorePointer: case Op::StoreDescriptor: return a == Kind::Owner || a == Kind::Loan;
+    case Op::LoadMember: case Op::ReadField: case Op::TestPointer: case Op::LoadDescriptor: return a == Kind::Loan;
     case Op::End: return a == Kind::Loan || a == Kind::View;
     case Op::Read: case Op::Write: return a == Kind::Owner || a == Kind::Child || a == Kind::Loan || a == Kind::View;
     case Op::RegionAlloc: return a == Kind::Region && b == Kind::Child;
@@ -415,7 +420,7 @@ Result validate(const Program& p) {
                     return {"CR900", "scalar access differs from result field type", i.line};
                 continue;
             }
-            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreRoot || i.op == Op::LoadRoot) continue; // Operand schema validated on entry.
+            if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor || i.op == Op::StoreRoot || i.op == Op::LoadRoot) continue; // Operand schema validated on entry.
             if (i.op == Op::SetNull) {
                 if (p.scalars || !(kind(i.a, Kind::Owner) || (!p.localEntries.empty() && kind(i.a,Kind::Loan))) || i.b || (opened && i.a == p.aggregate->root))
                     return {"CR900", "invalid null initialization", i.line};
@@ -578,8 +583,9 @@ Result step(const Program& p, const Instruction& i, State& current,
         return {};
     }
     if (i.op == Op::StoreMember || i.op == Op::LoadMember || i.op == Op::StoreRoot || i.op == Op::LoadRoot ||
-        i.op == Op::StorePointer || i.op == Op::TestPointer) {
-        const bool write = i.op == Op::StoreMember || i.op == Op::StoreRoot || i.op == Op::StorePointer;
+        i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor) {
+        const bool write = i.op == Op::StoreMember || i.op == Op::StoreRoot || i.op == Op::StorePointer ||
+                           i.op == Op::StoreDescriptor;
         unsigned backing = i.a;
         if (p.slots[i.a].kind == Kind::Loan) {
             const int loan = current.bindings[i.a];
@@ -613,6 +619,19 @@ Result step(const Program& p, const Instruction& i, State& current,
         auto& pointers = allocation->second.pointers;
         if (i.op == Op::StorePointer) {
             pointers[*member] = *i.literal != 0;
+            return {};
+        }
+        auto& descriptors = allocation->second.descriptors;
+        if (i.op == Op::StoreDescriptor) {
+            descriptors[*member] = i.b;
+            return {};
+        }
+        if (i.op == Op::LoadDescriptor) {
+            const auto cell = descriptors.find(*member);
+            if (cell == descriptors.end())
+                return {"CR008", "descriptor load requires an initialized member", i.line};
+            if (cell->second != i.b)
+                return {"CR006", "descriptor member references other descriptor storage", i.line};
             return {};
         }
         if (i.op == Op::TestPointer) {
@@ -1142,7 +1161,7 @@ Result checkInstructionForms(const Program& p) {
         // order, with pairwise disjoint intervals. Padding belongs to no member.
         std::uint64_t end = 0;
         for (const auto& m : layout.members) {
-            const bool pointer = m.type == "ptr";
+            const bool pointer = m.type == "ptr" || m.type == "desc";
             if ((pointer && ((layout.pointerBits != 32 && layout.pointerBits != 64) || m.bits != layout.pointerBits)) ||
                 (!pointer && m.bits != 16 && m.bits != 32 && m.bits != 64))
                 return {"CR900", "invalid record member type"};
@@ -1239,6 +1258,8 @@ Result checkInstructionForms(const Program& p) {
                              (i.op == Op::Exclusive && p.slots[i.a].kind == Kind::Owner))) return false;
                         if (localStorage && (i.op == Op::DestroyWith || i.op == Op::StoreRoot || i.op == Op::LoadRoot || i.op == Op::End)) return false;
                         if (!p.localEntries.empty() && (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DestroyWith)) return false;
+                        if (p.integerRecord && instanceProfile && !p.allocatorInstances.empty() &&
+                            (i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor)) return false;
                         if (p.integerRecord && (i.op == Op::LoadMember || i.op == Op::StoreMember ||
                             i.op == Op::StorePointer || i.op == Op::TestPointer ||
                             (i.op == Op::Shared && i.a < p.slots.size() && p.slots[i.a].kind == Kind::Owner) ||
@@ -1302,8 +1323,8 @@ Result checkInstructionForms(const Program& p) {
         for (const auto& i : block.instructions) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
             const bool bytes = i.op == Op::ScalarByteRead || i.op == Op::ScalarByteWrite;
-            if (i.op < Op::Alloc || i.op > Op::TestPointer || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
-                (!binary(i.op) && !slice && !bytes && i.b) ||
+            if (i.op < Op::Alloc || i.op > Op::LoadDescriptor || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
+                (!binary(i.op) && !slice && !bytes && i.op != Op::StoreDescriptor && i.op != Op::LoadDescriptor && i.b) ||
                 (!slice && !bytes && i.endTerm) || (!slice && i.lengthTerm) ||
                 (i.op != Op::ScalarSliceRead && i.indexTerm))
                 return {"CR900", "operand outside instruction schema", i.line};
@@ -1388,6 +1409,20 @@ Result checkInstructionForms(const Program& p) {
             }
             const bool typed = i.op == Op::LoadMember || i.op == Op::StoreMember;
             const bool pointer = i.op == Op::StorePointer || i.op == Op::TestPointer;
+            const bool descriptor = i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor;
+            if (descriptor) {
+                // A descriptor member references allocator storage; only inside the
+                // allocator-instance profile, where that storage carries a designation.
+                if (!p.integerRecord || !instanceProfile || p.allocatorInstances.empty() || !i.projection ||
+                    i.a >= p.slots.size() || i.b >= p.slots.size() || p.slots[i.b].kind != Kind::Allocator ||
+                    (p.slots[i.a].kind != Kind::Loan && (i.op == Op::LoadDescriptor || p.slots[i.a].kind != Kind::Owner)) ||
+                    i.projection->record != p.integerRecord->record ||
+                    i.projection->member >= p.integerRecord->members.size() || i.literal ||
+                    p.integerRecord->members[i.projection->member].type != "desc" ||
+                    i.projection->bitOffset != std::uint64_t(p.integerRecord->members[i.projection->member].offset)*8)
+                    return {"CR900", "unbound descriptor member operand", i.line};
+                continue;
+            }
             if (i.projection.has_value() != (i.op == Op::ReadField || typed || pointer))
                 return {"CR900", "field projection disagrees with opcode", i.line};
             if ((typed || pointer) && (!p.integerRecord || i.a >= p.slots.size() ||
@@ -1399,7 +1434,7 @@ Result checkInstructionForms(const Program& p) {
                 return {"CR900", "unbound typed memory operand", i.line};
             if (typed || pointer) {
                 const auto& m = p.integerRecord->members[i.projection->member];
-                if ((typed && (m.type == "ptr" || i.projection->type != m.type || i.projection->bits != m.bits)) ||
+                if ((typed && (m.type == "ptr" || m.type == "desc" || i.projection->type != m.type || i.projection->bits != m.bits)) ||
                     (pointer && m.type != "ptr") || i.projection->bitOffset != std::uint64_t(m.offset)*8)
                     return {"CR900", "unbound typed memory operand", i.line};
             }
@@ -1946,6 +1981,12 @@ std::string dump(const Program& p) {
                     << r.field.record << ' ' << r.field.member << " int " << r.bits << ' ' << r.alignment;
                 if (i.value) out << ' ' << i.value->block << ' ' << i.value->instruction;
                 out << " @" << i.line << '\n';
+                continue;
+            }
+            if (i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor) {
+                const auto& f = *i.projection;
+                out << "  " << name(i.op) << ' ' << i.a << ' ' << f.record << ' ' << f.member << ' ' << f.bitOffset
+                    << ' ' << i.b << " @" << i.line << '\n';
                 continue;
             }
             if (i.op == Op::StorePointer || i.op == Op::TestPointer) {

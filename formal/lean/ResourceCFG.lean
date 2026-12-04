@@ -267,6 +267,10 @@ inductive Effect
   -- `member != NULL` as an int. Neither confers authority over the pointee.
   | storePointer (owner : Slot) (record member : Nat) (value : PointerValue)
   | testPointer (loan : Slot) (record member : Nat)
+  -- Descriptor members: store a reference to descriptor storage; a load names the
+  -- storage it claims the member references, and the claim is checked.
+  | storeDescriptor (owner : Slot) (record member : Nat) (storage : Slot)
+  | loadDescriptor (loan : Slot) (record member : Nat) (storage : Slot)
   | storeRoot (slot receiver : Slot) (field : OwnedProjection) (ty : CInt.Ty) (alignment rhs : Nat)
   | loadRoot (slot receiver : Slot) (field : OwnedProjection) (ty : CInt.Ty) (alignment : Nat)
   | destroySized (src allocator definition : Nat)
@@ -323,6 +327,9 @@ structure SharedFormal where
 inductive MemberKind
   | int (ty : CInt.Ty)
   | dataPointer
+  -- A pointer to allocator-descriptor storage. It is the authoritative
+  -- representation of such a member; it is never also an opaque pointer cell.
+  | descriptor
   deriving DecidableEq, BEq, Repr
 
 structure RecordMember where
@@ -346,7 +353,7 @@ structure IntegerRecordLayout where
 def RecordMember.width (pointerBits : Nat) (m : RecordMember) : Nat :=
   match m.kind with
   | .int ty => ty.bits / 8
-  | .dataPointer => pointerBits / 8
+  | .dataPointer | .descriptor => pointerBits / 8
 
 def IntegerRecordLayout.offsets (r : IntegerRecordLayout) : List Nat := r.members.map (·.offset)
 
@@ -363,7 +370,7 @@ def IntegerRecordLayout.valid (r : IntegerRecordLayout) : Bool :=
   r.members.all (fun m =>
     (match m.kind with
      | .int ty => [16,32,64].contains ty.bits
-     | .dataPointer => [32,64].contains r.pointerBits) &&
+     | .dataPointer | .descriptor => [32,64].contains r.pointerBits) &&
     m.alignment > 0 && r.alignment % m.alignment == 0 && m.offset % m.alignment == 0 &&
     m.offset ≤ r.bytes && m.width r.pointerBits ≤ r.bytes - m.offset) &&
   r.members.Pairwise (fun a b => a.offset + a.width r.pointerBits ≤ b.offset)
@@ -647,7 +654,7 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     | _ => none
   | .access src write => accessResource p s src write
   | .argumentInt _ | .callLocal .. => none
-  | .scalarEval _ | .defineScalar _ | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. => some s
+  | .scalarEval _ | .defineScalar _ | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. => some s
   | .readField src _ => accessResource p s src false
   | .initialize v => do
     let some (.view b w true) := s[v]? | none
@@ -862,7 +869,7 @@ def coherent (p : Program) (s : Store) : Bool :=
 def closedEntryProfile (p : Program) : Bool :=
   p.boundChild.isNone && p.sharedFormal.isNone && p.scalarSignature.isNone && p.blocks.all fun b =>
     (match b.term with | .ret (.scalar _) | .createSized _ _ _ _ _ (some _) => false | _ => true) &&
-    b.ops.all fun op => match op with | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .readField .. | .destroySized .. => false | _ => true
+    b.ops.all fun op => match op with | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .readField .. | .destroySized .. => false | _ => true
 
 def check (p : Program) (w : List Fact) : Bool :=
   (closedEntryProfile p && decide (initial p ∈ w)) && w.all (fun f => coherent p f.store && covered p w f)
@@ -1284,6 +1291,10 @@ theorem initialized_read (vref : s[v]? = some (.view b w true))
 inductive CellValue
   | int (v : CInt.Val)
   | pointer (v : PointerValue)
+  -- The descriptor storage (an allocator slot) a descriptor member points to.
+  -- Its designation is the storage's current one, read through the existing
+  -- allocator semantics at each use; the cell itself designates nothing.
+  | descriptor (storage : Slot)
   deriving DecidableEq, BEq, Repr
 
 structure ScalarRecord where
@@ -1581,7 +1592,7 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
   | .access _ true | .byteAccess _ _ _ true | .initialize _ | .scalarStore .. | .setExtent .. =>
     h.forgetContents
   | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
-    .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
+    .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
     .byteAccess _ _ _ false => h
 
 -- The ordinal is the outcome of the resource transition, not its target PC.
@@ -1617,7 +1628,7 @@ end AllocationHistory
 -- outcome is supplied by a witness in place of executing the common rule.
 def applyWithHistory (p : Program) (s : Store) (h : AllocationHistory) (op : Effect) :=
   match op with
-  | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. => none
+  | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. => none
   | _ => (apply p s op).map fun next => (next, h.afterEffect op)
 
 def successorWithHistory (p : Program) (s : Store) (h : AllocationHistory) (t : Term) (i : Nat) := do
@@ -1958,6 +1969,38 @@ theorem storePointerRecord_frame
   obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp rest
   exact updatedCells_frame previous rest apart
 
+-- A descriptor store records which descriptor storage the member now points
+-- to. It requires the same direct write authority as any member store and an
+-- allocator slot as the stored reference.
+def storeDescriptorRecord (p : Program) (f : BlockValues) (slot : Slot) (record member : Nat)
+    (storage : Slot) : Option ScalarRecord := do
+  guard (canStore f.store slot && p.slots[storage]? == some .allocator)
+  let (live,layout,m) ← checkedMember p f (writeBacking f.store slot) record member
+  guard (m.kind == .descriptor)
+  updatedCells live layout record member (.descriptor storage)
+
+theorem storeDescriptorRecord_frame
+    (memberOk : checkedMember p f (writeBacking f.store slot) record member = some (live,layout,m))
+    (previous : live.fields = some old)
+    (ok : storeDescriptorRecord p f slot record member storage = some r) (apart : member ≠ j) :
+    r.cells[j]? = old.cells[j]? := by
+  unfold storeDescriptorRecord at ok
+  obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp ok
+  simp only [memberOk,bind,Option.some_bind] at rest
+  obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp rest
+  exact updatedCells_frame previous rest apart
+
+-- A descriptor load through a shared loan succeeds only if the member of the
+-- current lifetime holds exactly a reference to the claimed storage.
+def checkDescriptorLoad (p : Program) (f : BlockValues) (arg : Slot) (record member : Nat)
+    (storage : Slot) : Option Unit := do
+  let some (.loan .shared backing) := f.store[arg]? | none
+  guard (permitted f.store backing true && permitted f.store arg true)
+  let (live,_,m) ← checkedMember p f backing record member
+  guard (m.kind == .descriptor)
+  let object ← live.fields
+  guard (object.declaration == record && object.cells[member]? == some (some (.descriptor storage)))
+
 def installObject (h : AllocationHistory) (slot : Slot) (object : TypedObject) :=
   {h with contentEpoch := h.contentEpoch + 1, live := fun i =>
     (h.live i).map fun (a : LiveAllocation) => if i = slot then {a with object := some object} else a}
@@ -2063,6 +2106,11 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
   | .storeMember slot place rhs => (storeRecord p f slot place rhs).map (installRecord f.history (writeBacking f.store slot))
   | .storePointer slot record member value =>
     (storePointerRecord p f slot record member value).map (installRecord f.history (writeBacking f.store slot))
+  | .storeDescriptor slot record member storage =>
+    (storeDescriptorRecord p f slot record member storage).map (installRecord f.history (writeBacking f.store slot))
+  | .loadDescriptor arg record member storage => do
+    checkDescriptorLoad p f arg record member storage
+    return f.history
   | .destroy src via => do
     checkBoundRelease p f src via
     return f.history.afterEffect op
@@ -2150,6 +2198,7 @@ private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory
   | .storeRoot slot .. => ∃ v, h = installObject f.history slot (.scalar v)
   | .storeMember slot _ _ => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | .storePointer slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
+  | .storeDescriptor slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | other => h = f.history.afterEffect other
 
 private theorem resourceTransition_projects (ran : resourceTransition p f e = some (s,h)) :
@@ -2220,6 +2269,47 @@ theorem typed_effects_preserve_store (p : Program) (s : Store) (a r m k : Nat) (
     (v : PointerValue) :
     apply p s (.storeMember a pl k) = some s ∧ apply p s (.loadMember a pl) = some s ∧
     apply p s (.storePointer a r m v) = some s ∧ apply p s (.testPointer a r m) = some s := ⟨rfl,rfl,rfl,rfl⟩
+
+-- Descriptor members confer no ownership, borrowing or designation: storing or
+-- loading one leaves every binding, loan and `designates` entry unchanged. The
+-- designation used later is that of the referenced storage, under the existing
+-- allocator semantics.
+theorem descriptor_effects_preserve_store (p : Program) (s : Store) (a r m d : Nat) :
+    apply p s (.storeDescriptor a r m d) = some s ∧ apply p s (.loadDescriptor a r m d) = some s := ⟨rfl,rfl⟩
+
+-- A descriptor load leaves the allocation history unchanged.
+theorem descriptor_load_preserves_history {p f a r m d h}
+    (ok : executionHistory p f (.loadDescriptor a r m d) = some h) : h = f.history := by
+  simp only [executionHistory,bind,Option.bind_eq_some] at ok
+  obtain ⟨_,_,eq⟩ := ok
+  exact (Option.some.inj eq).symm
+
+-- A descriptor load succeeds only when the member of the current lifetime holds
+-- exactly the claimed reference: uninitialized members, pointer or integer
+-- cells, and other storage never yield one.
+theorem descriptor_load_reads_reference {p f arg record member storage}
+    (ok : checkDescriptorLoad p f arg record member storage = some ()) :
+    ∃ backing, f.store[arg]? = some (.loan .shared backing) ∧
+      ∃ live layout m, checkedMember p f backing record member = some (live,layout,m) ∧
+        (m.kind == .descriptor) = true ∧
+        ∃ object, live.fields = some object ∧
+          (object.cells[member]? == some (some (.descriptor storage))) = true := by
+  revert ok
+  unfold checkDescriptorLoad
+  intro ok
+  split at ok <;> simp_all [Option.bind_eq_some,guard]
+  obtain ⟨_,⟨lv,lay,mm⟩,hc,hk,obj,ho,w,hcell⟩ := ok
+  exact ⟨_,_,_,obj,ho,w,hcell.1,hcell.2.2⟩
+
+-- Only a descriptor store writes a descriptor cell, and it writes exactly the
+-- stored reference; integer and pointer stores write cells of their own kind.
+theorem stores_write_their_own_kind
+    (inside : member < layout.members.length) :
+    (updatedCells live layout record member (.descriptor storage) = some r →
+      r.cells[member]? = some (some (.descriptor storage))) ∧
+    (updatedCells live layout record member (.pointer v) = some r →
+      r.cells[member]? = some (some (.pointer v))) := by
+  exact ⟨fun ok => updatedCells_written ok inside,fun ok => updatedCells_written ok inside⟩
 
 -- Installing a record creates, revives and retires no lifetime, and keeps the
 -- identity and captured evidence (allocator, extent, alignment) of every one.
@@ -2668,14 +2758,15 @@ private theorem observed_memory {p before op after}
 -- A typed store keeps the identity and captured evidence of every allocation,
 -- the fresh-name supply and the ownership store.
 theorem executed_typed_store_preserves_evidence {p f op after}
-    (store : (∃ s pl k, op = .storeMember s pl k) ∨ (∃ s r m v, op = .storePointer s r m v))
+    (store : (∃ s pl k, op = .storeMember s pl k) ∨ (∃ s r m v, op = .storePointer s r m v) ∨
+      (∃ s r m d, op = .storeDescriptor s r m d))
     (ran : executeInstruction p f op = some after) (i : Slot) :
     (after.history.live i).map (fun a => (a.identity,a.evidence)) =
       (f.history.live i).map (fun a => (a.identity,a.evidence)) ∧
     after.history.next = f.history.next ∧ after.store = f.store := by
   have mem := observed_memory ran
   have st := observed_store ran
-  rcases store with ⟨s,pl,k,rfl⟩ | ⟨s,r,m,v,rfl⟩
+  rcases store with ⟨s,pl,k,rfl⟩ | ⟨s,r,m,v,rfl⟩ | ⟨s,r,m,d,rfl⟩
   · obtain ⟨record,eq⟩ := mem
     rw [eq]
     exact ⟨(installObject_preserves_allocation _ _ i _).1,(installObject_preserves_allocation _ _ i _).2,
@@ -2684,16 +2775,21 @@ theorem executed_typed_store_preserves_evidence {p f op after}
     rw [eq]
     exact ⟨(installObject_preserves_allocation _ _ i _).1,(installObject_preserves_allocation _ _ i _).2,
       Option.some.inj (st.symm.trans (typed_effects_preserve_store p f.store s r m 0 ⟨0,0,⟨true,32,3⟩⟩ v).2.2.1)⟩
+  · obtain ⟨record,eq⟩ := mem
+    rw [eq]
+    exact ⟨(installObject_preserves_allocation _ _ i _).1,(installObject_preserves_allocation _ _ i _).2,
+      Option.some.inj (st.symm.trans (descriptor_effects_preserve_store p f.store s r m d).1)⟩
 
 theorem observed_legacy_history {p before op after}
     (legacy : ∀ slot place rhs, op ≠ .storeMember slot place rhs)
     (root : ∀ s r f t a v, op ≠ .storeRoot s r f t a v)
     (pointer : ∀ s r m v, op ≠ .storePointer s r m v)
+    (descriptor : ∀ s r m d, op ≠ .storeDescriptor s r m d)
     (ran : executeInstruction p before op = some after) :
     after.history = before.history.afterEffect op := by
   have observed := observed_memory ran
   cases op <;> first | exact observed | exact False.elim (legacy _ _ _ rfl) | exact False.elim (root _ _ _ _ _ _ rfl) |
-    exact False.elim (pointer _ _ _ _ rfl)
+    exact False.elim (pointer _ _ _ _ rfl) | exact False.elim (descriptor _ _ _ _ rfl)
 
 private theorem updates_preserved (p : Program) (ops : List Effect) (frame after : BlockValues)
     (inv : AllocationHistory → Prop)
@@ -3361,6 +3457,9 @@ private def recordMember (pointerBits : Nat) (token : String) : Option RecordMem
   if kind == "ptr" then
     guard (width == pointerBits)
     return member
+  if kind == "desc" then
+    guard (width == pointerBits)
+    return {member with kind := .descriptor}
   return {member with kind := .int (← projectionTy kind width)}
 
 private def recordHeader (p : Program) (line : List String) : Option Program := do
@@ -3395,14 +3494,23 @@ private def pointerInstruction (p : Program) (r : IntegerRecordLayout) (op slot 
   let m ← r.members[member]?
   let record ← natural recId
   let arg ← natural slot
-  guard (record == r.declaration && m.kind == .dataPointer && (← sizeNumber bitOffset) == m.offset*8)
+  guard (record == r.declaration && (← sizeNumber bitOffset) == m.offset*8)
   match op,rest with
+  | "store_descriptor",[storage,loc] =>
+    let d ← natural storage
+    guard (m.kind == .descriptor && location loc && (hasKind p arg .owner || hasKind p arg .loan) &&
+      hasKind p d .allocator)
+    return .storeDescriptor arg record member d
+  | "load_descriptor",[storage,loc] =>
+    let d ← natural storage
+    guard (m.kind == .descriptor && location loc && hasKind p arg .loan && hasKind p d .allocator)
+    return .loadDescriptor arg record member d
   | "store_pointer",[value,loc] =>
-    guard (location loc && (hasKind p arg .owner || hasKind p arg .loan))
+    guard (m.kind == .dataPointer && location loc && (hasKind p arg .owner || hasKind p arg .loan))
     let v ← match value with | "null" => some PointerValue.null | "nonnull" => some .nonnull | _ => none
     return .storePointer arg record member v
   | "test_pointer",[loc] =>
-    guard (location loc && hasKind p arg .loan)
+    guard (m.kind == .dataPointer && location loc && hasKind p arg .loan)
     return .testPointer arg record member
   | _,_ => none
 
@@ -3410,7 +3518,7 @@ private def recordInstruction (p : Program) (ops : List Effect) (line : List Str
   let r ← p.integerRecord
   match line with
   | op :: slot :: recId :: ordinal :: kind :: bits :: bitOffset :: tail =>
-    if op == "store_pointer" || op == "test_pointer" then pointerInstruction p r op slot recId ordinal (kind :: bits :: bitOffset :: tail) else
+    if op == "store_pointer" || op == "test_pointer" || op == "store_descriptor" || op == "load_descriptor" then pointerInstruction p r op slot recId ordinal (kind :: bits :: bitOffset :: tail) else
     guard (op == "store_member" || op == "load_member")
     let member ← natural ordinal
     let m ← r.members[member]?
@@ -3492,7 +3600,8 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         | _,_ => none
       ops := instruction :: ops
     else if line.head? == some "store_member" || line.head? == some "load_member" ||
-        line.head? == some "store_pointer" || line.head? == some "test_pointer" then
+        line.head? == some "store_pointer" || line.head? == some "test_pointer" ||
+        line.head? == some "store_descriptor" || line.head? == some "load_descriptor" then
       guard (functionBoundary && inBlock && exported.isNone)
       ops := (← recordInstruction p ops line) :: ops
     else if !inBlock then
@@ -5649,7 +5758,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       sizes := s.sizes.filter (·.1 != src)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => none
   return result
 
@@ -5925,7 +6034,7 @@ private def validBlock (p : Program) (g : Graph) (entry : Block × Nat) : Bool :
   let (b,pc) := entry
   for e in b.ops do
     match e with
-    | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ => return false
+    | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ => return false
     | .access src _ | .borrow _ src _ =>
       if p.blocks.any (fun block => block.ops.any (fun op => match op with
         | .slice _ loan _ _ => loan == src
@@ -6243,7 +6352,7 @@ def concreteEffect (p : Program) (d : Nat → Option Int) (s : NumericSnapshot)
   | .destroy src _ =>
     r := {r with initialized := setAt s.initialized src 0, sizes := s.sizes.filter (·.1 != src),
                  fields := if src == root.parent then [] else s.fields}
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. => none
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. => none
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | _ => none
   return r
@@ -7120,7 +7229,7 @@ theorem effect_keys (ok : KnownStore d s)
     cases obj <;> try (solve | obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last; cases endEq; exact ok)
     case view bk w active => cases active <;> obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last <;> cases endEq <;> exact ok
   | argumentInt _ | callLocal _ _ => cases run
-  | storeRoot _ _ _ _ _ _ | loadRoot _ _ _ _ _ | storeMember _ _ _ | loadMember _ _ | storePointer _ _ _ _ | testPointer _ _ _ | defineScalar _ | scalarEval _ => cases run; exact ok
+  | storeRoot _ _ _ _ _ _ | loadRoot _ _ _ _ _ | storeMember _ _ _ | loadMember _ _ | storePointer _ _ _ _ | testPointer _ _ _ | storeDescriptor _ _ _ _ | loadDescriptor _ _ _ _ | defineScalar _ | scalarEval _ => cases run; exact ok
   | scalarLoad f id | scalarStore f id =>
     cases hp : p.shape with
     | none => simp [apply,hp] at run
@@ -7675,6 +7784,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .loadRoot .. | .storeRoot .. => p.localStorage && !p.ownedProjections.isEmpty
       | .finish _ => p.integerRecord.isSome || p.localStorage
       | .loadMember .. | .storeMember .. | .storePointer .. | .testPointer .. => p.integerRecord.isSome
+      | .storeDescriptor .. | .loadDescriptor .. => p.integerRecord.isSome && instances
       | .borrow .shared src _ => p.integerRecord.isSome && hasKind p src .owner
       | .defineScalar _ | .readField .. | .destroySized .. => true
       | .releaseSized .. | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => instances
@@ -8420,7 +8530,7 @@ theorem parsed_numeric_verified {source : String} {p : Program}
 namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
@@ -8453,7 +8563,7 @@ def symbolicSyntax (p : Program) : Bool :=
 private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
@@ -8504,7 +8614,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
   | .setExtent src _ => ((token p s src).bind p.literals.lookup).any fun n =>
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
-  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
+  | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 

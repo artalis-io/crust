@@ -120,7 +120,7 @@ Result parse(std::istream &stream, Program &output) {
             !number(token.substr(c + 1), m.alignment)) return bad();
         const bool integer = m.type == "int" || m.type == "uint" || m.type == "long" || m.type == "ulong" ||
                              m.type == "llong" || m.type == "ullong";
-        if (!(integer || m.type == "ptr")) return bad();
+        if (!(integer || m.type == "ptr" || m.type == "desc")) return bad();
         layout.members.push_back(m);
       }
       parsed.integerRecord = std::move(layout);
@@ -331,6 +331,18 @@ Result parse(std::istream &stream, Program &output) {
         if (!number(w[7],rhs.block) || !number(w[8],rhs.instruction)) return bad();
         i.value = rhs;
       }
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "store_descriptor" || w[0] == "load_descriptor") {
+      // store_descriptor SLOT REC MEMBER BIT_OFFSET STORAGE @L
+      // load_descriptor LOAN REC MEMBER BIT_OFFSET STORAGE @L
+      Instruction i{w[0] == "store_descriptor" ? Op::StoreDescriptor : Op::LoadDescriptor,0};
+      IntProjection field{};
+      field.type = "desc";
+      field.bits = 0;
+      if (w.size() != 7 || !number(w[1],i.a) || !number(w[2],field.record) || !number(w[3],field.member) ||
+          !number(w[4],field.bitOffset) || !number(w[5],i.b) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.projection = field;
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "store_pointer" || w[0] == "test_pointer") {
       // store_pointer SLOT REC MEMBER BIT_OFFSET null|nonnull @L

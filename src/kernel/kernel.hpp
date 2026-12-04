@@ -31,9 +31,12 @@ using CallArgument = std::variant<DefinitionSite,unsigned>;
 // AllocatorInvalidate, ReleaseSized): a descriptor slot designates an instance;
 // copy transports the designation, invalidate removes it.
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
-        AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer };
+        AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer,
+        StoreDescriptor, LoadDescriptor };
 // StorePointer/TestPointer: typed data-pointer members of the configured record.
 // Store a null or non-null representation constant; evaluate `member != NULL` as an int.
+// StoreDescriptor/LoadDescriptor: descriptor members reference descriptor storage (an
+// allocator slot, operand b); a load claims the referenced storage and is checked.
 struct OwnedFieldDestination {
     unsigned receiver, record, member;
 };
@@ -154,7 +157,7 @@ struct NullableSharedInput {
     std::int64_t onNull;
 };
 struct RecordMember {
-    std::string type; // int, uint, long, ulong, llong, ullong, or ptr
+    std::string type; // int, uint, long, ulong, llong, ullong, ptr, or desc
     unsigned bits, offset, alignment; // offset and alignment in eight-bit bytes
 };
 // A configured flat record. `integer_record` (typed == false) is the legacy
