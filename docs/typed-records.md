@@ -1,7 +1,7 @@
 # Typed aggregate initialization
 
-Status: **D1 (mixed integer and data-pointer records) implemented; qualification
-in progress.** D2 (whole-record zero initialization), D3 (resource-bearing
+Status: **D1 (mixed integer and data-pointer records) qualified on arm64 macOS
+and x86-64 Linux** ([record](qualification.md)). D2 (whole-record zero initialization), D3 (resource-bearing
 fields) and D4 (production adoption) are authorized but not started.
 
 The [initialization model assessment](initialization-model-assessment.md) chose
@@ -133,6 +133,20 @@ kind, width and alignment independently of the lowerer:
 It then compares the graph's header, every store, load and pointer test,
 including which member and which representation, against the source on both
 allocation outcomes.
+
+## Graph-level and source-level capability
+
+Some behaviour is verified only on hand-written graphs. It is a property of
+the engines, not a supported C construct:
+
+- **Conditional initialization.** Members initialized on some paths only are
+  correctly rejected or accepted at the join. The source profile has no
+  value-dependent branch that could initialize a member conditionally.
+- **Allocation replacement.** The release-and-reacquire into the same owner
+  slot is correctly treated as a fresh lifetime. The source profile admits a
+  single allocation.
+
+Neither is reported as a supported C construct.
 
 ## Still unsupported
 

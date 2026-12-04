@@ -377,3 +377,104 @@ with lifetime-bound member cells. That section has the updated graph.
 | Newly discharged obligations | 0 of 19 |
 | Trust changes | none |
 | Formal-model changes | none |
+
+## Reassessment after D1 typed records (2026-12-04)
+
+The [D1 extension](../typed-records.md) was rerun on the target with the
+qualified build (`68d6c27`). The Keel revision, overlay contracts and SDK
+headers were the same as before.
+
+| Function (contract form) | Before D1 | With D1 | First refusal |
+|---|---|---|---|
+| `kl_http_body_reader_buffer` (descriptor caller) | unsupported | unsupported | `CR851` contract declaration binding failed |
+| `buf_destroy` (descriptor caller) | unsupported | unsupported | `CR851` contract declaration binding failed |
+| `buf_destroy` (owned member `data`) | unsupported | unsupported | `CR851` unresolved owned member on `self` |
+| `buf_on_data` (exclusive, owned `data`) | unsupported | unsupported | unsupported projected resource effects |
+| `buf_on_complete`, `buf_on_error` (exclusive) | unsupported | unsupported | unsupported exclusive method effects |
+
+All six statuses and reasons are identical to the previous rerun.
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | 0 of 5 |
+| Newly discharged obligations | 0 of 19 |
+| Trust changes | none in any receipt |
+| Formal-model changes | D1 only (typed cells; see [typed-records.md](../typed-records.md)) |
+
+**What D1 does and does not enable here.**
+
+D1 enables these operations in the closed `malloc`-record source profile:
+
+- stores to mixed integer and data-pointer members, in any order;
+- null and non-null pointer representations;
+- `member != NULL` tests.
+
+Among the `KlHttpBufReader` members, D1 can express:
+
+- `len`, `cap` and `max_size` (`size_t`, an unsigned `long`);
+- the bytes of `alloc` and `data`, as initialized data pointers.
+
+None of that reaches the target, for these reasons:
+
+1. **No allocator-instance route.** The target allocates through `kl_malloc`
+   on the allocator-instance route. D1 typed records are admitted only in the
+   closed `malloc` profile; the instance profile still excludes records.
+   Joining them is part of D3.
+2. **No identity or ownership from pointer cells.** A D1 pointer cell confers
+   no allocator identity (`alloc`) and no ownership (`data`). Those are the D3
+   member kinds.
+3. **Nested callback struct.** The first member, `base`, is a nested struct of
+   four function pointers. D1 refuses both nested aggregates and function
+   pointers. Neither D2 nor D3 adds them, so this is an **unscheduled
+   blocker**. It needs flattened member paths plus an opaque callback kind
+   that confers no dispatch authority.
+4. **Non-descriptor formals** still stop the factory and `buf_destroy`
+   before lowering. This is independent of D1 to D3.
+
+D2 is not on this target's path: the constructor writes every member and does
+not zero the record. D2 matters for the roughly 80% of surveyed constructors
+that zero first.
+
+**Independence.** The implementation names no production type, member, layout
+or allocator. Layouts come from Clang for whatever record the source declares.
+All D1 fixtures are synthetic.
+
+**Cost.** Existing graphs are unchanged, so existing state spaces and
+verification times are unchanged. A typed record adds at most one cell per
+member per live allocation; conditional initialization of k members can
+multiply reachable states by up to 2^k within the existing 8,192-state bound.
+The two full release runs took 2,200 s and 2,399 s on the same inventory. That
+difference is host variance; no per-check budget changed.
+
+**Trust.** No new `requires` lines. For typed records, the allocation-alignment
+premise is the record's alignment (at most `malloc`'s guarantee, checked by
+the frontend) instead of `int` alignment. It falls under the existing
+"ISO C allocation family: suitably aligned" assumption. Member widths and
+alignments come from the configured Clang, as `sizeof` did.
+
+### Updated dependency graph
+
+```text
+ sizeof extents ─ DONE (macOS + Linux) ─────────────────────────────────┐
+ D1 typed member cells (int / data pointer) ─ DONE (macOS + Linux) ─────┤
+   ├─ D3 allocator-descriptor member kind ─────────────────────────────┤
+   ├─ D3 owned-child member kind (reuses owned projections) ───────────┤
+   ├─ D3 typed records inside the allocator-instance profile ──────────┤
+   └─ nested aggregate paths + opaque callback kind [unscheduled] ─────┤
+ non-descriptor formals in allocator callers [independent] ─────────────┼──> factory (F1–F5)
+                                                                        │          │
+                                                                        │          ├──> record invariant
+ field-loaded size_t arithmetic ────────────────────────────────────────┼──────────┤
+ instance-bound resize contract ────────────────────────────────────────┼──────────┼──> buf_on_data growth (D1–D4)
+ memcpy window contract (byte prefix; unchanged) ───────────────────────┘          └──> buf_on_data copy (D5, D6)
+ D3 member kinds + record invariant + sized release ───────────────────────────────> buf_destroy (X1–X3)
+ first-member projection, vtable ──────────────────────────────────────────────────> export (F6, F7)  [deferred]
+ callback retention / dispatch ────────────────────────────────────────────────────> lifecycle (C1–C3) [deferred]
+
+ Other projects:
+ D2 zero-fill rule ──> calloc/memset constructors and their cleanups (~80% of surveyed sites)
+ unions, resource-bearing copies, allocator-by-value, per-element cells ──> unsupported
+```
+
+(The D1–D4 in `buf_on_data growth (D1–D4)` are this document's obligation
+labels, not the typed-record increments.)

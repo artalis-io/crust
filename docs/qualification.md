@@ -374,6 +374,73 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## D1 typed records: mixed integer and data-pointer members (2026-12-04)
+
+[D1](typed-records.md) adds two checks to the canonical inventory, both
+self-contained in the `contracts` group:
+
+- `contracts/typed-records-graphs`: 35 hand-written graphs. The kernel and Lean
+  agree on all 35, and Lean derives the returned value of 7.
+- `contracts/typed-records`: 16 synthetic fixtures through the configured
+  driver:
+  - 7 verified, with Lean-derived values equal to native AddressSanitizer
+    values;
+  - 3 rejected;
+  - 6 refused as unsupported;
+  - 5 graph changes that both engines accept and source correspondence
+    refuses.
+
+These are qualification fixtures, not production evidence.
+
+**First full run (failed, preserved).** The release tier on arm64 macOS, run
+on the pre-commit working tree, gave 53 passed and 2 failed. Results are in
+`/private/tmp/crust-d1-qual/results` on the qualification host.
+
+- `static/arithmetic-inventory`: the two new opcodes had no numerical
+  classification, and a comment inside the `Op` enum broke the inventory
+  parser.
+  - Correction: the comment moved out of the enum.
+  - `docs/arithmetic-consumers.md` now classifies `store_pointer`,
+    `test_pointer` and `typed_record`.
+- `formal/differential-resource_cfg`: the Lean case file
+  `tests/contracts/shared_field/FieldCases.lean` still built cells as integer
+  values.
+  - Correction: it now builds `CellValue.int` cells, as `LifetimeCases.lean`
+    already did.
+
+**Final full run (passed).** The release tier on arm64 macOS gave 55 passed, 0
+failed and 0 blocked:
+
+- production-function: 3 passed;
+- production-interface-caller: 2 passed;
+- total time: 2,399 s.
+
+Provenance:
+
+- **Snapshot.** The snapshot manifest is byte-identical to the tree of commit
+  `68d6c2776f983c2e76efa4e6a5cf8a49e675219a` (tree
+  `ae86782b3e2a12754ea0a75728e8f5304d692a8b`). The commits were created while
+  this run was in progress. The identity was checked afterwards against a
+  `git archive` of that commit.
+- **Engine changes** are in `c60fb6a`.
+- **Frontend and correspondence** are in `49d3e0a`.
+- **Registration and documentation** are in `68d6c27`.
+
+**Unchanged receipts.** The regenerated receipts were compared with the
+committed ones on status, ownership, requirements, guarantees, lowering, source
+correspondence, contract digest and graph digest:
+
+- allocator Stage A (`acquire_pair`, `recopied`);
+- Stage B (`staged_pair`);
+- typed memory (`pair`, `triple`).
+
+All are identical, including the graphs. All-`int` records still lower to the
+legacy `integer_record` form.
+
+**Hosted Linux.** Run 47294957858 on `68d6c27` passed all four jobs: static,
+kernel, frontend and formal. The `formal` job ran 42 checks, all passed,
+including both D1 checks. D1 is qualified on arm64 macOS and x86-64 Linux.
+
 ## `sizeof(T)` allocation extents (2026-12-04)
 
 Check `contracts/sizeof-extents` (self-contained tier, `contracts` group) adds
