@@ -478,3 +478,31 @@ alignments come from the configured Clang, as `sizeof` did.
 
 (The D1–D4 in `buf_on_data growth (D1–D4)` are this document's obligation
 labels, not the typed-record increments.)
+
+## Reassessment after D3a (2026-12-04, local, uncommitted)
+
+The target was rerun with the D3a build, using the same Keel revision, overlay
+contracts and SDK headers. All six contract forms give the same status and
+reason as after D1.
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | 0 of 5 |
+| Newly discharged obligations | 0 of 19 |
+| Newly expressible obligations (on synthetic probes only) | F2 and F3 with a typed record through a custom allocator: record released on failure with its captured instance and extent |
+| Trust changes | Optional per-interface premise: "declared alignment guarantee of N bytes" |
+| Formal-model changes | Admission compatibility condition and composition theorems; no new transitions |
+
+**New production blocker: Keel declares no alignment guarantee.**
+
+- `include/keel/allocator.h` documents `kl_malloc` only as "Allocate size
+  bytes". `KlAllocator.malloc` is a user-supplied hook.
+- D3a never infers alignment, so a Keel acquisition carries no alignment
+  premise unless a contract declares one. Typed access to `KlHttpBufReader`
+  through `kl_malloc` is therefore refused (`CR008`).
+- Supplying the premise needs one of:
+  - a documented guarantee in Keel's allocator contract (Keel's decision);
+  - an explicit, project-level trusted declaration in the overlay contract,
+    recorded as such.
+
+Neither has been made.

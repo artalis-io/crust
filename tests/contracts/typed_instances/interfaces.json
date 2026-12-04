@@ -1,0 +1,14 @@
+{
+  "pool": [
+    {"function": "pool_alloc", "linkage": "external", "effect": "allocator_acquire", "evidence": "assumed",
+     "parameter": {"descriptor": 0, "size": 1, "copy": "same_instance", "alignment": 16}},
+    {"function": "pool_free", "linkage": "external", "effect": "allocator_release", "evidence": "assumed",
+     "parameter": {"descriptor": 0, "base": 1, "size": 2}}
+  ],
+  "arena": [
+    {"function": "arena_get", "linkage": "external", "effect": "allocator_acquire", "evidence": "assumed",
+     "parameter": {"descriptor": 1, "size": 0, "copy": "none", "alignment": 8}},
+    {"function": "arena_put", "linkage": "external", "effect": "allocator_release", "evidence": "assumed",
+     "parameter": {"descriptor": 2, "base": 0, "size": 1}}
+  ]
+}

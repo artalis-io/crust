@@ -374,6 +374,22 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## D3a typed records in allocator-instance allocations (2026-12-04, local)
+
+[D3a](typed-instances.md) adds `contracts/typed-instances-graphs` and
+`contracts/typed-instances`.
+
+- **Release tier on arm64 macOS.**
+  - The first run gave 56 passed and 1 failed. The `sizeof` fixture
+    `undersized_access` is now rejected by both engines (`CR008`) instead of
+    refused at the frontend. This is an improvement: an unsupported source
+    construct became a checked semantic rejection.
+  - Its expectation was updated, and the reason is documented in
+    [sizeof-extents.md](sizeof-extents.md).
+  - The final run gave 57 passed, 0 failed and 0 blocked.
+- **Receipts.** 19 receipts are identical on every semantic field and graph.
+- **Not committed and not hosted-qualified,** pending authorization.
+
 ## D1 typed records: mixed integer and data-pointer members (2026-12-04)
 
 [D1](typed-records.md) adds two checks to the canonical inventory, both

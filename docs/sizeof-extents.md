@@ -102,7 +102,7 @@ These are qualification fixtures, never production evidence.
 | `scaled` | `2 * sizeof(long)` | unsupported |
 | `empty_record` | GNU empty record | unsupported |
 | `void_type` | `sizeof(void)` | unsupported (Clang `-Werror`) |
-| `undersized_access` | storage for `small` written as `large` | unsupported; native AddressSanitizer reports the overflow |
+| `undersized_access` | storage for `small` written as `large` | rejected `CR008` (kernel and Lean) since D3a; native AddressSanitizer reports the overflow |
 | foreign targets | x86-64 / AArch64 / i686 Linux on another host | unsupported (non-native target) |
 
 **Checks on each accepted fixture.** For each accepted fixture the suite
@@ -126,6 +126,12 @@ the violation.
 The expected-layout table records arm64 macOS and x86-64 Linux, the two
 qualified hosts. On any other host the accepted fixtures fail with a note rather
 than pass.
+
+Before D3a, `undersized_access` was refused at the frontend ("unsupported
+destination place"), because the allocator-instance route admitted no typed
+member access. Since [D3a](typed-instances.md) the access is admitted. The
+kernel and Lean now reject it with `CR008`: the record is larger than the
+captured extent, and the interface declares no alignment guarantee.
 
 ## Regression
 
