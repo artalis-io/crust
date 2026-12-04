@@ -506,3 +506,23 @@ reason as after D1.
     recorded as such.
 
 Neither has been made.
+
+## Reassessment after D3b (2026-12-04, local, uncommitted)
+
+The target was rerun with the D3b build, using the same Keel revision, overlay
+contracts and SDK headers. All six contract forms give the same status and
+reason as after D3a.
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | 0 of 5 |
+| Newly discharged obligations | 0 of 19 |
+| Newly expressible obligations (on synthetic probes only) | A record field holding an allocator descriptor, used to acquire and release storage through that field |
+| Trust changes | None |
+| Formal-model changes | One member kind, one cell value, two operations; no new premise or lifetime assumption |
+
+The earlier blockers are reached first: contract-declaration binding for the
+factory and descriptor destroy, the unresolved owned member, projected
+resource effects, exclusive method effects, and the missing alignment
+guarantee. D3b removes none of them.
+

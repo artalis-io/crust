@@ -125,6 +125,13 @@ def inventory():
              run="python3 tests/contracts/typed_instances/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/typed_instances",
              note="D3a synthetic fixtures over two synthetic allocator interfaces; not production evidence"),
+        dict(id="contracts/descriptor-fields-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/descriptor_fields/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="D3b allocator-descriptor members; hand-written graphs, kernel and Lean must agree"),
+        dict(id="contracts/descriptor-fields", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/descriptor_fields/qualification.py " + CONTRACT +
+                 " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/descriptor_fields",
+             note="D3b synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
              evidence="production-interface-caller",
              run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +

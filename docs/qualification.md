@@ -374,6 +374,36 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## D3b allocator-descriptor members (2026-12-04, local, uncommitted)
+
+[D3b](descriptor-fields.md) adds `contracts/descriptor-fields-graphs` and
+`contracts/descriptor-fields`.
+
+- **Release tier on arm64 macOS.**
+  - The first run gave 58 passed and 1 failed. `contracts/typed-instances`
+    failed in its harness, not in either engine: D3b passes the declared
+    descriptor type to the shared record-layout callback
+    (`records(tag, descriptors)`), and the D3a harness still supplied a
+    one-argument callback, raising `TypeError`. The harness callback now
+    accepts the extra argument, as `check.py` does; no expectation changed.
+    The failed run is preserved locally (`/private/tmp/crust-d3b-qual-failed1`).
+  - The second run gave 59 passed, 0 failed and 0 blocked.
+- **Receipts.** 34 receipts were compared with the D3a run. They are **not**
+  byte-identical. Graphs (`graph_sha256`), verdicts and established properties
+  are unchanged. Descriptive metadata differs:
+  - the `source_correspondence.checked` description of the seven verified D3a
+    typed-instance receipts (`pool_mixed`, `pool_pointer`, `pool_siblings`,
+    `pool_reacquire`, `two_pools`, `arena_mixed`, `arena_pointer`) now also
+    names "descriptor member stores and reads, and the allocator operands
+    that use them";
+  - build-dependent metadata: Lean model artifact hashes (the model changed),
+    the audit-plugin hash, and translation-unit AST addresses.
+- **Time.** Checks took 1518 s (D3a: 1597 s); the Lean model build took
+  353 s (D3a: 590 s). The two D3b checks add about 51 s.
+- **Identity.** Implementation, tests and configuration are byte-identical to
+  the regressed snapshot; three documentation files changed after it.
+- Not committed, not pushed, not hosted-qualified.
+
 ## D3a typed records in allocator-instance allocations (2026-12-04, local)
 
 [D3a](typed-instances.md) adds `contracts/typed-instances-graphs` and
