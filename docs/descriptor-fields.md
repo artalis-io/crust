@@ -1,8 +1,7 @@
 # D3b: allocator-descriptor fields
 
-Status: **implemented and locally qualified on arm64 macOS** (release tier,
-59 of 59). It is not committed, not pushed and not hosted-qualified. D3c and
-D2 have not been started.
+Status: **qualified on arm64 macOS (release tier, 59 of 59) and x86-64 Linux
+(hosted run 47379555510)** at commit `04189cf`. D2 has not been started.
 
 D3b lets a typed record store a pointer to an allocator descriptor, and lets
 later code use a descriptor read back from that field to acquire or release

@@ -507,7 +507,7 @@ reason as after D1.
 
 Neither has been made.
 
-## Reassessment after D3b (2026-12-04, local, uncommitted)
+## Reassessment after D3b (2026-12-04)
 
 The target was rerun with the D3b build, using the same Keel revision, overlay
 contracts and SDK headers. All six contract forms give the same status and

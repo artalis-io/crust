@@ -374,7 +374,7 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
-## D3b allocator-descriptor members (2026-12-04, local, uncommitted)
+## D3b allocator-descriptor members (2026-12-04)
 
 [D3b](descriptor-fields.md) adds `contracts/descriptor-fields-graphs` and
 `contracts/descriptor-fields`.
@@ -402,7 +402,16 @@ None for this milestone. Limitations that remain:
   353 s (D3a: 590 s). The two D3b checks add about 51 s.
 - **Identity.** Implementation, tests and configuration are byte-identical to
   the regressed snapshot; three documentation files changed after it.
-- Not committed, not pushed, not hosted-qualified.
+- **Commits:** `fa8be93`, `1d2c3dc` and `04189cf`.
+- **Identity:** commit `04189cf28f87bed8ed5aec2536a1b2114e77e7dd`, tree
+  `e35ae72c4c6d78d6440b4f278c95f76deee35fcc`. Implementation, tests and
+  configuration are byte-identical to the regressed snapshot; three
+  documentation files changed after it.
+- **Hosted Linux:** run 47379555510 passed all four jobs. The `formal` job
+  passed 46 of 46, including `contracts/descriptor-fields-graphs`,
+  `contracts/descriptor-fields`, `contracts/typed-instances-graphs` and
+  `contracts/typed-instances`.
+- D3b is qualified on arm64 macOS and x86-64 Linux.
 
 ## D3a typed records in allocator-instance allocations (2026-12-04, local)
 
