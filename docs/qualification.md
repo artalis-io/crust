@@ -393,7 +393,10 @@ platform tiers.
   - allocator Stage A (`acquire_pair`, `recopied`);
   - allocator Stage B (`staged_pair`);
   - the three production function receipts.
-- **Hosted Linux.** The new check is selected by the hosted `formal` job. Its x86-64 Linux layout table (`struct wide` = 32) has not yet been observed on a hosted run.
+- **Hosted Linux.** The new check is selected by the hosted `formal` job.
+  - Run 47225214253 (`9687a70`) confirmed every x86-64 Linux layout value, including `struct wide` = 32, and every kernel and Lean verdict. It failed only because the harness misclassified the two intentional-leak `CR008` fixtures: LeakSanitizer, on by default on Linux, ended them before the tracker reported. This was a harness defect, not a verifier defect.
+  - `42c535f` disables leak detection only for fixtures marked `intentional_leak` in `suite.json`; AddressSanitizer errors are still reported for every fixture.
+  - Run 47242820970 (`42c535f`) passed all four jobs (static, kernel, frontend, formal). The extension is qualified on arm64 macOS and x86-64 Linux.
 
 ## Commit history rewrite (2026-12-03)
 
