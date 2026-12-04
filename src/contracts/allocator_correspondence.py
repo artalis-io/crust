@@ -139,13 +139,28 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         events = []
         tags = {}      # owner declaration -> struct type of the pointee
         locals_ = {}   # int local -> event index of its defining load or test
+        pointer_aliases = {}  # local descriptor pointer -> the descriptor operand it copies
+
+        def descriptor_ref(n):
+            # A descriptor operand: a formal or &local, a local alias of one, or a
+            # descriptor member read. A member read is an event whose token is bound
+            # to the storage the graph's load claims (the engines check the claim).
+            m = strip(n, "LValueToRValue", "NoOp")
+            if m["kind"] == "MemberExpr" and m.get("isArrow"):
+                owner, idx, members = member_of(m)
+                need(members[idx][0] == "desc", "descriptor operand is not a descriptor member")
+                events.append(("dload", owner, idx, line(m)))
+                return ("field", len(events) - 1)
+            if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in pointer_aliases:
+                return pointer_aliases[m["referencedDecl"]["id"]]
+            return descriptor_operand(n)
 
         def member_of(n):
             n = strip(n)
             need(n["kind"] == "MemberExpr" and n.get("isArrow"), "unsupported member place")
             owner = ref(child(n))
             need(owner in owners and owner in tags, "member access through an untracked pointer")
-            row, members, record_id, fields = records(tags[owner])
+            row, members, record_id, fields = records(tags[owner], (descriptor_pointer,))
             typed_tags.add(tags[owner])
             need(n["referencedMemberDecl"] in fields, "member of another record")
             return owner, fields.index(n["referencedMemberDecl"]), members
@@ -229,7 +244,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         def acquisition(var, call):
             need(call_target(call) in acq_ids and len(call["inner"]) == 3, "expected declared acquisition")
             args = call["inner"][1:]
-            d = descriptor_operand(args[a["descriptor"]])
+            d = descriptor_ref(args[a["descriptor"]])
             size = literal_size(args[a["size"]])
             owners.add(var)
             ok = next(choices, None)
@@ -259,6 +274,9 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 if qual(v) == "int":
                     locals_[v["id"]] = scalar(init)
                     return False
+                if qual(v) == descriptor_pointer:
+                    pointer_aliases[v["id"]] = descriptor_ref(init)
+                    return False
                 call = strip(init, "BitCast")
                 need(qual(v).endswith("*") and not qual(v).startswith("const") and call["kind"] == "CallExpr",
                      "unsupported local declaration")
@@ -276,6 +294,9 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 if dst["kind"] == "MemberExpr" and dst.get("isArrow") and ref(child(dst)) in owners:
                     owner, idx, members = member_of(dst)
                     kind = members[idx][0]
+                    if kind == "desc":
+                        events.append(("dstore", owner, idx, descriptor_ref(rhs), line(dst)))
+                        return False
                     if kind == "ptr":
                         events.append(("pstore", owner, idx, pointer_constant(rhs), line(dst)))
                         return False
@@ -310,7 +331,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             if k == "CallExpr":
                 need(call_target(n) in rel_ids and len(n["inner"]) == 4, "unaccounted call")
                 args = n["inner"][1:]
-                d = descriptor_operand(args[r["descriptor"]])
+                d = descriptor_ref(args[r["descriptor"]])
                 size = literal_size(args[r["size"]])
                 ptr = strip(args[r["base"]], "BitCast")
                 offset = 0
@@ -379,7 +400,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     alignments = {h[1]: int(h[2]) for h in headers if h[:1] == ["allocator_alignment"]}
     if typed_tags:
         need(len(typed_tags) == 1 and records is not None, "one configured record per invocation")
-        row, members, _, _ = records(next(iter(typed_tags)))
+        row, members, _, _ = records(next(iter(typed_tags)), (descriptor_pointer,))
         need(record_rows == [row], "configured record layout differs from the source declaration")
         # The premise must be the declared guarantee of the acquisition contract.
         # Without a declared guarantee there must be no premise, and both engines
@@ -469,9 +490,21 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                              "pointer store differs from its declaration")
                     idx = member_ops(w, pointer)
                     events.append(("pstore", w[1], idx, w[5] == "nonnull", loc))
+                elif op == "store_descriptor":
+                    def stored(kind, bits, offset, w):
+                        need(kind == "desc" and len(w) == 7 and w[4] == str(offset * 8),
+                             "descriptor store differs from its declaration")
+                    idx = member_ops(w, stored)
+                    events.append(("dstore", w[1], idx, w[5], loc))
+                elif op == "load_descriptor":
+                    def loaded(kind, bits, offset, w):
+                        need(kind == "desc" and len(w) == 7 and w[4] == str(offset * 8),
+                             "descriptor load differs from its declaration")
+                    idx = member_ops(w, loaded)
+                    events.append(("dload", loans[w[1]], idx, w[5], loc))
                 elif op == "shared":
                     _, backing, loan, _ = w
-                    need(j + 2 < len(ops) and ops[j+1][0] in ("load_member", "test_pointer") and
+                    need(j + 2 < len(ops) and ops[j+1][0] in ("load_member", "test_pointer", "load_descriptor") and
                          ops[j+1][1] == loan and ops[j+2] == ["end", loan, w[-1]] and ops[j+1][-1] == w[-1],
                          "loan does not bracket exactly one member read")
                     loans[loan] = backing
@@ -502,17 +535,32 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             binding[src] = slot
         return slot
 
+    def operand(src, slot):
+        # A member-read token stands for the storage its graph load claims.
+        if isinstance(src, tuple) and src[0] == "field":
+            need(tokens.get(src[1]) == slot, "descriptor operand differs from the member read it uses")
+            return slot
+        return bind(src, slot, "allocator")
+
     for choices, expected in paths:
+        tokens = {}
         actual = graph_path(iter(choices))
         need(len(actual) == len(expected), "source and CFG execution sites differ")
-        for s, g in zip(expected, actual):
+        for position, (s, g) in enumerate(zip(expected, actual)):
             need(s[0] == g[0], "source and CFG event kinds differ")
             if s[0] == "acquire":
-                need(bind(s[1], g[1], "owner") and bind(s[2], g[2], "allocator") and s[3:] == g[3:],
+                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[3:] == g[3:],
                      "acquisition operand, extent or site differs")
             elif s[0] == "release":
-                need(bind(s[1], g[1], "owner") and bind(s[2], g[2], "allocator") and s[3:] == g[3:],
+                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[3:] == g[3:],
                      "release operand, size, base displacement or site differs")
+            elif s[0] == "dstore":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and operand(s[3], g[3]) and s[4] == g[4],
+                     "descriptor member store differs")
+            elif s[0] == "dload":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and s[3] == g[4],
+                     "descriptor member read differs")
+                tokens[position] = g[3]
             elif s[0] == "copy":
                 need(bind(s[1], g[1], "allocator") and bind(s[2], g[2], "allocator") and s[3] == g[3],
                      "descriptor copy differs")
@@ -526,12 +574,13 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 need(s == g, "returned result differs")
     used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
             ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
-             "store_member", "store_pointer", "shared") else [])}
+             "store_member", "store_pointer", "store_descriptor", "shared") else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     return {"source_sha256": sha(data), "graph_sha256": sha(graph.encode()),
             "feasible_source_paths": len(paths), "descriptor_formals": len(formals),
             "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
                        "released base displacement, null tests and literal results" +
-                       (", typed record layout, declared alignment premise, member stores, loads and pointer tests"
+                       (", typed record layout, declared alignment premise, member stores, loads and pointer tests, "
+                        "descriptor member stores and reads, and the allocator operands that use them"
                         if typed_tags else ""),
             **({"sizeof_extents": dict(sorted(confirmed.items()))} if confirmed else {})}

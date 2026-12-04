@@ -413,7 +413,8 @@ def main():
                     correspondence = compare_allocators(ast, source, source.read_bytes(), args.admit_function,
                                                         lowered["ir"], json.loads(contract_bytes), tx.files[str(source)],
                                                         sizes=lambda t: tx.type_sizes(source, [t])[t],
-                                                        records=cache(lambda tag: record_layout(tx, source, ast, tag)))
+                                                        records=cache(lambda tag, descriptors=(): record_layout(
+                                                            tx, source, ast, tag, descriptors)))
                     checked = subprocess.run([args.kernel],input=lowered["ir"],text=True,capture_output=True,timeout=30)
                     if checked.returncode == 1:
                         raise Violation(checked.stderr[:500])

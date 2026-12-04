@@ -14,10 +14,13 @@ INTEGER_MEMBERS = {"int": "int", "unsigned int": "uint", "long": "long", "unsign
                    "long long": "llong", "unsigned long long": "ullong"}
 
 
-def member_type(field):
-    """The graph spelling of a typed-record member: an integer type or `ptr`."""
+def member_type(field, descriptor_types=()):
+    """The graph spelling of a typed-record member: an integer type, `ptr`, or
+    `desc` for a pointer to the descriptor type of a declared allocator interface."""
     ty = field["type"]
     plain = ty.get("desugaredQualType", ty["qualType"])
+    if ty["qualType"] in descriptor_types or plain in descriptor_types:
+        return "desc"
     if plain in INTEGER_MEMBERS:
         return INTEGER_MEMBERS[plain]
     # An unqualified pointer to an object type. Function pointers spell "(*)".
@@ -26,7 +29,7 @@ def member_type(field):
     return None
 
 
-def record_layout(tx, source, ast, tag):
+def record_layout(tx, source, ast, tag, descriptor_types=()):
     """The configured layout row of a complete named struct, derived independently.
 
     Returns (header row, members, record declaration id, field ids), where members
@@ -37,7 +40,7 @@ def record_layout(tx, source, ast, tag):
                "struct " + d.get("name", "") == tag and d.get("completeDefinition")]
     fields = record.get("inner", [])
     need(fields and all(f["kind"] == "FieldDecl" and f.get("name") and not f.get("isBitfield") and
-                        not f.get("inner") and member_type(f) is not None for f in fields),
+                        not f.get("inner") and member_type(f, descriptor_types) is not None for f in fields),
          "unsupported record representation")
     (size, align, offsets), = tx.record_layouts(source)[tag]
     probe, = tx.record_layouts()["struct crust_int_alignment_probe"]
@@ -49,8 +52,9 @@ def record_layout(tx, source, ast, tag):
          "invalid complete record layout")
     spelled = [f["type"]["qualType"] for f in fields]
     widths, aligns = tx.type_sizes(source, spelled), tx.type_alignments(source, spelled)
-    members = [(member_type(f), widths[s] * 8, o // 8, aligns[s]) for f, s, o in zip(fields, spelled, offsets)]
-    need(all(bits == pointer_bits if kind == "ptr" else bits in (16, 32, 64) for kind, bits, _, _ in members),
+    members = [(member_type(f, descriptor_types), widths[s] * 8, o // 8, aligns[s])
+               for f, s, o in zip(fields, spelled, offsets)]
+    need(all(bits == pointer_bits if kind in ("ptr", "desc") else bits in (16, 32, 64) for kind, bits, _, _ in members),
          "unsupported member width")
     if all(kind == "int" and bits == int_bits for kind, bits, _, _ in members):
         row = ["integer_record", "0", str(size // 8), str(align // 8), str(int_align // 8),

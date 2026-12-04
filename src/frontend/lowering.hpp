@@ -532,8 +532,9 @@ struct Lower {
     bool uniform = true;
     for (auto *f : record->fields()) {
       const auto type = f->getType();
-      const bool pointer = dataPointerMember(f);
-      const auto name = pointer ? std::string("ptr") : scalarSignatureType(ctx,type);
+      const bool descriptor = descriptorMember(f);
+      const bool pointer = descriptor || dataPointerMember(f);
+      const auto name = descriptor ? std::string("desc") : pointer ? std::string("ptr") : scalarSignatureType(ctx,type);
       if (!f->getIdentifier() || f->hasAttrs() || f->isBitField() || type.hasQualifiers() ||
           name.empty() || ctx.getFieldOffset(f)%8)
         return fail(f->getLocation(),"unsupported integer record member");
@@ -710,6 +711,49 @@ struct Lower {
     const auto *local = binding(e);
     return local && !isa<ParmVarDecl>(local) && descriptorSlots.count(local) ? local : nullptr;
   }
+  // ---- Descriptor members (D3b) ----
+  // A record member whose type points to the descriptor record of a declared
+  // allocator interface. Its authoritative representation is the descriptor
+  // storage it references; it is never also an opaque pointer member.
+  bool descriptorMember(const FieldDecl *field) const {
+    const auto type = field->getType();
+    return type->isPointerType() && interfaceFor(descriptorRecord(type->getPointeeType()));
+  }
+  std::map<std::pair<const VarDecl *,const FieldDecl *>,const VarDecl *> fieldReferences;
+  std::map<const VarDecl *,const VarDecl *> descriptorAliases;
+  // The descriptor storage an allocator operand evaluates to. A descriptor member
+  // read emits the member load whose claimed storage the verifier checks.
+  const VarDecl *evalDescriptor(const Expr *e, const RecordDecl *record) {
+    const auto *plain = operand(e);
+    if (const auto *member = dyn_cast<MemberExpr>(plain->IgnoreParenImpCasts()); member && member->isArrow()) {
+      const auto *owner = binding(member->getBase());
+      const auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+      if (!owner || !slots.count(owner) || !field || !descriptorMember(field) ||
+          descriptorRecord(field->getType()->getPointeeType()) != record || !bindInstanceRecord(member))
+        return nullptr;
+      const auto known = fieldReferences.find({owner,field});
+      // Without a reaching store in program order the claim names the first
+      // descriptor formal; both engines then refuse an uninitialized member.
+      const VarDecl *storage = known != fieldReferences.end() ? known->second :
+          (descriptorFormals.empty() ? nullptr : descriptorFormals.front());
+      if (!storage) return nullptr;
+      const auto loc = member->getExprLoc();
+      const unsigned loan = program.slots.size();
+      program.slots.push_back({"reader",Kind::Loan});
+      emit(Op::Shared,slots.at(owner),loan,loc);
+      emit(Op::LoadDescriptor,loan,descriptorSlots.at(storage),loc);
+      program.blocks[current].instructions.back().projection = descriptorProjection(field);
+      emit(Op::End,loan,0,loc);
+      return storage;
+    }
+    if (const auto alias = descriptorAliases.find(binding(plain)); alias != descriptorAliases.end())
+      return alias->second;
+    return descriptorOperand(e,record);
+  }
+  IntProjection descriptorProjection(const FieldDecl *field) const {
+    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), 0,
+            ctx.getFieldOffset(field), "desc"};
+  }
   bool mentionsOwner(const Stmt *s) const {
     if (!s) return false;
     if (const auto *ref = dyn_cast<DeclRefExpr>(s))
@@ -788,7 +832,7 @@ struct Lower {
     if (!v->getType()->isObjectPointerType() || v->getType().hasQualifiers() ||
         v->getType()->getPointeeType().hasQualifiers() || isa<ParmVarDecl>(v))
       return fail(v->getLocation(),"allocation result requires an unqualified local object pointer");
-    const auto *d = descriptorOperand(c->getArg(prim->descriptor),prim->record);
+    const auto *d = evalDescriptor(c->getArg(prim->descriptor),prim->record);
     if (!d || declaredInstances.empty()) return fail(loc,"unsupported allocator descriptor operand");
     const auto bytes = sizeLiteral(c->getArg(prim->size));
     if (!bytes) return fail(loc,"allocation request requires a positive literal extent");
@@ -818,7 +862,7 @@ struct Lower {
   }
   bool releaseThrough(const CallExpr *c, const AllocatorPrimitive &prim) {
     const auto loc = c->getExprLoc();
-    const auto *d = descriptorOperand(c->getArg(prim.descriptor),prim.record);
+    const auto *d = evalDescriptor(c->getArg(prim.descriptor),prim.record);
     if (!d) return fail(loc,"unsupported allocator descriptor operand");
     const auto bytes = sizeLiteral(c->getArg(prim.size));
     if (!bytes) return fail(loc,"release requires a positive literal size operand");
@@ -984,7 +1028,7 @@ struct Lower {
   }
   bool dataPointerMember(const FieldDecl *field) const {
     const auto type = field->getType();
-    return type->isPointerType() && !type->getPointeeType()->isFunctionType();
+    return type->isPointerType() && !type->getPointeeType()->isFunctionType() && !descriptorMember(field);
   }
   const FieldDecl *pointerMember(const MemberExpr *member) const {
     if (!member || !member->isArrow() || !slots.count(binding(member->getBase()))) return nullptr;
@@ -1957,6 +2001,15 @@ struct Lower {
           if (const auto *prim = interfaceFor(descriptorRecord(v->getType())))
             return declareDescriptor(v,*prim);
         if (const auto *c = acquisitionCall(v->getInit())) return acquireInto(v,c);
+        if (v->getType()->isPointerType() && !v->getType().hasQualifiers())
+          if (const auto *prim = interfaceFor(descriptorRecord(v->getType()->getPointeeType()))) {
+            // A local pointer to descriptor storage, copied from a descriptor
+            // operand or a descriptor member: an alias of that storage.
+            const auto *storage = evalDescriptor(v->getInit(),prim->record);
+            if (!storage) return fail(loc,"unsupported allocator descriptor pointer initializer");
+            descriptorAliases[v] = storage;
+            return true;
+          }
         if (v->getType()->isPointerType()) {
           const auto pointee = v->getType()->getPointeeType();
           if (!pointee.isConstQualified()) return recordAllocation(v);
@@ -2095,6 +2148,17 @@ struct Lower {
           return true;
         }
         if (!bindInstanceRecord(b->getLHS())) return false;
+        if (const auto *field = member && member->isArrow() && slots.count(binding(member->getBase())) ?
+                dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+            field && field->getParent() == integerRecord && descriptorMember(field) && b->getOpcode() == BO_Assign) {
+          const auto *record = descriptorRecord(field->getType()->getPointeeType());
+          const auto *storage = evalDescriptor(b->getRHS(),record);
+          if (!storage) return fail(loc,"unsupported descriptor member operand");
+          emit(Op::StoreDescriptor,slots.at(binding(member->getBase())),descriptorSlots.at(storage),loc);
+          program.blocks[current].instructions.back().projection = descriptorProjection(field);
+          fieldReferences[{binding(member->getBase()),field}] = storage;
+          return true;
+        }
         if (const auto *pointer = pointerMember(member); pointer && b->getOpcode() == BO_Assign) {
           const auto value = pointerConstant(b->getRHS());
           if (!value) return fail(loc,"unsupported pointer member operand");

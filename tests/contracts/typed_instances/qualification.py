@@ -160,7 +160,7 @@ def correspond(work, name, interface, formals, graph):
                           literal_array_bounds=True, layout_operands=True, resource_operands=True)
         try:
             check(ast, source, source.read_bytes(), name, graph, rows, tx.files[str(source)],
-                  sizes=lambda t: tx.type_sizes(source, [t])[t], records=cache(lambda tag: record_layout(tx, source, ast, tag)))
+                  sizes=lambda t: tx.type_sizes(source, [t])[t], records=cache(lambda tag, d=(): record_layout(tx, source, ast, tag, d)))
         except (ValueError, KeyError, IndexError) as error:
             return "refused: " + str(error)[:120]
         return "accepted"
