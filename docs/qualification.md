@@ -426,6 +426,13 @@ Provenance:
 - **Frontend and correspondence** are in `49d3e0a`.
 - **Registration and documentation** are in `68d6c27`.
 
+**Procedural deviation.** The three D1 commits were created while the final
+regression was still running, before the qualification and the authorization
+to commit that the process requires. They were accepted because the regressed
+snapshot is byte-identical to the committed tree. History was not rewritten.
+Future increments are committed only after their full qualification passes and
+committing is explicitly authorized.
+
 **Unchanged receipts.** The regenerated receipts were compared with the
 committed ones on status, ownership, requirements, guarantees, lowering, source
 correspondence, contract digest and graph digest:
