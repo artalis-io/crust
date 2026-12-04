@@ -374,6 +374,40 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## D3c ownership-bearing record members (2026-12-04, local, uncommitted)
+
+[D3c](owned-fields.md) adds `contracts/owned-fields-graphs` and
+`contracts/owned-fields`.
+
+- **Release tier on arm64 macOS.**
+  - The first run gave 61 passed, 0 failed and 0 blocked, with 42 D3c graphs.
+  - Review then added six permanent negative graphs:
+    - a test of an uninitialized field;
+    - extraction from an uninitialized field;
+    - extraction from a discharged field;
+    - a test after release without a null assignment;
+    - a test after extraction without a null assignment;
+    - an acquisition into an undeclared slot.
+  - The second run gave 61 passed, 0 failed and 0 blocked, with 48 graphs. Its
+    53 receipts are semantically identical to the first run's.
+- **Receipts.** 44 receipts were compared with the D3b run. They are not
+  byte-identical. Graphs, verdicts, established properties and every
+  source-correspondence field, including `checked`, are unchanged. Only
+  build-dependent metadata differs:
+  - Lean model hashes in `witness`;
+  - `audit_sha256` and `profile.namespace_sha256`;
+  - translation-unit AST addresses in `typed_store_ranges`;
+  - the run root inside `dependencies` keys, with identical contents.
+- **Time.** In the first run checks took 2039 s (D3b: 1518 s) and the Lean
+  model build took 602 s (D3b: 353 s). The second run took 3534 s and 2059 s
+  with no implementation change, so the variation is environmental. The two D3c checks take about 91 s. The rest of the
+  increase is spread over checks D3c does not touch (for example
+  `frontend/ctest` rose from 291 s to 420 s and `external/ctest-keel` from
+  37 s to 62 s), which indicates machine load.
+- **Identity.** Implementation, tests and configuration are byte-identical to
+  the regressed snapshot; three documentation files changed after it.
+- Not committed, not pushed, not hosted-qualified.
+
 ## D3b allocator-descriptor members (2026-12-04)
 
 [D3b](descriptor-fields.md) adds `contracts/descriptor-fields-graphs` and

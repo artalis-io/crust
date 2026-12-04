@@ -526,3 +526,37 @@ factory and descriptor destroy, the unresolved owned member, projected
 resource effects, exclusive method effects, and the missing alignment
 guarantee. D3b removes none of them.
 
+## Reassessment after D3c (2026-12-04, local, uncommitted)
+
+The target was rerun with the D3c build, using the same Keel revision, overlay
+contracts and SDK headers. All six contract forms give the same status and
+reason as after D3b.
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | 0 of 5 |
+| Newly discharged obligations | 0 of 19 |
+| Newly expressible obligations (on synthetic probes only) | An owned pointer member of an instance-acquired typed record: nullable acquisition into it, installation, extraction, null assignment, and release with its captured instance and extent, with record release refused while a child is outstanding (the ownership part of F4 and the shape of X1) |
+| Trust changes | None |
+| Formal-model changes | One member kind (`own`), one header directive (`owned_field`), and a compatibility condition composing the existing local-storage shape with typed records in the instance profile. No new transition or premise. |
+
+The earlier blockers are still reached first:
+
+- contract-declaration binding for the factory and the descriptor destroy;
+- the owned member on `self` in `buf_destroy`, which is reached through the
+  receiver formal, not a locally acquired record;
+- projected resource effects;
+- exclusive method effects;
+- the missing alignment guarantee.
+
+Remaining production dependencies on the critical path:
+
+- non-allocator parameter admission;
+- the validity predicate;
+- nested member paths;
+- callback-member initialization;
+- runtime-sized acquisition (`init_cap`);
+- the `cap` ↔ extent relation;
+- receiver entry with a record invariant and the first-member downcast;
+- Keel's alignment contract.
+
