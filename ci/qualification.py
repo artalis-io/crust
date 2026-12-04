@@ -111,6 +111,13 @@ def inventory():
              run="python3 tests/contracts/sizeof_extents/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --results {results}/sizeof_extents",
              note="synthetic allocator interface; qualification fixtures, not production evidence"),
+        dict(id="contracts/typed-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/typed_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="D1 mixed integer and data-pointer members; hand-written graphs, kernel and Lean must agree"),
+        dict(id="contracts/typed-records", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/typed_records/qualification.py " + CONTRACT +
+                 " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/typed_records",
+             note="D1 synthetic fixtures; qualification fixtures, not production evidence"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
              evidence="production-interface-caller",
              run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +
