@@ -6,24 +6,7 @@ of loads, permissions or ownership judgments are inferred by this validator.
 import re
 from schema import need
 from translation import sha
-
-# Supported integer member types and their graph spellings. Signed and unsigned
-# counterparts share storage and alignment (C11 6.2.5p6); each is probed anyway.
-INTEGER_MEMBERS = {"int": "int", "unsigned int": "uint", "long": "long", "unsigned long": "ulong",
-                   "long long": "llong", "unsigned long long": "ullong"}
-
-
-def member_type(field):
-    """The graph spelling of a typed-record member: an integer type or `ptr`."""
-    ty = field["type"]
-    plain = ty.get("desugaredQualType", ty["qualType"])
-    if plain in INTEGER_MEMBERS:
-        return INTEGER_MEMBERS[plain]
-    # An unqualified pointer to an object type. Function pointers spell "(*)".
-    if plain.endswith("*") and "(" not in plain and not re.search(r"\*\s*(const|volatile|restrict)", plain):
-        return "ptr"
-    return None
-
+from record_members import member_type
 
 def check(tx, ast, source, name, graph, *, external=None, declarations=(), local_bindings=None):
     body_fn, = [f for f in ast["inner"] if f["kind"] == "FunctionDecl" and f.get("name") == name

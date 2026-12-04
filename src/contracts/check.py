@@ -408,9 +408,12 @@ def main():
                     from witness import replay_invocation
                     need(args.expect_return is None, "descriptor callers carry no uniform result predicate")
                     lowered = tx.lowered[args.admit_function]
+                    from functools import cache
+                    from record_members import record_layout
                     correspondence = compare_allocators(ast, source, source.read_bytes(), args.admit_function,
                                                         lowered["ir"], json.loads(contract_bytes), tx.files[str(source)],
-                                                        sizes=lambda t: tx.type_sizes(source, [t])[t])
+                                                        sizes=lambda t: tx.type_sizes(source, [t])[t],
+                                                        records=cache(lambda tag: record_layout(tx, source, ast, tag)))
                     checked = subprocess.run([args.kernel],input=lowered["ir"],text=True,capture_output=True,timeout=30)
                     if checked.returncode == 1:
                         raise Violation(checked.stderr[:500])

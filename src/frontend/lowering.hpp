@@ -233,6 +233,9 @@ struct AllocatorPrimitive {
   unsigned descriptor = 0, size = 0, base = 0;
   bool copyPreservesInstance = false;
   const RecordDecl *record = nullptr;
+  // Declared alignment guarantee (bytes) of every successful acquisition: a
+  // contract premise about the interface, not a property proved of its code.
+  std::optional<unsigned> alignment = {};
 };
 struct ParameterEffects {
   std::optional<AllocatorPrimitive> allocator;
@@ -300,8 +303,10 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const bool acquire = *effect == "allocator_acquire";
       const auto *clause = o->getObject("parameter");
       const unsigned arity = acquire ? 2 : 3;
-      if (checked || selected.empty() || !clause || clause->size() != 3 || fn->getNumParams() != arity ||
-          fn->getFormalLinkage() != Linkage::External)
+      const auto alignment = acquire && clause ? clause->getInteger("alignment") : std::nullopt;
+      if (checked || selected.empty() || !clause || clause->size() != (alignment ? 4u : 3u) ||
+          fn->getNumParams() != arity || fn->getFormalLinkage() != Linkage::External ||
+          (alignment && (*alignment <= 0 || *alignment > 65536 || (*alignment & (*alignment - 1)))))
         return refuseDecl(fn, "malformed allocator interface contract");
       const auto descriptor = clause->getInteger("descriptor"), size = clause->getInteger("size");
       const auto base = clause->getInteger("base");
@@ -323,7 +328,8 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         if (field->isBitField() || field->getType().isVolatileQualified())
           return refuseDecl(fn, "unsupported allocator descriptor member");
       parameters.allocator = AllocatorPrimitive{acquire, static_cast<unsigned>(*descriptor), static_cast<unsigned>(*size),
-          acquire ? 0u : static_cast<unsigned>(*base), acquire && *copy == "same_instance", record};
+          acquire ? 0u : static_cast<unsigned>(*base), acquire && *copy == "same_instance", record,
+          alignment ? std::optional<unsigned>(static_cast<unsigned>(*alignment)) : std::nullopt};
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
       continue;
     }
@@ -472,6 +478,11 @@ struct Lower {
   const ScalarInspection *inspection = nullptr;
   const RecordDecl *integerRecord = nullptr;
   std::map<const VarDecl *,DefinitionSite> scalarLocals;
+  // Record-typed destinations of instance acquisitions. Their layout is bound,
+  // and the acquiring interface's declared alignment attached to the instance,
+  // only when a member of the record is first accessed.
+  struct TypedAcquisition { const RecordDecl *record; unsigned instance; std::optional<unsigned> alignment; std::string function; };
+  std::map<const VarDecl *,std::vector<TypedAcquisition>> instanceRecords;
   struct LocalCallSite { DefinitionSite site; const FunctionDecl *provider; };
   std::vector<LocalCallSite> localCalls;
   // Provided only while lowering a relocatable configured translation unit.
@@ -786,6 +797,10 @@ struct Lower {
       program.slots.push_back({v->getNameAsString(),Kind::Owner});
     }
     const auto instance = designation[d];
+    if (const auto *record = v->getType()->getPointeeType()->getAsRecordDecl())
+      if ((record = record->getDefinition()) && record->isStruct())
+        instanceRecords[v].push_back({record,instance.value_or(declaredInstances.front()),prim->alignment,
+                                      c->getDirectCallee()->getNameAsString()});
     emit(Op::AllocatorRequire,descriptorSlots.at(d),instance.value_or(declaredInstances.front()),loc);
     const unsigned key = program.slots.size();
     program.slots.push_back({"extent",Kind::Symbol});
@@ -923,6 +938,34 @@ struct Lower {
   RootScalarPlace rootPlace(const FieldDecl *field) const {
     return {{program.aggregate->root,0,field->getFieldIndex()},ctx.getIntWidth(ctx.IntTy),
             static_cast<unsigned>(ctx.getTypeAlignInChars(ctx.IntTy).getQuantity())};
+  }
+  // Bind the typed layout of a record reached through an instance acquisition.
+  // Without a declared alignment guarantee no premise is emitted, and both
+  // engines then refuse every typed access to the allocation.
+  bool bindInstanceRecord(const Expr *e) {
+    const auto *member = e ? dyn_cast<MemberExpr>(e->IgnoreParenImpCasts()) : nullptr;
+    if (!member || !member->isArrow()) return true;
+    const auto entry = instanceRecords.find(binding(member->getBase()));
+    const auto *field = dyn_cast<FieldDecl>(member->getMemberDecl());
+    if (entry == instanceRecords.end() || !field) return true;
+    const auto *record = field->getParent();
+    if (integerRecord && integerRecord != record)
+      return fail(member->getExprLoc(),"one configured record per invocation");
+    if (!integerRecord) {
+      const auto object = member->getBase()->getType()->getPointeeType().getUnqualifiedType();
+      if (!bindIntegerLayout(record,object,ctx.getTypeSizeInChars(object).getQuantity())) return false;
+    }
+    for (const auto& acquisition : entry->second) {
+      if (acquisition.record != record) return fail(member->getExprLoc(),"one configured record per invocation");
+      if (!acquisition.alignment) continue;
+      const auto [at,inserted] = program.allocatorAlignments.emplace(acquisition.instance,*acquisition.alignment);
+      if (!inserted && at->second != *acquisition.alignment)
+        return fail(member->getExprLoc(),"conflicting declared alignment guarantees");
+      trust.insert("allocator contract " + acquisition.function + ": declared alignment guarantee of " +
+                   std::to_string(*acquisition.alignment) + " bytes for every successful acquisition "
+                   "(a declared premise, not proved of the implementation)");
+    }
+    return true;
   }
   const FieldDecl *integerMember(const MemberExpr *member) const {
     if (!member || !member->isArrow() || !slots.count(binding(member->getBase()))) return nullptr;
@@ -1085,6 +1128,8 @@ struct Lower {
     expr = expr->IgnoreParens();
     const auto loc = expr->getExprLoc();
     auto definition = [&]() { return DefinitionSite{current,static_cast<unsigned>(program.blocks[current].instructions.size())}; };
+    if (const auto *binary = dyn_cast<BinaryOperator>(expr); binary && binary->getOpcode() == BO_NE)
+      if (!bindInstanceRecord(binary->getLHS()) || !bindInstanceRecord(binary->getRHS())) return {};
     if (const auto *binary = dyn_cast<BinaryOperator>(expr); binary && integerRecord)
       if (const auto *member = pointerTest(binary)) {
         unsigned loan = program.slots.size();
@@ -1128,6 +1173,7 @@ struct Lower {
       return site;
     }
     const auto *member = dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens());
+    if (!bindInstanceRecord(member)) return {};
     const auto *field = integerMember(member);
     if (!field) return {};
     unsigned loan = program.slots.size();
@@ -2048,6 +2094,7 @@ struct Lower {
           op.value = *rhs;
           return true;
         }
+        if (!bindInstanceRecord(b->getLHS())) return false;
         if (const auto *pointer = pointerMember(member); pointer && b->getOpcode() == BO_Assign) {
           const auto value = pointerConstant(b->getRHS());
           if (!value) return fail(loc,"unsupported pointer member operand");

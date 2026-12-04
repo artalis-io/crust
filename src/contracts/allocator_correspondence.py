@@ -11,6 +11,15 @@ It establishes no ownership, instance or extent judgment. Those are made by the
 kernel and Lean on the compared graph. In particular the instance named by an
 acquisition is not computed here: both engines check it against the evaluated
 descriptor designation on every path.
+
+Typed records (D3a). When a pointer acquired through the declared interface is
+used as a complete struct, the record's layout row is derived independently
+(`record_members.record_layout`) and compared with the graph header; every
+member store, load and `!= NULL` test is an event on the same path traversal;
+and each `allocator_alignment` premise must name an acquiring instance and equal
+the alignment the acquisition contract declares. The premise is a declared
+guarantee of the interface, recorded in the trust inventory, not a property
+proved about the allocator's implementation.
 """
 import re
 
@@ -18,7 +27,7 @@ from schema import need
 from translation import sha
 
 
-def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
+def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None):
     need(sha(data) == files_sha, "source changed during allocator correspondence")
     decls = {d["id"]: d for d in ast["inner"] if "id" in d}
     confirmed = {}
@@ -121,11 +130,65 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
         need(n["kind"] == "CallExpr", "expected direct call")
         return ref(n["inner"][0])
 
+    typed_tags = set()  # struct types accessed through acquired pointers
+
     def source_path(choices):
         descriptors = set(formals)  # declaration ids naming descriptor storage
         owners = set()
         live = {}
         events = []
+        tags = {}      # owner declaration -> struct type of the pointee
+        locals_ = {}   # int local -> event index of its defining load or test
+
+        def member_of(n):
+            n = strip(n)
+            need(n["kind"] == "MemberExpr" and n.get("isArrow"), "unsupported member place")
+            owner = ref(child(n))
+            need(owner in owners and owner in tags, "member access through an untracked pointer")
+            row, members, record_id, fields = records(tags[owner])
+            typed_tags.add(tags[owner])
+            need(n["referencedMemberDecl"] in fields, "member of another record")
+            return owner, fields.index(n["referencedMemberDecl"]), members
+
+        def null_constant(n):
+            n = strip(n, "NullToPointer", "BitCast", "NoOp")
+            if n["kind"] == "CStyleCastExpr" and n.get("castKind") == "NullToPointer" and qual(n) == "void *":
+                n = strip(child(n))
+            return n["kind"] == "IntegerLiteral" and int(n["value"]) == 0
+
+        def pointer_constant(n):
+            # A null constant, a string literal or a file-scope object; never a tracked pointer.
+            if null_constant(n):
+                return False
+            n = strip(n, "BitCast", "NoOp")
+            if n.get("castKind") == "ArrayToPointerDecay":
+                array = strip(child(n))
+                if array["kind"] == "StringLiteral":
+                    return True
+                target = decls.get(ref(array))
+            else:
+                need(n["kind"] == "UnaryOperator" and n["opcode"] == "&", "unsupported pointer member operand")
+                target = decls.get(ref(child(n)))
+            need(target is not None and target["kind"] == "VarDecl", "pointer operand is not a file-scope object")
+            return True
+
+        def scalar(n):
+            # An int local's defining expression: a member load or a member != NULL test.
+            need(qual(n) == "int", "unsupported scalar type")
+            n = strip(n)
+            if n["kind"] == "BinaryOperator" and n["opcode"] == "!=":
+                for load, other in (n["inner"], n["inner"][::-1]):
+                    if load.get("castKind") == "LValueToRValue" and null_constant(other):
+                        owner, idx, members = member_of(child(load))
+                        need(members[idx][0] == "ptr", "pointer test of a non-pointer member")
+                        events.append(("ptest", owner, idx, line(n)))
+                        return len(events) - 1
+                raise ValueError("unsupported comparison")
+            need(n.get("castKind") == "LValueToRValue", "unsupported scalar initializer")
+            owner, idx, members = member_of(child(n))
+            need(members[idx][0] != "ptr", "integer load of a pointer member")
+            events.append(("load", owner, idx, line(child(n))))
+            return len(events) - 1
 
         def descriptor_operand(n):
             n = strip(n, "LValueToRValue")
@@ -193,9 +256,14 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
                         inert(init)
                         events.append(("invalidate", v["id"], line(v)))
                     return False
+                if qual(v) == "int":
+                    locals_[v["id"]] = scalar(init)
+                    return False
                 call = strip(init, "BitCast")
                 need(qual(v).endswith("*") and not qual(v).startswith("const") and call["kind"] == "CallExpr",
                      "unsupported local declaration")
+                if re.fullmatch(r"struct [A-Za-z_]\w* \*", qual(v)):
+                    tags[v["id"]] = qual(v)[:-2]
                 acquisition(v["id"], call)
                 return False
             if k == "BinaryOperator":
@@ -204,6 +272,17 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
                 dst = strip(dst)
                 if dst["kind"] == "DeclRefExpr" and dst["referencedDecl"]["id"] in owners:
                     acquisition(dst["referencedDecl"]["id"], strip(rhs, "BitCast"))
+                    return False
+                if dst["kind"] == "MemberExpr" and dst.get("isArrow") and ref(child(dst)) in owners:
+                    owner, idx, members = member_of(dst)
+                    kind = members[idx][0]
+                    if kind == "ptr":
+                        events.append(("pstore", owner, idx, pointer_constant(rhs), line(dst)))
+                        return False
+                    value = strip(rhs, "IntegralCast") if kind != "int" else strip(rhs)
+                    need(value["kind"] == "IntegerLiteral" and qual(value) == "int",
+                         "unsupported member store operand")
+                    events.append(("store", owner, idx, int(value["value"]), line(dst)))
                     return False
                 if dst["kind"] == "MemberExpr":
                     base = strip(child(dst), "LValueToRValue")
@@ -258,8 +337,12 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
                 return any(visit(c) for c in ([yes] if live[var] != neg else no))
             if k == "ReturnStmt":
                 value = child(n)
-                need(value["kind"] == "IntegerLiteral", "expected literal result")
-                events.append(("return", int(value["value"])))
+                if value["kind"] == "IntegerLiteral":
+                    events.append(("return", int(value["value"])))
+                else:
+                    local = ref(value)
+                    need(local in locals_, "returned local is not a typed member result")
+                    events.append(("return", ("event", locals_[local])))
                 return True
             raise ValueError("unaccounted executable source operation " + k)
 
@@ -292,16 +375,40 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
     kinds = {h[1]: h[2] for h in headers if h[:1] == ["slot"]}
     extents = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
     instances = [h[1] for h in headers if h[:1] == ["allocator_instance"]]
+    record_rows = [h for h in headers if h[0] in ("typed_record", "integer_record")]
+    alignments = {h[1]: int(h[2]) for h in headers if h[:1] == ["allocator_alignment"]}
+    if typed_tags:
+        need(len(typed_tags) == 1 and records is not None, "one configured record per invocation")
+        row, members, _, _ = records(next(iter(typed_tags)))
+        need(record_rows == [row], "configured record layout differs from the source declaration")
+        # The premise must be the declared guarantee of the acquisition contract.
+        # Without a declared guarantee there must be no premise, and both engines
+        # then refuse every typed access for lack of alignment evidence.
+        declared = a.get("alignment")
+        need(all(v == declared and i in instances for i, v in alignments.items()),
+             "alignment premise differs from the declared acquisition contract")
+    else:
+        need(not record_rows and not alignments, "typed record premise without typed source access")
+        members = []
     need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "int", headers[1][2]]] and
-         all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot")
+         all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot",
+                      "typed_record", "integer_record", "allocator_alignment")
              for h in headers) and len(instances) == len(set(instances)) == len(formals) and
          all(kinds.get(i) == "allocator" for i in instances) and
          all(kinds.get(k) == "symbol" for k in extents) and
          [h[1] for h in headers if h[0] == "slot"] == [str(n) for n in range(len(kinds))],
          "unexpected graph prerequisites")
 
+    def member_ops(w, kind_check):
+        # Member operands must equal the independently derived declaration.
+        idx = int(w[3])
+        need(w[2] == "0" and idx < len(members), "member outside the configured record")
+        kind, bits, offset, _ = members[idx]
+        kind_check(kind, bits, offset, w)
+        return idx
+
     def graph_path(choices):
-        events, defs, live = [], {}, {}
+        events, defs, live, loans = [], {}, {}, {}
         pc = 0
         while True:
             ops = blocks[pc]
@@ -348,6 +455,37 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
                 elif op == "release_sized":
                     _, slot, d, sb, si, ob, oi, _ = w
                     events.append(("release", slot, d, defs[(sb, si)], defs[(ob, oi)], loc))
+                elif op == "store_member":
+                    def integer(kind, bits, offset, w):
+                        need(kind != "ptr" and w[4:7] == [kind, str(bits), str(offset * 8)] and len(w) == 10,
+                             "member store differs from its declaration")
+                    idx = member_ops(w, integer)
+                    value = defs.get((w[7], w[8]))
+                    need(isinstance(value, int), "member store operand is not an executed literal")
+                    events.append(("store", w[1], idx, value, loc))
+                elif op == "store_pointer":
+                    def pointer(kind, bits, offset, w):
+                        need(kind == "ptr" and len(w) == 7 and w[4] == str(offset * 8) and w[5] in ("null", "nonnull"),
+                             "pointer store differs from its declaration")
+                    idx = member_ops(w, pointer)
+                    events.append(("pstore", w[1], idx, w[5] == "nonnull", loc))
+                elif op == "shared":
+                    _, backing, loan, _ = w
+                    need(j + 2 < len(ops) and ops[j+1][0] in ("load_member", "test_pointer") and
+                         ops[j+1][1] == loan and ops[j+2] == ["end", loan, w[-1]] and ops[j+1][-1] == w[-1],
+                         "loan does not bracket exactly one member read")
+                    loans[loan] = backing
+                elif op in ("load_member", "test_pointer"):
+                    def read(kind, bits, offset, w):
+                        need((kind == "ptr" and op == "test_pointer" and len(w) == 6 and w[4] == str(offset * 8)) or
+                             (kind != "ptr" and op == "load_member" and len(w) == 8 and
+                              w[4:7] == [kind, str(bits), str(offset * 8)]), "member read differs from its declaration")
+                    idx = member_ops(w, read)
+                    defs[(str(pc), str(j))] = ("event", len(events))
+                    events.append(("load" if op == "load_member" else "ptest", loans[w[1]], idx, loc))
+                elif op == "end":
+                    need(w[1] in loans, "end of an unknown loan")
+                    del loans[w[1]]
                 else:
                     raise ValueError("unaccounted allocator invocation operation " + op)
             else:
@@ -382,13 +520,18 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None):
                 need(bind(s[1], g[1], "allocator") and s[2] == g[2], "descriptor write differs")
             elif s[0] == "test":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2], "null test differs")
+            elif s[0] in ("store", "pstore", "load", "ptest"):
+                need(bind(s[1], g[1], "owner") and s[2:] == g[2:], "typed member access differs")
             else:
                 need(s == g, "returned result differs")
     used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
-            ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized") else [])}
+            ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
+             "store_member", "store_pointer", "shared") else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     return {"source_sha256": sha(data), "graph_sha256": sha(graph.encode()),
             "feasible_source_paths": len(paths), "descriptor_formals": len(formals),
             "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
-                       "released base displacement, null tests and literal results",
+                       "released base displacement, null tests and literal results" +
+                       (", typed record layout, declared alignment premise, member stores, loads and pointer tests"
+                        if typed_tags else ""),
             **({"sizeof_extents": dict(sorted(confirmed.items()))} if confirmed else {})}
