@@ -388,7 +388,15 @@ None for this milestone. Limitations that remain:
     [sizeof-extents.md](sizeof-extents.md).
   - The final run gave 57 passed, 0 failed and 0 blocked.
 - **Receipts.** 19 receipts are identical on every semantic field and graph.
-- **Not committed and not hosted-qualified,** pending authorization.
+- **Commits:** `e9ded36`, `ea29cf8` and `5db0943`.
+- **Identity:** commit `5db0943861f38ee249f899119498a61924bf493b`, tree
+  `51bd9c2c3e3192976497fc42f4a44f97e8fe65c9`. Implementation, tests and
+  configuration are byte-identical to the regressed snapshot; three
+  documentation files changed after it.
+- **Hosted Linux:** run 47322262687 passed all four jobs. The `formal` job
+  passed 44 of 44, including `contracts/typed-instances-graphs`,
+  `contracts/typed-instances` and `contracts/sizeof-extents`.
+- D3a is qualified on arm64 macOS and x86-64 Linux.
 
 ## D1 typed records: mixed integer and data-pointer members (2026-12-04)
 

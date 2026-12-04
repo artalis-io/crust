@@ -1,7 +1,14 @@
 # D3a: typed storage independent of allocation provenance
 
-Status: **implemented and locally qualified on arm64 macOS (release tier 57 of
-57).** It is not committed, not hosted-qualified and not authorized for either.
+Status: **qualified on arm64 macOS and x86-64 Linux.**
+
+- Commits: `e9ded36` (engines), `ea29cf8` (frontend and correspondence) and
+  `5db0943` (registration and documentation).
+- Commit `5db0943861f38ee249f899119498a61924bf493b`, tree
+  `51bd9c2c3e3192976497fc42f4a44f97e8fe65c9`.
+- Release tier on macOS: 57 of 57.
+- Hosted run 47322262687 passed all four jobs.
+
 D3b, D3c and D2 have not been started.
 
 The [D3 dependency assessment](d3-dependency-assessment.md) chose this step. It
