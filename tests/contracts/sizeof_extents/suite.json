@@ -96,12 +96,14 @@
     {
       "function": "padding_ignored",
       "expect": "CR008",
-      "native": "violation"
+      "native": "violation",
+      "intentional_leak": true
     },
     {
       "function": "wrong_type",
       "expect": "CR008",
-      "native": "violation"
+      "native": "violation",
+      "intentional_leak": true
     },
     {
       "function": "incomplete",

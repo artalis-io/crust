@@ -98,7 +98,7 @@ def lean_verdict(model, graph):
     return run.stdout.strip() or "error"
 
 
-def native(source, function):
+def native(source, function, intentional_leak):
     binary = Path(tempfile.mkdtemp(dir=WORK)) / function
     build = subprocess.run([opts.clang, "-std=c11", "-g", "-O0", "-fsanitize=address,undefined",
                             "-fno-sanitize-recover=undefined", f"-DENTRY={function}", f"-I{include}",
@@ -106,8 +106,16 @@ def native(source, function):
                            capture_output=True, text=True)
     if build.returncode:
         return "uncompilable"
-    run = subprocess.run([binary], capture_output=True, text=True, timeout=60)
-    if "AddressSanitizer" in run.stderr:
+    # A fixture designated intentional_leak in suite.json leaves its allocation
+    # outstanding on purpose, and the tracker reports that. LeakSanitizer (default
+    # on Linux) would end the process at exit first, so only those fixtures run
+    # without it. Every other fixture keeps it, and AddressSanitizer errors are
+    # reported for all fixtures.
+    env = dict(os.environ)
+    if intentional_leak:
+        env["ASAN_OPTIONS"] = ":".join(filter(None, [os.environ.get("ASAN_OPTIONS"), "detect_leaks=0"]))
+    run = subprocess.run([binary], capture_output=True, text=True, timeout=60, env=env)
+    if "ERROR: AddressSanitizer" in run.stderr:
         return "sanitizer"
     return "clean" if run.returncode == 0 else "violation"
 
@@ -175,7 +183,7 @@ with tempfile.TemporaryDirectory() as work:
         row = {"expected": fixture["expect"], "driver": receipt["status"]}
         if receipt["status"] != "verified_with_trust":
             row["reason"] = receipt.get("reason", "")[:300]
-        row["native"] = native(source, function)
+        row["native"] = native(source, function, fixture.get("intentional_leak", False))
         if fixture["expect"] == "accept":
             expected = fixture["extents"].get(host)
             confirmed = receipt.get("source_correspondence", {}).get("sizeof_extents", {})
