@@ -357,3 +357,23 @@ On its own it verifies no target function either:
 Admitting non-descriptor formals is smaller, but it would only move the
 factory's refusal to the next construct, the `(size_t)user_data` cast and the
 field stores. It is not independently justified.
+
+## Reassessment after the owner-access experiment (2026-12-04)
+
+The authorized allocator-field extension was stopped before implementation.
+The owner `read`/`write` admission that it depended on was qualified in both
+engines, but it confers no access to sized allocations. Sized allocations are
+byte storage, and whole-owner access to them is refused by design. See
+[owner-access-admission.md](../owner-access-admission.md). Neither the
+admission nor the field lowering is in the baseline.
+
+The [initialization model assessment](../initialization-model-assessment.md)
+replaces the "field-resident allocator place" node of the dependency graph
+with lifetime-bound member cells. That section has the updated graph.
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | 0 of 5 |
+| Newly discharged obligations | 0 of 19 |
+| Trust changes | none |
+| Formal-model changes | none |
