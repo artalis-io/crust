@@ -50,10 +50,14 @@ struct AllocationRecord {
     unsigned incarnation = 0;
     // Receiver incarnation, declaration, member. Present only after success.
     std::optional<std::tuple<unsigned,unsigned,unsigned>> installed = {};
+    // An entry child whose captured extent is not a known constant: it is only the
+    // value of the related member (record incarnation, member ordinal) of its record.
+    bool entryExtent = false;
+    std::optional<std::pair<unsigned,unsigned>> related = {};
     bool operator<(const AllocationRecord& other) const {
-        return std::tie(allocator,extent,alignment,cells,pointers,descriptors,incarnation,installed) <
+        return std::tie(allocator,extent,alignment,cells,pointers,descriptors,incarnation,installed,entryExtent,related) <
                std::tie(other.allocator,other.extent,other.alignment,other.cells,other.pointers,other.descriptors,
-                        other.incarnation,other.installed);
+                        other.incarnation,other.installed,other.entryExtent,other.related);
     }
 };
 struct State {
@@ -564,7 +568,44 @@ State entryState(const Program& p) {
         for (unsigned slot = 0; slot < p.slots.size(); ++slot)
             if (p.slots[slot].kind == Kind::Allocator && !p.allocatorInstances.count(slot))
                 initial.designations[slot] = std::nullopt;
+    if (p.entryRecord) {
+        // Entry premises E1-E7: one live record from the premised instance, with
+        // its premised alignment and captured extent, its descriptor member, and
+        // (when live) one installed child related to its extent member.
+        const auto& e = *p.entryRecord;
+        AllocationRecord record{e.instance,p.integerRecord->bytes,e.alignment,{}};
+        record.incarnation = initial.nextIncarnation++;
+        if (e.descriptor) record.descriptors[e.descriptor->first] = e.descriptor->second;
+        initial.bindings[e.root] = allocatorTag(e.instance);
+        initial.extents[e.root] = static_cast<int>(e.key);
+        initial.prefixes[e.root] = 0; // byte-backed storage with no initialized-byte claim
+        if (e.child) {
+            const auto& c = *e.child;
+            initial.bindings[c.slot] = allocatorTag(e.instance);
+            initial.prefixes[c.slot] = 0;
+            AllocationRecord child{e.instance,0,std::nullopt,{}};
+            child.incarnation = initial.nextIncarnation++;
+            child.installed = std::make_tuple(record.incarnation,p.ownedFields.at(c.slot).first,p.ownedFields.at(c.slot).second);
+            child.entryExtent = true;
+            child.related = std::make_pair(record.incarnation,c.cap);
+            initial.allocations.emplace(c.slot,std::move(child));
+        }
+        initial.allocations.emplace(e.root,std::move(record));
+    }
     return initial;
+}
+std::vector<State> entryStates(const Program& p) {
+    std::vector<State> states{entryState(p)};
+    if (p.entryRecord && p.entryRecord->child && p.entryRecord->child->nullable) {
+        // E5: the owned child may instead be null, owning nothing.
+        State null = states.front();
+        const unsigned child = p.entryRecord->child->slot;
+        null.bindings[child] = knownNull;
+        null.allocations.erase(child);
+        null.prefixes[child].reset();
+        states.push_back(std::move(null));
+    }
+    return states;
 }
 Result step(const Program& p, const Instruction& i, State& current,
             std::optional<DefinitionSite> site = {}) {
@@ -661,6 +702,10 @@ Result step(const Program& p, const Instruction& i, State& current,
                     return {"CR008", "member store does not preserve its value in the declared type", i.line};
             }
             cells[member] = rhs->second;
+            // A write to an extent member ends every entry relation that names it.
+            for (auto& [slot, other] : current.allocations)
+                if (other.related && *other.related == std::make_pair(allocation->second.incarnation,*member))
+                    other.related.reset();
         } else {
             if (!site || !cells.count(member))
                 return {"CR008", "typed load requires an initialized member", i.line};
@@ -691,9 +736,9 @@ Result step(const Program& p, const Instruction& i, State& current,
         const auto instance = designated(current, i.b);
         if (!instance)
             return {"CR006", "release descriptor '" + p.slots[i.b].name + "' designates no established allocator instance", i.line};
-        const auto size = current.definitions.find({i.value->block,i.value->instruction});
+        const auto size = i.value ? current.definitions.find({i.value->block,i.value->instruction}) : current.definitions.end();
         const auto offset = current.definitions.find({i.offset->block,i.offset->instruction});
-        if (size == current.definitions.end() || offset == current.definitions.end())
+        if ((i.value && size == current.definitions.end()) || offset == current.definitions.end())
             return {"CR008", "sized release uses an unexecuted operand", i.line};
         const auto allocation = current.allocations.find(i.a);
         if (allocation == current.allocations.end() || vacant(current.bindings[i.a]))
@@ -703,7 +748,16 @@ Result step(const Program& p, const Instruction& i, State& current,
                     "' differs from acquiring instance '" + p.slots[allocation->second.allocator].name + "'", i.line};
         if (offset->second != 0)
             return {"CR006", "released pointer is not the captured allocation base", i.line};
-        if (size->second < 0 || static_cast<std::uint64_t>(size->second) != allocation->second.extent)
+        if (i.projection) {
+            // The size is the authoritative extent member of the record that owns
+            // this child, valid only while the entry relation still holds.
+            const auto parent = p.aggregate ? current.allocations.find(p.aggregate->root) : current.allocations.end();
+            if (parent == current.allocations.end() || !allocation->second.related || !allocation->second.installed ||
+                *allocation->second.related != std::make_pair(parent->second.incarnation,i.projection->member) ||
+                std::get<0>(*allocation->second.installed) != parent->second.incarnation)
+                return {"CR008", "release size is not the related extent member of the owning record", i.line};
+        } else if (allocation->second.entryExtent || size->second < 0 ||
+                   static_cast<std::uint64_t>(size->second) != allocation->second.extent)
             return {"CR008", "executed release size differs from captured allocation extent", i.line};
         return step(p, Instruction{Op::DestroyWith,i.a,*instance,i.line}, current);
     }
@@ -985,6 +1039,7 @@ Result step(const Program& p, const Instruction& i, State& current,
         current.allocations.erase(i.b);
         if (auto allocation = current.allocations.extract(i.a); !allocation.empty()) {
             allocation.key() = i.b;
+            allocation.mapped().related.reset(); // A moved child leaves its entry relation.
             current.allocations.insert(std::move(allocation));
         }
         state[i.b] = binding;
@@ -1004,10 +1059,47 @@ Result step(const Program& p, const Instruction& i, State& current,
 }
 Result checkInstructionForms(const Program& p) {
     const bool localStorage = p.aggregate && !p.aggregate->mode;
-    // Owned record fields (D3c): local storage composed with a typed record inside the
-    // allocator-instance profile. The children are exactly the declared owned fields,
-    // each bound to one `own` member, so an owned member is never also a cell.
-    const bool ownedComposition = localStorage && p.integerRecord && !p.allocatorInstances.empty();
+    // A consumed-record provider: the consume-mode shape composed with a typed
+    // record and premised entry inventory (entry_record), in the instance profile.
+    const bool entryComposition = p.entryRecord && p.aggregate && p.aggregate->mode == PackageMode::Consume;
+    if (p.entryRecord && !entryComposition) return {"CR900","entry record outside a consumed record shape"};
+    // Owned record fields (D3c): local storage (or a consumed record) composed with a typed
+    // record inside the allocator-instance profile. The children are exactly the declared
+    // owned fields, each bound to one `own` member, so an owned member is never also a cell.
+    const bool ownedComposition = (localStorage || entryComposition) && p.integerRecord && !p.allocatorInstances.empty();
+    if (entryComposition) {
+        const auto& e = *p.entryRecord;
+        const auto& g = *p.aggregate;
+        const auto slotKind = [&](unsigned s, Kind k) { return s < p.slots.size() && p.slots[s].kind == k; };
+        const auto literal = std::find_if(p.literals.begin(),p.literals.end(),[&](const ExtentLiteral& l) {
+            return l.symbol == e.key; });
+        if (!ownedComposition || !p.integerRecord->typed || e.root != g.root || !g.allocator || *g.allocator != e.instance ||
+            !slotKind(e.root,Kind::Owner) || !slotKind(e.instance,Kind::Allocator) || !p.allocatorInstances.count(e.instance) ||
+            !slotKind(e.key,Kind::Symbol) || literal == p.literals.end() || literal->bytes != p.integerRecord->bytes ||
+            !e.alignment || e.alignment % p.integerRecord->alignment || (e.alignment & (e.alignment - 1)) ||
+            !g.extents.empty() || !p.allocatorAlignments.empty())
+            return {"CR900","invalid consumed-record entry premise"};
+        // E4: the descriptor member references the premised instance's own storage.
+        if (e.descriptor && (e.descriptor->first >= p.integerRecord->members.size() ||
+            p.integerRecord->members[e.descriptor->first].type != "desc" || e.descriptor->second != e.instance))
+            return {"CR900","invalid entry descriptor member"};
+        // E5/E6: the child is a declared owned field; its extent member is an unsigned size_t-width integer.
+        if (e.child) {
+            const auto& c = *e.child;
+            const auto cap = c.cap < p.integerRecord->members.size() ? &p.integerRecord->members[c.cap] : nullptr;
+            if (!p.ownedFields.count(c.slot) || !cap || cap->bits != p.sizeBits ||
+                (cap->type != "uint" && cap->type != "ulong" && cap->type != "ullong"))
+                return {"CR900","invalid entry child premise"};
+        }
+        if (g.fields.size() != (e.child ? 1u : 0u) || (e.child && g.fields.front() != e.child->slot))
+            return {"CR900","entry children differ from the premised child"};
+        for (const auto& b : p.blocks)
+            if (b.guard != Guard::None && b.guard != Guard::Present)
+                return {"CR900","consumed-record provider admits no acquisition",b.line};
+    }
+    if (p.voidResult && !entryComposition) return {"CR900","void result outside a consumed-record provider"};
+    for (const auto& b : p.blocks)
+        if (p.voidResult && b.scalarReturn.index() != 0) return {"CR900","scalar result from a void provider",b.line};
     if (ownedComposition) {
         const auto& g = *p.aggregate;
         const auto& layout = *p.integerRecord;
@@ -1215,7 +1307,7 @@ Result checkInstructionForms(const Program& p) {
                 return {"CR900", "invalid allocation extent declaration"};
     }
     if (signature) {
-        if ((p.aggregate && !localStorage) || p.firstMember || p.scalars || (!sizedInvocation && p.sizeBits) || !p.interfaceLayout.empty() ||
+        if ((p.aggregate && !localStorage && !entryComposition) || p.firstMember || p.scalars || (!sizedInvocation && p.sizeBits) || !p.interfaceLayout.empty() ||
             !p.interfaceMember.empty() || !p.interfaceType.empty() || (!sizedInvocation && !p.literals.empty()) ||
             !p.ranges.empty() || !p.prefixes.empty() || !p.metadataResults.empty() ||
             !p.indices.empty() || !p.resizeSizes.empty() || !p.initializedThrough.empty() ||
@@ -1399,8 +1491,31 @@ Result checkInstructionForms(const Program& p) {
             if ((fn || parametric) && i.op != Op::NotEqualInt && i.op != Op::DefineInt && i.op != Op::ArgumentInt &&
                 (!bound(i.a) || (i.op == Op::Shared && !bound(i.b))))
                 return {"CR900","undeclared resource in local function instruction",i.line};
-            if (i.value.has_value() != (i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::StoreMember || i.op == Op::StoreRoot))
+            const bool memberSize = i.op == Op::ReleaseSized && i.projection;
+            if (i.value.has_value() != ((i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::StoreMember ||
+                                         i.op == Op::StoreRoot) && !memberSize))
                 return {"CR900", "scalar use disagrees with opcode", i.line};
+            if (memberSize) {
+                // Only the premised entry child, sized by its premised extent member.
+                // The member must be an unsigned size-width integer of the record; whether
+                // it is the related extent member is judged by execution (CR008).
+                const auto& c = entryComposition ? p.entryRecord->child : std::optional<EntryChild>{};
+                const auto m = entryComposition && i.projection->member < p.integerRecord->members.size() ?
+                    p.integerRecord->members[i.projection->member] : RecordMember{};
+                if (!c || i.a != c->slot || i.b >= p.slots.size() || p.slots[i.b].kind != Kind::Allocator ||
+                    i.projection->record != p.integerRecord->record || m.bits != p.sizeBits ||
+                    (m.type != "uint" && m.type != "ulong" && m.type != "ullong") ||
+                    i.projection->type != m.type || i.projection->bits != m.bits ||
+                    i.projection->bitOffset != std::uint64_t(m.offset)*8)
+                    return {"CR900", "invalid member-sized release operands", i.line};
+                const auto pc = static_cast<unsigned>(&block - p.blocks.data());
+                const auto use = static_cast<unsigned>(&i - block.instructions.data());
+                const auto base = *i.offset;
+                if (!signature || functionAt(base.block) != fn || base.block > pc || (base.block == pc && base.instruction >= use) ||
+                    base.instruction >= p.blocks[base.block].instructions.size() ||
+                    !producesScalar(p.blocks[base.block].instructions[base.instruction]))
+                    return {"CR900", "invalid released base offset operand", i.line};
+            }
             if (i.value) {
                 if (!signature) return {"CR900", "sized release requires invocation execution", i.line};
                 const auto pc = static_cast<unsigned>(&block - p.blocks.data());
@@ -1453,7 +1568,7 @@ Result checkInstructionForms(const Program& p) {
                     return {"CR900", "unbound descriptor member operand", i.line};
                 continue;
             }
-            if (i.projection.has_value() != (i.op == Op::ReadField || typed || pointer))
+            if (i.projection.has_value() != (i.op == Op::ReadField || typed || pointer || memberSize))
                 return {"CR900", "field projection disagrees with opcode", i.line};
             if ((typed || pointer) && (!p.integerRecord || i.a >= p.slots.size() ||
                     (p.slots[i.a].kind != Kind::Loan &&
@@ -1517,6 +1632,8 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
     std::vector<Witness> witnesses{{0, root}};
     std::map<Item, size_t> seen{{entry, root}};
     std::deque<Item> queue{entry};
+    for (auto& alternative : entryStates(p))
+        if (Item other{0, std::move(alternative)}; seen.emplace(other, root).second) queue.push_back(std::move(other));
     auto explain = [&](Result error, size_t id) {
         std::vector<unsigned> path;
         for (;;) {
@@ -1627,7 +1744,7 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
         if (block.successors.empty()) {
             const bool voidReturn = current.call && p.localEntries.at(
                 p.blocks[current.call->block].instructions[current.call->instruction].a).returnsVoid;
-            if (p.scalarSignatureBits && !voidReturn) {
+            if (p.scalarSignatureBits && !voidReturn && !p.voidResult) {
                 if (std::holds_alternative<std::monostate>(block.scalarReturn))
                     return explain({"CR008", "missing scalar result", block.line},witness);
                 if (const auto* use = std::get_if<DefinitionSite>(&block.scalarReturn);
@@ -1878,7 +1995,7 @@ std::string dump(const Program& p) {
     auto projection = [&](const IntProjection& f) {
         out << f.record << ' ' << f.member << ' ' << f.type << ' ' << f.bits << ' ' << f.bitOffset;
     };
-    if (p.scalarSignatureBits) out << "scalar_function int " << p.scalarSignatureBits << '\n';
+    if (p.scalarSignatureBits) out << "scalar_function " << (p.voidResult ? "void " : "int ") << p.scalarSignatureBits << '\n';
     for (const auto& entry : p.localEntries) {
         if (entry.first) out << "local_entry " << entry.first;
         else out << "formal_entry 0";
@@ -1934,6 +2051,12 @@ std::string dump(const Program& p) {
         out << '\n';
         for (const auto& [child, field] : p.ownedFields)
             out << "owned_field " << child << ' ' << field.first << ' ' << field.second << '\n';
+        if (const auto& e = p.entryRecord) {
+            out << "entry_record " << e->root << ' ' << e->instance << ' ' << e->key << ' ' << e->alignment << '\n';
+            if (e->descriptor) out << "entry_descriptor " << e->descriptor->first << ' ' << e->descriptor->second << '\n';
+            if (e->child) out << "entry_child " << e->child->slot << ' ' << e->child->cap << ' '
+                              << (e->child->nullable ? "nullable" : "live") << '\n';
+        }
         for (const auto& r : tree.extents)
             out << "extent_relation " << r.field << ' ' << r.metadata << ' ' << r.symbol << '\n';
     }
@@ -1992,8 +2115,13 @@ std::string dump(const Program& p) {
                 continue;
             }
             if (i.op == Op::ReleaseSized) {
-                out << "  release_sized " << i.a << ' ' << i.b << ' ' << i.value->block << ' ' << i.value->instruction
-                    << ' ' << i.offset->block << ' ' << i.offset->instruction << " @" << i.line << '\n';
+                out << "  release_sized " << i.a << ' ' << i.b << ' ';
+                if (i.projection)
+                    out << "member " << i.projection->record << ' ' << i.projection->member << ' ' << i.projection->type << ' '
+                        << i.projection->bits << ' ' << i.projection->bitOffset;
+                else
+                    out << i.value->block << ' ' << i.value->instruction;
+                out << ' ' << i.offset->block << ' ' << i.offset->instruction << " @" << i.line << '\n';
                 continue;
             }
             if (i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate) {

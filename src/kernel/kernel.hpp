@@ -177,6 +177,17 @@ struct LocalSignature {
     bool returnsVoid = false;
     std::optional<ChildFormal> consumedChild = {};
 };
+// Entry premises of a consumed-record provider. `key` is the symbol of the
+// record's captured extent; `alignment` is the premised base alignment.
+struct EntryChild {
+    unsigned slot, cap; // owned child slot; member ordinal of its extent member
+    bool nullable;      // both a null and a live child are explored
+};
+struct EntryRecord {
+    unsigned root, instance, key, alignment;
+    std::optional<std::pair<unsigned,unsigned>> descriptor = {}; // member ordinal, referenced storage
+    std::optional<EntryChild> child = {};
+};
 struct Program {
     std::vector<Slot> slots;
     std::vector<Block> blocks;
@@ -205,6 +216,11 @@ struct Program {
     std::set<unsigned> allocatorInstances = {};
     // Owned record fields (D3c): child owner slot -> (record, member) of an `own` member.
     std::map<unsigned,std::pair<unsigned,unsigned>> ownedFields = {};
+    // A void provider (`scalar_function void BITS`): no scalar result is returned.
+    bool voidResult = false;
+    // Consumed-record provider entry: the premised entry inventory of a provider
+    // that receives ownership of one live typed record (entry contract E1-E7).
+    std::optional<EntryRecord> entryRecord = {};
 };
 struct Result {
     std::string code; // empty = accepted, CR9xx = unsupported

@@ -55,9 +55,30 @@ Result parse(std::istream &stream, Program &output) {
     }
     unsigned index = 0;
     if (w[0] == "scalar_function") {
-      if (w.size() != 3 || w[1] != "int" || parsed.sharedInput || parsed.scalarSignatureBits ||
+      if (w.size() != 3 || (w[1] != "int" && w[1] != "void") || parsed.sharedInput || parsed.scalarSignatureBits ||
           !parsed.slots.empty() || !parsed.blocks.empty() || !number(w[2],parsed.scalarSignatureBits) ||
           !parsed.scalarSignatureBits) return bad();
+      parsed.voidResult = w[1] == "void";
+    } else if (w[0] == "entry_record") {
+      // entry_record ROOT INSTANCE KEY ALIGNMENT
+      EntryRecord e{};
+      if (parsed.entryRecord || !parsed.aggregate || parsed.aggregate->mode != PackageMode::Consume ||
+          !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 5 || !number(w[1],e.root) ||
+          !number(w[2],e.instance) || !number(w[3],e.key) || !number(w[4],e.alignment) || !e.alignment) return bad();
+      parsed.entryRecord = e;
+    } else if (w[0] == "entry_descriptor") {
+      // entry_descriptor MEMBER STORAGE
+      unsigned member, storage;
+      if (!parsed.entryRecord || parsed.entryRecord->descriptor || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          w.size() != 3 || !number(w[1],member) || !number(w[2],storage)) return bad();
+      parsed.entryRecord->descriptor = std::make_pair(member,storage);
+    } else if (w[0] == "entry_child") {
+      // entry_child CHILD CAP_MEMBER live|nullable
+      EntryChild c{};
+      if (!parsed.entryRecord || parsed.entryRecord->child || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          w.size() != 4 || !number(w[1],c.slot) || !number(w[2],c.cap) || (w[3] != "live" && w[3] != "nullable")) return bad();
+      c.nullable = w[3] == "nullable";
+      parsed.entryRecord->child = c;
     } else if (w[0] == "local_entry" || w[0] == "formal_entry") {
       if (!parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
           w.size() < 2 || !number(w[1],index) || (index == 0) != (w[0] == "formal_entry") || parsed.localEntries.count(index)) return bad();
@@ -128,7 +149,8 @@ Result parse(std::istream &stream, Program &output) {
     } else if (w[0] == "owned_field") {
       // owned_field CHILD REC MEMBER: the child owner slot is the only representation of the member.
       unsigned child, record, member;
-      if (!parsed.aggregate || parsed.aggregate->mode || !parsed.slots.empty() || !parsed.blocks.empty() ||
+      if (!parsed.aggregate || (parsed.aggregate->mode && parsed.aggregate->mode != PackageMode::Consume) ||
+          !parsed.slots.empty() || !parsed.blocks.empty() ||
           w.size() != 4 || !number(w[1],child) || !number(w[2],record) || !number(w[3],member) ||
           parsed.ownedFields.size() >= 128 ||
           std::any_of(parsed.ownedFields.begin(),parsed.ownedFields.end(),[&](const auto& e) {
@@ -296,6 +318,18 @@ Result parse(std::istream &stream, Program &output) {
           !number(w[3],site.block) || !number(w[4],site.instruction) ||
           w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
       i.value = site;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "release_sized" && w.size() == 12 && w[3] == "member") {
+      // release_sized owner descriptor member REC MEMBER TYPE BITS BITOFF offset-block offset-index @line:
+      // the release size is the record's related extent member, not an executed value.
+      Instruction i{Op::ReleaseSized,0};
+      IntProjection field{};
+      DefinitionSite offset{};
+      if (!number(w[1],i.a) || !number(w[2],i.b) || !projection(w,4,field) ||
+          !number(w[9],offset.block) || !number(w[10],offset.instruction) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.projection = field;
+      i.offset = offset;
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "release_sized") {
       // release_sized owner descriptor size-block size-index offset-block offset-index @line
