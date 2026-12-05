@@ -560,7 +560,7 @@ Remaining production dependencies on the critical path:
 - receiver entry with a record invariant and the first-member downcast;
 - Keel's alignment contract.
 
-## First production provider: `buf_destroy` (2026-12-05, local, uncommitted)
+## First production provider: `buf_destroy` (2026-12-05; frozen at `39fb492`)
 
 The unmodified `buf_destroy` (lines 45–50) is `verified_with_trust` under the
 frozen entry contract E1–E7. Details are in

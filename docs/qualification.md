@@ -374,7 +374,7 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
-## First production provider: Keel `buf_destroy` (2026-12-05, local, uncommitted)
+## First production provider: Keel `buf_destroy` (2026-12-05)
 
 [Consumed-record providers](consumed-records.md) add three checks:
 
@@ -394,6 +394,8 @@ None for this milestone. Limitations that remain:
   `lean_sha256` (`5c1fe58d…`). Only the missing files were restored from that
   release.
 - The failed run is preserved locally (`/private/tmp/crust-p6-qual-failed1`).
+  It is also archived outside temporary storage, read-only, with its SHA-256
+  (`~/.local/share/crust/qualification-records/2026-12-05-provider-regression-failed1.tar.zst`).
 - The second run gave 64 passed, 0 failed and 0 blocked. Production-function
   evidence: 4 passed.
 
@@ -410,9 +412,100 @@ purged files. The second run's library hash equals the baseline's.
 **Time.** Checks took 1795 s (D3c second run: 3534 s; first run: 2039 s). The
 three new checks take about 50 s.
 
-**Identity.** The regressed snapshot is byte-identical to the working tree.
+**Toolchain integrity incident (environmental, not a verifier defect).**
 
-Not committed, not pushed, not hosted-qualified.
+- The failure was caused by the host deleting toolchain files from temporary
+  storage. No CRust component, receipt or model-cache check was at fault, and
+  no check was weakened. The cache-security check refused the damaged toolchain
+  as designed.
+- After restoration, every one of the 4,581 entries of the toolchain was
+  confirmed byte-identical to the official `lean-4.19.0-darwin_aarch64.tar.zst`
+  (329,275,227 bytes; SHA-256 `94d4246f…94cea7`; GitHub publishes no digest for
+  this asset). Its `lean` matches the pinned `lean_sha256`.
+- Subsequent local qualification should use a complete verified installation
+  outside temporary storage:
+  `~/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64`. It is
+  read-only, has a per-file SHA-256 manifest, and its `lean` matches the pin.
+
+**Identity.** The committed implementation, tests and configuration equal the
+regressed snapshot. Only `docs/qualification.md` differs: the provider section,
+written after the run.
+
+**Commits** (signed, on `qualify-allocator-instances`):
+
+| Commit | Content |
+|---|---|
+| `ff5c966` | Kernel and Lean: entry premises and member-sized release |
+| `f083f55` | Lowering and independent source correspondence of the entry contract |
+| `d09dbee` | Contracts, production receipt, qualification registration and documentation |
+
+**Hosted Linux.** GitHub Actions run 47484706945 passed:
+
+- commit `d09dbee428db659a2ee9288085420502b9c50bba`, tree
+  `52597eecfba0ffe318de28970fcae36076ac658e`;
+- image `ubuntu-24.04` (20261129.29), x86-64, unprivileged `runner` user;
+- toolchains: `lean-4.19.0-linux` installed root-owned in `/crust-toolchain`,
+  and LLVM 22.1.8 (`LLVM-22.1.8-Linux-X64.tar.xz`, SHA-256 `df0e1ecf…006384`,
+  checked);
+- results: static 2/2; kernel 1/1; frontend 4/4; formal and contracts 50/50,
+  including `contracts/consumed-records-graphs` and `contracts/consumed-records`;
+  cache security 1/1. Blocked: the two Apple-only CTest classes.
+
+Production-function checks are registered for Darwin only. The Keel receipt is
+therefore macOS evidence: Clang 22.1.8 with arm64 macOS SDK headers, Keel at
+`10fad33`. Hosted Linux qualifies the engines, the graphs and the synthetic
+source controls.
+
+**Classification.**
+
+- One verified target production provider (`buf_destroy`), and three of the
+  nineteen target obligations (X1–X3), all under explicit entry premises
+  E1–E7.
+- Four production-function receipts in the inventory.
+- No new production-interface-caller evidence and no complete production
+  lifecycle.
+
+**Receipt correction (`39fb492`).** The final provider review found that the
+receipt committed at `d09dbee` stated E1–E7 incompletely. These elements were
+missing:
+
+- E1: the record is the whole allocation, with the configured, source-checked
+  layout;
+- E2: the receiver is non-null, and there is one resource with one owner;
+- E3: no other owner and no outstanding loan;
+- E4: captured provenance does not depend on later descriptor contents;
+- E5: captured extent K > 0;
+- E6: replacement ends the relation.
+
+The receipt's witness also recorded `library_sha256` `e80d…`. That is the
+identity of the damaged toolchain during the incident; the correct value is
+`1e5731…`, which matches the committed baseline evidence. The production replay
+does not compare witness metadata, so it did not detect this.
+
+- **Fix.** Lowering now reports structured premise keys only.
+  `src/contracts/entry_premises.py` derives the receipt text from the
+  contract's `entry` object, and the driver refuses incomplete inventories.
+  The new `contracts/entry-trust-inventory` check makes this permanent: it
+  catches the old receipt, and 112 mutations.
+- **Unchanged:** the graph `28b93fd5…`, the lowered graph, the verdict, the
+  Lean model hash, the formal properties, the entry-state semantics and the
+  correspondence. The entry contract and the engines were not touched.
+- **Affected qualification (arm64 macOS):** static, contracts and production
+  passed 24 of 24.
+- **Hosted Linux:** GitHub Actions run 47488261865 passed every job, at
+  commit `39fb4923a80464555dca8d5aa33dc11c8fe1797b` (tree
+  `99b4c7693f15c927977193c715fc29c3e4c8a9c3`), on the same image and toolchains:
+  - static 2/2, kernel 1/1, frontend 4/4;
+  - formal and contracts 51/51, including `contracts/entry-trust-inventory`;
+  - cache security 1/1.
+
+  The two Apple-only CTest classes are blocked.
+
+**Frozen provider baseline:** `39fb492` (tree `99b4c769…`).
+
+- The production receipt is qualified on arm64 macOS only.
+- The engines, graphs and synthetic fixtures are qualified on both arm64
+  macOS and x86-64 Linux.
 
 ## D3c ownership-bearing record members (2026-12-04): qualified baseline
 

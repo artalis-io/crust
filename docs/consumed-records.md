@@ -1,8 +1,9 @@
 # Consumed-record providers: verifying Keel `buf_destroy`
 
-Status: **implemented; the unmodified Keel `buf_destroy` is
-`verified_with_trust` under E1–E7 (local, arm64 macOS).** Not committed, not
-pushed and not hosted-qualified. The vertical target is
+Status: **the unmodified Keel `buf_destroy` is `verified_with_trust` under
+E1–E7. The production receipt is qualified on arm64 macOS. The engines, graphs
+and synthetic fixtures are also qualified on hosted x86-64 Linux. Frozen
+baseline: `39fb492`.** The vertical target is
 [buf-destroy-provider.md](production/buf-destroy-provider.md).
 
 A consumed-record provider is a `void` function whose single formal points to
