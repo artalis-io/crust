@@ -582,3 +582,26 @@ frozen entry contract E1–E7. Details are in
   for discharging E1's alignment at the factory.
 - Lifecycle evidence of any kind.
 
+
+## Factory assessment (2026-12-05, local, uncommitted)
+
+The factory route is implemented ([../exported-records.md](../exported-records.md)).
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | **0.** The unmodified factory is refused (`CR008` at line 67): `kl_malloc` declares no alignment guarantee, so the first typed store has no alignment evidence. |
+| Newly discharged obligations | **0** counted |
+| Conditional assessment (not counted) | Under a labelled hypothetical premise `crust.dependency.keel-allocator-alignment`, the factory is `verified_with_trust`, and `compose` finds its exit compatible with `buf_destroy`'s entry. F2–F6 would then hold; F1 and F7 hold only partially (below). |
+| F1 (partial) | Source-level correspondence evidence only: every acquisition follows a nonzero outcome of `kl_allocator_ops_valid(alloc)` with no intervening descriptor write. Neither engine attaches meaning to the query, and hook availability is not allocator compliance. |
+| F7 (partial) | The four stored addresses are recorded, by name, in the graph. That later dispatch reaches them is not established. |
+| Trust changes | The discarded `req`; the implementation-defined pointer-to-`size_t` conversion of `user_data` (every value treated as possible); the validity query's purity, checked by correspondence |
+| Formal-model changes | Exported-record construction: scalar locals (`.value`), input tokens with ranges (`.range`), restricted comparisons, value-sized acquisition, relation establishment, function members, and the first-member export with its exit check. Theorems include `checkFactory_sound`, `factory_exit_meets_entry` and `factory_outcomes_meet_entry`. |
+
+**What remains.**
+
+- Keel's allocator alignment contract, assessed at the pinned revision and
+  configured target, before any factory or composition result counts.
+- Equivalence of `buf_destroy`'s canonical entry states with every state
+  satisfying `MeetsEntry`.
+- `buf_on_data` (Keel D1–D6), the connection lifecycle (C1–C3) and dispatch
+  identity (F7).

@@ -10,7 +10,9 @@ declares:
   group     the CI job that runs it (static, kernel, frontend, formal, contracts, production)
   evidence  for production checks: production-function (an unmodified production
             function), production-interface-caller (a caller of a real production
-            interface) or production-lifecycle (a complete production component)
+            interface), production-lifecycle (a complete production component) or
+            production-refusal-assessment (an unmodified production function that must
+            stay refused; any conditional result is never counted as evidence)
   needs     tools or sources (llvm, lean, keel, bitnet, otto, build)
   platforms operating systems on which the property is qualified
 
@@ -142,6 +144,13 @@ def inventory():
         dict(id="contracts/consumed-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/consumed_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="consumed-record providers (entry premises E1-E7); hand-written graphs, kernel and Lean must agree"),
+        dict(id="contracts/exported-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/exported_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="exported-record construction (factory route); hand-written graphs, kernel and Lean must agree"),
+        dict(id="contracts/exported-records", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/exported_records/qualification.py " + CONTRACT +
+                 " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/exported_records",
+             note="exported-record construction synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
         dict(id="contracts/entry-trust-inventory", tier="self-contained", group="contracts", needs=[],
              run="python3 tests/contracts/entry_trust/inventory.py",
              note="consumed-record entry premises E1-E7: receipt text derived from the contract; omissions refused"),
@@ -168,6 +177,14 @@ def inventory():
                   "other configurations are not qualified")
         for case, project in (("keel-stdlib-free", "keel"), ("otto-trace-destructor", "otto"),
                               ("bitnet-aligned-free", "bitnet"), ("keel-buf-destroy", "keel"))
+    ]
+    checks += [
+        dict(id="external/production-factory-keel-assessment", tier="external", group="production",
+             evidence="production-refusal-assessment", needs=["lean", "build", "keel"], platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/factory_assessment.py --root {keel} --driver {driver} --lean {lean} "
+                 "--system {system} --modules {modules} --results {results}/factory_assessment",
+             note="the unmodified Keel factory must be refused without an established allocator alignment "
+                  "contract; the conditional assessment is never counted as production evidence"),
     ]
     checks += [
         dict(id="platform/lean-model-cache-security", tier="platform", group="formal", needs=["lean"],

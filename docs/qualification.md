@@ -374,6 +374,87 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## Factory route: Keel buffer-reader factory (2026-12-05, local, uncommitted)
+
+[Exported-record construction](exported-records.md) adds three checks:
+
+- `contracts/exported-records-graphs`: 36 hand-written graphs; the kernel and
+  Lean agree on all.
+- `contracts/exported-records`: 19 synthetic source fixtures, 4 contract or
+  alignment substitutions and 4 coordinated mutations.
+- `external/production-factory-keel-assessment`, evidence class
+  `production-refusal-assessment`.
+
+**Synthetic suite.**
+
+- **Verified (3):** `pool_factory`, `arena_factory`, `pool_fixed`. Native runs
+  with the address sanitizer cover 54 schedules each: allocator valid or
+  invalid, three acquisition-failure schedules, and nine converted inputs.
+  - 9 runs construct, and each result is destroyed as `buf_destroy` would
+    destroy it; the allocators check size and instance.
+  - 0 leaks.
+- **Rejected (11):**
+  - `CR004`: a leak on partial construction, or NULL after success;
+  - `CR008`: a wrong cleanup size, an unchecked or zero capacity, `cap` from
+    the limit or a constant, the size local reassigned, `cap` stored before
+    the child;
+  - `CR006`: the descriptor never stored;
+  - `CR007`: the child extracted before export.
+- **Unsupported (5):**
+  - the conversion of a discarded formal;
+  - a NULL callback;
+  - a read-back of the capacity;
+  - two correspondence controls: a missing validity check, and a validity
+    check voided by a descriptor write.
+- **Substitutions:** extent member `max_size` (`CR008`); owned member `alloc`
+  (unsupported); exit alignment above the guarantee (`CR008`); no declared
+  alignment (`CR008`).
+- **Mutations:** the engines accept each; correspondence refuses each.
+  - callback addresses exchanged between members;
+  - capacity comparison weakened to `>=`;
+  - validity query removed;
+  - extent member moved with its exit premise.
+
+**Keel factory.**
+
+- **Unconditional:** refused, `CR008` at line 67 (typed access without
+  alignment evidence). This is the production result.
+- **Conditional:** under the labelled hypothetical
+  `crust.dependency.keel-allocator-alignment`, `verified_with_trust` (graph
+  `f2ad3b3f…`). `compose` finds the exit compatible with `buf_destroy`'s entry.
+  - Controls: a consumer premising extent member `len`, or alignment 16, is
+    `incompatible`.
+  - Not counted.
+
+**Release tier on arm64 macOS:** 68 passed, 0 failed, 0 blocked, in 3,976 s
+including the model build.
+
+- **Production evidence:**
+  - production-function 4, unchanged;
+  - production-interface-caller 2;
+  - production-refusal-assessment 1 (not counted);
+  - production-lifecycle 0.
+- **Toolchain:** `/private/tmp/crust-lean-419` was verified file by file
+  against the persistent manifest before the run (4,581 files).
+  - The persistent copy under the home directory is not used by the hardened
+    model cache: the home directory carries an extended ACL, which the cache
+    refuses by design.
+
+**Receipts.** 57 receipts were compared with the previous regression
+(`/private/tmp/crust-p6-qual`).
+
+- 54 are identical in every compared field.
+- 3 (the synthetic consumed-record receipts) differ only in the E1–E7 trust
+  text corrected at `39fb492`. Their graphs, verdicts and other trust lines
+  are identical.
+
+**Lean compilation.** Measured one compile at a time on this machine: 1,218 s
+at `39fb492`, against 1,372 s with this route (+12.6%).
+
+**Identity.** The regressed snapshot equals the working tree except for
+`docs/production/buffer-factory.md`, `docs/production/http-body-reader-buffer.md`
+and this section, all written after the run.
+
 ## First production provider: Keel `buf_destroy` (2026-12-05)
 
 [Consumed-record providers](consumed-records.md) add three checks:
