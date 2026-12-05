@@ -5,9 +5,24 @@ from schema import ident, need
 def normalize(row):
     if not isinstance(row, dict) or "permissions" not in row:
         return row
-    need(set(row) == {"function","linkage","evidence","permissions","effects","result"},
+    need(set(row) - {"entry"} == {"function","linkage","evidence","permissions","effects","result"},
          "unsupported standalone contract clause")
     premises, effects, result = row["permissions"], row["effects"], row["result"]
+    if "entry" in row:
+        # A consumed-record provider: the standalone consume clause for one owned
+        # receiver, plus the entry premises E1-E7 that describe the record it owns.
+        entry = row["entry"]
+        names = ("container", "first_member", "descriptor", "owned", "extent")
+        need(isinstance(entry, dict) and set(entry) == {*names, "alignment", "nullable"} and
+             all(isinstance(entry[k], str) and entry[k] for k in names) and
+             len({entry[k] for k in names[1:]}) == 4 and
+             type(entry["alignment"]) is int and 0 < entry["alignment"] <= 4096 and
+             entry["alignment"] & (entry["alignment"] - 1) == 0 and type(entry["nullable"]) is bool and
+             premises == [{"parameter": 0, "permission": "owned"}] and effects == [{"consume": 0}] and
+             result == {"void": True} and row["evidence"] == "definition",
+             "unsupported consumed-record entry contract")
+        return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
+            effect="consumed_record", parameter={"receiver": 0, **entry})
     need(isinstance(premises,list) and isinstance(effects,list) and isinstance(result,dict),
          "malformed standalone contract")
     modes = {}

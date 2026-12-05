@@ -63,3 +63,49 @@ def record_layout(tx, source, ast, tag, descriptor_types=()):
         row = ["typed_record", "0", str(size // 8), str(align // 8), str(pointer_bits),
                *[f"{k}:{b}:{o}:{a}" for k, b, o, a in members]]
     return row, members, record["id"], [f["id"] for f in fields]
+
+
+def container_layout(tx, source, record, type_name, descriptor_types, owned_ids):
+    """The configured layout row of a consumed-record provider's container.
+
+    `record` is the container's RecordDecl node (possibly anonymous, named by the
+    typedef `type_name`). Nested record and array members stay outside the modeled
+    inventory: they get no member row, and only the record's size and alignment
+    cover their bytes. `owned_ids` are the contract's owned members, spelled `own`.
+    Offsets, sizes and alignments come from separate probe compilations of the
+    unchanged source. Returns (row, members, field ids of modeled members, all
+    fields as (id, name, offset bytes, type), in declaration order).
+    """
+    # Documentation comments carry no semantics; every other child must be a named field.
+    fields = [c for c in record.get("inner", []) if c["kind"] != "FullComment"]
+    need(fields and all(f["kind"] == "FieldDecl" and f.get("name") and not f.get("isBitfield") and
+                        all(c["kind"] == "FullComment" for c in f.get("inner", [])) for f in fields),
+         "unsupported record representation")
+    offsets = tx.member_offsets(source, type_name, [f["name"] for f in fields])
+    size, = tx.type_sizes(source, [type_name]).values()
+    align, = tx.type_alignments(source, [type_name]).values()
+    profile = tx.integer_profile()
+    pointer_bits = profile["pointer_bytes"] * 8
+    every = [(f["id"], f["name"], offsets[f["name"]], f["type"].get("desugaredQualType", f["type"]["qualType"]))
+             for f in fields]
+
+    def unmodeled(f):
+        plain = f["type"].get("desugaredQualType", f["type"]["qualType"])
+        return plain.startswith(("struct ", "union ")) and not plain.endswith("*") or "[" in plain
+
+    modeled = [f for f in fields if not unmodeled(f)]
+    need(all(member_type(f, descriptor_types) is not None for f in modeled), "unsupported record representation")
+    spelled = [f["type"]["qualType"] for f in modeled]
+    widths, aligns = tx.type_sizes(source, spelled), tx.type_alignments(source, spelled)
+    members = []
+    for f, s in zip(modeled, spelled):
+        kind = member_type(f, descriptor_types)
+        if f["id"] in owned_ids:
+            need(kind == "ptr", "owned member is not a data pointer")
+            kind = "own"
+        members.append((kind, widths[s] * 8, offsets[f["name"]], aligns[s]))
+    need(all(bits == pointer_bits if kind in ("ptr", "desc", "own") else bits in (16, 32, 64)
+             for kind, bits, _, _ in members), "unsupported member width")
+    row = ["typed_record", "0", str(size), str(align), str(pointer_bits),
+           *[f"{k}:{b}:{o}:{a}" for k, b, o, a in members]]
+    return row, members, [f["id"] for f in modeled], every

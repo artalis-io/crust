@@ -400,8 +400,9 @@ def main():
                                   bound_inspection={k:v for k,v in inspection.items() if not k.endswith("_decl")},
                                   lowering="cfg_constructed", source_correspondence=correspondence,
                                   production_analysis_tokens_sha256=token_digest, contracts_sha256=sha(supplied_contract))
-                elif configured and any(r["function"] == args.admit_function and r["effect"] == "scalar_function" and
-                                        isinstance(r["parameter"],list) and r["parameter"]
+                elif configured and any(r["function"] == args.admit_function and (r["effect"] == "consumed_record" or (
+                                        r["effect"] == "scalar_function" and
+                                        isinstance(r["parameter"],list) and r["parameter"]))
                                         for r in json.loads(contract_bytes)):
                     # Closed caller over declaration-bound allocator descriptors.
                     from allocator_correspondence import check as compare_allocators
@@ -409,12 +410,15 @@ def main():
                     need(args.expect_return is None, "descriptor callers carry no uniform result predicate")
                     lowered = tx.lowered[args.admit_function]
                     from functools import cache
-                    from record_members import record_layout
+                    from record_members import record_layout, container_layout
+                    provider_row = next(r for r in json.loads(contract_bytes) if r["function"] == args.admit_function)
                     correspondence = compare_allocators(ast, source, source.read_bytes(), args.admit_function,
                                                         lowered["ir"], json.loads(contract_bytes), tx.files[str(source)],
                                                         sizes=lambda t: tx.type_sizes(source, [t])[t],
                                                         records=cache(lambda tag, descriptors=(): record_layout(
-                                                            tx, source, ast, tag, descriptors)))
+                                                            tx, source, ast, tag, descriptors)),
+                                                        containers=lambda record, name, descriptors, owned:
+                                                            container_layout(tx, source, record, name, descriptors, owned))
                     checked = subprocess.run([args.kernel],input=lowered["ir"],text=True,capture_output=True,timeout=30)
                     if checked.returncode == 1:
                         raise Violation(checked.stderr[:500])
@@ -424,8 +428,18 @@ def main():
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
                                   requires=sorted(lowered["trust"]) + ["no external interference with tracked allocations"],
-                                  ensures=["every acquired allocation is released on every feasible exit",
-                                           "each release names the live base, the captured extent and the acquiring instance"],
+                                  ensures=(["every entry resource (the consumed record and any child it owns) is released "
+                                            "on every feasible exit, under the stated entry premises",
+                                            "each release names the live base, the instance designated by the record's "
+                                            "descriptor member and the captured extent (for the child, the premised extent member)",
+                                            "no member of the record is read after the record is released",
+                                            "the entry premises are not established here; callers must establish them"]
+                                           if provider_row["effect"] == "consumed_record" else
+                                           ["every acquired allocation is released on every feasible exit",
+                                            "each release names the live base, the captured extent and the acquiring instance"]),
+                                  **({"evidence_class": "production-function provider under explicit entry premises; "
+                                                        "not lifecycle evidence"}
+                                     if provider_row["effect"] == "consumed_record" else {}),
                                   arithmetic="no_whole_cfg_arithmetic_claim",
                                   production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(supplied_contract))
                 elif configured and any(r["function"] == args.admit_function and r["effect"] == "scalar_function"

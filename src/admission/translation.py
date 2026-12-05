@@ -407,13 +407,25 @@ class Translation:
         """Clang's `_Alignof` of each named file-scope type, as `type_sizes`."""
         return self._type_constants(source, types, "_Alignof")
 
-    def _type_constants(self, source, types, operator):
+    def member_offsets(self, source, type_name, members):
+        """Clang's byte offset of each named member of a file-scope type, as `type_sizes`.
+
+        Each offset is `__builtin_offsetof(type, member)` evaluated by a separate
+        probe unit that includes the frozen source unchanged.
+        """
+        if not re.fullmatch(r"[A-Za-z_]\w*( [A-Za-z_]\w*)?", type_name) or \
+                not all(re.fullmatch(r"[A-Za-z_]\w*", m) for m in members):
+            raise ValueError("unsupported offsetof operand")
+        return self._type_constants(source, list(members), "__builtin_offsetof", type_name)
+
+    def _type_constants(self, source, types, operator, record=None):
         source = Path(source).resolve(strict=True)
         types = sorted(set(types))
         if source not in self.sources or not all(re.fullmatch(r"[A-Za-z_][\w *]*(\[\d+\])*", t) for t in types):
             raise ValueError("unsupported sizeof operand")
         probe = "#include \"%s\"\n" % source + "".join(
-            "enum { crust_sizeof_probe_%d = %s(%s) };\n" % (i, operator, t) for i, t in enumerate(types))
+            "enum { crust_sizeof_probe_%d = %s(%s) };\n" % (i, operator, t if record is None else record + ", " + t)
+            for i, t in enumerate(types))
         args = [*self.compile_args(), "-fsyntax-only", "-Werror=vla", "-Xclang", "-ast-dump=json",
                 "-Xclang", "-ast-dump-filter=crust_sizeof_probe_", "-"]
         run = subprocess.run(args, cwd=self.work, env=self.env, input=probe.encode(),

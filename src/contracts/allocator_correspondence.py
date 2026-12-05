@@ -30,6 +30,17 @@ installation of a local owner, extraction into a local, null assignment, null
 tests and releases through it are events on the same path traversal, and the
 child slot is bound to the source member in the same bijection. Ownership is
 judged only by the engines.
+
+Consumed-record providers (P1-P6). For a `consumed_record` contract the single
+formal must be the container's first member, used only by the downcast
+`T *r = (T *)formal;`. The container (named by typedef or tag), its first member
+at offset 0, and its descriptor, owned and extent members are resolved from the
+AST, with offsets, size and alignment from separate probe compilations. The
+graph's entry declarations (`aggregate_drop`, `entry_record`, `entry_descriptor`,
+`entry_child`, `owned_field`) must name exactly those members, the record's
+size and the contract's alignment and nullability. A nullable owned child is a
+path choice on both sides. Entry premises are recorded in the trust inventory;
+correspondence establishes only that the graph represents this provider.
 """
 import re
 
@@ -37,7 +48,7 @@ from schema import need
 from translation import sha
 
 
-def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None):
+def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None, containers=None):
     need(sha(data) == files_sha, "source changed during allocator correspondence")
     decls = {d["id"]: d for d in ast["inner"] if "id" in d}
     confirmed = {}
@@ -70,8 +81,10 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     acquire, = [r for r in declarations if r.get("effect") == "allocator_acquire"]
     release, = [r for r in declarations if r.get("effect") == "allocator_release"]
     caller = rows[name]
-    need(caller.get("effect") == "scalar_function" and caller.get("evidence") == "definition" and
-         isinstance(caller.get("parameter"), list) and caller["parameter"], "expected a closed descriptor caller")
+    provider = caller.get("effect") == "consumed_record"
+    need(provider or (caller.get("effect") == "scalar_function" and isinstance(caller.get("parameter"), list) and
+                      caller["parameter"]), "expected a closed descriptor caller or consumed-record provider")
+    need(caller.get("evidence") == "definition", "expected a checked definition")
     copy_preserves = acquire["parameter"]["copy"] == "same_instance"
 
     def interface(row, result, arity):
@@ -114,11 +127,55 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
          "caller definition is not located in the analysed source file")
     need(not re.search(rb"^[ \t]*#", data[begin["offset"]:end["offset"]], re.M),
          "preprocessor directive inside the caller definition")
-    ordinals = [p["allocator"] for p in caller["parameter"]]
-    need(sorted(ordinals) == list(range(len(params))) and
-         all(qual(p) == descriptor_pointer for p in params) and qual(fn).startswith("int ("),
-         "caller formals are not exactly the declared descriptors")
-    formals = [params[i]["id"] for i in ordinals]
+    entry = None
+    if provider:
+        spec = caller["parameter"]
+        need(containers is not None and sizes is not None and
+             set(spec) == {"receiver", "container", "first_member", "alignment", "descriptor", "owned", "nullable",
+                           "extent"} and spec["receiver"] == 0 and len(params) == 1 and qual(fn).startswith("void ("),
+             "provider declaration differs from its consumed-record contract")
+        # The container: one complete struct named by its tag or by a typedef of it.
+        named = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == spec["container"]]
+        tagged = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
+                  d.get("name") == spec["container"] and d.get("completeDefinition")]
+        need(len(named) + len(tagged) == 1, "consumed container is not uniquely declared")
+        if named:
+            target, = [c for c in named[0].get("inner", []) if c["kind"] == "RecordType"]
+            record_id, type_name = target["decl"]["id"], spec["container"]
+        else:
+            record_id, type_name = tagged[0]["id"], "struct " + spec["container"]
+        record, = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("id") == record_id and
+                   d.get("completeDefinition") and d.get("tagUsed") == "struct"]
+        by_name = {f["name"]: f for f in record.get("inner", []) if f.get("kind") == "FieldDecl"}
+        need(all(spec[k] in by_name for k in ("first_member", "descriptor", "owned", "extent")),
+             "consumed-record member is not declared")
+        row, members, modeled, every = containers(record, type_name, (descriptor_pointer,),
+                                                  {by_name[spec["owned"]]["id"]})
+        first = every[0]
+        need(first[1] == spec["first_member"] and first[2] == 0 and
+             qual(params[0]) == by_name[spec["first_member"]]["type"]["qualType"] + " *",
+             "formal is not the container's first member at offset 0")
+        index = {fid: i for i, fid in enumerate(modeled)}
+        need(all(by_name[spec[k]]["id"] in index for k in ("descriptor", "owned", "extent")),
+             "consumed-record member is not modeled")
+        need(members[index[by_name[spec["descriptor"]]["id"]]][0] == "desc" and
+             qual(by_name[spec["extent"]]) == "size_t", "consumed-record member kinds differ from contract")
+        receiver = params[0]["id"]
+
+        def receiver_uses(n):
+            here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == receiver
+            return int(here) + sum(receiver_uses(c) for c in n.get("inner", []))
+        need(receiver_uses(body) == 1, "receiver formal used other than by its downcast")
+        entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
+                     descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
+                     extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name))
+        formals = []
+    else:
+        ordinals = [p["allocator"] for p in caller["parameter"]]
+        need(sorted(ordinals) == list(range(len(params))) and
+             all(qual(p) == descriptor_pointer for p in params) and qual(fn).startswith("int ("),
+             "caller formals are not exactly the declared descriptors")
+        formals = [params[i]["id"] for i in ordinals]
 
     class MoreChoices(Exception):
         pass
@@ -141,6 +198,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         return ref(n["inner"][0])
 
     typed_tags = set()  # struct types accessed through acquired pointers
+    downcasts = set()   # the provider's record variable, on every path
 
     # Owned members: assigned an acquisition result or a local object pointer.
     body_locals = set()
@@ -162,11 +220,16 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     owned_fields.add(("local?", dst["referencedMemberDecl"], value["referencedDecl"]["id"]))
         for c in n.get("inner", []):
             scan(c)
-    scan(body)
-    owned_fields = {f[1] if isinstance(f, tuple) else f for f in owned_fields
-                    if not isinstance(f, tuple) or f[2] in body_locals}
+    if provider:
+        owned_fields = {entry["modeled"][entry["owned"]]}
+    else:
+        scan(body)
+        owned_fields = {f[1] if isinstance(f, tuple) else f for f in owned_fields
+                        if not isinstance(f, tuple) or f[2] in body_locals}
 
     def layout(tag):
+        if provider and tag == entry["type_name"]:
+            return entry["row"], entry["members"], None, entry["modeled"]
         row, members, record_id, fields = records(tag, (descriptor_pointer,))
         if any(f in owned_fields for f in fields):
             members = [("own", *m[1:]) if fields[i] in owned_fields and m[0] == "ptr" else m
@@ -184,6 +247,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         tags = {}      # owner declaration -> struct type of the pointee
         locals_ = {}   # int local -> event index of its defining load or test
         pointer_aliases = {}  # local descriptor pointer -> the descriptor operand it copies
+        entry_child = []      # the provider's premised child state, once its record is named
 
         def descriptor_ref(n):
             # A descriptor operand: a formal or &local, a local alias of one, or a
@@ -336,6 +400,27 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 if qual(v) == descriptor_pointer:
                     pointer_aliases[v["id"]] = descriptor_ref(init)
                     return False
+                cast = strip(init)
+                if provider and cast["kind"] == "CStyleCastExpr":
+                    # P2: the downcast names the premised entry record; it creates no resource.
+                    need(not tags and cast.get("castKind") == "BitCast" and
+                         qual(v) == entry["type_name"] + " *" and qual(cast) == qual(v) and
+                         ref(child(cast)) == entry["receiver"], "unsupported consumed receiver downcast")
+                    owners.add(v["id"])
+                    tags[v["id"]] = entry["type_name"]
+                    live[v["id"]] = True
+                    token = ("child", v["id"], entry["owned"])
+                    owners.add(token)
+                    if entry["spec"]["nullable"]:
+                        ok = next(choices, None)
+                        if ok is None:
+                            raise MoreChoices()
+                    else:
+                        ok = True
+                    live[token] = ok
+                    entry_child.append(v["id"])
+                    downcasts.add(v["id"])
+                    return False
                 token = owned(init)
                 if token is not None:
                     # Extraction: the local becomes the owner; the member is vacated.
@@ -416,7 +501,17 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 need(call_target(n) in rel_ids and len(n["inner"]) == 4, "unaccounted call")
                 args = n["inner"][1:]
                 d = descriptor_ref(args[r["descriptor"]])
-                size = literal_size(args[r["size"]])
+                size_arg = strip(args[r["size"]], "LValueToRValue")
+                if provider and size_arg["kind"] == "MemberExpr":
+                    # P4: the size is the premised extent member of the entry record.
+                    # Any size_t member of the entry record, bound exactly; whether it is the
+                    # premised extent member is judged by the engines (E6).
+                    owner, idx, members_ = member_of(size_arg)
+                    need(owner in entry_child and qual(size_arg) == "size_t" and members_[idx][0] in ("ulong", "ullong", "uint"),
+                         "release size is not a size member of the entry record")
+                    size = ("member", idx)
+                else:
+                    size = literal_size(args[r["size"]])
                 ptr = strip(args[r["base"]], "BitCast")
                 offset = 0
                 if ptr["kind"] == "BinaryOperator":
@@ -441,6 +536,10 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 need(var in owners, "branch does not test an acquired pointer")
                 events.append(("test", var, line(test)))
                 return any(visit(c) for c in ([yes] if live.get(var, False) != neg else no))
+            if k == "ReturnStmt" and provider:
+                need("inner" not in n, "void provider returns a value")
+                events.append(("return", None))
+                return True
             if k == "ReturnStmt":
                 value = child(n)
                 if value["kind"] == "IntegerLiteral":
@@ -452,7 +551,9 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 return True
             raise ValueError("unaccounted executable source operation " + k)
 
-        need(visit(body), "incomplete closed function path")
+        if not visit(body):
+            need(provider, "incomplete closed function path")
+            events.append(("return", None))
         return events
 
     paths = []
@@ -483,10 +584,10 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     instances = [h[1] for h in headers if h[:1] == ["allocator_instance"]]
     record_rows = [h for h in headers if h[0] in ("typed_record", "integer_record")]
     alignments = {h[1]: int(h[2]) for h in headers if h[:1] == ["allocator_alignment"]}
-    storage = [h for h in headers if h[:1] == ["aggregate_storage"]]
+    storage = [h for h in headers if h[:1] == ["aggregate_storage"] or (provider and h[:1] == ["aggregate_drop"])]
     owned_rows = {h[1]: (h[2], int(h[3])) for h in headers if h[:1] == ["owned_field"]}
     children = storage[0][3:] if storage else []
-    need(len(storage) <= 1 and (not storage or (storage[0][2] == "default" and
+    need(len(storage) <= 1 and (not storage or ((storage[0][2] == "default" or provider) and
                                                 sorted(children) == sorted(owned_rows))) and
          len(owned_rows) == len([h for h in headers if h[:1] == ["owned_field"]]),
          "owned members differ from the record's children")
@@ -503,10 +604,11 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     else:
         need(not record_rows and not alignments, "typed record premise without typed source access")
         members = []
-    need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "int", headers[1][2]]] and
+    need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "void" if provider else "int", headers[1][2]]] and
          all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot",
-                      "typed_record", "integer_record", "allocator_alignment", "aggregate_storage", "owned_field")
-             for h in headers) and len(instances) == len(set(instances)) == len(formals) and
+                      "typed_record", "integer_record", "allocator_alignment", "aggregate_storage", "owned_field") or
+             (provider and h[0] in ("aggregate_drop", "entry_record", "entry_descriptor", "entry_child"))
+             for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
          all(kinds.get(i) == "allocator" for i in instances) and
          all(kinds.get(k) == "symbol" for k in extents) and
          [h[1] for h in headers if h[0] == "slot"] == [str(n) for n in range(len(kinds))],
@@ -523,6 +625,12 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     def graph_path(choices):
         events, defs, live, loans = [], {}, {}, {}
         pc = 0
+        if provider:
+            # The premised child state: the same path choice as on the source side.
+            child_slot = next(iter(owned_rows), None)
+            ok = next(choices, None) if entry["spec"]["nullable"] else True
+            need(child_slot is not None and ok is not None, "graph entry child differs from the contract")
+            live[child_slot] = ok
         while True:
             ops = blocks[pc]
             for j, w in enumerate(ops):
@@ -564,6 +672,10 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     need(j == len(ops) - 1 and len(w) == 2, "malformed return")
                     events.append(("return", int(w[1])))
                     return events
+                if op == "return":
+                    need(provider and j == len(ops) - 1 and len(w) == 1, "malformed return")
+                    events.append(("return", None))
+                    return events
                 loc = int(w[-1][1:])
                 if op == "define_int":
                     defs[(str(pc), str(j))] = int(w[1])
@@ -582,6 +694,12 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     events.append(("copy", w[1], w[2], loc))
                 elif op == "allocator_invalidate":
                     events.append(("invalidate", w[1], loc))
+                elif op == "release_sized" and provider and len(w) == 12 and w[3] == "member":
+                    _, slot, d, _, rec, idx, ty, bits, bitoff, ob, oi, _ = w
+                    kind, width, offset, _ = members[int(idx)]
+                    need(rec == "0" and ty == kind and bits == str(width) and bitoff == str(offset * 8),
+                         "release size member differs from its declaration")
+                    events.append(("release", slot, d, ("member", int(idx)), defs[(ob, oi)], loc))
                 elif op == "release_sized":
                     _, slot, d, sb, si, ob, oi, _ = w
                     events.append(("release", slot, d, defs[(sb, si)], defs[(ob, oi)], loc))
@@ -635,6 +753,22 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
 
     # One bijection relates source declarations to graph slots on every path.
     binding = {formal: instance for formal, instance in zip(formals, instances)}
+    if provider:
+        # Entry declarations name exactly the contract's record, members, size,
+        # alignment and nullability; the premised storage is the declared instance.
+        drop, = storage
+        decl = {h[0]: h[1:] for h in headers if h[0] in ("entry_record", "entry_descriptor", "entry_child")}
+        literal = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
+        need(set(decl) == {"entry_record", "entry_descriptor", "entry_child"} and instances == [drop[2]] and
+             decl["entry_record"][0] == drop[1] and decl["entry_record"][1] == drop[2] and
+             literal.get(decl["entry_record"][2]) == entry["size"] and
+             decl["entry_record"][3] == str(entry["spec"]["alignment"]) and
+             decl["entry_descriptor"] == [str(entry["descriptor"]), drop[2]] and
+             decl["entry_child"] == [drop[3], str(entry["extent"]),
+                                     "nullable" if entry["spec"]["nullable"] else "live"] and
+             drop[3:] == [decl["entry_child"][0]] and owned_rows.get(drop[3]) == ("0", entry["owned"]),
+             "entry declarations differ from the consumed-record contract")
+        binding[("entry", "storage")] = drop[2]
     def bind(src, slot, kind):
         need(kinds.get(slot) == kind, "graph slot kind differs from source operand")
         if src in binding:
@@ -697,6 +831,14 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,
     # and the shape's root is the record owner that holds them.
+    if provider:
+        # The record and its child are bound by the contract and the entry
+        # declarations, whether or not the body names them.
+        need(len(downcasts) == 1, "provider does not name its entry record")
+        record_var = next(iter(downcasts))
+        need(bind(record_var, storage[0][1], "owner") and
+             bind(("child", record_var, entry["owned"]), storage[0][3], "owner"),
+             "downcast record is not the entry record")
     for slot, (rec, idx) in owned_rows.items():
         tokens_ = [s for s, g in binding.items() if g == slot]
         need(len(tokens_) == 1 and isinstance(tokens_[0], tuple) and tokens_[0][0] == "child" and
@@ -704,7 +846,12 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
              "owned member declaration differs from the source member")
     return {"source_sha256": sha(data), "graph_sha256": sha(graph.encode()),
             "feasible_source_paths": len(paths), "descriptor_formals": len(formals),
-            "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
+            **({"consumed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
+                                    "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
+                                    "nullable_child": entry["spec"]["nullable"]}} if provider else {}),
+            "checked": ("downcast to the container's first member, entry declarations against the contract and "
+                        "layout, " if provider else "") +
+                       "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
                        "released base displacement, null tests and literal results" +
                        (", typed record layout, declared alignment premise, member stores, loads and pointer tests, "
                         "descriptor member stores and reads, and the allocator operands that use them"

@@ -237,8 +237,20 @@ struct AllocatorPrimitive {
   // contract premise about the interface, not a property proved of its code.
   std::optional<unsigned> alignment = {};
 };
+// A consumed-record provider (entry contract E1-E7): the receiver formal is the
+// first member of a live container record whose ownership the call receives.
+struct ConsumedRecord {
+  unsigned receiver;
+  const RecordDecl *container;
+  QualType containerType;
+  const FieldDecl *firstMember, *descriptor, *owned, *extent;
+  bool nullable;
+  unsigned alignment;
+  std::string name; // the contract's spelling of the container type
+};
 struct ParameterEffects {
   std::optional<AllocatorPrimitive> allocator;
+  std::optional<ConsumedRecord> consumedRecord;
   std::vector<unsigned> allocatorParameters; // Closed caller descriptor formals.
   std::vector<unsigned> consumes;
   std::vector<unsigned> shared;
@@ -330,6 +342,73 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       parameters.allocator = AllocatorPrimitive{acquire, static_cast<unsigned>(*descriptor), static_cast<unsigned>(*size),
           acquire ? 0u : static_cast<unsigned>(*base), acquire && *copy == "same_instance", record,
           alignment ? std::optional<unsigned>(static_cast<unsigned>(*alignment)) : std::nullopt};
+      if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+      continue;
+    }
+    if (*effect == "consumed_record") {
+      // {receiver, container, first_member, alignment, descriptor, owned, nullable, extent}
+      const auto *clause = o->getObject("parameter");
+      const auto receiver = clause ? clause->getInteger("receiver") : std::nullopt;
+      const auto alignment = clause ? clause->getInteger("alignment") : std::nullopt;
+      const auto nullable = clause ? clause->getBoolean("nullable") : std::nullopt;
+      const auto container = clause ? clause->getString("container") : std::nullopt;
+      const auto first = clause ? clause->getString("first_member") : std::nullopt;
+      const auto descriptor = clause ? clause->getString("descriptor") : std::nullopt;
+      const auto owned = clause ? clause->getString("owned") : std::nullopt;
+      const auto extent = clause ? clause->getString("extent") : std::nullopt;
+      if (!checked || selected.empty() || *name != selected || !clause || clause->size() != 8 || !receiver ||
+          *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 || (*alignment & (*alignment - 1)) ||
+          !nullable || !container || !first || !descriptor || !owned || !extent || fn->getNumParams() != 1 ||
+          !fn->getReturnType()->isVoidType())
+        return refuseDecl(fn, "malformed consumed-record contract");
+      const auto *formal = fn->getParamDecl(0);
+      const auto *base = handle(formal->getOriginalType()) ? formal->getType()->getPointeeType()->getAsRecordDecl() : nullptr;
+      if (!base || formal->getType()->getPointeeType().hasQualifiers())
+        return refuseDecl(formal, "consumed receiver is not an unqualified record pointer");
+      // The container is named by its typedef or struct tag; exactly one complete definition.
+      const RecordDecl *record = nullptr;
+      QualType object;
+      for (auto *d : ctx.getTranslationUnitDecl()->decls()) {
+        const RecordDecl *candidate = nullptr;
+        QualType type;
+        if (auto *td = dyn_cast<TypedefNameDecl>(d); td && td->getName() == *container) {
+          type = td->getUnderlyingType();
+          candidate = type->getAsRecordDecl();
+        } else if (auto *rd = dyn_cast<RecordDecl>(d); rd && rd->getName() == *container &&
+                   rd->isCompleteDefinition()) {
+          candidate = rd;
+          type = ctx.getCanonicalTagType(rd);
+        }
+        if (!candidate || !(candidate = candidate->getDefinition())) continue;
+        if (record && record != candidate) return refuseDecl(fn, "ambiguous consumed container");
+        record = candidate;
+        object = type;
+      }
+      if (!record || !record->isStruct() || record->hasAttrs() || record->field_empty())
+        return refuseDecl(fn, "unresolved consumed container");
+      ConsumedRecord entry{static_cast<unsigned>(*receiver),record,object,nullptr,nullptr,nullptr,nullptr,*nullable,
+                           static_cast<unsigned>(*alignment),container->str()};
+      for (auto *field : record->fields()) {
+        if (field->getName() == *first) entry.firstMember = field;
+        if (field->getName() == *descriptor) entry.descriptor = field;
+        if (field->getName() == *owned) entry.owned = field;
+        if (field->getName() == *extent) entry.extent = field;
+      }
+      // E2: the receiver's record is exactly the container's first member, at offset 0.
+      if (!entry.firstMember || *record->field_begin() != entry.firstMember || ctx.getFieldOffset(entry.firstMember) != 0 ||
+          entry.firstMember->getType().hasQualifiers() ||
+          !entry.firstMember->getType()->getAsRecordDecl() ||
+          entry.firstMember->getType()->getAsRecordDecl()->getDefinition() != base->getDefinition())
+        return refuseDecl(fn, "consumed receiver is not the container's first member");
+      if (!entry.descriptor || !entry.owned || !entry.extent || entry.owned == entry.descriptor ||
+          entry.extent->getType().hasQualifiers() || !ctx.hasSameType(entry.extent->getType(), ctx.getSizeType()) ||
+          !entry.owned->getType()->isObjectPointerType() || entry.owned->getType().hasQualifiers() ||
+          !entry.descriptor->getType()->isPointerType() || entry.descriptor->getType().hasQualifiers())
+        return refuseDecl(fn, "consumed-record members differ from contract");
+      if (*alignment % ctx.getTypeAlignInChars(object).getQuantity())
+        return refuseDecl(fn, "entry alignment below the container's alignment");
+      parameters.consumedRecord = entry;
+      parameters.closedScalar = true;
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
       continue;
     }
@@ -532,6 +611,13 @@ struct Lower {
     bool uniform = true;
     for (auto *f : record->fields()) {
       const auto type = f->getType();
+      // P5: in a consumed-record provider, nested record and array members stay outside
+      // the modeled inventory. They carry no cell, evidence or authority, and no
+      // access to them is admitted; only the record's extent and alignment cover them.
+      if (allowUnmodeled && f->getIdentifier() && !f->isBitField() && (type->isRecordType() || type->isArrayType())) {
+        unmodeledMembers.insert(f);
+        continue;
+      }
       const bool descriptor = descriptorMember(f);
       const bool owned = ownedMembers.count(f) != 0;
       const bool pointer = descriptor || owned || dataPointerMember(f);
@@ -703,7 +789,8 @@ struct Lower {
     if (const auto *member = dyn_cast<MemberExpr>(e)) {
       const auto *base = member->isArrow() ? dyn_cast_or_null<ParmVarDecl>(binding(member->getBase())) :
                                              binding(member->getBase());
-      if (!base || !descriptorSlots.count(base) || (member->isArrow() != isa<ParmVarDecl>(base))) return nullptr;
+      if (!base || base == consumedReceiver || !descriptorSlots.count(base) ||
+          (member->isArrow() != isa<ParmVarDecl>(base))) return nullptr;
       return base;
     }
     if (const auto *deref = dyn_cast<UnaryOperator>(e); deref && deref->getOpcode() == UO_Deref) {
@@ -753,7 +840,7 @@ struct Lower {
     return descriptorOperand(e,record);
   }
   IntProjection descriptorProjection(const FieldDecl *field) const {
-    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), 0,
+    return {program.integerRecord ? program.integerRecord->record : 0, memberOrdinal(field), 0,
             ctx.getFieldOffset(field), "desc"};
   }
   bool mentionsOwner(const Stmt *s) const {
@@ -764,8 +851,106 @@ struct Lower {
       if (mentionsOwner(child)) return true;
     return false;
   }
+  // ---- Consumed-record provider entry (P1-P5) ----
+  // The entry premises E1-E7 of the bound contract become the program's entry
+  // inventory: premised descriptor storage (an instance), the record owner slot
+  // with its captured extent and alignment, and the owned child related to the
+  // extent member. Nothing is acquired; every entry resource must be discharged.
+  const ConsumedRecord *consumedEntry = nullptr;
+  const ParmVarDecl *consumedReceiver = nullptr;
+  const VarDecl *consumedRecordVar = nullptr;
+  unsigned consumedRoot = 0;
+  bool allowUnmodeled = false;
+  std::set<const FieldDecl *> unmodeledMembers;
+  // A member's ordinal among the modeled members of its record (D1 layout order).
+  unsigned memberOrdinal(const FieldDecl *field) const {
+    unsigned n = 0;
+    for (const auto *g : field->getParent()->fields()) {
+      if (g == field) return n;
+      if (!unmodeledMembers.count(g)) ++n;
+    }
+    return n;
+  }
+  void allocatorTrust() {
+    for (const auto &[callee,effects] : *bound)
+      if (effects.allocator)
+        trust.insert(callee->getNameAsString() + (effects.allocator->acquire ?
+          "=crust.allocator.acquire: from the instance designated by formal " + std::to_string(effects.allocator->descriptor) +
+          ", a fresh base of exactly the requested extent (formal " + std::to_string(effects.allocator->size) + ") or null" +
+          (effects.allocator->copyPreservesInstance ? "; a whole-descriptor copy designates the same instance" : "; copies designate no instance") :
+          "=crust.allocator.release: consumes the live base (formal " + std::to_string(effects.allocator->base) +
+          ") acquired from the instance designated by formal " + std::to_string(effects.allocator->descriptor) +
+          " with its captured extent (formal " + std::to_string(effects.allocator->size) + ")"));
+  }
+  bool bindConsumed(const FunctionDecl *fn, const ConsumedRecord &e) {
+    const auto *formal = fn->getParamDecl(e.receiver);
+    if (!interfaceFor(descriptorRecord(e.descriptor->getType()->getPointeeType())))
+      return fail(e.descriptor->getLocation(),"entry descriptor member has no declared allocator interface");
+    if (ownedMembers.size() || program.integerRecord || program.aggregate)
+      return fail(fn->getLocation(),"consumed record combined with another record");
+    consumedEntry = &e;
+    consumedReceiver = formal;
+    const auto storage = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({e.descriptor->getNameAsString() + "-storage",Kind::Allocator});
+    program.allocatorInstances.insert(storage);
+    // The receiver formal keys the premised storage in the descriptor tables; it is
+    // never itself a descriptor operand or place (descriptorPlace refuses it).
+    descriptorSlots.emplace(formal,storage);
+    designation[formal] = storage;
+    declaredInstances.push_back(storage);
+    consumedRoot = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({formal->getNameAsString(),Kind::Owner});
+    const auto bytes = static_cast<uint64_t>(ctx.getTypeSizeInChars(e.containerType).getQuantity());
+    const auto key = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({"extent",Kind::Symbol});
+    program.literals.push_back({key,bytes});
+    program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
+    ownedMembers.insert(e.owned);
+    allowUnmodeled = true;
+    if (!bindIntegerLayout(e.container,e.containerType,static_cast<int64_t>(bytes))) return false;
+    if (unmodeledMembers.count(e.descriptor) || unmodeledMembers.count(e.owned) || unmodeledMembers.count(e.extent))
+      return fail(fn->getLocation(),"consumed-record member outside the modeled layout");
+    const auto child = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({e.owned->getNameAsString(),Kind::Owner});
+    ownedChildSlots[e.owned] = child;
+    program.ownedFields[child] = {program.integerRecord->record,memberOrdinal(e.owned)};
+    AggregateResult shape;
+    shape.root = consumedRoot;
+    shape.allocator = storage;
+    shape.fields = {child};
+    shape.mode = PackageMode::Consume;
+    program.aggregate = shape;
+    program.voidResult = true;
+    EntryRecord entry{consumedRoot,storage,key,e.alignment};
+    entry.descriptor = std::make_pair(memberOrdinal(e.descriptor),storage);
+    entry.child = EntryChild{child,memberOrdinal(e.extent),e.nullable};
+    program.entryRecord = entry;
+    const auto &type = e.name;
+    const auto prefix = fn->getNameAsString() + "." + formal->getNameAsString() + "=crust.entry.";
+    const auto r = "R->";
+    trust.insert(prefix + "E1 record " + type + ": a live allocation R holding a complete " + type +
+                 " object; captured extent " + std::to_string(bytes) + " bytes; base aligned to at least " +
+                 std::to_string(e.alignment) + " bytes (an entry precondition, not established by any cast)");
+    trust.insert(prefix + "E2 first member: " + formal->getNameAsString() + " is &R->" + e.firstMember->getNameAsString() +
+                 " (first member at offset 0, checked against the source); the object at " + formal->getNameAsString() +
+                 " is that member of R (premised)");
+    trust.insert(prefix + "E3 ownership: the caller transfers R and every child R owns; all are discharged at every normal exit");
+    trust.insert(prefix + "E4 descriptor: " + r + e.descriptor->getNameAsString() +
+                 " references descriptor storage that stays valid, live and unmodified by other agents during the call and "
+                 "designates the instance that captured R and its child");
+    trust.insert(prefix + "E5 owned child: " + r + e.owned->getNameAsString() +
+                 (e.nullable ? " is null, or" : " is") + " a live allocation owned by R through that member, captured from the same instance" +
+                 (e.nullable ? " (both states verified)" : ""));
+    trust.insert(prefix + "E6 extent: when " + r + e.owned->getNameAsString() + " is live, " + r + e.extent->getNameAsString() +
+                 " equals its captured extent; the relation names this member and this child and ends at any write, move or release of either");
+    trust.insert(prefix + "E7 permissions: no outstanding loan or view of R or its child at entry");
+    allocatorTrust();
+    return true;
+  }
   bool bindDescriptors(const FunctionDecl *fn) {
     const auto entry = bound ? bound->find(fn->getCanonicalDecl()) : BoundEffects::const_iterator{};
+    if (bound && entry != bound->end() && entry->second.consumedRecord)
+      return bindConsumed(fn,*entry->second.consumedRecord);
     if (!bound || entry == bound->end() || entry->second.allocatorParameters.empty()) return true;
     for (unsigned ordinal : entry->second.allocatorParameters) {
       const auto *formal = fn->getParamDecl(ordinal);
@@ -869,7 +1054,19 @@ struct Lower {
     const auto *d = evalDescriptor(c->getArg(prim.descriptor),prim.record);
     if (!d) return fail(loc,"unsupported allocator descriptor operand");
     const auto bytes = sizeLiteral(c->getArg(prim.size));
-    if (!bytes) return fail(loc,"release requires a positive literal size operand");
+    // P4: in a consumed-record provider, the size may be the record's premised extent member.
+    std::optional<IntProjection> sizeMember;
+    if (!bytes && consumedEntry && consumedRecordVar)
+      if (const auto *m = dyn_cast<MemberExpr>(c->getArg(prim.size)->IgnoreParenImpCasts()))
+        if (const auto *f = m->isArrow() && binding(m->getBase()) == consumedRecordVar ?
+                dyn_cast<FieldDecl>(m->getMemberDecl()) : nullptr;
+            f && !unmodeledMembers.count(f) && ctx.hasSameType(f->getType(),ctx.getSizeType()))
+          // Any size_t member of the record; the engines admit it only while it is the
+          // member related to this child (the premised extent member, E6).
+          sizeMember = IntProjection{program.integerRecord->record,memberOrdinal(f),
+                                     static_cast<unsigned>(ctx.getTypeSize(f->getType())),
+                                     ctx.getFieldOffset(f),scalarSignatureType(ctx,f->getType())};
+    if (!bytes && !sizeMember) return fail(loc,"release requires a positive literal size operand");
     // The released pointer is a tracked base, or a byte-pointer displacement of one.
     const Expr *pointer = c->getArg(prim.base)->IgnoreParens();
     if (const auto *cast = dyn_cast<ImplicitCastExpr>(pointer); cast && cast->getCastKind() == CK_BitCast)
@@ -890,15 +1087,19 @@ struct Lower {
     if (!child && (!slots.count(owner) || program.slots[slots.at(owner)].kind != Kind::Owner))
       return fail(loc,"release requires a tracked allocation base");
     const unsigned released = child ? *child : slots.at(owner);
+    if (sizeMember && !child) return fail(loc,"member-sized release of a non-owned pointer");
     const unsigned size = program.blocks[current].instructions.size();
-    emit(Op::DefineInt,0,0,loc);
-    program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(*bytes);
+    if (!sizeMember) {
+      emit(Op::DefineInt,0,0,loc);
+      program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(*bytes);
+    }
     const unsigned displacement = program.blocks[current].instructions.size();
     emit(Op::DefineInt,0,0,loc);
     program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(offset);
     emit(Op::ReleaseSized,released,descriptorSlots.at(d),loc);
     auto& op = program.blocks[current].instructions.back();
-    op.value = DefinitionSite{current,size};
+    if (sizeMember) op.projection = *sizeMember;
+    else op.value = DefinitionSite{current,size};
     op.offset = DefinitionSite{current,displacement};
     return true;
   }
@@ -1073,7 +1274,7 @@ struct Lower {
       program.aggregate.emplace();
       program.aggregate->mode.reset();
       program.aggregate->root = root;
-    } else if (program.aggregate->mode || program.aggregate->root != root) {
+    } else if ((program.aggregate->mode && !consumedEntry) || program.aggregate->root != root) {
       fail(member->getExprLoc(),"owned members require one record owner");
       return std::nullopt;
     }
@@ -1081,7 +1282,7 @@ struct Lower {
     if (inserted) {
       program.slots.push_back({field->getNameAsString(),Kind::Owner});
       program.aggregate->fields.push_back(it->second);
-      program.ownedFields[it->second] = {program.integerRecord->record,field->getFieldIndex()};
+      program.ownedFields[it->second] = {program.integerRecord->record,memberOrdinal(field)};
     }
     return it->second;
   }
@@ -1393,12 +1594,12 @@ struct Lower {
     return true;
   }
   IntProjection pointerProjection(const FieldDecl *field) const {
-    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), 0,
+    return {program.integerRecord ? program.integerRecord->record : 0, memberOrdinal(field), 0,
             ctx.getFieldOffset(field), "ptr"};
   }
   IntProjection project(const FieldDecl *field) const {
     // This profile introduces exactly one record, designated by the formal.
-    return {program.integerRecord ? program.integerRecord->record : 0, field->getFieldIndex(), ctx.getIntWidth(field->getType()), ctx.getFieldOffset(field), scalarSignatureType(ctx,field->getType())};
+    return {program.integerRecord ? program.integerRecord->record : 0, memberOrdinal(field), ctx.getIntWidth(field->getType()), ctx.getFieldOffset(field), scalarSignatureType(ctx,field->getType())};
   }
   bool body(const FunctionDecl *fn) {
     if (closedScalar() && !inLocalProvider && !bindDescriptors(fn)) return false;
@@ -2061,6 +2262,21 @@ struct Lower {
         if (v->getType()->isStructureType())
           if (const auto *prim = interfaceFor(descriptorRecord(v->getType())))
             return declareDescriptor(v,*prim);
+        if (consumedEntry && !consumedRecordVar)
+          if (const auto *cast = dyn_cast<CStyleCastExpr>(v->getInit()->IgnoreParens())) {
+            // P2: `T *r = (T *)receiver;` names the premised container record. It creates
+            // no resource: r and the receiver designate the one entry record.
+            const auto *ref = dyn_cast<DeclRefExpr>(cast->getSubExpr()->IgnoreParenImpCasts());
+            if (cast->getCastKind() != CK_BitCast || !ref || ref->getDecl() != consumedReceiver ||
+                !v->getType()->isPointerType() || v->getType().hasQualifiers() ||
+                !ctx.hasSameType(v->getType()->getPointeeType(),consumedEntry->containerType))
+              return fail(loc,"unsupported consumed receiver downcast");
+            slots.emplace(v,consumedRoot);
+            instanceRecords[v].push_back({consumedEntry->container,designation[consumedReceiver].value_or(0),std::nullopt,""});
+            fieldReferences[{v,consumedEntry->descriptor}] = consumedReceiver;
+            consumedRecordVar = v;
+            return true;
+          }
         if (const auto *c = acquisitionCall(v->getInit())) return acquireInto(v,c);
         if (const auto child = ownedChild(v->getInit())) {
           // Extraction: the local becomes the owner and the field is vacated.
@@ -2206,7 +2422,7 @@ struct Lower {
           const auto *field = cast<FieldDecl>(member->getMemberDecl());
           if (const auto *c = acquisitionCall(b->getRHS()))
             return acquireInto(nullptr,c,*child,OwnedFieldDestination{program.aggregate->root,
-                               program.integerRecord->record,field->getFieldIndex()});
+                               program.integerRecord->record,memberOrdinal(field)});
           if (const auto value = pointerConstant(b->getRHS()); value && !*value) {
             emit(Op::SetNull,*child,0,loc);
             return true;
@@ -2347,7 +2563,8 @@ struct Lower {
     if (auto *r = dyn_cast<ReturnStmt>(s)) {
       if (closedScalar() || inspection) {
         if (!r->getRetValue()) {
-          if (!inLocalProvider || program.localEntries.empty() || !program.localEntries.rbegin()->second.returnsVoid)
+          if (!consumedEntry && (!inLocalProvider || program.localEntries.empty() ||
+                                 !program.localEntries.rbegin()->second.returnsVoid))
             return fail(loc,"missing scalar return");
           current = fresh();
           return true;

@@ -161,10 +161,14 @@ def replay_invocation(lean, graph):
                                   env=env,capture_output=True,text=True,timeout=60)
         need(replayed.returncode == 0 and replayed.stdout == "accepted\n",
              "independent invocation replay refused")
-    engine = "Lean ResourceCFG.checkLocalBlocks" if "\nlocal_entry " in graph else "Lean ResourceCFG.safeInvocation"
+    provider = "\nscalar_function void " in graph
+    engine = ("Lean ResourceCFG.safeProviderInvocation" if provider else
+              "Lean ResourceCFG.checkLocalBlocks" if "\nlocal_entry " in graph else "Lean ResourceCFG.safeInvocation")
+    scope = ("consumed-record provider replayed from every premised entry state (E1-E7)" if provider else
+             "closed single-program invocation under bound allocator premises")
     return {"engine":engine, "version":version, "verdict":"accepted",
             **_model_fields(compiled),
-            "graph_sha256":sha(graph.encode()), "scope":"closed single-program invocation under bound allocator premises"}
+            "graph_sha256":sha(graph.encode()), "scope":scope}
 
 
 def replay_write_provider(lean, graph, *, caller_graph=None, entry=None, expected_return=None):
