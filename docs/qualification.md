@@ -374,6 +374,90 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## Checked provider composition (2026-12-05)
+
+[Checked provider composition](composition.md) adds two checks:
+
+- `contracts/composition-graphs`: 19 hand-written producer and consumer graph
+  pairs judged by Lean `compose-run`.
+- `contracts/composition`: source pairs over both synthetic interfaces, with
+  the independent source binding (one configured translation unit only).
+
+**Engines.** Composition is checked by Lean `checkComposition` only; it has no
+native counterpart and is not described as verified by two engines. Each
+provider is verified by the native kernel and Lean. The report and the Keel
+assessment record this as `composition_engine` and `provider_verification`.
+
+It also extends the Keel factory assessment.
+
+**Graph pairs (19).**
+
+- **Accepted (5):**
+  - different slot numbering and member ordinals, every exit;
+  - literal-sized exits only;
+  - a retired temporary in the producer's history;
+  - a consumer needing extent evidence when every exit has it.
+- **Rejected (9):** the consumer needs extent evidence and one of the two exits
+  lacks it, plus these producer and consumer faults:
+  - **producer:** `cap` overwritten after the relation; a live loan at export;
+    an extra live allocation; descriptor storage invalidated; the descriptor
+    cell naming other storage; the child from another instance;
+  - **consumer:** the record released with a wrong size; the child released
+    twice; the child leaked.
+- **Unsupported (5):** alignment 16; another record size; another extent
+  member; the descriptor at another offset; a consumer outside the composed
+  profile.
+
+**Source pairs.**
+
+- `pool_pair_make → pool_pair_dispose` (`pool_pair.c`) and
+  `arena_pair_make → arena_pair_dispose` (`arena_pair.c`) are accepted and
+  bound, each within one configured translation unit.
+- `pool_pair_make → pool_pair_dispose_len` is unsupported, and the binding is
+  refused (different extent member).
+- **Cross-translation-unit pairs are refused:** `pool_factory → pool_dispose`
+  and `pool_fixed → pool_dispose` (abstract composition accepted, source
+  binding refused), and `pool_factory → pool_twin`, whose container is a
+  structurally identical declaration in another unit.
+- The pool producer against the arena consumer is refused (different
+  containers).
+- A consumer reading a member outside the profile is refused at lowering.
+- **Coordinated corruption:** with the extent premise moved to `max_size` on
+  both sides, the engines and the abstract composition accept, and the source
+  binding refuses it: "the producer graph's extent ordinal is not member
+  `cap`".
+
+**Keel.** The factory remains refused (`CR008` at line 67). Under the
+labelled hypothetical alignment premise only:
+
+- `compose-run` from every transported factory exit to `buf_destroy`:
+  **accepted**;
+- source binding: **bound** (same translation unit, `KlHttpBufReader`, members
+  `alloc`/`data`/`cap`);
+- not counted.
+
+**Release tier on arm64 macOS:** 70 passed, 0 failed, 0 blocked, in 4,060 s
+including the model build. The composition checks take 4.9 s (graphs) and
+52.2 s (sources); the Keel assessment takes 18.2 s.
+
+- **Production evidence:**
+  - production-function 4, unchanged;
+  - production-interface-caller 2;
+  - production-refusal-assessment 1 (not counted);
+  - production-lifecycle 0.
+
+**Receipts.** 62 receipts were compared with the factory regression; all are
+identical in every compared field.
+
+**Lean compile.** 1,521 s, against 1,372 s for the factory model (not strictly
+isolated from other light work). The closure changed no Lean or kernel source.
+
+**Toolchain.** `/private/tmp/crust-lean-419` was verified against the
+persistent manifest (4,581 files) before the run.
+
+**Identity.** The regressed snapshot equals the working tree; this section was
+written after the run.
+
 ## Factory route: Keel buffer-reader factory (2026-12-05)
 
 [Exported-record construction](exported-records.md) adds three checks:

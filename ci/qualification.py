@@ -151,6 +151,13 @@ def inventory():
              run="python3 tests/contracts/exported_records/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/exported_records",
              note="exported-record construction synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
+        dict(id="contracts/composition-graphs", tier="self-contained", group="contracts", needs=["lean"],
+             run="python3 tests/contracts/exported_records/composition_graphs.py --lean {lean} --modules {modules}",
+             note="checked provider composition; hand-written producer/consumer pairs judged by Lean compose-run"),
+        dict(id="contracts/composition", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/exported_records/composition.py --clang {clang} --audit {audit} "
+                 "--driver {driver} --lean {lean} --modules {modules} --results {results}/composition",
+             note="checked provider composition over the D3a synthetic interfaces with source binding; not production evidence"),
         dict(id="contracts/entry-trust-inventory", tier="self-contained", group="contracts", needs=[],
              run="python3 tests/contracts/entry_trust/inventory.py",
              note="consumed-record entry premises E1-E7: receipt text derived from the contract; omissions refused"),
@@ -182,7 +189,7 @@ def inventory():
         dict(id="external/production-factory-keel-assessment", tier="external", group="production",
              evidence="production-refusal-assessment", needs=["lean", "build", "keel"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/factory_assessment.py --root {keel} --driver {driver} --lean {lean} "
-                 "--system {system} --modules {modules} --results {results}/factory_assessment",
+                 "--system {system} --modules {modules} --clang {clang} --audit {audit} --results {results}/factory_assessment",
              note="the unmodified Keel factory must be refused without an established allocator alignment "
                   "contract; the conditional assessment is never counted as production evidence"),
     ]
