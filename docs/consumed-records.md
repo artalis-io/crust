@@ -28,6 +28,25 @@ No opaque member kind was needed for P5.
 No new trusted primitive or axiom was added. The entry premises are recorded
 in the receipt's trust inventory as `crust.entry.E1` … `E7`.
 
+**How the trust inventory is derived.**
+
+- Lowering reports each premise only as a structured key, such as
+  `E1 record=KlHttpBufReader extent=72 alignment=8`.
+- `src/contracts/entry_premises.py` derives two things from the contract
+  row's `entry` object, the formal and the independently probed record size:
+  - the keys lowering must report;
+  - the receipt text.
+- The driver refuses the provider unless the reported keys equal the derived
+  ones and the text states every element of the frozen contract (`REQUIRED`).
+- The text therefore has a single source and cannot drift from the contract.
+- `contracts/entry-trust-inventory` checks every committed provider receipt
+  against its contract. It also confirms that omitting, re-parameterizing or
+  adding any key, and deleting any required element, is detected (112
+  mutations).
+
+The first committed receipt (`d09dbee`) omitted six frozen elements and was
+corrected in place: see [qualification.md](qualification.md).
+
 ## Entry contract (frozen)
 
 The contract is in

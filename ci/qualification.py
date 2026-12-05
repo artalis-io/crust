@@ -142,6 +142,9 @@ def inventory():
         dict(id="contracts/consumed-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/consumed_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="consumed-record providers (entry premises E1-E7); hand-written graphs, kernel and Lean must agree"),
+        dict(id="contracts/entry-trust-inventory", tier="self-contained", group="contracts", needs=[],
+             run="python3 tests/contracts/entry_trust/inventory.py",
+             note="consumed-record entry premises E1-E7: receipt text derived from the contract; omissions refused"),
         dict(id="contracts/consumed-records", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/consumed_records/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/consumed_records",

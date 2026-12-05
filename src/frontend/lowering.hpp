@@ -927,23 +927,16 @@ struct Lower {
     program.entryRecord = entry;
     const auto &type = e.name;
     const auto prefix = fn->getNameAsString() + "." + formal->getNameAsString() + "=crust.entry.";
-    const auto r = "R->";
-    trust.insert(prefix + "E1 record " + type + ": a live allocation R holding a complete " + type +
-                 " object; captured extent " + std::to_string(bytes) + " bytes; base aligned to at least " +
-                 std::to_string(e.alignment) + " bytes (an entry precondition, not established by any cast)");
-    trust.insert(prefix + "E2 first member: " + formal->getNameAsString() + " is &R->" + e.firstMember->getNameAsString() +
-                 " (first member at offset 0, checked against the source); the object at " + formal->getNameAsString() +
-                 " is that member of R (premised)");
-    trust.insert(prefix + "E3 ownership: the caller transfers R and every child R owns; all are discharged at every normal exit");
-    trust.insert(prefix + "E4 descriptor: " + r + e.descriptor->getNameAsString() +
-                 " references descriptor storage that stays valid, live and unmodified by other agents during the call and "
-                 "designates the instance that captured R and its child");
-    trust.insert(prefix + "E5 owned child: " + r + e.owned->getNameAsString() +
-                 (e.nullable ? " is null, or" : " is") + " a live allocation owned by R through that member, captured from the same instance" +
-                 (e.nullable ? " (both states verified)" : ""));
-    trust.insert(prefix + "E6 extent: when " + r + e.owned->getNameAsString() + " is live, " + r + e.extent->getNameAsString() +
-                 " equals its captured extent; the relation names this member and this child and ends at any write, move or release of either");
-    trust.insert(prefix + "E7 permissions: no outstanding loan or view of R or its child at entry");
+    // Structured premise keys only: the receipt text is derived from the contract's
+    // entry object (src/contracts/entry_premises.py), which requires exactly these keys.
+    trust.insert(prefix + "E1 record=" + type + " extent=" + std::to_string(bytes) +
+                 " alignment=" + std::to_string(e.alignment));
+    trust.insert(prefix + "E2 first_member=" + e.firstMember->getNameAsString());
+    trust.insert(prefix + "E3 transfer");
+    trust.insert(prefix + "E4 descriptor=" + e.descriptor->getNameAsString());
+    trust.insert(prefix + "E5 owned=" + e.owned->getNameAsString() + " nullable=" + (e.nullable ? "1" : "0"));
+    trust.insert(prefix + "E6 owned=" + e.owned->getNameAsString() + " extent=" + e.extent->getNameAsString());
+    trust.insert(prefix + "E7 loans=none");
     allocatorTrust();
     return true;
   }

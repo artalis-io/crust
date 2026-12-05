@@ -1,0 +1,127 @@
+"""Entry premises E1-E7 of a consumed-record provider: the trust inventory.
+
+The authoritative representation of a provider's entry contract is its
+contract row's `entry` object (container, first member, alignment, descriptor,
+owned and extent members, nullability), together with the function, its
+formal and the record's size. Lowering reports which premises its graph relies
+on as structured keys only. This module derives both:
+
+* `keys` is what lowering must report, exactly. A missing, extra or
+  differently parameterized premise is refused before any receipt is written.
+* `render` is the receipt text, derived from the same representation.
+
+`REQUIRED` lists, per premise, the elements of the frozen contract
+(docs/production/buf-destroy-provider.md §3) that every rendering must state.
+The `contracts/entry-trust-inventory` check enforces it.
+"""
+
+PREFIX = "crust.entry."
+
+
+def keys(function, formal, entry, record_bytes):
+    """The structured premise keys lowering must report for this contract."""
+    e = entry
+    head = f"{function}.{formal}={PREFIX}"
+    return {
+        head + f"E1 record={e['container']} extent={record_bytes} alignment={e['alignment']}",
+        head + f"E2 first_member={e['first_member']}",
+        head + "E3 transfer",
+        head + f"E4 descriptor={e['descriptor']}",
+        head + f"E5 owned={e['owned']} nullable={int(bool(e['nullable']))}",
+        head + f"E6 owned={e['owned']} extent={e['extent']}",
+        head + "E7 loans=none",
+    }
+
+
+def render(function, formal, entry, record_bytes):
+    """The receipt's E1-E7 descriptions, in order."""
+    e = entry
+    t, f, r = e["container"], formal, "R->"
+    head = f"{function}.{formal}={PREFIX}"
+    child = r + e["owned"]
+    if e["nullable"]:
+        e5 = (f"{child} is either null, owning nothing, or a live allocation C owned by R through that member, "
+              f"captured from I with captured extent K > 0 (both states verified)")
+    else:
+        e5 = f"{child} is a live allocation C owned by R through that member, captured from I with captured extent K > 0"
+    return [
+        head + f"E1 record {t}: R is a live allocation holding exactly one complete {t} object; the record is the "
+               f"whole allocation, with captured extent {record_bytes} bytes (sizeof({t})); its layout is the "
+               f"configured, source-checked one; its base is aligned to at least {e['alignment']} bytes "
+               f"(an entry precondition, not established by any cast and not an allocator guarantee)",
+        head + f"E2 receiver: {f} is non-null and equals &R->{e['first_member']} (the first member, at offset 0, "
+               f"checked against the source); the object at {f} is that member of the live R of E1 (premised; "
+               f"offset 0 alone does not establish it); {f} and the downcast pointer designate one resource R "
+               f"with one owner",
+        head + "E3 ownership: the caller transfers R and every child R owns to the call, and all are discharged "
+               "at every normal exit; no other place owns R or its child, and none holds an outstanding loan of "
+               "either",
+        head + f"E4 descriptor: {r}{e['descriptor']} is initialized and references descriptor storage D that "
+               f"stays valid, live and unmodified by other agents during the call and designates allocator "
+               f"instance I; R and its child were captured from I; their captured provenance is fixed by this "
+               f"premise, independently of later contents of {r}{e['descriptor']}",
+        head + "E5 owned child: " + e5,
+        head + f"E6 extent: when C exists, {r}{e['extent']} holds K; the relation names this member of this "
+               f"record lifetime and this child's identity; any write to {r}{e['extent']}, and any move, release "
+               f"or replacement of C or R, ends it; {r}{e['extent']} keeps one authoritative representation, its "
+               f"typed cell",
+        head + "E7 permissions: no outstanding loan or view of R or its child at entry",
+    ]
+
+
+# Elements of the frozen contract each premise must state (case-sensitive
+# substrings, with {placeholders} filled from the contract row).
+REQUIRED = {
+    "E1": ["live allocation", "complete {container} object", "whole allocation", "captured extent {bytes} bytes",
+           "configured, source-checked", "aligned to at least {alignment} bytes", "not established by any cast",
+           "not an allocator guarantee"],
+    "E2": ["non-null", "&R->{first_member}", "offset 0", "checked against the source", "premised",
+           "one resource R with one owner"],
+    "E3": ["transfers R and every child", "discharged at every normal exit", "no other place owns",
+           "outstanding loan"],
+    "E4": ["R->{descriptor}", "unmodified by other agents", "designates allocator instance I",
+           "captured from I", "independently of later contents of R->{descriptor}"],
+    "E5": ["R->{owned}", "owned by R through that member", "captured from I", "K > 0"],
+    "E6": ["R->{extent} holds K", "this member", "this child's identity", "any write to R->{extent}",
+           "move, release or replacement of C or R", "one authoritative representation"],
+    "E7": ["no outstanding loan or view of R or its child at entry"],
+}
+NULLABLE_REQUIRED = ["either null, owning nothing", "both states verified"]
+
+
+def missing(lines, entry, record_bytes):
+    """Required elements absent from a rendered inventory, as (premise, element) pairs."""
+    fill = dict(entry, bytes=record_bytes)
+    by_premise = {}
+    for line in lines:
+        if PREFIX not in line:
+            continue
+        name = line.split(PREFIX, 1)[1].split(" ", 1)[0]
+        by_premise.setdefault(name, []).append(line)
+    gaps = []
+    for premise, elements in REQUIRED.items():
+        text = " ".join(by_premise.get(premise, []))
+        wanted = elements + (NULLABLE_REQUIRED if premise == "E5" and entry["nullable"] else [])
+        gaps += [(premise, w.format(**fill)) for w in wanted if w.format(**fill) not in text]
+    return gaps
+
+
+class Incomplete(ValueError):
+    """Lowering's premise keys differ from the contract's, or a rendering omits a required element."""
+
+
+def validate(trust, function, formal, entry, record_bytes):
+    """Replace lowering's premise keys in `trust` by the derived descriptions.
+
+    Refuses unless the reported keys are exactly the contract's and the
+    rendering states every required element."""
+    reported = {t for t in trust if "=" + PREFIX in t}
+    expected = keys(function, formal, entry, record_bytes)
+    if reported != expected:
+        raise Incomplete("entry trust inventory differs from the contract's entry premises: missing "
+                         f"{sorted(expected - reported)}, unexpected {sorted(reported - expected)}")
+    lines = render(function, formal, entry, record_bytes)
+    gaps = missing(lines, entry, record_bytes)
+    if gaps:
+        raise Incomplete(f"entry trust inventory omits required elements: {gaps}")
+    return sorted(set(trust) - reported) + lines

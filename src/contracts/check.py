@@ -424,10 +424,27 @@ def main():
                         raise Violation(checked.stderr[:500])
                     need(checked.returncode == 0 and checked.stdout == "native-invocation-checked\n",
                          "native invocation refused: " + checked.stderr[:500])
+                    trust_lines = sorted(lowered["trust"])
+                    if provider_row["effect"] == "consumed_record":
+                        # The entry premises are derived from the contract's entry object; lowering
+                        # must report exactly the premises that object determines (no omission).
+                        import entry_premises
+                        formals = [p.get("name") for d in ast.get("inner", []) if d.get("kind") == "FunctionDecl"
+                                   and d.get("name") == args.admit_function and any(
+                                       i.get("kind") == "CompoundStmt" for i in d.get("inner", []))
+                                   for p in d.get("inner", []) if p.get("kind") == "ParmVarDecl"]
+                        need(len(formals) == 1, "consumed-record provider needs exactly one named formal")
+                        record_bytes = correspondence["consumed_record"]["record_bytes"]
+                        entry = {k: v for k, v in provider_row["parameter"].items() if k != "receiver"}
+                        try:
+                            trust_lines = entry_premises.validate(trust_lines, args.admit_function, formals[0], entry,
+                                                                  record_bytes)
+                        except entry_premises.Incomplete as gap:
+                            need(False, str(gap))
                     proof = replay_invocation(args.lean.resolve(),lowered["ir"])
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
-                                  requires=sorted(lowered["trust"]) + ["no external interference with tracked allocations"],
+                                  requires=trust_lines + ["no external interference with tracked allocations"],
                                   ensures=(["every entry resource (the consumed record and any child it owns) is released "
                                             "on every feasible exit, under the stated entry premises",
                                             "each release names the live base, the instance designated by the record's "
