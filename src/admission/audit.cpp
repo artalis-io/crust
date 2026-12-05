@@ -457,6 +457,10 @@ public:
             for (const auto& t : lower.trust) trust.push_back(t);
             llvm::json::Object imports;
             for (auto [f,pc] : lower.externalEntries) imports[Syntax::nodeId(f)] = pc;
+            if (const auto form = crust::checkInstructionForms(lower.program); !form.code.empty()) {
+              diags.Report(fn->getLocation(),id) << ("lowered graph violates the instruction forms: " + form.message);
+              return;
+            }
             llvm::json::Object module{{"ir",crust::dump(lower.program)},{"trust",std::move(trust)}};
             if (!imports.empty()) module["unresolved_entries"] = std::move(imports);
             lowered[name] = std::move(module);

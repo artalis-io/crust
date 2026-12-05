@@ -414,14 +414,20 @@ class Translation:
         probe unit that includes the frozen source unchanged.
         """
         if not re.fullmatch(r"[A-Za-z_]\w*( [A-Za-z_]\w*)?", type_name) or \
-                not all(re.fullmatch(r"[A-Za-z_]\w*", m) for m in members):
+                not all(re.fullmatch(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)?", m) for m in members):
             raise ValueError("unsupported offsetof operand")
         return self._type_constants(source, list(members), "__builtin_offsetof", type_name)
 
     def _type_constants(self, source, types, operator, record=None):
         source = Path(source).resolve(strict=True)
         types = sorted(set(types))
-        if source not in self.sources or not all(re.fullmatch(r"[A-Za-z_][\w *]*(\[\d+\])*", t) for t in types):
+        # Object type names, a nested member designator (offsetof only), or a function
+        # pointer type name such as `int (*)(struct s *, size_t)`.
+        if source not in self.sources or not all(
+                re.fullmatch(r"[A-Za-z_][\w *]*(\[\d+\])*", t) or
+                (record is not None and re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_]\w*", t)) or
+                (record is None and re.fullmatch(r"[A-Za-z_][\w ]*\**\s*\(\*\)\([\w *,]*\)", t))
+                for t in types):
             raise ValueError("unsupported sizeof operand")
         probe = "#include \"%s\"\n" % source + "".join(
             "enum { crust_sizeof_probe_%d = %s(%s) };\n" % (i, operator, t if record is None else record + ", " + t)

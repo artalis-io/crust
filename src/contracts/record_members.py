@@ -65,7 +65,23 @@ def record_layout(tx, source, ast, tag, descriptor_types=()):
     return row, members, record["id"], [f["id"] for f in fields]
 
 
-def container_layout(tx, source, record, type_name, descriptor_types, owned_ids):
+def designator_struct(ast, spelling):
+    """The fields of `struct X` when every one is a named function pointer, else None."""
+    if not spelling.startswith("struct ") or spelling.endswith("*") or "[" in spelling:
+        return None
+    tag = spelling[len("struct "):]
+    defs = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
+            d.get("name") == tag and d.get("completeDefinition")]
+    if len(defs) != 1:
+        return None
+    fields = [c for c in defs[0].get("inner", []) if c["kind"] != "FullComment"]
+    if not fields or not all(f["kind"] == "FieldDecl" and f.get("name") and not f.get("isBitfield") and
+                             re.fullmatch(r"[^()]*\(\*\)\(.*\)", f["type"]["qualType"]) for f in fields):
+        return None
+    return fields
+
+
+def container_layout(tx, source, record, type_name, descriptor_types, owned_ids, ast=None):
     """The configured layout row of a consumed-record provider's container.
 
     `record` is the container's RecordDecl node (possibly anonymous, named by the
@@ -92,6 +108,51 @@ def container_layout(tx, source, record, type_name, descriptor_types, owned_ids)
     def unmodeled(f):
         plain = f["type"].get("desugaredQualType", f["type"]["qualType"])
         return plain.startswith(("struct ", "union ")) and not plain.endswith("*") or "[" in plain
+
+    # Exported-record construction (`ast` given): a nested struct of function pointers is
+    # flattened into write-only designator members, at offsets from a separate probe.
+    flat = {}
+    if ast is not None:
+        for f in fields:
+            inner = designator_struct(ast, f["type"].get("desugaredQualType", f["type"]["qualType"]))
+            if inner is not None:
+                flat[f["id"]] = inner
+    if flat:
+        result = []
+        for f in fields:
+            if f["id"] in flat:
+                inner = flat[f["id"]]
+                paths = [f["name"] + "." + g["name"] for g in inner]
+                where = tx.member_offsets(source, type_name, paths)
+                spelled = [g["type"]["qualType"] for g in inner]
+                widths, aligns = tx.type_sizes(source, spelled), tx.type_alignments(source, spelled)
+                result += [((f["id"], g["id"]), "fn", widths[t] * 8, where[p], aligns[t])
+                           for g, p, t in zip(inner, paths, spelled)]
+            elif not unmodeled(f):
+                result.append((f["id"], None, None, None, None))
+            else:
+                raise ValueError("unsupported nested member of an exported record")
+        plain = [f for f in fields if f["id"] not in flat]
+        spelled = [f["type"]["qualType"] for f in plain]
+        widths, aligns = tx.type_sizes(source, spelled), tx.type_alignments(source, spelled)
+        by_id = {f["id"]: f for f in plain}
+        members, ids = [], []
+        for key, kind, bits, offset, malign in result:
+            if kind is None:
+                f = by_id[key]
+                kind = member_type(f, descriptor_types)
+                need(kind is not None, "unsupported record representation")
+                if f["id"] in owned_ids:
+                    need(kind == "ptr", "owned member is not a data pointer")
+                    kind = "own"
+                bits, offset, malign = widths[f["type"]["qualType"]] * 8, offsets[f["name"]], aligns[f["type"]["qualType"]]
+            members.append((kind, bits, offset, malign))
+            ids.append(key)
+        need(all(bits == pointer_bits if kind in ("ptr", "desc", "own", "fn") else bits in (16, 32, 64)
+                 for kind, bits, _, _ in members), "unsupported member width")
+        row = ["typed_record", "0", str(size), str(align), str(pointer_bits),
+               *[f"{k}:{b}:{o}:{a}" for k, b, o, a in members]]
+        return row, members, ids, every
 
     modeled = [f for f in fields if not unmodeled(f)]
     need(all(member_type(f, descriptor_types) is not None for f in modeled), "unsupported record representation")

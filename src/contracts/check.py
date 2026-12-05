@@ -400,7 +400,7 @@ def main():
                                   bound_inspection={k:v for k,v in inspection.items() if not k.endswith("_decl")},
                                   lowering="cfg_constructed", source_correspondence=correspondence,
                                   production_analysis_tokens_sha256=token_digest, contracts_sha256=sha(supplied_contract))
-                elif configured and any(r["function"] == args.admit_function and (r["effect"] == "consumed_record" or (
+                elif configured and any(r["function"] == args.admit_function and (r["effect"] in ("consumed_record", "exported_record") or (
                                         r["effect"] == "scalar_function" and
                                         isinstance(r["parameter"],list) and r["parameter"]))
                                         for r in json.loads(contract_bytes)):
@@ -417,8 +417,9 @@ def main():
                                                         sizes=lambda t: tx.type_sizes(source, [t])[t],
                                                         records=cache(lambda tag, descriptors=(): record_layout(
                                                             tx, source, ast, tag, descriptors)),
-                                                        containers=lambda record, name, descriptors, owned:
-                                                            container_layout(tx, source, record, name, descriptors, owned))
+                                                        containers=lambda record, name, descriptors, owned, ast_=None:
+                                                            container_layout(tx, source, record, name, descriptors,
+                                                                             owned, ast_))
                     checked = subprocess.run([args.kernel],input=lowered["ir"],text=True,capture_output=True,timeout=30)
                     if checked.returncode == 1:
                         raise Violation(checked.stderr[:500])
@@ -445,7 +446,18 @@ def main():
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
                                   requires=trust_lines + ["no external interference with tracked allocations"],
-                                  ensures=(["every entry resource (the consumed record and any child it owns) is released "
+                                  ensures=(["every path returns NULL with nothing live, or the address of the constructed "
+                                            "record's first member, carrying the ownership of the record and its owned child",
+                                            "a successful exit satisfies every exit premise: the record is the whole "
+                                            "allocation from the premised instance with its premised alignment; its descriptor "
+                                            "member references the instance's storage; its owned child is installed, captured "
+                                            "from the instance with a positive extent, and related to the extent member, which "
+                                            "holds exactly that extent",
+                                            "these exit premises are E1-E7 of the consumed-record provider entry contract "
+                                            "except that alignment holds only through the declared allocator guarantee; "
+                                            "no production call sequence or lifecycle is established"]
+                                           if provider_row["effect"] == "exported_record" else
+                                           ["every entry resource (the consumed record and any child it owns) is released "
                                             "on every feasible exit, under the stated entry premises",
                                             "each release names the live base, the instance designated by the record's "
                                             "descriptor member and the captured extent (for the child, the premised extent member)",
@@ -456,7 +468,10 @@ def main():
                                             "each release names the live base, the captured extent and the acquiring instance"]),
                                   **({"evidence_class": "production-function provider under explicit entry premises; "
                                                         "not lifecycle evidence"}
-                                     if provider_row["effect"] == "consumed_record" else {}),
+                                     if provider_row["effect"] == "consumed_record" else
+                                     {"evidence_class": "production-function factory under explicit formal premises; "
+                                                        "successful exit established, not lifecycle evidence"}
+                                     if provider_row["effect"] == "exported_record" else {}),
                                   arithmetic="no_whole_cfg_arithmetic_claim",
                                   production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(supplied_contract))
                 elif configured and any(r["function"] == args.admit_function and r["effect"] == "scalar_function"

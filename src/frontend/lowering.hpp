@@ -248,9 +248,25 @@ struct ConsumedRecord {
   unsigned alignment;
   std::string name; // the contract's spelling of the container type
 };
+// A factory that exports one record from a declared allocator instance through its
+// first member (the exported-record route). The exit premises mirror a consumed-
+// record provider's entry premises. Other formals are discarded or one converted input.
+struct ExportedRecord {
+  unsigned allocator;
+  std::set<unsigned> discarded;
+  std::optional<unsigned> input;
+  const RecordDecl *container;
+  QualType containerType;
+  const FieldDecl *firstMember, *descriptor, *owned, *extent;
+  unsigned alignment;
+  std::string name;
+};
 struct ParameterEffects {
   std::optional<AllocatorPrimitive> allocator;
   std::optional<ConsumedRecord> consumedRecord;
+  std::optional<ExportedRecord> exportedRecord;
+  // A pure query of a descriptor formal (an allocator-validity predicate).
+  std::optional<unsigned> descriptorQuery;
   std::vector<unsigned> allocatorParameters; // Closed caller descriptor formals.
   std::vector<unsigned> consumes;
   std::vector<unsigned> shared;
@@ -287,7 +303,8 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                effect = o->getString("effect"), evidence = o->getString("evidence");
     if (!name || !linkage || !effect || !evidence) return false;
     const bool checked = *evidence == "definition";
-    if ((!checked && *evidence != "assumed") || (checked && !selected.empty() && *name != selected && *effect != "scalar_function"))
+    if ((!checked && *evidence != "assumed") ||
+        (checked && !selected.empty() && *name != selected && *effect != "scalar_function" && *effect != "descriptor_query"))
       return false;
     FunctionDecl *fn = nullptr;
     for (auto *d : ctx.getTranslationUnitDecl()->decls())
@@ -342,6 +359,91 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       parameters.allocator = AllocatorPrimitive{acquire, static_cast<unsigned>(*descriptor), static_cast<unsigned>(*size),
           acquire ? 0u : static_cast<unsigned>(*base), acquire && *copy == "same_instance", record,
           alignment ? std::optional<unsigned>(static_cast<unsigned>(*alignment)) : std::nullopt};
+      if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+      continue;
+    }
+    if (*effect == "descriptor_query") {
+      // {descriptor}: an int predicate over one descriptor formal. Its purity is
+      // checked against the inline definition by source correspondence.
+      const auto *clause = o->getObject("parameter");
+      const auto descriptor = clause ? clause->getInteger("descriptor") : std::nullopt;
+      if (!checked || !clause || clause->size() != 1 || !descriptor || *descriptor != 0 || fn->getNumParams() != 1 ||
+          !ctx.hasSameType(fn->getReturnType(), ctx.IntTy) || !fn->getParamDecl(0)->getType()->isPointerType())
+        return refuseDecl(fn, "malformed descriptor query contract");
+      parameters.descriptorQuery = 0;
+      if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+      continue;
+    }
+    if (*effect == "exported_record") {
+      // {allocator, discarded, input, container, first_member, alignment, descriptor, owned, extent}
+      const auto *clause = o->getObject("parameter");
+      const auto allocator = clause ? clause->getInteger("allocator") : std::nullopt;
+      const auto alignment = clause ? clause->getInteger("alignment") : std::nullopt;
+      const auto input = clause ? clause->getInteger("input") : std::nullopt;
+      const auto *discarded = clause ? clause->getArray("discarded") : nullptr;
+      const auto container = clause ? clause->getString("container") : std::nullopt;
+      const auto first = clause ? clause->getString("first_member") : std::nullopt;
+      const auto descriptor = clause ? clause->getString("descriptor") : std::nullopt;
+      const auto owned = clause ? clause->getString("owned") : std::nullopt;
+      const auto extent = clause ? clause->getString("extent") : std::nullopt;
+      if (!checked || selected.empty() || *name != selected || !clause || clause->size() != 9 || !allocator ||
+          !alignment || *alignment <= 0 || *alignment > 4096 || (*alignment & (*alignment - 1)) || !input || !discarded ||
+          !container || !first || !descriptor || !owned || !extent || !fn->getReturnType()->isPointerType())
+        return refuseDecl(fn, "malformed exported-record contract");
+      ExportedRecord e{static_cast<unsigned>(*allocator),{},std::nullopt,nullptr,QualType(),nullptr,nullptr,nullptr,nullptr,
+                       static_cast<unsigned>(*alignment),container->str()};
+      std::set<int64_t> ordinals{*allocator};
+      if (*input >= 0) { e.input = static_cast<unsigned>(*input); ordinals.insert(*input); }
+      for (const auto &d : *discarded) {
+        const auto ordinal = d.getAsInteger();
+        if (!ordinal || !ordinals.insert(*ordinal).second) return refuseDecl(fn, "exported-record formals overlap");
+        e.discarded.insert(static_cast<unsigned>(*ordinal));
+      }
+      if (ordinals.size() != fn->getNumParams() || *ordinals.begin() < 0 ||
+          *ordinals.rbegin() >= static_cast<int64_t>(fn->getNumParams()))
+        return refuseDecl(fn, "exported-record formals differ from the declaration");
+      const RecordDecl *record = nullptr;
+      for (auto *d : ctx.getTranslationUnitDecl()->decls()) {
+        const RecordDecl *candidate = nullptr;
+        QualType type;
+        if (auto *td = dyn_cast<TypedefNameDecl>(d); td && td->getName() == *container) {
+          type = td->getUnderlyingType();
+          candidate = type->getAsRecordDecl();
+        } else if (auto *rd = dyn_cast<RecordDecl>(d); rd && rd->getName() == *container && rd->isCompleteDefinition()) {
+          candidate = rd;
+          type = ctx.getCanonicalTagType(rd);
+        }
+        if (!candidate || !(candidate = candidate->getDefinition())) continue;
+        if (record && record != candidate) return refuseDecl(fn, "ambiguous exported container");
+        record = candidate;
+        e.containerType = type;
+      }
+      if (!record || !record->isStruct() || record->hasAttrs() || record->field_empty())
+        return refuseDecl(fn, "unresolved exported container");
+      e.container = record;
+      for (auto *field : record->fields()) {
+        if (field->getName() == *first) e.firstMember = field;
+        if (field->getName() == *descriptor) e.descriptor = field;
+        if (field->getName() == *owned) e.owned = field;
+        if (field->getName() == *extent) e.extent = field;
+      }
+      const auto *result = fn->getReturnType()->getPointeeType()->getAsRecordDecl();
+      if (!e.firstMember || *record->field_begin() != e.firstMember || ctx.getFieldOffset(e.firstMember) != 0 ||
+          e.firstMember->getType().hasQualifiers() || !result || !e.firstMember->getType()->getAsRecordDecl() ||
+          e.firstMember->getType()->getAsRecordDecl()->getDefinition() != result->getDefinition() ||
+          fn->getReturnType()->getPointeeType().hasQualifiers())
+        return refuseDecl(fn, "exported result is not the container's first member");
+      if (!e.descriptor || !e.owned || !e.extent || e.owned == e.descriptor ||
+          e.extent->getType().hasQualifiers() || !ctx.hasSameType(e.extent->getType(), ctx.getSizeType()) ||
+          !e.owned->getType()->isObjectPointerType() || e.owned->getType().hasQualifiers() ||
+          !e.descriptor->getType()->isPointerType() || e.descriptor->getType().hasQualifiers())
+        return refuseDecl(fn, "exported-record members differ from contract");
+      if (*alignment % ctx.getTypeAlignInChars(e.containerType).getQuantity())
+        return refuseDecl(fn, "exit alignment below the container's alignment");
+      if (e.input && !fn->getParamDecl(*e.input)->getType()->isPointerType())
+        return refuseDecl(fn, "converted input is not a pointer formal");
+      parameters.exportedRecord = e;
+      parameters.closedScalar = true;
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
       continue;
     }
@@ -618,6 +720,24 @@ struct Lower {
         unmodeledMembers.insert(f);
         continue;
       }
+      // Factory route: a nested struct of function pointers is flattened into
+      // write-only designator members at their own offsets.
+      if (flattenDesignators && f->getIdentifier() && !f->isBitField() && !f->hasAttrs() && designatorStruct(f)) {
+        const auto *inner = f->getType()->getAsRecordDecl()->getDefinition();
+        unsigned count = 0;
+        for (const auto *g : inner->fields()) {
+          designatorOrdinals[{f,g}] = static_cast<unsigned>(layout.members.size());
+          const unsigned bits = static_cast<unsigned>(ctx.getTypeSize(g->getType()));
+          layout.pointerBits = bits;
+          layout.offsets.push_back((ctx.getFieldOffset(f) + ctx.getFieldOffset(g))/8);
+          layout.members.push_back({"fn",bits,static_cast<unsigned>((ctx.getFieldOffset(f) + ctx.getFieldOffset(g))/8),
+            static_cast<unsigned>(ctx.getTypeAlignInChars(g->getType()).getQuantity())});
+          ++count;
+        }
+        flattenedMembers[f] = count;
+        uniform = false;
+        continue;
+      }
       const bool descriptor = descriptorMember(f);
       const bool owned = ownedMembers.count(f) != 0;
       const bool pointer = descriptor || owned || dataPointerMember(f);
@@ -867,9 +987,89 @@ struct Lower {
     unsigned n = 0;
     for (const auto *g : field->getParent()->fields()) {
       if (g == field) return n;
-      if (!unmodeledMembers.count(g)) ++n;
+      if (const auto f = flattenedMembers.find(g); f != flattenedMembers.end()) n += f->second;
+      else if (!unmodeledMembers.count(g)) ++n;
     }
     return n;
+  }
+  // ---- Exported-record construction (factory route) ----
+  const ExportedRecord *exportEntry = nullptr;
+  std::map<const VarDecl *,unsigned> valueLocals;            // scalar local -> value (extent) slot
+  std::map<const FunctionDecl *,unsigned> designatorIds;     // stored static function -> designator id
+  std::map<const FieldDecl *,unsigned> flattenedMembers;     // nested designator struct -> member count
+  std::map<std::pair<const FieldDecl *,const FieldDecl *>,unsigned> designatorOrdinals;
+  bool flattenDesignators = false;
+  std::vector<unsigned> pendingMids;                         // preallocated conjunction blocks (forward flow)
+  static unsigned conjunctions(const Expr *e) {
+    const auto *b = dyn_cast<BinaryOperator>(e->IgnoreParens());
+    return b && b->getOpcode() == BO_LAnd ? 1 + conjunctions(b->getLHS()) + conjunctions(b->getRHS()) : 0;
+  }
+  std::optional<unsigned> recordKey;                         // extent symbol of the exported record
+  // A nested struct member all of whose members are unqualified function pointers.
+  bool designatorStruct(const FieldDecl *f) const {
+    const auto *r = f->getType()->getAsRecordDecl();
+    if (!r || !(r = r->getDefinition()) || !r->isStruct() || r->hasAttrs() || r->field_empty() ||
+        f->getType().hasQualifiers()) return false;
+    for (const auto *g : r->fields())
+      if (!g->getIdentifier() || g->isBitField() || g->hasAttrs() || g->getType().hasQualifiers() ||
+          !g->getType()->isFunctionPointerType()) return false;
+    return true;
+  }
+  // The scalar local an expression reads: `v` with v a value local.
+  std::optional<unsigned> valueOperand(const Expr *e) const {
+    const auto *load = dyn_cast<ImplicitCastExpr>(e->IgnoreParens());
+    if (!load || load->getCastKind() != CK_LValueToRValue) return std::nullopt;
+    const auto *ref = dyn_cast<DeclRefExpr>(load->getSubExpr()->IgnoreParens());
+    const auto *v = ref ? dyn_cast<VarDecl>(ref->getDecl()) : nullptr;
+    const auto found = v ? valueLocals.find(v) : valueLocals.end();
+    if (found == valueLocals.end()) return std::nullopt;
+    return found->second;
+  }
+  // A nonnegative integer constant converted to size_t: `n` or `(size_t)n`.
+  std::optional<uint64_t> sizeConstant(const Expr *e) const {
+    e = e->IgnoreParens();
+    if (!ctx.hasSameType(e->getType(), ctx.getSizeType())) return std::nullopt;
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_IntegralCast)
+      e = cast->getSubExpr()->IgnoreParens();
+    const auto *literal = dyn_cast<IntegerLiteral>(e);
+    if (!literal || literal->getValue().getActiveBits() > 63) return std::nullopt;
+    return literal->getValue().getZExtValue();
+  }
+  unsigned literalSymbol(uint64_t bytes) {
+    const unsigned key = program.slots.size();
+    program.slots.push_back({"extent",Kind::Symbol});
+    program.literals.push_back({key,bytes});
+    return key;
+  }
+  bool bindExported(const FunctionDecl *fn, const ExportedRecord &e) {
+    exportEntry = &e;
+    flattenDesignators = true;
+    const auto *formal = fn->getParamDecl(e.allocator);
+    const auto *record = descriptorRecord(formal->getType()->getPointeeType());
+    if (!interfaceFor(record)) return fail(formal->getLocation(),"descriptor formal has no declared allocator interface");
+    const auto slot = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({formal->getNameAsString(),Kind::Allocator});
+    program.allocatorInstances.insert(slot);
+    descriptorSlots.emplace(formal,slot);
+    descriptorFormals.push_back(formal);
+    designation[formal] = slot;
+    declaredInstances.push_back(slot);
+    program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
+    program.pointerResult = true;
+    const auto prefix = fn->getNameAsString() + ".";
+    trust.insert(prefix + formal->getNameAsString() + "=crust.allocator.instance " +
+                 formal->getType().getCanonicalType().getAsString(ctx.getPrintingPolicy()) +
+                 ": valid descriptor; its instance and context stay live and are not modified by other agents during the invocation");
+    for (unsigned d : e.discarded)
+      trust.insert(prefix + fn->getParamDecl(d)->getNameAsString() + "=crust.factory.discarded: any value; only discarded "
+                   "by a void cast, and no access, validity or ownership is derived from it");
+    if (e.input)
+      trust.insert(prefix + fn->getParamDecl(*e.input)->getNameAsString() + "=crust.factory.converted-input: the conversion "
+                   "of this pointer to size_t is implementation-defined (C11 6.3.2.3p6); on the configured target it yields "
+                   "a " + std::to_string(program.sizeBits) + "-bit value, every value of which is treated as possible; no "
+                   "validity, dereference authority, ownership or provenance is derived from it");
+    allocatorTrust();
+    return true;
   }
   void allocatorTrust() {
     for (const auto &[callee,effects] : *bound)
@@ -944,6 +1144,8 @@ struct Lower {
     const auto entry = bound ? bound->find(fn->getCanonicalDecl()) : BoundEffects::const_iterator{};
     if (bound && entry != bound->end() && entry->second.consumedRecord)
       return bindConsumed(fn,*entry->second.consumedRecord);
+    if (bound && entry != bound->end() && entry->second.exportedRecord)
+      return bindExported(fn,*entry->second.exportedRecord);
     if (!bound || entry == bound->end() || entry->second.allocatorParameters.empty()) return true;
     for (unsigned ordinal : entry->second.allocatorParameters) {
       const auto *formal = fn->getParamDecl(ordinal);
@@ -1016,7 +1218,8 @@ struct Lower {
     const auto *d = evalDescriptor(c->getArg(prim->descriptor),prim->record);
     if (!d || declaredInstances.empty()) return fail(loc,"unsupported allocator descriptor operand");
     const auto bytes = sizeLiteral(c->getArg(prim->size));
-    if (!bytes) return fail(loc,"allocation request requires a positive literal extent");
+    const auto value = exportEntry ? valueOperand(c->getArg(prim->size)) : std::nullopt;
+    if (!bytes && !value) return fail(loc,"allocation request requires a positive literal extent");
     if (!child && !slots.count(v)) {
       slots.emplace(v,static_cast<unsigned>(program.slots.size()));
       program.slots.push_back({v->getNameAsString(),Kind::Owner});
@@ -1027,9 +1230,11 @@ struct Lower {
         instanceRecords[v].push_back({record,instance.value_or(declaredInstances.front()),prim->alignment,
                                       c->getDirectCallee()->getNameAsString()});
     emit(Op::AllocatorRequire,descriptorSlots.at(d),instance.value_or(declaredInstances.front()),loc);
-    const unsigned key = program.slots.size();
-    program.slots.push_back({"extent",Kind::Symbol});
-    program.literals.push_back({key,*bytes});
+    const unsigned key = value ? *value : literalSymbol(*bytes);
+    if (exportEntry && !child && !value) {
+      if (recordKey) return fail(loc,"one exported record per construction");
+      recordKey = key;
+    }
     const unsigned next = fresh();
     auto& block = program.blocks[current];
     block.guard = Guard::TryAllocSized;
@@ -1503,7 +1708,65 @@ struct Lower {
     current = fresh();
     return true;
   }
+  // Factory route: a conjunction, the allocator-validity query, and target-width
+  // unsigned comparisons over scalar locals and constants.
+  std::optional<bool> exportBranch(const Expr *predicate, unsigned yes, unsigned no) {
+    const Expr *e = predicate->IgnoreParens();
+    if (const auto *both = dyn_cast<BinaryOperator>(e); both && both->getOpcode() == BO_LAnd) {
+      if (pendingMids.empty()) return fail(both->getExprLoc(),"unsupported conjunction position");
+      const unsigned mid = pendingMids.front();
+      pendingMids.erase(pendingMids.begin());
+      if (!branchOn(both->getLHS(),mid,no)) return false;
+      current = mid;
+      return branchOn(both->getRHS(),yes,no);
+    }
+    bool negated = false;
+    if (const auto *u = dyn_cast<UnaryOperator>(e); u && u->getOpcode() == UO_LNot) {
+      e = u->getSubExpr()->IgnoreParens();
+      negated = true;
+    }
+    auto& branch = program.blocks[current];
+    if (const auto *c = dyn_cast<CallExpr>(e)) {
+      const auto *callee = c->getDirectCallee();
+      const auto q = callee ? bound->find(callee->getCanonicalDecl()) : bound->end();
+      if (q == bound->end() || !q->second.descriptorQuery) return std::nullopt;
+      const Expr *arg = c->getArg(0)->IgnoreParens();
+      if (const auto *noop = dyn_cast<ImplicitCastExpr>(arg); noop && noop->getCastKind() == CK_NoOp)
+        arg = noop->getSubExpr();
+      const auto *d = dyn_cast_or_null<ParmVarDecl>(binding(arg));
+      if (c->getNumArgs() != 1 || !d || !descriptorSlots.count(d))
+        return fail(c->getExprLoc(),"descriptor query of a non-descriptor operand");
+      branch.guard = Guard::Query;
+      branch.slot = descriptorSlots.at(d);
+      branch.line = line(c->getExprLoc());
+      branch.successors = negated ? std::vector<unsigned>{no,yes} : std::vector<unsigned>{yes,no};
+      trust.insert(callee->getNameAsString() + "=crust.query: a pure int query of the descriptor formal (checked against "
+                   "its inline definition); its result is not interpreted: both outcomes are explored, and neither "
+                   "establishes designation, validity or behavioural compliance of the allocator");
+      return true;
+    }
+    if (const auto *cmp = dyn_cast<BinaryOperator>(e); cmp && cmp->isComparisonOp()) {
+      auto operandOf = [&](const Expr *x) -> std::optional<CompareOperand> {
+        if (const auto v = valueOperand(x)) return CompareOperand{true,*v};
+        if (const auto c = sizeConstant(x)) return CompareOperand{false,*c};
+        return std::nullopt;
+      };
+      const auto l = operandOf(cmp->getLHS()), r = operandOf(cmp->getRHS());
+      if (!l || !r) return std::nullopt;
+      const auto op = cmp->getOpcode();
+      const char *name = op == BO_GT ? "gt" : op == BO_GE ? "ge" : op == BO_LT ? "lt" : op == BO_LE ? "le" :
+                         op == BO_EQ ? "eq" : "ne";
+      branch.guard = Guard::Compare;
+      branch.compare = CompareBranch{name,*l,*r};
+      branch.line = line(cmp->getExprLoc());
+      branch.successors = negated ? std::vector<unsigned>{no,yes} : std::vector<unsigned>{yes,no};
+      return true;
+    }
+    return std::nullopt;
+  }
   bool branchOn(const Expr *predicate, unsigned yes, unsigned no) {
+    if (exportEntry)
+      if (const auto handled = exportBranch(predicate,yes,no)) return *handled;
     auto &branch = program.blocks[current];
     branch.successors = {yes,no};
     const Expr *test = operand(predicate);
@@ -1594,10 +1857,49 @@ struct Lower {
     // This profile introduces exactly one record, designated by the formal.
     return {program.integerRecord ? program.integerRecord->record : 0, memberOrdinal(field), ctx.getIntWidth(field->getType()), ctx.getFieldOffset(field), scalarSignatureType(ctx,field->getType())};
   }
+  // `return NULL;` with nothing live, or `return &r->first;` exporting the constructed record.
+  bool exportReturn(const ReturnStmt *r) {
+    const auto loc = r->getBeginLoc();
+    const auto *value = r->getRetValue();
+    if (!value) return fail(loc,"missing pointer result");
+    if (value->isNullPointerConstant(ctx,Expr::NPC_NeverValueDependent)) {
+      emit(Op::ExportNull,0,0,loc);
+      current = fresh();
+      return true;
+    }
+    const auto *address = dyn_cast<UnaryOperator>(value->IgnoreParens());
+    const auto *member = address && address->getOpcode() == UO_AddrOf ?
+        dyn_cast<MemberExpr>(address->getSubExpr()->IgnoreParens()) : nullptr;
+    const auto *owner = member && member->isArrow() ? binding(member->getBase()) : nullptr;
+    if (!member || member->getMemberDecl() != exportEntry->firstMember || !owner || !slots.count(owner) ||
+        !program.aggregate || slots.at(owner) != program.aggregate->root ||
+        !ctx.hasSameType(value->getType(),r->getRetValue()->getType()))
+      return fail(loc,"export does not name the constructed record's first member");
+    emit(Op::ExportRecord,slots.at(owner),0,loc);
+    current = fresh();
+    return true;
+  }
+  bool finishExport() {
+    if (!program.aggregate || !program.integerRecord || !recordKey)
+      return fail(SourceLocation(),"the exported record was never constructed");
+    const auto child = ownedChildSlots.find(exportEntry->owned);
+    if (child == ownedChildSlots.end() || program.aggregate->fields != std::vector<unsigned>{child->second})
+      return fail(SourceLocation(),"the exported record's owned child was never installed");
+    auto& g = *program.aggregate;
+    g.mode = PackageMode::Construct;
+    g.allocator = declaredInstances.front();
+    ExitRecord e{g.root,declaredInstances.front(),*recordKey,exportEntry->alignment};
+    e.descriptor = std::make_pair(memberOrdinal(exportEntry->descriptor),declaredInstances.front());
+    e.child = std::make_pair(child->second,memberOrdinal(exportEntry->extent));
+    program.ownedExtents[child->second] = {program.integerRecord->record,memberOrdinal(exportEntry->extent)};
+    program.exitRecord = e;
+    return true;
+  }
   bool body(const FunctionDecl *fn) {
     if (closedScalar() && !inLocalProvider && !bindDescriptors(fn)) return false;
     if (closedScalar() && !inLocalProvider && !descriptorFormals.empty()) classifyOwnedMembers(fn->getBody());
     if (!stmt(fn->getBody(), true)) return false;
+    if (exportEntry && !finishExport()) return false;
     for (auto &block : program.blocks) {
       if (!block.successors.empty() || block.guard != Guard::None || block.unreachable) continue;
       for (auto [base,loan] : sharedFrames) {
@@ -2227,10 +2529,14 @@ struct Lower {
   }
   bool stmt(const Stmt *s, bool outer = false) {
     auto loc = s->getBeginLoc();
-    if (closedScalar() && !isa<CompoundStmt,DeclStmt,BinaryOperator,CallExpr,IfStmt,ReturnStmt,GenericSelectionExpr>(s))
+    if (closedScalar() && !isa<CompoundStmt,DeclStmt,BinaryOperator,CallExpr,IfStmt,ReturnStmt,GenericSelectionExpr>(s) &&
+        !(exportEntry && isa<CStyleCastExpr>(s)))
       return fail(loc,"unsupported executable statement in closed invocation");
     if (auto *cast = dyn_cast<CStyleCastExpr>(s); cast && cast->getCastKind() == CK_ToVoid) {
       auto *p = dyn_cast_or_null<ParmVarDecl>(binding(cast->getSubExpr()));
+      if (exportEntry && p && exportEntry->discarded.count(p->getFunctionScopeIndex()) &&
+          p->getType()->isPointerType() && !p->getType().hasQualifiers())
+        return true;
       if (!p || p->hasAttrs() || p->getType().hasQualifiers() ||
           !(p->getType()->isIntegerType() || basePointer(p->getType())))
         return fail(loc, "discard requires an ordinary nonvolatile parameter");
@@ -2252,6 +2558,30 @@ struct Lower {
       if (closedScalar()) {
         if (!v || v->hasAttrs() || v->getStorageClass()!=SC_None || !v->hasInit())
           return fail(loc,"expected plain initialized automatic declaration");
+        if (exportEntry && ctx.hasSameType(v->getType(), ctx.getSizeType()) && !v->getType().hasQualifiers()) {
+          // A size_t scalar local denotes an immutable symbol: an extent literal, another
+          // local's symbol, or the token of the one converted input.
+          const auto slot = static_cast<unsigned>(program.slots.size());
+          if (const auto *cast = dyn_cast<CStyleCastExpr>(v->getInit()->IgnoreParens());
+              cast && cast->getCastKind() == CK_PointerToIntegral) {
+            const auto *param = dyn_cast_or_null<ParmVarDecl>(binding(cast->getSubExpr()));
+            if (!param || !exportEntry->input || param->getFunctionScopeIndex() != *exportEntry->input ||
+                !ctx.hasSameType(cast->getType(), ctx.getSizeType()))
+              return fail(loc,"unsupported converted input");
+            program.slots.push_back({v->getNameAsString(),Kind::Extent});
+            const auto token = static_cast<unsigned>(program.slots.size());
+            program.slots.push_back({"input",Kind::Symbol});
+            program.tokens[token] = program.sizeBits;
+            valueLocals[v] = slot;
+            emit(Op::ValueInput,slot,token,loc);
+            return true;
+          }
+          program.slots.push_back({v->getNameAsString(),Kind::Extent});
+          valueLocals[v] = slot;
+          if (const auto c = sizeConstant(v->getInit())) { emit(Op::ValueSet,slot,literalSymbol(*c),loc); return true; }
+          if (const auto w = valueOperand(v->getInit())) { emit(Op::ValueSet,slot,*w,loc); return true; }
+          return fail(loc,"unsupported size_t local initializer");
+        }
         if (v->getType()->isStructureType())
           if (const auto *prim = interfaceFor(descriptorRecord(v->getType())))
             return declareDescriptor(v,*prim);
@@ -2408,6 +2738,43 @@ struct Lower {
       return true;
     }
     if (auto *b = dyn_cast<BinaryOperator>(s)) {
+      if (closedScalar() && b->getOpcode() == BO_Assign && exportEntry) {
+        if (const auto *ref = dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParens())) {
+          const auto *v = dyn_cast<VarDecl>(ref->getDecl());
+          if (v && valueLocals.count(v)) {
+            if (const auto w = valueOperand(b->getRHS())) { emit(Op::ValueSet,valueLocals.at(v),*w,loc); return true; }
+            if (const auto c = sizeConstant(b->getRHS())) { emit(Op::ValueSet,valueLocals.at(v),literalSymbol(*c),loc); return true; }
+            return fail(loc,"unsupported scalar local assignment");
+          }
+        }
+        // `r->m.f = function;`: a static function designator into a flattened member.
+        if (const auto *inner = dyn_cast<MemberExpr>(b->getLHS()->IgnoreParens()); inner && !inner->isArrow()) {
+          const auto *outer = dyn_cast<MemberExpr>(inner->getBase()->IgnoreParens());
+          const auto *of = outer && outer->isArrow() ? dyn_cast<FieldDecl>(outer->getMemberDecl()) : nullptr;
+          const auto *inf = dyn_cast<FieldDecl>(inner->getMemberDecl());
+          const auto *owner = outer ? binding(outer->getBase()) : nullptr;
+          if (!of || !inf || !owner || !slots.count(owner) || !instanceRecords.count(owner))
+            return fail(loc,"unsupported nested member store");
+          if (!bindInstanceRecord(outer)) return false;
+          const auto ord = designatorOrdinals.find({of,inf});
+          const auto *decay = dyn_cast<ImplicitCastExpr>(b->getRHS()->IgnoreParens());
+          const auto *fref = decay && decay->getCastKind() == CK_FunctionToPointerDecay ?
+              dyn_cast<DeclRefExpr>(decay->getSubExpr()->IgnoreParens()) : nullptr;
+          const auto *target = fref ? dyn_cast<FunctionDecl>(fref->getDecl()) : nullptr;
+          if (ord == designatorOrdinals.end() || !target || !ctx.hasSameType(inf->getType(),decay->getType()))
+            return fail(loc,"unsupported function member store");
+          const auto id = designatorIds.emplace(target->getCanonicalDecl(),designatorIds.size()).first->second;
+          program.designators[id] = target->getNameAsString();
+          emit(Op::StoreFunction,slots.at(owner),0,loc);
+          auto& store = program.blocks[current].instructions.back();
+          store.projection = IntProjection{program.integerRecord->record,ord->second,0,
+                                           ctx.getFieldOffset(of) + ctx.getFieldOffset(inf),"fn"};
+          store.literal = static_cast<std::int64_t>(id);
+          trust.insert("designator " + std::to_string(id) + "=" + target->getNameAsString() +
+                       ": the stored address of this function; that later dispatch reaches it is not established");
+          return true;
+        }
+      }
       if (closedScalar() && b->getOpcode() == BO_Assign) {
         if (const auto *d = descriptorPlace(b->getLHS())) return assignDescriptor(d,b);
         if (const auto child = ownedChild(b->getLHS())) {
@@ -2466,6 +2833,16 @@ struct Lower {
           store.literal = *value ? 1 : 0;
           return true;
         }
+        if (exportEntry && b->getOpcode() == BO_Assign)
+          if (const auto w = valueOperand(b->getRHS())) {
+            const auto *wide = wideIntegerMember(member);
+            if (!wide || !ctx.hasSameType(wide->getType(),ctx.getSizeType()))
+              return fail(loc,"value store requires a size_t member");
+            emit(Op::StoreValue,slots.at(binding(member->getBase())),*w,loc);
+            program.blocks[current].instructions.back().projection =
+                IntProjection{program.integerRecord->record,memberOrdinal(wide),0,ctx.getFieldOffset(wide),"value"};
+            return true;
+          }
         if (const auto *wide = wideIntegerMember(member); wide && !integerMember(member) && b->getOpcode() == BO_Assign) {
           // An int operand implicitly converted to the member type.
           const auto *conversion = dyn_cast<ImplicitCastExpr>(b->getRHS()->IgnoreParens());
@@ -2497,6 +2874,10 @@ struct Lower {
         return init(dest, b->getRHS());
     }
     if (auto *i = dyn_cast<IfStmt>(s)) {
+      // A conjunction's inner blocks precede both arms, so every edge points forward.
+      pendingMids.clear();
+      if (exportEntry)
+        for (unsigned k = conjunctions(i->getCond()); k; --k) pendingMids.push_back(fresh());
       unsigned yes = fresh(), no = fresh(), join = closedScalar() ? 0 : fresh();
       if (!branchOn(i->getCond(),yes,no)) return false;
       current = yes;
@@ -2554,6 +2935,7 @@ struct Lower {
       return stmt(l->getSubStmt());
     }
     if (auto *r = dyn_cast<ReturnStmt>(s)) {
+      if (exportEntry) return exportReturn(r);
       if (closedScalar() || inspection) {
         if (!r->getRetValue()) {
           if (!consumedEntry && (!inLocalProvider || program.localEntries.empty() ||

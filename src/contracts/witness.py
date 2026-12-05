@@ -162,9 +162,13 @@ def replay_invocation(lean, graph):
         need(replayed.returncode == 0 and replayed.stdout == "accepted\n",
              "independent invocation replay refused")
     provider = "\nscalar_function void " in graph
+    factory = "\nscalar_function pointer " in graph
     engine = ("Lean ResourceCFG.safeProviderInvocation" if provider else
+              "Lean ResourceCFG.checkFactory" if factory else
               "Lean ResourceCFG.checkLocalBlocks" if "\nlocal_entry " in graph else "Lean ResourceCFG.safeInvocation")
     scope = ("consumed-record provider replayed from every premised entry state (E1-E7)" if provider else
+             "exported-record construction: every path returns NULL with nothing live or exports the record "
+             "satisfying every exit premise" if factory else
              "closed single-program invocation under bound allocator premises")
     return {"engine":engine, "version":version, "verdict":"accepted",
             **_model_fields(compiled),

@@ -82,8 +82,9 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     release, = [r for r in declarations if r.get("effect") == "allocator_release"]
     caller = rows[name]
     provider = caller.get("effect") == "consumed_record"
-    need(provider or (caller.get("effect") == "scalar_function" and isinstance(caller.get("parameter"), list) and
-                      caller["parameter"]), "expected a closed descriptor caller or consumed-record provider")
+    factory = caller.get("effect") == "exported_record"
+    need(provider or factory or (caller.get("effect") == "scalar_function" and isinstance(caller.get("parameter"), list) and
+                                 caller["parameter"]), "expected a closed descriptor caller or consumed-record provider")
     need(caller.get("evidence") == "definition", "expected a checked definition")
     copy_preserves = acquire["parameter"]["copy"] == "same_instance"
 
@@ -170,6 +171,90 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
                      extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name))
         formals = []
+    elif factory:
+        # Exported-record construction: one descriptor formal, discarded formals, one
+        # converted input, and the container whose first member the result designates.
+        spec = caller["parameter"]
+        need(containers is not None and sizes is not None and
+             set(spec) == {"allocator", "discarded", "input", "container", "first_member", "alignment", "descriptor",
+                           "owned", "extent"} and
+             sorted([spec["allocator"], *spec["discarded"], *([spec["input"]] if spec["input"] >= 0 else [])]) ==
+             list(range(len(params))) and qual(params[spec["allocator"]]) == descriptor_pointer,
+             "factory declaration differs from its exported-record contract")
+        named = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == spec["container"]]
+        tagged = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
+                  d.get("name") == spec["container"] and d.get("completeDefinition")]
+        need(len(named) + len(tagged) == 1, "exported container is not uniquely declared")
+        if named:
+            target, = [c for c in named[0].get("inner", []) if c["kind"] == "RecordType"]
+            record_id, type_name = target["decl"]["id"], spec["container"]
+        else:
+            record_id, type_name = tagged[0]["id"], "struct " + spec["container"]
+        record, = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("id") == record_id and
+                   d.get("completeDefinition") and d.get("tagUsed") == "struct"]
+        by_name = {f["name"]: f for f in record.get("inner", []) if f.get("kind") == "FieldDecl"}
+        need(all(spec[k] in by_name for k in ("first_member", "descriptor", "owned", "extent")),
+             "exported-record member is not declared")
+        row, members, modeled, every = containers(record, type_name, (descriptor_pointer,),
+                                                  {by_name[spec["owned"]]["id"]}, ast)
+        first = every[0]
+        need(first[1] == spec["first_member"] and first[2] == 0 and
+             qual(fn).startswith(by_name[spec["first_member"]]["type"]["qualType"] + " *("),
+             "result is not the container's first member at offset 0")
+        index = {fid: i for i, fid in enumerate(modeled)}
+        need(all(by_name[spec[k]]["id"] in index for k in ("descriptor", "owned", "extent")),
+             "exported-record member is not modeled")
+        need(members[index[by_name[spec["descriptor"]]["id"]]][0] == "desc" and
+             qual(by_name[spec["extent"]]) == "size_t", "exported-record member kinds differ from contract")
+
+        def uses(n, decl):
+            here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == decl
+            return int(here) + sum(uses(c, decl) for c in n.get("inner", []))
+        for d in spec["discarded"]:
+            need(uses(body, params[d]["id"]) == 1, "discarded formal used other than by its discard")
+        if spec["input"] >= 0:
+            need(uses(body, params[spec["input"]]["id"]) == 1 and qual(params[spec["input"]]).endswith("*"),
+                 "converted input used other than by its one conversion")
+        # The descriptor queries: pure int predicates over their descriptor formal.
+        queries = {}
+        for qrow in (r for r in declarations if r.get("effect") == "descriptor_query"):
+            qdefs = [d for d in ast["inner"] if d.get("kind") == "FunctionDecl" and d.get("name") == qrow["function"] and
+                     any(c["kind"] == "CompoundStmt" for c in d.get("inner", []))]
+            need(len(qdefs) == 1 and qrow["parameter"] == {"descriptor": 0}, "descriptor query is not defined once")
+            qfn = qdefs[0]
+            qparams = [c for c in qfn["inner"] if c["kind"] == "ParmVarDecl"]
+            qbody, = [c for c in qfn["inner"] if c["kind"] == "CompoundStmt"]
+            need(len(qparams) == 1 and qual(qfn).startswith("int (") and
+                 qual(qparams[0]).replace("const ", "") == descriptor_pointer and
+                 len(qbody.get("inner", [])) == 1 and qbody["inner"][0]["kind"] == "ReturnStmt",
+                 "descriptor query is not a single returned predicate")
+
+            def pure(n):
+                k = n["kind"]
+                if k == "DeclRefExpr":
+                    return n["referencedDecl"]["id"] == qparams[0]["id"]
+                if k == "MemberExpr":
+                    return n.get("isArrow") and pure(child(n))
+                if k == "BinaryOperator":
+                    return n["opcode"] in ("&&", "||") and all(pure(c) for c in n["inner"])
+                if k == "UnaryOperator":
+                    return n["opcode"] == "!" and pure(child(n))
+                if k in ("ImplicitCastExpr", "ParenExpr"):
+                    return n.get("castKind") in (None, "LValueToRValue", "PointerToBoolean", "NoOp",
+                                                 "IntegralToBoolean", "IntegralCast", "FunctionToPointerDecay") and \
+                        pure(child(n))
+                return False
+            need(pure(child(qbody["inner"][0])), "descriptor query is not a pure predicate of its formal")
+            queries[qfn["id"]] = qrow["function"]
+            for d in ast["inner"]:
+                if d.get("kind") == "FunctionDecl" and d.get("name") == qrow["function"]:
+                    queries[d["id"]] = qrow["function"]
+        entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
+                     descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
+                     extent=index[by_name[spec["extent"]]["id"]], size=sizes(type_name), first=first[0],
+                     input=params[spec["input"]]["id"] if spec["input"] >= 0 else None,
+                     discarded={params[d]["id"] for d in spec["discarded"]}, queries=queries)
+        formals = [params[spec["allocator"]]["id"]]
     else:
         ordinals = [p["allocator"] for p in caller["parameter"]]
         need(sorted(ordinals) == list(range(len(params))) and
@@ -220,7 +305,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     owned_fields.add(("local?", dst["referencedMemberDecl"], value["referencedDecl"]["id"]))
         for c in n.get("inner", []):
             scan(c)
-    if provider:
+    if provider or factory:
         owned_fields = {entry["modeled"][entry["owned"]]}
     else:
         scan(body)
@@ -228,7 +313,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                         if not isinstance(f, tuple) or f[2] in body_locals}
 
     def layout(tag):
-        if provider and tag == entry["type_name"]:
+        if (provider or factory) and tag == entry["type_name"]:
             return entry["row"], entry["members"], None, entry["modeled"]
         row, members, record_id, fields = records(tag, (descriptor_pointer,))
         if any(f in owned_fields for f in fields):
@@ -348,6 +433,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             # Distinct formals may name the same descriptor object.
             if d in formals:
                 events.extend(("invalidate", other, site) for other in formals if other != d)
+                validated.difference_update(formals)  # a write through one formal may change any aliased one
 
         def owned(n):
             # The child token of an owned member read or place, or None.
@@ -361,11 +447,70 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             owners.add(token)
             return token
 
+        values = set()  # factory: size_t scalar locals
+        validated = set()  # factory: descriptors whose declared query returned nonzero on this path
+
+        def value_of(n):
+            # A size_t operand: a scalar local or a nonnegative integer constant.
+            need(qual(n) == "size_t", "scalar operand is not size_t")
+            m = strip(n, "LValueToRValue")
+            if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in values:
+                return ("v", m["referencedDecl"]["id"])
+            m = strip(n, "IntegralCast")
+            need(m["kind"] == "IntegerLiteral" and int(m["value"]) >= 0, "unsupported scalar operand")
+            return ("c", int(m["value"]))
+
+        comparisons = {">": "gt", ">=": "ge", "<": "lt", "<=": "le", "==": "eq", "!=": "ne"}
+
+        def condition(t):
+            # Factory conditions: a descriptor query, a size_t comparison, or a conjunction
+            # of those. Each query or comparison outcome is one path choice. None: not one.
+            t0 = strip(t)
+            neg = t0["kind"] == "UnaryOperator" and t0["opcode"] == "!"
+            inner = strip(child(t0)) if neg else t0
+            if inner["kind"] == "CallExpr":
+                callee = strip(inner["inner"][0], "FunctionToPointerDecay")
+                if callee.get("referencedDecl", {}).get("id") not in entry["queries"]:
+                    return None
+                need(len(inner["inner"]) == 2, "descriptor query arity")
+                d = descriptor_operand(strip(inner["inner"][1], "NoOp"))
+                ok = next(choices, None)
+                if ok is None:
+                    raise MoreChoices()
+                events.append(("query", d, line(inner)))
+                if ok:
+                    validated.add(d)
+                return ok != neg
+            if inner["kind"] == "BinaryOperator" and inner["opcode"] == "&&" and not neg:
+                left = condition(inner["inner"][0])
+                need(left is not None, "unsupported conjunction operand")
+                if not left:
+                    return False
+                right = condition(inner["inner"][1])
+                need(right is not None, "unsupported conjunction operand")
+                return right
+            if inner["kind"] == "BinaryOperator" and inner["opcode"] in comparisons:
+                lhs, rhs = (value_of(x) for x in inner["inner"])
+                ok = next(choices, None)
+                if ok is None:
+                    raise MoreChoices()
+                events.append(("compare", comparisons[inner["opcode"]], lhs, rhs, line(inner)))
+                return ok != neg
+            return None
+
         def acquisition(var, call, dest=None):
             need(call_target(call) in acq_ids and len(call["inner"]) == 3, "expected declared acquisition")
             args = call["inner"][1:]
             d = descriptor_ref(args[a["descriptor"]])
-            size = literal_size(args[a["size"]])
+            # F1 (partial): with a declared descriptor query, every acquisition follows a
+            # nonzero outcome of that query on the same descriptor on this path.
+            need(not factory or not entry["queries"] or d in validated,
+                 "acquisition not preceded by the declared descriptor query")
+            sized = strip(args[a["size"]], "LValueToRValue")
+            if factory and sized["kind"] == "DeclRefExpr" and sized["referencedDecl"]["id"] in values:
+                size = ("v", sized["referencedDecl"]["id"])
+            else:
+                size = literal_size(args[a["size"]])
             owners.add(var)
             ok = next(choices, None)
             if ok is None:
@@ -380,11 +525,47 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             k = n["kind"]
             if k == "CompoundStmt":
                 return any(visit(c) for c in n.get("inner", []))
+            if factory and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
+                need(ref(child(n)) in entry["discarded"], "discard of an undeclared formal")
+                return False
+            if factory and k == "IfStmt":
+                test, yes, *no = n["inner"]
+                outcome = condition(test)
+                if outcome is not None:
+                    return any(visit(c) for c in ([yes] if outcome else no))
+            if factory and k == "ReturnStmt":
+                value = child(n)
+                if null_constant(value):
+                    events.append(("export_null", line(n)))
+                    return True
+                address = strip(value)
+                need(address["kind"] == "UnaryOperator" and address["opcode"] == "&", "unsupported factory result")
+                m = strip(child(address))
+                need(m["kind"] == "MemberExpr" and m.get("isArrow") and m["referencedMemberDecl"] == entry["first"],
+                     "result is not the container's first member")
+                owner = ref(child(m))
+                need(owner in owners and tags.get(owner) == entry["type_name"], "result is not the constructed record")
+                events.append(("export", owner, line(n)))
+                return True
             if k == "DeclStmt":
                 v = child(n)
                 need(v["kind"] == "VarDecl" and not v.get("storageClass") and "init" in v,
                      "unsupported automatic declaration")
                 init = child(v)
+                if factory and qual(v) == "size_t":
+                    cast = strip(init)
+                    values.add(v["id"])
+                    if cast["kind"] == "CStyleCastExpr" and cast.get("castKind") == "PointerToIntegral":
+                        need(qual(cast) == "size_t" and ref(child(cast)) == entry["input"], "unsupported converted input")
+                        events.append(("input", v["id"], line(v)))
+                    else:
+                        values.discard(v["id"])
+                        operand_ = value_of(init)
+                        values.add(v["id"])
+                        events.append(("vset", v["id"], operand_, line(v)))
+                    return False
+                if factory and qual(v) == entry["type_name"] + " *":
+                    tags[v["id"]] = entry["type_name"]
                 if qual(v) == descriptor_type:
                     descriptors.add(v["id"])
                     src = descriptor_value(init)
@@ -441,6 +622,24 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 need(n["opcode"] == "=", "unsupported assignment")
                 dst, rhs = n["inner"]
                 dst = strip(dst)
+                if factory and dst["kind"] == "DeclRefExpr" and dst["referencedDecl"]["id"] in values:
+                    events.append(("vset", dst["referencedDecl"]["id"], value_of(rhs), line(dst)))
+                    return False
+                if factory and dst["kind"] == "MemberExpr" and not dst.get("isArrow"):
+                    # `r->m.f = function;`: a designator into a flattened function member.
+                    outer = strip(child(dst))
+                    need(outer["kind"] == "MemberExpr" and outer.get("isArrow"), "unsupported nested member place")
+                    owner = ref(child(outer))
+                    need(owner in owners and owner in tags, "member access through an untracked pointer")
+                    _, members_, _, fields_ = layout(tags[owner])
+                    typed_tags.add(tags[owner])
+                    key = (outer["referencedMemberDecl"], dst["referencedMemberDecl"])
+                    need(key in fields_ and members_[fields_.index(key)][0] == "fn", "unsupported nested member")
+                    target = strip(rhs, "FunctionToPointerDecay")
+                    need(target["kind"] == "DeclRefExpr" and target["referencedDecl"].get("kind") == "FunctionDecl" and
+                         qual(strip(rhs)) == qual(dst), "function member store of another operand")
+                    events.append(("fstore", owner, fields_.index(key), target["referencedDecl"]["name"], line(dst)))
+                    return False
                 if dst["kind"] == "DeclRefExpr" and dst["referencedDecl"]["id"] in owners:
                     acquisition(dst["referencedDecl"]["id"], strip(rhs, "BitCast"))
                     return False
@@ -469,6 +668,12 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     if kind == "ptr":
                         events.append(("pstore", owner, idx, pointer_constant(rhs), line(dst)))
                         return False
+                    if factory and kind in ("uint", "ulong", "ullong"):
+                        m = strip(rhs, "LValueToRValue")
+                        if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in values:
+                            need(qual(rhs) == "size_t", "value store of another type")
+                            events.append(("vstore", owner, idx, m["referencedDecl"]["id"], line(dst)))
+                            return False
                     value = strip(rhs, "IntegralCast") if kind != "int" else strip(rhs)
                     need(value["kind"] == "IntegerLiteral" and qual(value) == "int",
                          "unsupported member store operand")
@@ -481,6 +686,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                          "unsupported descriptor member place")
                     inert(rhs)
                     events.append(("invalidate", d, line(dst)))
+                    validated.discard(d)  # a descriptor write voids its earlier validity check
                     aliases(d, line(dst))
                     return False
                 if dst["kind"] == "UnaryOperator" and dst["opcode"] == "*":
@@ -495,6 +701,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 else:
                     inert(rhs)
                     events.append(("invalidate", d, line(dst)))
+                    validated.discard(d)  # a descriptor write voids its earlier validity check
                 aliases(d, line(dst))
                 return False
             if k == "CallExpr":
@@ -552,7 +759,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             raise ValueError("unaccounted executable source operation " + k)
 
         if not visit(body):
-            need(provider, "incomplete closed function path")
+            need(provider and not factory, "incomplete closed function path")
             events.append(("return", None))
         return events
 
@@ -584,10 +791,11 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     instances = [h[1] for h in headers if h[:1] == ["allocator_instance"]]
     record_rows = [h for h in headers if h[0] in ("typed_record", "integer_record")]
     alignments = {h[1]: int(h[2]) for h in headers if h[:1] == ["allocator_alignment"]}
-    storage = [h for h in headers if h[:1] == ["aggregate_storage"] or (provider and h[:1] == ["aggregate_drop"])]
+    storage = [h for h in headers if h[:1] == ["aggregate_storage"] or (provider and h[:1] == ["aggregate_drop"]) or
+               (factory and h[:1] == ["aggregate_result"])]
     owned_rows = {h[1]: (h[2], int(h[3])) for h in headers if h[:1] == ["owned_field"]}
     children = storage[0][3:] if storage else []
-    need(len(storage) <= 1 and (not storage or ((storage[0][2] == "default" or provider) and
+    need(len(storage) <= 1 and (not storage or ((storage[0][2] == "default" or provider or factory) and
                                                 sorted(children) == sorted(owned_rows))) and
          len(owned_rows) == len([h for h in headers if h[:1] == ["owned_field"]]),
          "owned members differ from the record's children")
@@ -604,10 +812,13 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     else:
         need(not record_rows and not alignments, "typed record premise without typed source access")
         members = []
-    need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "void" if provider else "int", headers[1][2]]] and
+    need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "void" if provider else "pointer" if factory else "int",
+                                             headers[1][2]]] and
          all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot",
                       "typed_record", "integer_record", "allocator_alignment", "aggregate_storage", "owned_field") or
-             (provider and h[0] in ("aggregate_drop", "entry_record", "entry_descriptor", "entry_child"))
+             (provider and h[0] in ("aggregate_drop", "entry_record", "entry_descriptor", "entry_child")) or
+             (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
+                                   "token", "designator"))
              for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
          all(kinds.get(i) == "allocator" for i in instances) and
          all(kinds.get(k) == "symbol" for k in extents) and
@@ -624,6 +835,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
 
     def graph_path(choices):
         events, defs, live, loans = [], {}, {}, {}
+        produced.clear()  # each input token is produced at most once on each path
         pc = 0
         if provider:
             # The premised child state: the same path choice as on the source side.
@@ -635,10 +847,24 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             ops = blocks[pc]
             for j, w in enumerate(ops):
                 op = w[0]
-                if op in ("try_alloc_sized", "present", "edges"):
+                if op in ("try_alloc_sized", "present", "edges", "query", "compare_branch"):
                     need(j == len(ops) - 1, "misplaced control transfer")
                     if op == "edges":
                         _, target = w
+                    elif op in ("query", "compare_branch") and factory:
+                        ok = next(choices, None)
+                        need(ok is not None, "graph branches differ from source")
+                        if op == "query":
+                            _, slot, loc, yes, no = w
+                            events.append(("query", slot, int(loc[1:])))
+                        else:
+                            _, cop, lhs, rhs, loc, yes, no = w
+
+                            def gop(x):
+                                k_, v_ = x.split(":")
+                                return ("v", v_) if k_ == "v" else ("c", int(v_))
+                            events.append(("compare", cop, gop(lhs), gop(rhs), int(loc[1:])))
+                        target = yes if ok else no
                     elif op == "present":
                         _, slot, loc, yes, no = w
                         events.append(("test", slot, int(loc[1:])))
@@ -659,7 +885,8 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                         if storage and slot == storage[0][1]:
                             for c in children:
                                 live[c] = False
-                        events.append(("acquire", slot, ops[j-1][1], extents[key], int(loc[1:]), dest))
+                        size = ("v", key) if factory and kinds.get(key) == "extent" else extents[key]
+                        events.append(("acquire", slot, ops[j-1][1], size, int(loc[1:]), dest))
                         target = yes
                     need(pc < int(target) < len(blocks), "unsupported control edge")
                     pc = int(target)
@@ -673,8 +900,11 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     events.append(("return", int(w[1])))
                     return events
                 if op == "return":
-                    need(provider and j == len(ops) - 1 and len(w) == 1, "malformed return")
-                    events.append(("return", None))
+                    need((provider or factory) and j == len(ops) - 1 and len(w) == 1, "malformed return")
+                    if factory:
+                        need(events and events[-1][0] in ("export_null", "export"), "factory return without its result")
+                    else:
+                        events.append(("return", None))
                     return events
                 loc = int(w[-1][1:])
                 if op == "define_int":
@@ -692,6 +922,32 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                     events.append(("move", w[1], w[2], loc))
                 elif op == "allocator_copy":
                     events.append(("copy", w[1], w[2], loc))
+                elif factory and op == "value_input":
+                    need(len(w) == 4 and kinds.get(w[2]) == "symbol" and w[2] in tokens_declared and
+                         w[2] not in produced, "input token produced more than once")
+                    produced.add(w[2])
+                    events.append(("input", w[1], loc))
+                elif factory and op == "value_set":
+                    need(len(w) == 4, "malformed value assignment")
+                    source_ = ("c", extents[w[2]]) if kinds.get(w[2]) == "symbol" and w[2] in extents else ("v", w[2])
+                    events.append(("vset", w[1], source_, loc))
+                elif factory and op == "store_function":
+                    def designator(kind, bits, offset, w):
+                        need(kind == "fn" and len(w) == 7 and w[4] == str(offset * 8), "function store differs from its declaration")
+                    idx = member_ops(w, designator)
+                    events.append(("fstore", w[1], idx, w[5], loc))
+                elif factory and op == "store_value":
+                    def valued(kind, bits, offset, w):
+                        need(kind in ("uint", "ulong", "ullong") and len(w) == 7 and w[4] == str(offset * 8),
+                             "value store differs from its declaration")
+                    idx = member_ops(w, valued)
+                    events.append(("vstore", w[1], idx, w[5], loc))
+                elif factory and op == "export_null":
+                    need(j == len(ops) - 2, "misplaced null result")
+                    events.append(("export_null", loc))
+                elif factory and op == "export_record":
+                    need(j == len(ops) - 2, "misplaced record export")
+                    events.append(("export", w[1], loc))
                 elif op == "allocator_invalidate":
                     events.append(("invalidate", w[1], loc))
                 elif op == "release_sized" and provider and len(w) == 12 and w[3] == "member":
@@ -769,6 +1025,30 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
              drop[3:] == [decl["entry_child"][0]] and owned_rows.get(drop[3]) == ("0", entry["owned"]),
              "entry declarations differ from the consumed-record contract")
         binding[("entry", "storage")] = drop[2]
+    tokens_declared = {h[1] for h in headers if h[:1] == ["token"]}
+    produced = set()
+    designators = {}  # source function name -> graph designator id
+    designator_names = {h[1]: h[2] for h in headers if h[:1] == ["designator"]}
+    need(len(designator_names) == len([h for h in headers if h[:1] == ["designator"]]) and
+         len(set(designator_names.values())) == len(designator_names), "duplicate function designator")
+    if factory:
+        res, = storage
+        decl = {h[0]: h[1:] for h in headers if h[0] in ("exit_record", "exit_descriptor", "exit_child")}
+        literal = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
+        bits = [h[1] for h in headers if h[:1] == ["size_bits"]]
+        need(set(decl) == {"exit_record", "exit_descriptor", "exit_child"} and instances == [res[2]] and
+             decl["exit_record"][0] == res[1] and decl["exit_record"][1] == res[2] and
+             literal.get(decl["exit_record"][2]) == entry["size"] and
+             decl["exit_record"][3] == str(entry["spec"]["alignment"]) and
+             decl["exit_descriptor"] == [str(entry["descriptor"]), res[2]] and
+             decl["exit_child"] == [res[3], str(entry["extent"])] and res[3:] == [decl["exit_child"][0]] and
+             owned_rows.get(res[3]) == ("0", entry["owned"]) and
+             [h[1:] for h in headers if h[:1] == ["owned_extent"]] == [[res[3], "0", str(entry["extent"])]] and
+             all(kinds.get(t) == "symbol" and t not in literal for t in tokens_declared) and
+             all(h[2] == bits[0] for h in headers if h[:1] == ["token"]) and
+             len(tokens_declared) == int(entry["input"] is not None),
+             "exit declarations differ from the exported-record contract")
+
     def bind(src, slot, kind):
         need(kinds.get(slot) == kind, "graph slot kind differs from source operand")
         if src in binding:
@@ -792,7 +1072,11 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         for position, (s, g) in enumerate(zip(expected, actual)):
             need(s[0] == g[0], "source and CFG event kinds differ")
             if s[0] == "acquire":
-                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[3:5] == g[3:5],
+                if isinstance(s[3], tuple):
+                    need(isinstance(g[3], tuple) and bind(s[3][1], g[3][1], "extent"), "acquisition size local differs")
+                else:
+                    need(s[3] == g[3], "acquisition operand, extent or site differs")
+                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[4] == g[4],
                      "acquisition operand, extent or site differs")
                 need((s[5] is None) == (g[5] is None), "acquisition destination differs")
                 if s[5] is not None:
@@ -820,13 +1104,37 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 need(bind(s[1], g[1], "allocator") and s[2] == g[2], "descriptor write differs")
             elif s[0] == "test":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2], "null test differs")
+            elif s[0] == "query":
+                need(operand(s[1], g[1]) and s[2] == g[2], "descriptor query differs")
+            elif s[0] == "compare":
+                for x, y in ((s[2], g[2]), (s[3], g[3])):
+                    need(x[0] == y[0] and (bind(x[1], y[1], "extent") if x[0] == "v" else x == y),
+                         "comparison operand differs")
+                need(s[1] == g[1] and s[4] == g[4], "comparison operator or site differs")
+            elif s[0] == "input":
+                need(bind(s[1], g[1], "extent") and s[2] == g[2], "converted input differs")
+            elif s[0] == "vset":
+                need(bind(s[1], g[1], "extent") and s[2][0] == g[2][0] and
+                     (bind(s[2][1], g[2][1], "extent") if s[2][0] == "v" else s[2] == g[2]) and s[3] == g[3],
+                     "scalar local assignment differs")
+            elif s[0] == "fstore":
+                # The graph names the stored function itself; it must be the source's.
+                need(designator_names.get(g[3]) == s[3], "function designator differs")
+                designators[s[3]] = g[3]
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and s[4] == g[4], "function member store differs")
+            elif s[0] == "vstore":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
+                     "value member store differs")
+            elif s[0] == "export":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and g[1] == storage[0][1], "exported record differs")
             elif s[0] in ("store", "pstore", "load", "ptest"):
                 need(bind(s[1], g[1], "owner") and s[2:] == g[2:], "typed member access differs")
             else:
                 need(s == g, "returned result differs")
     used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
             ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
-             "store_member", "store_pointer", "store_descriptor", "shared", "set_null") else
+             "store_member", "store_pointer", "store_descriptor", "shared", "set_null", "query", "value_input",
+             "value_set", "store_value", "store_function", "export_record") else
             w[1:3] if w and w[0] == "move" else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,
@@ -849,8 +1157,15 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
             **({"consumed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
                                     "nullable_child": entry["spec"]["nullable"]}} if provider else {}),
+            **({"exported_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
+                                    "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
+                                    "designators": dict(sorted(designators.items())),
+                                    "queries": sorted(set(entry["queries"].values()))}} if factory else {}),
             "checked": ("downcast to the container's first member, entry declarations against the contract and "
                         "layout, " if provider else "") +
+                       ("first-member result, exit declarations against the contract and layout, discarded formals, "
+                        "the converted input, descriptor query purity and outcomes, size_t locals, comparisons and "
+                        "their outcomes, value-sized acquisitions, value and function member stores, " if factory else "") +
                        "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
                        "released base displacement, null tests and literal results" +
                        (", typed record layout, declared alignment premise, member stores, loads and pointer tests, "
