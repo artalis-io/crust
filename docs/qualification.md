@@ -374,7 +374,7 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
-## Factory route: Keel buffer-reader factory (2026-12-05, local, uncommitted)
+## Factory route: Keel buffer-reader factory (2026-12-05)
 
 [Exported-record construction](exported-records.md) adds three checks:
 
@@ -451,9 +451,51 @@ including the model build.
 **Lean compilation.** Measured one compile at a time on this machine: 1,218 s
 at `39fb492`, against 1,372 s with this route (+12.6%).
 
-**Identity.** The regressed snapshot equals the working tree except for
-`docs/production/buffer-factory.md`, `docs/production/http-body-reader-buffer.md`
-and this section, all written after the run.
+**Identity.** The regressed snapshot equals the committed implementation,
+tests and configuration. Only `docs/production/buffer-factory.md`,
+`docs/production/http-body-reader-buffer.md` and this section differ; all were
+written after the run.
+
+**Commits** (signed, on `qualify-allocator-instances`):
+
+| Commit | Content |
+|---|---|
+| `6172901` | Kernel and Lean: the factory route and the provider-entry compatibility theorem |
+| `2722a33` | Lowering and independent source correspondence |
+| `2bf95f4` | Fixtures, registration and documentation |
+
+**Hosted Linux.** GitHub Actions run 47525882520 passed every job:
+
+- commit `2bf95f4df2bd7888ce40cf34f88e11731ae94b5a`, tree
+  `74731ec689ddeba562d462dd8152290d72f3682a`;
+- image `ubuntu-24.04` (20261129.29), x86-64; the same pinned Lean 4.19.0 and
+  LLVM 22.1.8 as before;
+- results: static 2/2, kernel 1/1, frontend 4/4;
+- formal and contracts 53/53, including `contracts/exported-records-graphs` and
+  `contracts/exported-records`;
+- cache security 1/1;
+- the two Apple-only CTest classes are blocked.
+
+**Platform split.**
+
+- The production-function receipts and the Keel factory assessment run on
+  arm64 macOS only.
+- The engines, the graphs and the synthetic fixtures are qualified on both
+  platforms.
+
+**Wording versus semantics.** The three receipt differences in this regression
+are wording only: the E1–E7 trust text corrected at `39fb492`. No graph,
+verdict or other trust line changed.
+
+**Toolchain used for the macOS run.**
+
+- `/private/tmp/crust-lean-419`: Lean 4.19.0, arm64-apple-darwin, `lean`
+  SHA-256 `5c1fe58d…`, `library_sha256` `1e5731dd…`.
+- It was verified file by file (4,581 files) against the per-file manifest of
+  the persistent read-only installation
+  `~/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64.sha256`.
+- That installation itself is not usable by the hardened cache: the home
+  directory carries an extended ACL. The policy is unchanged.
 
 ## First production provider: Keel `buf_destroy` (2026-12-05)
 
