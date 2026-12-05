@@ -1,8 +1,8 @@
 # D3c: ownership-bearing record members
 
-Status: **implemented and locally qualified on arm64 macOS** (release tier,
-61 of 61). Not committed, not pushed and not hosted-qualified. D2 has not
-been started.
+Status: **qualified on arm64 macOS (release tier, 61 of 61, two runs) and
+x86-64 Linux (hosted run 47427767018) at `cceab5a`; frozen as the qualified
+baseline.** D2 has not been started.
 
 D3c lets a typed record acquired through a declared allocator interface own
 child allocations through its pointer members, as in `r->data =

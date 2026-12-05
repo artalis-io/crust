@@ -526,7 +526,7 @@ factory and descriptor destroy, the unresolved owned member, projected
 resource effects, exclusive method effects, and the missing alignment
 guarantee. D3b removes none of them.
 
-## Reassessment after D3c (2026-12-04, local, uncommitted)
+## Reassessment after D3c (2026-12-04)
 
 The target was rerun with the D3c build, using the same Keel revision, overlay
 contracts and SDK headers. All six contract forms give the same status and

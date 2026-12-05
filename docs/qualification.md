@@ -374,7 +374,7 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
-## D3c ownership-bearing record members (2026-12-04, local, uncommitted)
+## D3c ownership-bearing record members (2026-12-04): qualified baseline
 
 [D3c](owned-fields.md) adds `contracts/owned-fields-graphs` and
 `contracts/owned-fields`.
@@ -406,7 +406,19 @@ None for this milestone. Limitations that remain:
   37 s to 62 s), which indicates machine load.
 - **Identity.** Implementation, tests and configuration are byte-identical to
   the regressed snapshot; three documentation files changed after it.
-- Not committed, not pushed, not hosted-qualified.
+- **Commits:** `1b1378d` (the D3b qualification record), then `e2267ab`,
+  `6bcba5f` and `cceab5a`.
+- **Identity:** commit `cceab5a54ae2b595b71697d9b0b501654ddfe241`, tree
+  `6d3ed1b1dcf7e965406d9b35c9e051e9263ae79b`. Implementation, tests and
+  configuration are byte-identical to the second regressed snapshot. Only
+  documentation changed after it.
+- **Hosted Linux:** run 47427767018 passed all four jobs. The `formal` job
+  passed 48 of 48, including `contracts/owned-fields-graphs` and
+  `contracts/owned-fields`.
+- D3c is qualified on arm64 macOS and x86-64 Linux, and **frozen as the
+  qualified baseline**. Horizontal capability development is frozen. Further
+  capabilities are admitted only as dependencies of a selected production
+  target. D2 has not been started.
 
 ## D3b allocator-descriptor members (2026-12-04)
 
