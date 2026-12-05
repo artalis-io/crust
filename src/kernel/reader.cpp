@@ -1,6 +1,7 @@
 #include "reader.hpp"
 #include "scalar_cfg.hpp"
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <istream>
 #include <iterator>
@@ -55,10 +56,45 @@ Result parse(std::istream &stream, Program &output) {
     }
     unsigned index = 0;
     if (w[0] == "scalar_function") {
-      if (w.size() != 3 || (w[1] != "int" && w[1] != "void") || parsed.sharedInput || parsed.scalarSignatureBits ||
-          !parsed.slots.empty() || !parsed.blocks.empty() || !number(w[2],parsed.scalarSignatureBits) ||
-          !parsed.scalarSignatureBits) return bad();
+      if (w.size() != 3 || (w[1] != "int" && w[1] != "void" && w[1] != "pointer") || parsed.sharedInput ||
+          parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          !number(w[2],parsed.scalarSignatureBits) || !parsed.scalarSignatureBits) return bad();
       parsed.voidResult = w[1] == "void";
+      parsed.pointerResult = w[1] == "pointer";
+    } else if (w[0] == "exit_record") {
+      // exit_record ROOT INSTANCE KEY ALIGNMENT: the premised state of a successful export.
+      ExitRecord e{};
+      if (parsed.exitRecord || !parsed.aggregate || parsed.aggregate->mode != PackageMode::Construct ||
+          !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 5 || !number(w[1],e.root) ||
+          !number(w[2],e.instance) || !number(w[3],e.key) || !number(w[4],e.alignment) || !e.alignment) return bad();
+      parsed.exitRecord = e;
+    } else if (w[0] == "exit_descriptor" || w[0] == "exit_child") {
+      // exit_descriptor MEMBER STORAGE; exit_child CHILD EXTENT_MEMBER
+      unsigned x, y;
+      if (!parsed.exitRecord || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1],x) || !number(w[2],y)) return bad();
+      auto& target = w[0] == "exit_descriptor" ? parsed.exitRecord->descriptor : parsed.exitRecord->child;
+      if (target) return bad();
+      target = std::make_pair(x,y);
+    } else if (w[0] == "token") {
+      // token SLOT BITS: an immutable scalar produced by one input conversion.
+      unsigned slot, bits;
+      if (!parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 || !number(w[1],slot) ||
+          !number(w[2],bits) || (bits != 32 && bits != 64) || !parsed.tokens.emplace(slot,bits).second) return bad();
+    } else if (w[0] == "designator") {
+      // designator ID NAME: the static function whose address a function store writes.
+      std::uint64_t id;
+      if (!parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 || !number(w[1],id) || w[2].empty() ||
+          !(std::isalpha(static_cast<unsigned char>(w[2][0])) || w[2][0] == '_') ||
+          !std::all_of(w[2].begin(),w[2].end(),[](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }) ||
+          std::any_of(parsed.designators.begin(),parsed.designators.end(),[&](const auto& d) { return d.second == w[2]; }) ||
+          !parsed.designators.emplace(id,w[2]).second) return bad();
+    } else if (w[0] == "owned_extent") {
+      // owned_extent CHILD REC MEMBER: the extent member of an owned field.
+      unsigned child, record, member;
+      if (!parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 4 || !number(w[1],child) ||
+          !number(w[2],record) || !number(w[3],member) ||
+          !parsed.ownedExtents.emplace(child,std::make_pair(record,member)).second) return bad();
     } else if (w[0] == "entry_record") {
       // entry_record ROOT INSTANCE KEY ALIGNMENT
       EntryRecord e{};
@@ -142,14 +178,14 @@ Result parse(std::istream &stream, Program &output) {
             !number(token.substr(c + 1), m.alignment)) return bad();
         const bool integer = m.type == "int" || m.type == "uint" || m.type == "long" || m.type == "ulong" ||
                              m.type == "llong" || m.type == "ullong";
-        if (!(integer || m.type == "ptr" || m.type == "desc" || m.type == "own")) return bad();
+        if (!(integer || m.type == "ptr" || m.type == "desc" || m.type == "own" || m.type == "fn")) return bad();
         layout.members.push_back(m);
       }
       parsed.integerRecord = std::move(layout);
     } else if (w[0] == "owned_field") {
       // owned_field CHILD REC MEMBER: the child owner slot is the only representation of the member.
       unsigned child, record, member;
-      if (!parsed.aggregate || (parsed.aggregate->mode && parsed.aggregate->mode != PackageMode::Consume) ||
+      if (!parsed.aggregate || parsed.aggregate->mode == PackageMode::Mutate ||
           !parsed.slots.empty() || !parsed.blocks.empty() ||
           w.size() != 4 || !number(w[1],child) || !number(w[2],record) || !number(w[3],member) ||
           parsed.ownedFields.size() >= 128 ||
@@ -548,6 +584,56 @@ Result parse(std::istream &stream, Program &output) {
       if (w.size() != 3 || !number(w[1], index) || w[2].front() != '@' ||
           !number(std::string_view(w[2]).substr(1), location)) return bad();
       parsed.blocks.back().instructions.push_back({Op::ExportAggregate, index, 0, location});
+    } else if (w[0] == "export_record") {
+      unsigned location;
+      if (w.size() != 3 || !number(w[1], index) || w[2].front() != '@' ||
+          !number(std::string_view(w[2]).substr(1), location)) return bad();
+      parsed.blocks.back().instructions.push_back({Op::ExportRecord, index, 0, location});
+    } else if (w[0] == "value_input" || w[0] == "value_set") {
+      // value_input VALUE TOKEN @L; value_set VALUE SOURCE @L
+      Instruction i{w[0] == "value_input" ? Op::ValueInput : Op::ValueSet, 0};
+      if (w.size() != 4 || !number(w[1], i.a) || !number(w[2], i.b) || w[3].front() != '@' ||
+          !number(std::string_view(w[3]).substr(1), i.line)) return bad();
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "store_value" || w[0] == "store_function") {
+      // store_value OWNER REC MEMBER BIT_OFFSET VALUE @L; store_function OWNER REC MEMBER BIT_OFFSET ID @L
+      const bool value = w[0] == "store_value";
+      Instruction i{value ? Op::StoreValue : Op::StoreFunction, 0};
+      IntProjection field{};
+      field.type = value ? "value" : "fn";
+      unsigned operand;
+      if (w.size() != 7 || !number(w[1],i.a) || !number(w[2],field.record) || !number(w[3],field.member) ||
+          !number(w[4],field.bitOffset) || !number(w[5],operand) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      if (value) i.b = operand; else i.literal = operand;
+      i.projection = field;
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "query") {
+      // query DESCRIPTOR @L yes no: a pure query of a descriptor; both edges.
+      auto& block = parsed.blocks.back();
+      unsigned yes, no;
+      if (w.size() != 5 || !number(w[1], block.slot) || w[2].front() != '@' ||
+          !number(std::string_view(w[2]).substr(1), block.line) || !number(w[3], yes) || !number(w[4], no)) return bad();
+      block.guard = Guard::Query;
+      block.successors = {yes, no};
+      terminated = true;
+    } else if (w[0] == "compare_branch") {
+      // compare_branch OP LEFT RIGHT @L yes no, each operand v:SLOT or c:CONSTANT
+      auto& block = parsed.blocks.back();
+      CompareBranch c{w.size() > 1 ? w[1] : "", {}, {}};
+      auto operand = [&](const std::string& text, CompareOperand& o) {
+        if (text.size() < 3 || text[1] != ':' || (text[0] != 'v' && text[0] != 'c')) return false;
+        o.slot = text[0] == 'v';
+        return number(text.substr(2), o.value);
+      };
+      unsigned yes, no;
+      if (w.size() != 7 || (c.op != "gt" && c.op != "ge" && c.op != "lt" && c.op != "le" && c.op != "eq" && c.op != "ne") ||
+          !operand(w[2], c.left) || !operand(w[3], c.right) || w[4].front() != '@' ||
+          !number(std::string_view(w[4]).substr(1), block.line) || !number(w[5], yes) || !number(w[6], no)) return bad();
+      block.guard = Guard::Compare;
+      block.compare = c;
+      block.successors = {yes, no};
+      terminated = true;
     } else if (w[0] == "export_null") {
       unsigned location;
       if (w.size() != 2 || w[1].front() != '@' ||

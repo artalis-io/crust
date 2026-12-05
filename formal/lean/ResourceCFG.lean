@@ -186,6 +186,13 @@ inductive Binding
   -- own. It carries no ownership obligation. A declared descriptor that still
   -- holds `.empty` designates itself; `.null` designates no instance.
   | designates (inst : Slot)
+  -- The current unsigned range of a produced input token (an exported-record
+  -- construction's converted scalar input). It carries no obligation.
+  | range (lo hi : Nat)
+  -- A scalar local of an exported-record construction: it denotes the symbol `k`
+  -- (an extent literal or an input token). It carries no obligation and, unlike a
+  -- package metadata cell (`extent`), no arithmetic key.
+  | value (k : Slot)
   deriving DecidableEq, Repr
 abbrev Store := List Binding
 inductive AllocationName
@@ -296,8 +303,21 @@ inductive Effect
   -- A release whose size is the owning record's extent member: valid only while
   -- the entry relation between that member and this child still holds.
   | releaseMember (src descriptor record member offset : Nat)
+  -- Exported-record construction. A scalar local (an extent slot) denotes an
+  -- immutable symbol: an extent literal or an input token. `valueInput` produces
+  -- the token of one input conversion; `valueSet` rebinds a local. A value store
+  -- writes the symbol into an unsigned size member (and may establish the extent
+  -- relation of the owned field it belongs to); a function store writes a static
+  -- designator into a function member.
+  | valueInput (v token : Slot) | valueSet (v source : Slot)
+  | storeValue (owner : Slot) (record member : Nat) (v : Slot)
+  | storeFunction (owner : Slot) (record member id : Nat)
   deriving DecidableEq, Repr
-inductive Exit | scalar (value : CInt.Expr) | plain | null | package (parent : Slot) | projected (src : Slot) (via : Family) deriving DecidableEq, Repr
+inductive Exit | scalar (value : CInt.Expr) | plain | null | package (parent : Slot) | projected (src : Slot) (via : Family)
+  | exported (root : Slot) deriving DecidableEq, Repr
+-- A target-width unsigned comparison operand: a scalar local or a constant.
+inductive Operand | value (s : Slot) | const (n : Nat) deriving DecidableEq, Repr
+inductive Cmp | gt | ge | lt | le | eq | ne deriving DecidableEq, Repr
 inductive FailureEffect | preserve | consume deriving DecidableEq, BEq, Repr
 inductive Term
   | impossible | ret (result : Exit) | edges (targets : List Nat)
@@ -306,6 +326,13 @@ inductive Term
   | resize (old tmp allocator key : Slot) (failure : FailureEffect) (yes no : Nat)
   | createSized (dst allocator extentKey yes no : Nat) (destination : Option (Slot × OwnedProjection) := none)
   | replace (child temporary allocator bytes yes no : Nat)
+  -- A pure query of a descriptor formal (both edges), and a target-width unsigned
+  -- comparison whose edges refine a compared input token.
+  | query (descriptor yes no : Nat)
+  | compare (op : Cmp) (left right : Operand) (yes no : Nat)
+  -- A sized acquisition whose size is a scalar local: the allocation is keyed by
+  -- the immutable symbol the local denotes when executed.
+  | createValue (dst allocator value yes no : Nat) (destination : Option (Slot × OwnedProjection) := none)
   deriving DecidableEq, Repr
 structure Block where
   ops : List Effect
@@ -337,6 +364,9 @@ inductive MemberKind
   -- owner slot that the program's shape binds to it (`owned_field`); it never
   -- has a cell, so no integer, pointer or descriptor operation applies to it.
   | owned
+  -- A function-pointer member written only with a static function designator.
+  -- No load, call, dispatch or retention is defined for it.
+  | function
   deriving DecidableEq, BEq, Repr
 
 structure RecordMember where
@@ -360,7 +390,7 @@ structure IntegerRecordLayout where
 def RecordMember.width (pointerBits : Nat) (m : RecordMember) : Nat :=
   match m.kind with
   | .int ty => ty.bits / 8
-  | .dataPointer | .descriptor | .owned => pointerBits / 8
+  | .dataPointer | .descriptor | .owned | .function => pointerBits / 8
 
 def IntegerRecordLayout.offsets (r : IntegerRecordLayout) : List Nat := r.members.map (·.offset)
 
@@ -377,7 +407,7 @@ def IntegerRecordLayout.valid (r : IntegerRecordLayout) : Bool :=
   r.members.all (fun m =>
     (match m.kind with
      | .int ty => [16,32,64].contains ty.bits
-     | .dataPointer | .descriptor | .owned => [32,64].contains r.pointerBits) &&
+     | .dataPointer | .descriptor | .owned | .function => [32,64].contains r.pointerBits) &&
     m.alignment > 0 && r.alignment % m.alignment == 0 && m.offset % m.alignment == 0 &&
     m.offset ≤ r.bytes && m.width r.pointerBits ≤ r.bytes - m.offset) &&
   r.members.Pairwise (fun a b => a.offset + a.width r.pointerBits ≤ b.offset)
@@ -399,6 +429,19 @@ structure EntryRecord where
   alignment : Nat
   descriptor : Option (Nat × Slot) := none
   child : Option EntryChild := none
+  deriving DecidableEq, Repr
+
+-- The successful exit of an exported-record construction (factory route): the
+-- exported root from the premised instance with its captured extent symbol and
+-- premised base alignment; optionally the descriptor member and the storage it
+-- must reference, and the owned child with its extent member.
+structure ExitRecord where
+  root : Slot
+  inst : Slot
+  key : Slot
+  alignment : Nat
+  descriptor : Option (Nat × Slot) := none
+  child : Option (Slot × Nat) := none
   deriving DecidableEq, Repr
 
 structure Program where
@@ -437,6 +480,13 @@ structure Program where
   scalarSignature : Option ScalarSignature := none
   voidResult : Bool := false
   entryRecord : Option EntryRecord := none
+  -- Exported-record construction: a pointer result (NULL or the export), input
+  -- tokens with their conversion width, owned-field extent members and the exit.
+  pointerResult : Bool := false
+  tokens : List (Slot × Nat) := []
+  ownedExtents : List (Slot × Nat × Nat) := []
+  exitRecord : Option ExitRecord := none
+  designators : List (Nat × String) := []
   deriving DecidableEq, Repr
 -- Block-level arithmetic obligations are a projection of actual instructions.
 def Program.scalarEvals (p : Program) : List (Nat × Nat) :=
@@ -453,7 +503,7 @@ inductive Outcome | next (targets : List Fact) | leave (result : Exit)
 
 -- A metadata cell can retain its symbolic byte value after destruction. It
 -- contributes no outstanding capability and cannot be used as an owner place.
-def vacant : Binding → Bool | .empty | .null | .extent _ | .designates _ => true | _ => false
+def vacant : Binding → Bool | .empty | .null | .extent _ | .designates _ | .range _ _ | .value _ => true | _ => false
 def owner : Binding → Bool | .owner _ | .sized _ _ | .bytes .. => true | _ => false
 -- The instance currently designated by an allocator descriptor slot.
 def designated (p : Program) (s : Store) (d : Slot) : Option Slot :=
@@ -472,6 +522,14 @@ def token (p : Program) (s : Store) (i : Slot) : Option Slot := do
   | .extent =>
     let some (.extent k) := s[i]? | none
     return k
+  | _ => none
+-- The symbol a scalar local denotes, or an extent literal itself.
+def localSymbol (p : Program) (s : Store) (i : Slot) : Option Slot := do
+  match ← p.slots[i]? with
+  | .symbol => if (p.literals.lookup i).isSome then pure i else none
+  | .extent =>
+    let some (.value k) := s[i]? | none
+    pure k
   | _ => none
 def permitted (s : Store) (a : Slot) (allowShared : Bool) : Bool :=
   s.all fun b => match b with
@@ -682,7 +740,20 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     | _ => none
   | .access src write => accessResource p s src write
   | .argumentInt _ | .callLocal .. => none
-  | .scalarEval _ | .defineScalar _ | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. => some s
+  | .scalarEval _ | .defineScalar _ | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .storeValue .. | .storeFunction .. => some s
+  | .valueInput v t => do
+    -- The token of one input conversion, produced once, spans its whole width.
+    let bits ← p.tokens.lookup t
+    guard (p.exitRecord.isSome && p.slots[v]? == some .extent && p.slots[t]? == some .symbol &&
+           s[t]? == some .empty && v != t)
+    return (s.set t (.range 0 (2 ^ bits - 1))).set v (.value t)
+  | .valueSet v src => do
+    -- A local is rebound to an extent literal or to another local's symbol; the
+    -- symbol itself is immutable.
+    guard (p.exitRecord.isSome && p.slots[v]? == some .extent && v != src && (p.tokens.lookup src).isNone &&
+           ((p.slots[src]? == some .symbol && (p.literals.lookup src).isSome) || p.slots[src]? == some .extent))
+    let k ← localSymbol p s src
+    return s.set v (.value k)
   | .readField src _ => accessResource p s src false
   | .initialize v => do
     let some (.view b w true) := s[v]? | none
@@ -795,6 +866,77 @@ def resizeBytes (p : Program) (s : Store) (old tmp a key : Slot) (failure : Fail
             (if failure = .consume then retired else s).set tmp .null)
   | _ => none
 
+-- A symbol is a positive extent: a positive literal, or a token whose current
+-- range excludes zero.
+def positiveKey (p : Program) (s : Store) (k : Slot) : Bool :=
+  (p.literals.lookup k).any (· > 0) || (match s[k]? with | some (.range lo _) => lo > 0 | _ => false)
+
+-- The value of a comparison operand: a constant, an extent literal, or a token
+-- with its current range (`some token`).
+def operandRange (p : Program) (s : Store) : Operand → Option (Option Slot × Nat × Nat)
+  | .const n => some (none, n, n)
+  | .value v => do
+    guard (p.slots[v]? == some .extent)
+    let k ← localSymbol p s v
+    match p.literals.lookup k with
+    | some n => some (none, n, n)
+    | none => match s[k]? with
+      | some (.range lo hi) => some (some k, lo, hi)
+      | _ => none
+
+def Cmp.holds : Cmp → Nat → Nat → Bool
+  | .gt, a, b => decide (a > b) | .ge, a, b => decide (a ≥ b) | .lt, a, b => decide (a < b)
+  | .le, a, b => decide (a ≤ b) | .eq, a, b => decide (a = b) | .ne, a, b => decide (a ≠ b)
+def Cmp.flip : Cmp → Cmp | .gt => .lt | .lt => .gt | .ge => .le | .le => .ge | c => c
+
+private def clipRange (a b : Nat) : Option (Nat × Nat) := if a ≤ b then some (a,b) else none
+
+-- The ranges of `x` in [lo,hi] with `x op k` (first) and with its negation (second).
+def Cmp.refine (op : Cmp) (lo hi k : Nat) : Option (Nat × Nat) × Option (Nat × Nat) :=
+  match op with
+  | .gt => (clipRange (max lo (k+1)) hi, clipRange lo (min hi k))
+  | .ge => (clipRange (max lo k) hi, if k = 0 then none else clipRange lo (min hi (k-1)))
+  | .lt => (if k = 0 then none else clipRange lo (min hi (k-1)), clipRange (max lo k) hi)
+  | .le => (clipRange lo (min hi k), clipRange (max lo (k+1)) hi)
+  | .eq => (pinned lo hi k, without lo hi k)
+  | .ne => (without lo hi k, pinned lo hi k)
+where
+  -- Equality pins the token; disequality removes `k` only when it is an endpoint.
+  pinned (lo hi k : Nat) : Option (Nat × Nat) := if lo ≤ k ∧ k ≤ hi then some (k,k) else none
+  without (lo hi k : Nat) : Option (Nat × Nat) :=
+    if lo = k ∧ hi = k then none else if lo = k then some (lo+1,hi) else if hi = k then some (lo,hi-1) else some (lo,hi)
+
+-- Feasible outcomes of a target-width unsigned comparison, each with its store:
+-- an outcome on which a token is compared with a constant carries the token's
+-- refined range.
+def compareOutcomes (p : Program) (s : Store) (op : Cmp) (l r : Operand) : Option (List (Bool × Store)) := do
+  let bits ← p.sizeBits
+  guard p.exitRecord.isSome
+  let (lt, llo, lhi) ← operandRange p s l
+  let (rt, rlo, rhi) ← operandRange p s r
+  guard (lhi < 2 ^ bits && rhi < 2 ^ bits)
+  let refined (t : Slot) (o : Cmp) (lo hi k : Nat) : List (Bool × Store) :=
+    let (y,n) := o.refine lo hi k
+    (y.toList.map fun (a,b) => (true, s.set t (.range a b))) ++ (n.toList.map fun (a,b) => (false, s.set t (.range a b)))
+  match lt, rt with
+  | none, none => return [(op.holds llo rlo, s)]
+  | some a, some b => do guard (a == b); return [(op.holds 0 0, s)]
+  | some a, none => return refined a op llo lhi rlo
+  | none, some b => return refined b op.flip rlo rhi llo
+
+def compareTargets (p : Program) (s : Store) (op : Cmp) (l r : Operand) (yes no : Nat) : Option (List Fact) := do
+  let outcomes ← compareOutcomes p s op l r
+  return outcomes.map fun (taken, s') => ⟨if taken then yes else no, s'⟩
+
+theorem compareTargets_pc (ok : compareTargets p s op l r yes no = some fs) (m : f ∈ fs) :
+    f.pc = yes ∨ f.pc = no := by
+  simp only [compareTargets,bind,Option.bind_eq_some] at ok
+  obtain ⟨outs,_,h⟩ := ok
+  simp only [pure,Option.some.injEq] at h
+  subst h
+  obtain ⟨⟨taken,_⟩,_,rfl⟩ := List.mem_map.mp m
+  cases taken <;> simp
+
 def successors (p : Program) (s : Store) : Term → Option (List Fact)
   | .ret _ | .impossible => none
   | .branchValue _ yes no => some [⟨yes,s⟩,⟨no,s⟩]
@@ -808,6 +950,18 @@ def successors (p : Program) (s : Store) : Term → Option (List Fact)
              p.shape.any (fun g => g.parent == receiver && receiver != dst && g.children.contains dst) &&
              p.ownedProjections.lookup field == some dst && canStore s receiver))
     return [⟨yes,s.set dst (.bytes (some a) k 0)⟩, ⟨no,s.set dst .null⟩]
+  | .createValue dst a v yes no destination => do
+    guard (p.exitRecord.isSome && p.slots[v]? == some .extent)
+    let key ← localSymbol p s v
+    guard (!rootOfOpen p dst && (s[dst]?).any vacant && fieldAccess p s dst && permitted s dst false &&
+           positiveKey p s key && destination.all (fun (receiver,field) =>
+             p.shape.any (fun g => g.parent == receiver && receiver != dst && g.children.contains dst) &&
+             p.ownedProjections.lookup field == some dst && canStore s receiver))
+    return [⟨yes,s.set dst (.bytes (some a) key 0)⟩, ⟨no,s.set dst .null⟩]
+  | .query d yes no => do
+    guard (p.exitRecord.isSome && p.allocatorInstances.contains d && p.slots[d]? == some .allocator)
+    return [⟨yes,s⟩, ⟨no,s⟩]
+  | .compare op l r yes no => compareTargets p s op l r yes no
   | .present src yes no => do
     let binding ← s[src]?
     guard (fieldAccess p s src && (match binding with
@@ -889,6 +1043,8 @@ def coherent (p : Program) (s : Store) : Bool :=
     | .bytes none .. => false
     | .extent k => p.slots[i]? == some .extent && p.slots[k]? == some .symbol
     | .designates inst => p.slots[i]? == some .allocator && p.allocatorInstances.contains inst
+    | .range lo hi => p.slots[i]? == some .symbol && (p.tokens.lookup i).isSome && decide (lo ≤ hi)
+    | .value k => p.slots[i]? == some .extent && p.slots[k]? == some .symbol
     | .loan mode backing => p.slots[i]? == some .loan && rooted s (s.length+1) backing mode &&
         compatibleLoan s i backing mode
     | .view backing w active => p.slots[i]? == some .view && p.windows.lookup i == some w &&
@@ -1323,6 +1479,10 @@ inductive CellValue
   -- Its designation is the storage's current one, read through the existing
   -- allocator semantics at each use; the cell itself designates nothing.
   | descriptor (storage : Slot)
+  -- An unsigned size member holding a symbol (an extent literal or an input
+  -- token), and a function member holding a static designator.
+  | symbol (k : Slot)
+  | function (id : Nat)
   deriving DecidableEq, BEq, Repr
 
 structure ScalarRecord where
@@ -1634,7 +1794,7 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
     h.forgetContents
   | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
     .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
-    .byteAccess _ _ _ false => h
+    .byteAccess _ _ _ false | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => h
 
 -- The ordinal is the outcome of the resource transition, not its target PC.
 -- Successful and failed allocation may legally share a CFG destination.
@@ -1645,7 +1805,8 @@ def afterEdge (h : AllocationHistory) (p : Program) (outcome : Nat) : Term → A
   | .resize old tmp a key policy .. =>
     if outcome = 0 then (h.retire old).fresh tmp (allocationEvidence p a key) else
       if policy = .consume then h.retire old else h
-  | .branchValue .. | .present .. | .edges .. | .ret .. | .impossible => h
+  | .branchValue .. | .present .. | .edges .. | .ret .. | .impossible | .query .. | .compare .. => h
+  | .createValue dst _ _ _ _ destination => if outcome = 0 then h.fresh dst none destination else h
 
 theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect op).Bounded := by
   cases op
@@ -2031,6 +2192,26 @@ theorem storeDescriptorRecord_frame
   obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp rest
   exact updatedCells_frame previous rest apart
 
+-- Exported-record construction: a value store writes the symbol a scalar local
+-- denotes into an unsigned size member; a function store writes a designator
+-- into a function member. Both need the same direct write authority.
+def storeValueRecord (p : Program) (f : BlockValues) (slot : Slot) (record member : Nat) (v : Slot) :
+    Option (ScalarRecord × Slot) := do
+  guard (canStore f.store slot && p.exitRecord.isSome && p.slots[v]? == some .extent)
+  let k ← localSymbol p f.store v
+  let (live,layout,m) ← checkedMember p f (writeBacking f.store slot) record member
+  let sizeMember : Bool := match m.kind with | .int ty => !ty.signed && p.sizeBits == some ty.bits | _ => false
+  guard sizeMember
+  let r ← updatedCells live layout record member (.symbol k)
+  return (r,k)
+
+def storeFunctionRecord (p : Program) (f : BlockValues) (slot : Slot) (record member id : Nat) :
+    Option ScalarRecord := do
+  guard (canStore f.store slot && p.exitRecord.isSome)
+  let (live,layout,m) ← checkedMember p f (writeBacking f.store slot) record member
+  guard (m.kind == .function)
+  updatedCells live layout record member (.function id)
+
 -- A descriptor load through a shared loan succeeds only if the member of the
 -- current lifetime holds exactly a reference to the claimed storage.
 def checkDescriptorLoad (p : Program) (f : BlockValues) (arg : Slot) (record member : Nat)
@@ -2056,6 +2237,27 @@ def storeHistory (h : AllocationHistory) (slot : Slot) (member : Nat) (record : 
   {installRecord h slot record with related := fun i => match h.related i, h.live slot with
     | some (r,m), some a => if r = a.identity ∧ m = member then none else some (r,m)
     | x, _ => x}
+
+-- Relation establishment: storing symbol `k` into the declared extent member of
+-- an owned field relates that field's child to this record lifetime and member,
+-- but only when the child is installed in this lifetime through its declared
+-- projection and was captured with exactly the symbol `k`.
+def relatesTo (p : Program) (s : Store) (h : AllocationHistory) (parent : LiveAllocation) (record member : Nat)
+    (k : Slot) (i : Slot) : Bool :=
+  p.ownedExtents.any (fun (c,r,m) => c == i && r == record && m == member) &&
+  (match s[i]? with | some (.bytes (some _) k' _) => k' == k | _ => false) &&
+  (match h.installed i, h.live i with
+   | some (rid,proj,cid), some child =>
+     decide (rid = parent.identity ∧ proj.record = record ∧ cid = child.identity) &&
+     p.ownedProjections.any (fun (f,d) => d == i && f == proj)
+   | _, _ => false)
+
+def relateExtent (p : Program) (s : Store) (h : AllocationHistory) (backing : Slot) (record member : Nat)
+    (k : Slot) : AllocationHistory :=
+  match h.live backing with
+  | none => h
+  | some parent => {h with related := (fun i =>
+      if relatesTo p s h parent record member k i then some (parent.identity, member) else h.related i)}
 
 private def checkedRoot (p : Program) (f : BlockValues) (slot receiver : Slot)
     (field : OwnedProjection) (ty : CInt.Ty) (alignment : Nat) : Option LiveAllocation := do
@@ -2172,6 +2374,12 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
   | .loadDescriptor arg record member storage => do
     checkDescriptorLoad p f arg record member storage
     return f.history
+  | .storeValue slot record member v => do
+    let (r,k) ← storeValueRecord p f slot record member v
+    let backing := writeBacking f.store slot
+    return relateExtent p f.store (storeHistory f.history backing member r) backing record member k
+  | .storeFunction slot record member id =>
+    (storeFunctionRecord p f slot record member id).map (installRecord f.history (writeBacking f.store slot))
   | .destroy src via => do
     checkBoundRelease p f src via
     return f.history.afterEffect op
@@ -2264,7 +2472,18 @@ private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory
   | .storeMember slot place _ => ∃ record, h = storeHistory f.history (writeBacking f.store slot) place.member record
   | .storePointer slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | .storeDescriptor slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
+  | .storeFunction slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
+  | .storeValue slot _ member _ =>
+    ∃ record rel, h = {storeHistory f.history (writeBacking f.store slot) member record with related := rel}
   | other => h = f.history.afterEffect other
+
+-- A value store's history is the member store's, with only the relation updated.
+theorem relateExtent_form (p : Program) (s : Store) (h : AllocationHistory) (b : Slot) (r m : Nat) (k : Slot) :
+    ∃ rel, relateExtent p s h b r m k = {h with related := rel} := by
+  unfold relateExtent
+  split
+  · exact ⟨h.related, rfl⟩
+  · exact ⟨_, rfl⟩
 
 private theorem resourceTransition_projects (ran : resourceTransition p f e = some (s,h)) :
     apply p f.store e = some s ∧ memoryOutcome f e h := by
@@ -2272,7 +2491,15 @@ private theorem resourceTransition_projects (ran : resourceTransition p f e = so
   obtain ⟨_,hist,last⟩ := Option.bind_eq_some.mp rest
   cases last
   refine ⟨hs,?_⟩
-  cases e <;> simp [executionHistory] at hist
+  cases e
+  case storeValue owner record member v =>
+    simp only [executionHistory,bind,Option.bind_eq_some] at hist
+    obtain ⟨⟨r,k⟩,_,eq⟩ := hist
+    obtain ⟨rel,hrel⟩ := relateExtent_form p f.store (storeHistory f.history (writeBacking f.store owner) member r)
+      (writeBacking f.store owner) record member k
+    simp only [pure,Option.some.injEq] at eq
+    exact ⟨r,rel,by rw [← eq, hrel]⟩
+  all_goals simp [executionHistory] at hist
   all_goals first | exact hist.symm | exact ⟨hist.choose,hist.choose_spec.2.symm⟩ |
     obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp hist; exact (Option.some.inj eq).symm |
     obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp hist; obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp rest; exact (Option.some.inj eq).symm |
@@ -2851,11 +3078,13 @@ theorem observed_legacy_history {p before op after}
     (root : ∀ s r f t a v, op ≠ .storeRoot s r f t a v)
     (pointer : ∀ s r m v, op ≠ .storePointer s r m v)
     (descriptor : ∀ s r m d, op ≠ .storeDescriptor s r m d)
+    (value : ∀ s r m v, op ≠ .storeValue s r m v) (function : ∀ s r m i, op ≠ .storeFunction s r m i)
     (ran : executeInstruction p before op = some after) :
     after.history = before.history.afterEffect op := by
   have observed := observed_memory ran
   cases op <;> first | exact observed | exact False.elim (legacy _ _ _ rfl) | exact False.elim (root _ _ _ _ _ _ rfl) |
-    exact False.elim (pointer _ _ _ _ rfl) | exact False.elim (descriptor _ _ _ _ rfl)
+    exact False.elim (pointer _ _ _ _ rfl) | exact False.elim (descriptor _ _ _ _ rfl) |
+    exact False.elim (value _ _ _ _ rfl) | exact False.elim (function _ _ _ _ rfl)
 
 private theorem updates_preserved (p : Program) (ops : List Effect) (frame after : BlockValues)
     (inv : AllocationHistory → Prop)
@@ -2919,7 +3148,8 @@ theorem resource_valid {p f op s h}
   have out := (resourceTransition_projects ran).2
   have legacy := And.intro (AllocationHistory.afterEffect_bounded v.1 op)
     (AllocationHistory.unique_effect v.2 v.1 op)
-  cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_valid v
+  cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_valid v |
+    obtain ⟨_,_,rfl⟩ := out; exact install_valid v
 
 theorem instruction_valid {p f op out} (ran : executeInstruction p f op = some out)
     (v : f.history.Valid) : out.history.Valid := by
@@ -2947,7 +3177,8 @@ theorem nextPoint_stays_retired {p point i after name}
     (fun _ op _ _ ran old => by
       have out := (resourceTransition_projects ran).2
       have legacy := AllocationHistory.retired_effect old op
-      cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_retired old)
+      cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_retired old |
+        obtain ⟨_,_,rfl⟩ := out; exact install_retired old)
     (fun _ t j old => AllocationHistory.retired_edge old t j) expired ok
 
 
@@ -3317,6 +3548,39 @@ private def parseEffect (p : Program) : List String → Option Effect
     | _ => none
   | _ => none
 
+private def factoryOperand (s : String) : Option Operand :=
+  match s.splitOn ":" with
+  | ["v",n] => Operand.value <$> natural n
+  | ["c",n] => Operand.const <$> natural n
+  | _ => none
+
+private def factoryCmp : String → Option Cmp
+  | "gt" => some .gt | "ge" => some .ge | "lt" => some .lt | "le" => some .le | "eq" => some .eq | "ne" => some .ne
+  | _ => none
+
+
+-- Exported-record construction terminators, kept out of the main term match.
+private def factoryTerm (p : Program) (line : List String) : Option Term := do
+  guard p.exitRecord.isSome
+  match line.head? with
+  | some "query" =>
+    let [_, d, loc, yes, no] := line | none
+    let a ← natural d
+    guard (location loc && hasKind p a .allocator && p.allocatorInstances.contains a)
+    return .query a (← natural yes) (← natural no)
+  | some "compare_branch" =>
+    let [_, op, l, r, loc, yes, no] := line | none
+    let bits ← p.sizeBits
+    let c ← factoryCmp op
+    let a ← factoryOperand l
+    let b ← factoryOperand r
+    let ok (o : Operand) : Bool := match o with
+      | .value v => hasKind p v .extent
+      | .const n => decide (n < 2 ^ bits)
+    guard (location loc && ok a && ok b)
+    return .compare c a b (← natural yes) (← natural no)
+  | _ => none
+
 private def parseTerm (p : Program) : List String → Option Term
   | ["unreachable"] => some .impossible
   | ["return"] => some (.ret .plain)
@@ -3345,15 +3609,19 @@ private def parseTerm (p : Program) : List String → Option Term
     let g ← p.shape
     guard (p.intent == .construct && root == g.parent && i != root && g.children.contains i &&
       location loc && hasKind p root .owner && hasKind p i .owner && hasKind p a .allocator &&
-      hasKind p k .symbol && (p.literals.lookup k).any (· > 0))
+      ((hasKind p k .symbol && (p.literals.lookup k).any (· > 0)) || (p.exitRecord.isSome && hasKind p k .extent)))
+    if hasKind p k .extent then
+      return .createValue i a k (← natural yes) (← natural no) (some (root,⟨← natural record, ← natural member⟩))
     return .createSized i a k (← natural yes) (← natural no)
       (some (root,⟨← natural record, ← natural member⟩))
   | ["try_alloc_sized",src,via,bytes,loc,yes,no] => do
     let i ← natural src
     let a ← natural via
     let k ← natural bytes
-    guard (location loc && hasKind p i .owner && hasKind p a .allocator && hasKind p k .symbol &&
-           (p.literals.lookup k).any (· > 0))
+    guard (location loc && hasKind p i .owner && hasKind p a .allocator &&
+           ((hasKind p k .symbol && (p.literals.lookup k).any (· > 0)) || (p.exitRecord.isSome && hasKind p k .extent)))
+    if hasKind p k .extent then
+      return .createValue i a k (← natural yes) (← natural no)
     return .createSized i a k (← natural yes) (← natural no)
   | ["try_resize",old,tmp,via,key,policy,loc,yes,no] => do
     let c ← natural old
@@ -3409,7 +3677,8 @@ def ownedFieldsCompose (p : Program) : Bool :=
   match p.shape with
   | none => true
   | some g =>
-    ((p.localStorage && p.intent == .construct) || (p.intent == .drop && p.entryRecord.isSome)) &&
+    ((p.localStorage && p.intent == .construct) || (p.intent == .drop && p.entryRecord.isSome) ||
+     (!p.localStorage && p.intent == .construct && p.exitRecord.isSome)) &&
     !g.children.contains g.parent &&
     p.integerRecord.any fun layout =>
       g.children.all (fun c => p.ownedProjections.any (·.2 == c)) &&
@@ -3444,6 +3713,42 @@ def entryComposes (p : Program) : Bool :=
       | _ => true)
   | some _, _, _ => false
 
+-- An exported-record construction (factory route) composes the construct-mode
+-- shape with the typed record in the instance profile: the shape's root is the
+-- exported record from the premised instance with the record-sized extent symbol;
+-- the descriptor member must reference that instance's storage; the only child is
+-- the declared owned field whose declared extent member is an unsigned size-width
+-- integer. Each input token is produced by exactly one conversion, control flow
+-- is forward, and nothing of this route appears in any other program.
+def exportComposes (p : Program) : Bool :=
+  let sizeMember (layout : IntegerRecordLayout) (m : Nat) : Bool :=
+    (layout.members[m]?).any fun x => match x.kind with
+      | .int ty => !ty.signed && p.sizeBits == some ty.bits
+      | _ => false
+  match p.exitRecord, p.shape, p.integerRecord with
+  | none, _, _ => !p.pointerResult && p.tokens.isEmpty && p.ownedExtents.isEmpty && p.designators.isEmpty &&
+      p.blocks.all fun b =>
+        (match b.term with | .query .. | .compare .. | .createValue .. | .ret (.exported _) => false | _ => true) &&
+        b.ops.all fun op => match op with
+          | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
+          | _ => true
+  | some e, some g, some layout =>
+    p.pointerResult && p.intent == .construct && !p.localStorage && p.entryRecord.isNone && !p.voidResult &&
+    g.parent == e.root && g.allocator == some e.inst && p.allocatorInstances.contains e.inst &&
+    p.slots[e.root]? == some .owner && p.slots[e.inst]? == some .allocator && p.slots[e.key]? == some .symbol &&
+    p.literals.lookup e.key == some layout.bytes &&
+    e.alignment > 0 && e.alignment % layout.alignment == 0 && (e.alignment &&& (e.alignment - 1)) == 0 &&
+    p.relations.isEmpty &&
+    e.descriptor.all (fun (m,st) => st == e.inst && (layout.members[m]?).any (·.kind == .descriptor)) &&
+    (match e.child with
+     | none => g.children.isEmpty
+     | some (c,cap) => g.children == [c] && p.ownedProjections.any (·.2 == c) &&
+         p.ownedExtents.contains (c, layout.declaration, cap) && sizeMember layout cap) &&
+    p.ownedExtents.all (fun (c,r,m) => p.ownedProjections.any (·.2 == c) && r == layout.declaration && sizeMember layout m) &&
+    p.tokens.all (fun (t,bits) => p.slots[t]? == some .symbol && p.sizeBits == some bits && (p.literals.lookup t).isNone &&
+      ((p.blocks.flatMap (·.ops)).filter (fun op => match op with | .valueInput _ t' => t' == t | _ => false)).length == 1)
+  | _, _, _ => false
+
 def instanceProfile (p : Program) : Bool :=
   p.localEntries.isEmpty && ownedFieldsCompose p && p.sharedFormal.isNone &&
   p.projection.isNone && p.relations.isEmpty &&
@@ -3452,7 +3757,7 @@ def instanceProfile (p : Program) : Bool :=
   p.blocks.all fun b =>
     (b.ops.all fun op => match op with | .destroy .. | .destroySized .. => false | _ => true) &&
     match b.term with
-    | .createSized _ a _ _ _ _ =>
+    | .createSized _ a _ _ _ _ | .createValue _ a _ _ _ _ =>
       p.allocatorInstances.contains a && (b.ops.getLast?.any fun op => match op with
         | .allocatorRequire _ i => i == a | _ => false) && !(b.ops.dropLast.any isRequire)
     | _ => !(b.ops.any isRequire)
@@ -3640,6 +3945,7 @@ private def dests : Term → List Nat
   | .branchValue _ yes no => [yes,no]
   | .edges targets => targets
   | .resize _ _ _ _ _ yes no | .createSized _ _ _ yes no _ | .create _ _ yes no | .present _ yes no | .replace _ _ _ _ yes no => [yes,no]
+  | .query _ yes no | .compare _ _ _ yes no | .createValue _ _ _ yes no _ => [yes,no]
   | .ret _ | .impossible => []
 
 -- Every permitted resource outcome is included when arithmetic forgets the resource store.
@@ -3684,6 +3990,18 @@ theorem resource_successor_target {p s t fs f} (ok : successors p s t = some fs)
       cases v <;> simp [successors,h,bind,Option.bind_eq_some] at ok
       all_goals obtain ⟨_,_,rfl⟩ := ok
       all_goals simp_all [dests]
+  | query d yes no =>
+    simp only [successors,bind,Option.bind_eq_some] at ok
+    obtain ⟨_,_,heq⟩ := ok
+    cases heq
+    simpa [dests] using List.mem_map_of_mem (f := Fact.pc) member
+  | compare op l r yes no =>
+    rcases compareTargets_pc ok member with h | h <;> simp [dests,h]
+  | createValue dst a v yes no destination =>
+    simp only [successors,bind,Option.bind_eq_some] at ok
+    obtain ⟨_,_,k,_,_,_,heq⟩ := ok
+    cases heq
+    simpa [dests] using List.mem_map_of_mem (f := Fact.pc) member
 
 private def rows (s : String) : Option (List (List String)) := do
   guard (s.utf8ByteSize ≤ 1048576)
@@ -3751,6 +4069,9 @@ private def recordMember (pointerBits : Nat) (token : String) : Option RecordMem
   if kind == "own" then
     guard (width == pointerBits)
     return {member with kind := .owned}
+  if kind == "fn" then
+    guard (width == pointerBits)
+    return {member with kind := .function}
   return {member with kind := .int (← projectionTy kind width)}
 
 private def recordHeader (p : Program) (line : List String) : Option Program := do
@@ -3846,6 +4167,86 @@ private def decodeMemberRelease (p : Program) (ops : List Effect) (line : List S
   let offset ← decodedDefinition p ops (← natural ob) (← natural oi)
   return .releaseMember src d record member offset
 
+-- Exported-record construction headers, kept out of the main decoder match.
+private def factoryHeader (p : Program) (line : List String) : Option Program := do
+  guard (p.slots.isEmpty && p.blocks.isEmpty)
+  match line.head? with
+  | some "exit_record" =>
+    let [_, root, inst, key, align] := line | none
+    guard (p.shape.isSome && p.intent == .construct && !p.localStorage && p.exitRecord.isNone)
+    return {p with exitRecord := some ⟨← natural root, ← natural inst, ← natural key, ← natural align, none, none⟩}
+  | some "exit_descriptor" =>
+    let [_, member, storage] := line | none
+    let e ← p.exitRecord
+    guard e.descriptor.isNone
+    return {p with exitRecord := some {e with descriptor := some (← natural member, ← natural storage)}}
+  | some "exit_child" =>
+    let [_, child, cap] := line | none
+    let e ← p.exitRecord
+    guard e.child.isNone
+    return {p with exitRecord := some {e with child := some (← natural child, ← natural cap)}}
+  | some "token" =>
+    let [_, slot, width] := line | none
+    let t ← natural slot
+    guard ((p.tokens.lookup t).isNone && (width == "32" || width == "64"))
+    return {p with tokens := p.tokens ++ [(t, ← natural width)]}
+  | some "designator" =>
+    let [_, id, name] := line | none
+    let n ← natural id
+    guard (identifier name && (p.designators.lookup n).isNone && !(p.designators.any (·.2 == name)))
+    return {p with designators := p.designators ++ [(n, name)]}
+  | some "owned_extent" =>
+    let [_, child, record, member] := line | none
+    let c ← natural child
+    guard !(p.ownedExtents.any (·.1 == c))
+    return {p with ownedExtents := p.ownedExtents ++ [(c, ← natural record, ← natural member)]}
+  | _ => none
+
+-- Exported-record construction instructions, kept out of the main decoder match.
+private def factoryExport (p : Program) (line : List String) : Option Exit := do
+  let e ← p.exitRecord
+  let [_, s, loc] := line | none
+  let id ← natural s
+  guard (id == e.root && location loc)
+  return .exported id
+
+private def factoryInstruction (p : Program) (line : List String) : Option Effect := do
+  let e ← p.exitRecord
+  match line.head? with
+  | some "value_input" =>
+    let [_, v, t, loc] := line | none
+    let a ← natural v
+    let b ← natural t
+    guard (location loc && hasKind p a .extent && (p.tokens.lookup b).isSome)
+    return .valueInput a b
+  | some "value_set" =>
+    let [_, v, src, loc] := line | none
+    let a ← natural v
+    let b ← natural src
+    guard (location loc && hasKind p a .extent && a != b && (p.tokens.lookup b).isNone &&
+           (hasKind p b .extent || (hasKind p b .symbol && (p.literals.lookup b).isSome)))
+    return .valueSet a b
+  | some op =>
+    guard (op == "store_value" || op == "store_function")
+    let [_, owner, rec, mem, bitoff, operand, loc] := line | none
+    let r ← p.integerRecord
+    let arg ← natural owner
+    let record ← natural rec
+    let member ← natural mem
+    let m ← r.members[member]?
+    let o ← natural operand
+    guard (location loc && arg == e.root && hasKind p arg .owner && record == r.declaration &&
+           (← sizeNumber bitoff) == m.offset * 8)
+    if op == "store_value" then
+      let sized : Bool := match m.kind with
+        | .int ty => !ty.signed && p.sizeBits == some ty.bits
+        | _ => false
+      guard (hasKind p o .extent && sized)
+      return .storeValue arg record member o
+    guard (m.kind == .function && (p.designators.lookup o).isSome)
+    return .storeFunction arg record member o
+  | none => none
+
 private def parseProgramCore (source : String) (functionBoundary := false) : Option Program := do
   let ["crust-ir","1"] :: lines ← rows source | none
   let mut p : Program := {slots := [], shape := none, blocks := []}
@@ -3888,6 +4289,17 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
     else if line.head? == some "integer_record" || line.head? == some "typed_record" || line.head? == some "allocator_alignment" then
       guard (functionBoundary && !inBlock)
       p ← recordHeader p line
+    else if !inBlock && (line.head? == some "exit_record" || line.head? == some "exit_descriptor" ||
+        line.head? == some "exit_child" || line.head? == some "token" || line.head? == some "owned_extent" ||
+        line.head? == some "designator") then
+      p ← factoryHeader p line
+    else if inBlock && line.head? == some "export_record" then
+      guard exported.isNone
+      exported := some (← factoryExport p line)
+    else if inBlock && (line.head? == some "value_input" || line.head? == some "value_set" ||
+        line.head? == some "store_value" || line.head? == some "store_function") then
+      guard exported.isNone
+      ops := (← factoryInstruction p line) :: ops
     else if line.head? == some "store_root" || line.head? == some "load_root" then
       guard (functionBoundary && inBlock && exported.isNone && p.localStorage && p.integerRecord.isNone)
       let op :: child :: parent :: recId :: index :: "int" :: bits :: alignment :: tail := line | none
@@ -3919,8 +4331,9 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
       | ["scalar_function",result,width] => do
         let bits ← natural width
         guard (functionBoundary && p.scalarSignature.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
-               [16,32,64].contains bits && (result == "int" || result == "void"))
-        p := {p with scalarSignature := some ⟨[],⟨true,bits,3⟩⟩, voidResult := result == "void"}
+               [16,32,64].contains bits && (result == "int" || result == "void" || result == "pointer"))
+        p := {p with scalarSignature := some ⟨[],⟨true,bits,3⟩⟩, voidResult := result == "void",
+                     pointerResult := result == "pointer"}
       | ["entry_record", root, inst, key, align] => do
         guard (p.shape.isSome && p.intent == .drop && p.entryRecord.isNone && p.slots.isEmpty && p.blocks.isEmpty)
         p := {p with entryRecord := some ⟨← natural root, ← natural inst, ← natural key, ← natural align, none, none⟩}
@@ -3977,8 +4390,8 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         let w : Window := ⟨← sizeNumber o, ← sizeNumber l, if mode == "shared" then .shared else .exclusive⟩
         p := {p with windows := p.windows ++ [(← natural v, w)]}
       | ["owned_field", child, record, member] =>
-        guard (p.shape.isSome && (p.localStorage || p.intent == .drop) && p.slots.isEmpty && p.blocks.isEmpty &&
-               p.ownedProjections.length < 128)
+        guard (p.shape.isSome && (p.localStorage || p.intent == .drop || p.intent == .construct) &&
+               p.slots.isEmpty && p.blocks.isEmpty && p.ownedProjections.length < 128)
         let field : OwnedProjection := ⟨← natural record, ← natural member⟩
         let slot ← natural child
         guard (p.ownedProjections.all fun (other,dst) => other.record == field.record && other != field && dst != slot)
@@ -4029,13 +4442,17 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         | _ => none
       p := {p with blocks := p.blocks ++ [⟨ops.reverse,.ret (.scalar expr)⟩]}
       inBlock := false
-    else if let some term := parseTerm p line then
+    else if let some term := (if line.head? == some "query" || line.head? == some "compare_branch"
+        then factoryTerm p line else parseTerm p line) then
       guard (allowedTerm p term)
       let t ← match term,exported with
         | .ret _, some e => pure (.ret e)
         | _, none => pure term
         | _, _ => none
-      if let .createSized slot _ _ _ _ (some (_,field)) := t then
+      let projected := match t with
+        | .createSized slot _ _ _ _ (some (_,field)) | .createValue slot _ _ _ _ (some (_,field)) => some (slot,field)
+        | _ => none
+      if let some (slot,field) := projected then
         guard (p.ownedProjections.all fun (other,dst) =>
           other.record == field.record && ((other == field) == (dst == slot)))
         -- Owned record fields are declared up front; an acquisition cannot add one.
@@ -4124,6 +4541,9 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
   if !p.allocatorInstances.isEmpty then
     guard (instanceProfile p)
   guard (entryComposes p)
+  guard (exportComposes p)
+  if p.exitRecord.isSome then
+    guard (p.blocks.zipIdx.all fun (b,pc) => (dests b.term).all (pc < ·))
   if p.localStorage then
     guard (p.intent == .construct && p.relations.isEmpty && p.prefixes.isEmpty &&
       p.metadataResults.isEmpty && p.initializedThrough.isEmpty && p.resizeSizes.isEmpty &&
@@ -4131,18 +4551,18 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
       (p.integerRecord.isNone || (!p.allocatorInstances.isEmpty && ownedFieldsCompose p)))
   if !p.ownedProjections.isEmpty then
     let g ← p.shape
-    guard ((p.scalarSignature.isNone || p.localStorage || p.entryRecord.isSome) && (p.localEntries.isEmpty ||
+    guard ((p.scalarSignature.isNone || p.localStorage || p.entryRecord.isSome || p.exitRecord.isSome) && (p.localEntries.isEmpty ||
       (p.localStorage && p.localEntries.all (fun e => e.1 > 0 && (p.consumedChildren.lookup e.1).isSome))) && p.blocks.zipIdx.all
       fun (b,pc) => (dests b.term).all (pc < ·) &&
         (b.ops.all fun op => match op with
           | .destroy _ (some _) | .borrow .. | .finish _ => true
-          | .defineScalar .. => p.localStorage || p.entryRecord.isSome
+          | .defineScalar .. => p.localStorage || p.entryRecord.isSome || p.exitRecord.isSome
           | .callLocal .. | .storeRoot .. | .loadRoot .. => p.localStorage
           -- Owned record fields: the invocation filter admits these individually.
-          | _ => (p.localStorage || p.entryRecord.isSome) && p.integerRecord.isSome) &&
+          | _ => (p.localStorage || p.entryRecord.isSome || p.exitRecord.isSome) && p.integerRecord.isSome) &&
         match b.term with
         | .create .. | .replace .. | .resize .. => false
-        | .createSized dst _ _ _ _ none => !g.children.contains dst
+        | .createSized dst _ _ _ _ none | .createValue dst _ _ _ _ none => !g.children.contains dst
         | _ => true)
   let exports := p.blocks.filterMap fun b => match b.term with
     | .ret (.projected _ via) => some via
@@ -4192,6 +4612,7 @@ def printBinding : Binding → String
     s!"{m}{b}:{w.offset}:{w.bytes}"
   | .loan .shared b => s!"s{b}" | .loan .exclusive b => s!"x{b}"
   | .designates i => s!"d{i}"
+  | .range lo hi => s!"r{lo}:{hi}" | .value k => s!"l{k}"
 private def parseBinding (p : Program) (k : Kind) (s : String) : Option Binding := do
   if s == "-" then return .empty
   if k == .owner then
@@ -5847,7 +6268,7 @@ def DefinedAt (g : Graph) (env : Nat → Int) (id : Nat) : Prop :=
 def NumericalTerm (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Term → Prop
   | .create .. => CreationAt p g env pc
   | .replace child _ _ count .. => ReplacementAt p g env pc child count
-  | .branchValue .. | .resize .. | .createSized .. | .impossible => False
+  | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue .. => False
   | .edges _ | .ret _ | .present .. => True
 
 def NumericalAt (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Prop :=
@@ -5873,7 +6294,7 @@ private def termCertificate (p : Program) (g : Graph) (ctx : Context) (pc : Nat)
     (t : Term) → Option (Evidence (∀ env, Holds ctx env → NumericalTerm p g env pc t))
   | .create .. => creation p g ctx pc
   | .replace child _ _ count .. => request p g ctx pc child count
-  | .branchValue .. | .resize .. | .createSized .. | .impossible => none
+  | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue .. => none
   | .edges _ | .ret _ | .present .. => some ⟨fun _ _ => True.intro⟩
 
 private def checkNumbers (p : Program) (g : Graph) (ctx : Context) (pc : Nat) (b : Block) :
@@ -6097,7 +6518,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. => none
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => none
   return result
 
 private def roomAt (g : Graph) (ctx : Context) (s : Snapshot) (claim : Nat × Nat × Nat) : Bool :=
@@ -6148,7 +6569,7 @@ private def constructDests (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
   | .present .. =>
     return (← successors p s.store term).map
       (fun f => (f.pc,ctx,prior,some {s with store := f.store}))
-  | .branchValue .. | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ => none
+  | .branchValue .. | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ | .query .. | .compare .. | .createValue .. => none
 
 private def stepContinue (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
     (prior : List Nat) (entry : Option Snapshot) (b : Block) : Option (List Pending) := do
@@ -7567,7 +7988,20 @@ theorem effect_keys (ok : KnownStore d s)
     cases obj <;> try (solve | obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last; cases endEq; exact ok)
     case view bk w active => cases active <;> obtain ⟨_,_,endEq⟩ := Option.bind_eq_some.mp last <;> cases endEq <;> exact ok
   | argumentInt _ | callLocal _ _ => cases run
-  | storeRoot _ _ _ _ _ _ | loadRoot _ _ _ _ _ | storeMember _ _ _ | loadMember _ _ | storePointer _ _ _ _ | testPointer _ _ _ | storeDescriptor _ _ _ _ | loadDescriptor _ _ _ _ | defineScalar _ | scalarEval _ => cases run; exact ok
+  | storeRoot _ _ _ _ _ _ | loadRoot _ _ _ _ _ | storeMember _ _ _ | loadMember _ _ | storePointer _ _ _ _ | testPointer _ _ _ | storeDescriptor _ _ _ _ | loadDescriptor _ _ _ _ | defineScalar _ | scalarEval _ | storeValue _ _ _ _ | storeFunction _ _ _ _ => cases run; exact ok
+  | valueInput v t =>
+    -- A produced token and the local naming it carry no arithmetic key.
+    simp only [apply] at run
+    obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp run
+    obtain ⟨_,_,last⟩ := Option.bind_eq_some.mp rest
+    cases last
+    exact known_set (known_set ok (by simp [KnownBinding,bindingKey])) (by simp [KnownBinding,bindingKey])
+  | valueSet v src =>
+    simp only [apply] at run
+    obtain ⟨_,_,rest⟩ := Option.bind_eq_some.mp run
+    obtain ⟨_,_,last⟩ := Option.bind_eq_some.mp rest
+    cases last
+    exact known_set ok (by simp [KnownBinding,bindingKey])
   | scalarLoad f id | scalarStore f id =>
     cases hp : p.shape with
     | none => simp [apply,hp] at run
@@ -7641,6 +8075,7 @@ theorem successor_known (arithmetic : NumericalTerm p g env pc term)
   | ret | impossible => simp [successors] at run
   | branchValue => exact False.elim arithmetic
   | createSized | resize => exact False.elim arithmetic
+  | query | compare | createValue => exact False.elim arithmetic
   | edges _ =>
     cases run
     obtain ⟨_,_,rfl⟩ := List.mem_map.mp mem
@@ -8088,22 +8523,27 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
   guard (p.sharedFormal.all (fun f => hasKind p f.slot .loan) && p.scalarSignature.isSome)
   guard (p.sharedFormal.isSome || withinInvocationBudget p)
   let sized := p.blocks.any fun b =>
-    (match b.term with | .createSized .. => true | _ => false) ||
+    (match b.term with | .createSized .. | .createValue .. => true | _ => false) ||
     b.ops.any (fun e => match e with | .destroySized .. | .releaseSized .. | .releaseMember .. => true | _ => false)
   let instances := !p.allocatorInstances.isEmpty
   guard (!instances || (sized && !parametric && instanceProfile p))
   guard (p.integerRecord.isNone || ((sized || parametric) && p.sharedFormal.isNone &&
     p.allocatorAlignments.all (fun (a,_) => hasKind p a .allocator && p.blocks.any fun b =>
-      match b.term with | .createSized _ via .. => via == a | _ => false)))
+      match b.term with | .createSized _ via .. | .createValue _ via .. => via == a | _ => false)))
   guard (p.localEntries.isEmpty || (p.sharedFormal.isNone && localForms p))
   let admittedProgram : Program :=
     { slots := p.slots
-      shape := if p.localStorage || p.entryRecord.isSome then p.shape else none
+      shape := if p.localStorage || p.entryRecord.isSome || p.exitRecord.isSome then p.shape else none
       localStorage := p.localStorage
       intent := if p.entryRecord.isSome then p.intent else .construct
       voidResult := p.voidResult
       entryRecord := p.entryRecord
-      ownedProjections := if p.localStorage || p.entryRecord.isSome then p.ownedProjections else []
+      pointerResult := p.pointerResult
+      tokens := p.tokens
+      ownedExtents := p.ownedExtents
+      exitRecord := p.exitRecord
+      designators := p.designators
+      ownedProjections := if p.localStorage || p.entryRecord.isSome || p.exitRecord.isSome then p.ownedProjections else []
       blocks := p.blocks
       consumedChildren := if parametric || p.localStorage then p.consumedChildren else []
       voidEntries := p.voidEntries
@@ -8136,6 +8576,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .defineScalar _ | .readField .. | .destroySized .. => true
       | .releaseSized .. | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => instances
       | .releaseMember .. => instances && p.entryRecord.isSome
+      | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => instances && p.exitRecord.isSome
       | _ => false)
     let admitted : Bool := match b.term with
       | .ret (.scalar _) | .ret .plain => true
@@ -8143,6 +8584,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .edges targets => !targets.isEmpty
       | .present slot .. => p.sharedFormal.any (fun f => slot == f.slot) || (!p.localEntries.isEmpty && hasKind p slot .loan) || ((p.integerRecord.isSome || !p.localEntries.isEmpty || instances) && hasKind p slot .owner)
       | .createSized .. => sized
+      | .ret .null | .ret (.exported _) | .query .. | .compare .. | .createValue .. => instances && p.exitRecord.isSome
       | .resize .. => !p.localEntries.isEmpty && p.integerRecord.isNone && sized
       | _ => false
     guard admitted
@@ -8632,6 +9074,340 @@ theorem entry_inventory {q : ExecutionPoint} (start : q ∈ entryStarts p) (i : 
 
 end ConsumedRecord
 
+/-! ### Exported-record construction (factory route)
+
+A pointer-returning construction ends either in NULL with nothing live, or in
+the export of one record from the premised instance together with its owned
+child, where every premise a consumed-record provider takes at entry holds. -/
+
+-- The checked successful exit (factory route). `exportRoot` is E1 without the
+-- caller's view: the root is the premised record captured from the premised
+-- instance with the record-sized extent symbol, evidence of exactly that extent and
+-- an alignment guarantee that is a multiple of the premised alignment, unlent, with
+-- a record object of the configured declaration.
+def exportRoot (p : Program) (f : BlockValues) (e : ExitRecord) (layout : IntegerRecordLayout) :
+    Option (LiveAllocation × ScalarRecord) :=
+  match f.store[e.root]?, f.history.live e.root with
+  | some (.bytes (some a) k _), some live =>
+    match live.evidence, live.fields with
+    | some ev, some object =>
+      if a == e.inst && k == e.key && p.literals.lookup e.key == some layout.bytes && ev.allocator == e.inst &&
+         ev.extent == layout.bytes && (ev.alignment.any fun al => al > 0 && al % e.alignment == 0) &&
+         permitted f.store e.root false && object.declaration == layout.declaration
+      then some (live, object) else none
+    | _, _ => none
+  | _, _ => none
+
+-- E4: the descriptor member references the premised storage, which designates the instance.
+def exportDescriptor (p : Program) (f : BlockValues) (e : ExitRecord) (object : ScalarRecord) : Bool :=
+  e.descriptor.all fun (m,st) => decide (object.cells[m]? = some (some (.descriptor st))) &&
+    designated p f.store st == some e.inst
+
+-- E5/E6: the owned child is live from the instance, unlent, installed in this
+-- record lifetime through its declared projection, related to the extent member,
+-- which holds exactly the child's captured symbol, and that symbol is positive.
+def exportChild (p : Program) (f : BlockValues) (e : ExitRecord) (live : LiveAllocation) (object : ScalarRecord) : Bool :=
+  match e.child with
+  | none => true
+  | some (c,cap) =>
+    match f.store[c]?, f.history.live c, p.ownedProjections.find? (·.2 == c) with
+    | some (.bytes (some ca) ck _), some child, some (proj,_) =>
+      ca == e.inst && permitted f.store c false &&
+      decide (f.history.installed c = some (live.identity, proj, child.identity)) &&
+      decide (f.history.related c = some (live.identity, cap)) &&
+      decide (object.cells[cap]? = some (some (.symbol ck))) && positiveKey p f.store ck
+    | _, _, _ => false
+
+-- E3/E7: nothing but the record and its child is live, and neither is lent.
+def exportRest (f : BlockValues) (e : ExitRecord) : Bool :=
+  let s := f.store.set e.root .empty
+  (match e.child with | some (c,_) => s.set c .empty | none => s).all vacant
+
+def checkExport (p : Program) (f : BlockValues) (r : Slot) : Bool :=
+  match p.exitRecord, p.integerRecord with
+  | some e, some layout =>
+    r == e.root && (match exportRoot p f e layout with
+      | some (live, object) => exportDescriptor p f e object && exportChild p f e live object && exportRest f e
+      | none => false)
+  | _, _ => false
+
+def exportHolds (p : Program) (f : BlockValues) : Exit → Bool
+  | .null => f.store.all vacant
+  | .exported r => checkExport p f r
+  | _ => false
+
+def factoryOutcome (p : Program) (point : ExecutionPoint) : Option (BlockValues × Exit) := do
+  let block ← p.blocks[point.pc]?
+  let .ret e := block.term | none
+  return (← evaluateEffects p point block.ops, e)
+
+def checkFactory (p : Program) : Nat → ExecutionPoint → Bool
+  | 0, _ => false
+  | fuel+1, point =>
+    if atReturn p point then (factoryOutcome p point).any fun (f,e) => exportHolds p f e
+    else (allNextPoints p point).any fun next => !next.isEmpty && next.all (checkFactory p fuel)
+
+-- Every path from `point` reaches a return whose outcome satisfies `post`.
+inductive FactoryPath (p : Program) (post : BlockValues → Exit → Prop) : ExecutionPoint → Prop where
+  | done : factoryOutcome p point = some (f,e) → post f e → allNextPoints p point = none → FactoryPath p post point
+  | branches : allNextPoints p point = some (first :: rest) →
+      (∀ next ∈ first :: rest, FactoryPath p post next) → FactoryPath p post point
+
+def memberOffset (l : IntegerRecordLayout) (m : Nat) : Option Nat := (l.members[m]?).map (·.offset)
+
+-- The configured offset of the owned member whose child slot is `s`.
+def ownedOffset (p : Program) (s : Slot) : Option Nat :=
+  (p.ownedProjections.find? (·.2 == s)).bind fun (proj,_) => p.integerRecord.bind fun l => memberOffset l proj.member
+
+-- The factory's exit declarations agree with a consumed-record provider's entry
+-- declarations: the same record size and alignment, an exit alignment that is a
+-- multiple of the entry premise, every member the provider models present at the
+-- same offset with the same kind, and the descriptor, owned and extent members at
+-- the same offsets. A live exported child meets both a live and a nullable premise.
+def exitMatchesEntry (f c : Program) : Bool :=
+  match f.exitRecord, f.integerRecord, c.entryRecord, c.integerRecord with
+  | some e, some lf, some e', some lc =>
+    lf.bytes == lc.bytes && lf.alignment == lc.alignment && e'.alignment > 0 && e.alignment % e'.alignment == 0 &&
+    lc.members.all (fun m => lf.members.any (fun m' => m'.offset == m.offset && decide (m'.kind = m.kind))) &&
+    (match e'.descriptor with
+     | none => true
+     | some (m',_) => e.descriptor.any fun (m,_) => (memberOffset lf m).isSome && memberOffset lf m == memberOffset lc m') &&
+    (match e'.child with
+     | none => e.child.isNone
+     | some c' => e.child.any fun (cs,cap) =>
+         (memberOffset lf cap).isSome && memberOffset lf cap == memberOffset lc c'.cap &&
+         (ownedOffset f cs).isSome && ownedOffset f cs == ownedOffset c c'.slot)
+  | _, _, _, _ => false
+
+theorem checkFactory_sound {p fuel q} (ok : checkFactory p fuel q = true) :
+    FactoryPath p (fun f e => exportHolds p f e = true) q := by
+  induction fuel generalizing q with
+  | zero => simp [checkFactory] at ok
+  | succ fuel ih =>
+    cases terminal : atReturn p q with
+    | true =>
+      cases hr : factoryOutcome p q with
+      | none => simp [checkFactory,terminal,hr] at ok
+      | some pair =>
+        obtain ⟨f,e⟩ := pair
+        exact .done hr (by simpa [checkFactory,terminal,hr] using ok) (terminal_has_no_successors terminal)
+    | false =>
+      cases hs : allNextPoints p q with
+      | none => simp [checkFactory,terminal,hs] at ok
+      | some ns =>
+        cases ns with
+        | nil => simp [checkFactory,terminal,hs] at ok
+        | cons n rest =>
+          have all : (n::rest).all (checkFactory p fuel) = true := by
+            simpa [checkFactory,terminal,hs] using ok
+          exact .branches hs (fun v mem => ih ((List.all_eq_true.mp all) v mem))
+
+/-! ### Factory exit meets the consumed-record entry -/
+section ExportedRecord
+variable {p c : Program} {f : BlockValues} {r : Slot} {e : ExitRecord} {layout : IntegerRecordLayout}
+
+theorem checkExport_parts (ok : checkExport p f r = true) :
+    ∃ e layout live object, p.exitRecord = some e ∧ p.integerRecord = some layout ∧ r = e.root ∧
+      exportRoot p f e layout = some (live, object) ∧ exportDescriptor p f e object = true ∧
+      exportChild p f e live object = true ∧ exportRest f e = true := by
+  unfold checkExport at ok
+  cases he : p.exitRecord with
+  | none => simp [he] at ok
+  | some e =>
+    cases hl : p.integerRecord with
+    | none => simp [he,hl] at ok
+    | some layout =>
+      cases hr : exportRoot p f e layout with
+      | none => simp [he,hl,hr] at ok
+      | some pair =>
+        obtain ⟨live,object⟩ := pair
+        simp only [he,hl,hr,Bool.and_eq_true,beq_iff_eq] at ok
+        exact ⟨e,layout,live,object,rfl,rfl,ok.1,hr,ok.2.1.1,ok.2.1.2,ok.2.2⟩
+
+theorem exportRoot_facts {live object} (h : exportRoot p f e layout = some (live, object)) :
+    ∃ n ev al, f.store[e.root]? = some (.bytes (some e.inst) e.key n) ∧ f.history.live e.root = some live ∧
+      live.evidence = some ev ∧ ev.allocator = e.inst ∧ ev.extent = layout.bytes ∧ ev.alignment = some al ∧
+      0 < al ∧ al % e.alignment = 0 ∧ permitted f.store e.root false = true ∧ live.fields = some object ∧
+      p.literals.lookup e.key = some layout.bytes := by
+  unfold exportRoot at h
+  split at h
+  next a k n live' hs hl =>
+    split at h
+    next ev object' he hf =>
+      split at h
+      next cond =>
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl,rfl⟩ := h
+        cases hal : ev.alignment with
+        | none => simp [hal] at cond
+        | some al =>
+          simp only [hal,Option.any_some,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at cond
+          obtain ⟨⟨⟨⟨⟨⟨⟨rfl,rfl⟩,lit⟩,alloc⟩,ext⟩,pos,md⟩,perm⟩,_⟩ := cond
+          exact ⟨n,ev,al,hs,hl,he,alloc,ext,hal,pos,md,perm,hf,lit⟩
+      next => simp at h
+    next => simp at h
+  next => simp at h
+
+
+theorem exportDescriptor_facts {object} (ok : exportDescriptor p f e object = true) {m st}
+    (hd : e.descriptor = some (m,st)) :
+    object.cells[m]? = some (some (.descriptor st)) ∧ designated p f.store st = some e.inst := by
+  simp only [exportDescriptor,hd,Option.all_some,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at ok
+  exact ok
+
+theorem exportChild_facts {live object} (ok : exportChild p f e live object = true) {cs cap}
+    (hc : e.child = some (cs,cap)) :
+    ∃ ck n child proj, f.store[cs]? = some (.bytes (some e.inst) ck n) ∧ f.history.live cs = some child ∧
+      p.ownedProjections.find? (·.2 == cs) = some (proj,cs) ∧
+      f.history.installed cs = some (live.identity, proj, child.identity) ∧
+      f.history.related cs = some (live.identity, cap) ∧
+      object.cells[cap]? = some (some (.symbol ck)) ∧ positiveKey p f.store ck = true ∧
+      permitted f.store cs false = true := by
+  unfold exportChild at ok
+  rw [hc] at ok
+  simp only at ok
+  split at ok
+  next ca ck n child proj slot hs hl hf =>
+    simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at ok
+    obtain ⟨⟨⟨⟨⟨rfl,perm⟩,inst⟩,rel⟩,cell⟩,pos⟩ := ok
+    have same : slot = cs := by
+      have := List.find?_some hf
+      simpa using this
+    subst same
+    exact ⟨ck,n,child,proj,hs,hl,hf,inst,rel,cell,pos,perm⟩
+  next => simp at ok
+
+-- Nothing but the exported record and its child is live or lent at the exit.
+theorem exportRest_facts (ok : exportRest f e = true) {i b} (at_ : f.store[i]? = some b) (root : i ≠ e.root)
+    (child : ∀ cs cap, e.child = some (cs,cap) → i ≠ cs) : vacant b = true := by
+  unfold exportRest at ok
+  have keep : ∀ (t : Store) (j : Slot) (x : Binding), j ≠ i → (t.set j x)[i]? = t[i]? := fun t j x ne =>
+    List.getElem?_set_ne ne
+  cases hc : e.child with
+  | none =>
+    simp only [hc] at ok
+    have := (List.all_eq_true.mp ok) b (List.mem_of_getElem? (by rw [keep _ _ _ (Ne.symm root)]; exact at_))
+    exact this
+  | some pair =>
+    obtain ⟨cs,cap⟩ := pair
+    simp only [hc] at ok
+    have ne := child cs cap hc
+    have := (List.all_eq_true.mp ok) b (List.mem_of_getElem? (by
+      rw [keep _ _ _ (Ne.symm ne), keep _ _ _ (Ne.symm root)]; exact at_))
+    exact this
+
+-- The consumed-record provider `c`'s entry premises E1-E7, stated of the factory
+-- `p`'s actual exit state `f` and exported root `r`: the very record lifetime,
+-- evidence, cells, child lifetime, installation and extent relation of that state,
+-- mapped member by member through the configured layouts.
+def MeetsEntry (p c : Program) (f : BlockValues) (r : Slot) : Prop :=
+  ∃ e e' lf lc live object ev al n,
+    p.exitRecord = some e ∧ c.entryRecord = some e' ∧ p.integerRecord = some lf ∧ c.integerRecord = some lc ∧
+    r = e.root ∧
+    -- E1/E2: the exported value is the root: one live allocation from the premised
+    -- instance, exactly the provider record's size, aligned to its premised alignment.
+    f.store[e.root]? = some (.bytes (some e.inst) e.key n) ∧ f.history.live e.root = some live ∧
+    live.evidence = some ev ∧ ev.allocator = e.inst ∧ ev.extent = lc.bytes ∧
+    ev.alignment = some al ∧ 0 < al ∧ al % e'.alignment = 0 ∧ live.fields = some object ∧
+    -- The provider's modeled members are the factory's, at the same offsets and kinds.
+    (∀ m ∈ lc.members, ∃ m' ∈ lf.members, m'.offset = m.offset ∧ m'.kind = m.kind) ∧
+    -- E3/E7: the record is unlent and nothing other than it and its child is live or lent.
+    permitted f.store e.root false = true ∧
+    (∀ i b, f.store[i]? = some b → i ≠ e.root → (∀ cs cap, e.child = some (cs,cap) → i ≠ cs) → vacant b = true) ∧
+    -- E4: the descriptor member at the provider's descriptor offset references storage
+    -- designating the instance that captured the record.
+    (∀ m' st', e'.descriptor = some (m',st') → ∃ m st, e.descriptor = some (m,st) ∧
+       (memberOffset lf m).isSome ∧ memberOffset lf m = memberOffset lc m' ∧
+       object.cells[m]? = some (some (.descriptor st)) ∧ designated p f.store st = some ev.allocator) ∧
+    -- E5/E6: the child at the provider's owned offset is live from the same instance,
+    -- unlent, installed in this record lifetime, related to the member at the provider's
+    -- extent offset, which holds exactly its captured symbol, and that extent is positive.
+    (∀ ch, e'.child = some ch → ∃ cs cap ck k child proj,
+       e.child = some (cs,cap) ∧ (memberOffset lf cap).isSome ∧ memberOffset lf cap = memberOffset lc ch.cap ∧
+       (ownedOffset p cs).isSome ∧ ownedOffset p cs = ownedOffset c ch.slot ∧
+       f.store[cs]? = some (.bytes (some ev.allocator) ck k) ∧ f.history.live cs = some child ∧
+       p.ownedProjections.find? (·.2 == cs) = some (proj,cs) ∧
+       f.history.installed cs = some (live.identity, proj, child.identity) ∧
+       f.history.related cs = some (live.identity, cap) ∧
+       object.cells[cap]? = some (some (.symbol ck)) ∧ positiveKey p f.store ck = true ∧
+       permitted f.store cs false = true)
+
+theorem meets_entry_of_parts {live object} (compat : exitMatchesEntry p c = true)
+    (he : p.exitRecord = some e) (hl : p.integerRecord = some layout) (root : r = e.root)
+    (rootOk : exportRoot p f e layout = some (live, object)) (desc : exportDescriptor p f e object = true)
+    (child : exportChild p f e live object = true) (rest : exportRest f e = true) : MeetsEntry p c f r := by
+  obtain ⟨n,ev,al,hs,hlive,hev,alloc,ext,hal,pos,md,perm,hf,_⟩ := exportRoot_facts rootOk
+  unfold exitMatchesEntry at compat
+  rw [he,hl] at compat
+  cases he' : c.entryRecord with
+  | none => simp [he'] at compat
+  | some e' =>
+    cases hlc : c.integerRecord with
+    | none => simp [he',hlc] at compat
+    | some lc =>
+      simp only [he',hlc,Bool.and_eq_true] at compat
+      obtain ⟨⟨⟨⟨⟨⟨bytes,_⟩,_⟩,dvd⟩,members⟩,dm⟩,cm⟩ := compat
+      simp only [beq_iff_eq] at bytes
+      simp only [beq_iff_eq] at dvd
+      refine ⟨e,e',layout,lc,live,object,ev,al,n,he,he',hl,hlc,root,hs,hlive,hev,alloc,ext.trans bytes,hal,pos,?_,hf,?_,
+        perm,fun i b at_ ri ci => exportRest_facts rest at_ ri ci,?_,?_⟩
+      · exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans (Nat.dvd_of_mod_eq_zero dvd) (Nat.dvd_of_mod_eq_zero md))
+      · intro m mem
+        obtain ⟨m',mem',eqs⟩ := List.any_eq_true.mp (List.all_eq_true.mp members m mem)
+        simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at eqs
+        exact ⟨m',mem',eqs.1,eqs.2⟩
+      · intro m' st' hd'
+        rw [hd'] at dm
+        cases hd : e.descriptor with
+        | none => simp [hd] at dm
+        | some pair =>
+          obtain ⟨m,st⟩ := pair
+          simp only [hd,Option.any_some,Bool.and_eq_true,beq_iff_eq] at dm
+          obtain ⟨d1,d2⟩ := exportDescriptor_facts desc hd
+          exact ⟨m,st,rfl,dm.1,dm.2,d1,by rw [alloc]; exact d2⟩
+      · intro ch hch
+        rw [hch] at cm
+        cases hc : e.child with
+        | none => simp [hc] at cm
+        | some pair =>
+          obtain ⟨cs,cap⟩ := pair
+          simp only [hc,Option.any_some,Bool.and_eq_true,beq_iff_eq] at cm
+          obtain ⟨ck,k,chl,proj,f1,f2,f3,f4,f5,f6,f7,f8⟩ := exportChild_facts child hc
+          obtain ⟨⟨⟨c1,c2⟩,c3⟩,c4⟩ := cm
+          exact ⟨cs,cap,ck,k,chl,proj,rfl,c1,c2,c3,c4,by rw [alloc]; exact f1,f2,f3,f4,f5,f6,f7,f8⟩
+
+theorem FactoryPath.mono {p} {post post' : BlockValues → Exit → Prop} (weaken : ∀ f x, post f x → post' f x) {q}
+    (path : FactoryPath p post q) : FactoryPath p post' q := by
+  induction path with
+  | done hr ok term => exact .done hr (weaken _ _ ok) term
+  | branches hs _ ih => exact .branches hs ih
+
+
+-- Compatibility of a factory's successful exit with a consumed-record provider's
+-- entry: every exit checked by `checkExport` meets the provider's E1-E7 premises
+-- in that exit's own state (`MeetsEntry`). The only external premises are those
+-- the checks rest on: the declared allocator alignment guarantee that supplies the
+-- evidence alignment, and the declared allocator and descriptor contracts.
+theorem factory_exit_meets_entry (compat : exitMatchesEntry p c = true) (ok : checkExport p f r = true) :
+    MeetsEntry p c f r := by
+  obtain ⟨e,layout,live,object,he,hl,root,rootOk,desc,child,rest⟩ := checkExport_parts ok
+  exact meets_entry_of_parts compat he hl root rootOk desc child rest
+
+-- Every outcome of a checked factory: NULL with nothing live (rejected input or
+-- failed construction, every acquired obligation discharged and nothing exported),
+-- or the export of a record that meets the provider's entry premises.
+theorem factory_outcomes_meet_entry {fuel q} (run : checkFactory p fuel q = true) (compat : exitMatchesEntry p c = true) :
+    FactoryPath p (fun f x => (x = .null ∧ f.store.all vacant = true) ∨ ∃ r, x = .exported r ∧ MeetsEntry p c f r) q := by
+  refine (checkFactory_sound run).mono ?_
+  intro f x ok
+  cases x <;> simp only [exportHolds] at ok
+  case null => exact .inl ⟨rfl, ok⟩
+  case exported r => exact .inr ⟨r, rfl, factory_exit_meets_entry compat ok⟩
+  all_goals simp at ok
+
+end ExportedRecord
+
+
 
 theorem safeInvocation_sound {p fuel q} (ok : safeInvocation p fuel q = true) :
     CheckedPath p [] (fun _ => True) (fun f r => cleanReturn f r = true) q :=
@@ -8897,6 +9673,8 @@ def Binding.rename (f : Slot → Slot) : Binding → Binding
   | .bytes via key initialized => .bytes (via.map f) (f key) initialized
   | .view backing window active => .view (f backing) window active
   | .designates inst => .designates (f inst)
+  | .range lo hi => .range lo hi
+  | .value k => .value (f k)
 
 def exchangeStore (s : Store) (a b : Slot) : Option Store := do
   guard (a < s.length ∧ b < s.length)
@@ -9025,7 +9803,7 @@ namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
       match row with
@@ -9037,7 +9815,7 @@ private def symbolicTerm (p : Program) (pc : Nat) : Term → Bool
   | .create .. => (p.scalarCreations.lookup pc).isSome
   | .replace .. => (p.scalarRequests.lookup pc).isSome
   | .edges _ => (p.scalarBranches.lookup pc).isSome
-  | .branchValue .. | .resize .. | .createSized .. => false
+  | .branchValue .. | .resize .. | .createSized .. | .query .. | .compare .. | .createValue .. => false
   | .ret _ | .present .. | .impossible => true
 
 private def compatibleElementUnits (p : Program) : Bool :=
@@ -9058,13 +9836,13 @@ private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
 
 private def literalTerm : Term → Bool
   | .resize .. | .createSized .. | .present .. | .ret _ => true
-  | .branchValue .. | .replace .. | .edges _ | .create .. | .impossible => false
+  | .branchValue .. | .replace .. | .edges _ | .create .. | .impossible | .query .. | .compare .. | .createValue .. => false
 
 -- A manually assembled Program must carry the same final point check as
 -- the parser inserts for a resize_size header in a serialized CFG.
@@ -9109,7 +9887,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 
 def opsOK (p : Program) (s : Store) : List Effect → Bool
@@ -9328,11 +10106,20 @@ def main (args : List String) : IO UInt32 := do
     let starts := if p.entryRecord.isSome then entryStarts p
       else [ExecutionPoint.mk 0 0 store (AllocationHistory.entry store (fun _ => none)) [] 0]
     let run := if p.voidResult then safeProviderInvocation p
+      else if p.pointerResult then checkFactory p
       else if p.localEntries.isEmpty then safeInvocation p else checkLocalBlocks p none
     if !starts.isEmpty && starts.all (run (p.blocks.length+1)) then
       IO.println "accepted"
       return 0
     IO.println "rejected"
+    return 1
+  | ["compose",factoryFile,consumerFile] => do
+    let some f := decodeFunctionGraph (← IO.FS.readFile factoryFile) | IO.println "unsupported"; return 2
+    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2
+    if f.pointerResult && c.voidResult && exitMatchesEntry f c then
+      IO.println "compatible"
+      return 0
+    IO.println "incompatible"
     return 1
   | "linked-invocation" :: providerFile :: imageFile :: entryId :: recordId :: memberId :: post => do
     let expected : Option Int ← match post with

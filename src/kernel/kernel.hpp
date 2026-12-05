@@ -32,7 +32,11 @@ using CallArgument = std::variant<DefinitionSite,unsigned>;
 // copy transports the designation, invalidate removes it.
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
         AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer,
-        StoreDescriptor, LoadDescriptor };
+        StoreDescriptor, LoadDescriptor,
+        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord };
+// The last five operations belong to exported-record construction (the factory
+// route): scalar locals and inputs, member stores of a value or a function
+// designator, and the record export.
 // StorePointer/TestPointer: typed data-pointer members of the configured record.
 // Store a null or non-null representation constant; evaluate `member != NULL` as an int.
 // StoreDescriptor/LoadDescriptor: descriptor members reference descriptor storage (an
@@ -60,7 +64,17 @@ struct Instruction {
     std::optional<RootScalarPlace> rootScalar = {};
     std::vector<CallArgument> arguments = {}; // Evaluated scalar sites or resource places in prototype order.
 };
-enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize };
+enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize, Query, Compare };
+// An operand of a target-width unsigned comparison: a value slot or a constant.
+struct CompareOperand {
+    bool slot = false;
+    std::uint64_t value = 0;
+    bool operator==(const CompareOperand& o) const { return slot == o.slot && value == o.value; }
+};
+struct CompareBranch {
+    std::string op; // gt ge lt le eq ne
+    CompareOperand left, right;
+};
 enum class ResizeFailure { Preserve, Consume };
 struct ScalarBranch {
     std::string comparison;
@@ -101,6 +115,7 @@ struct Block {
     bool positiveRequest = false; // Typed nullable creation primitive precondition.
     ResizeFailure resizeFailure = ResizeFailure::Preserve;
     std::optional<OwnedFieldDestination> allocationField = {};
+    std::optional<CompareBranch> compare = {};
 };
 enum class PackageMode { Construct, Mutate, Consume };
 struct ExtentRelation {
@@ -157,7 +172,7 @@ struct NullableSharedInput {
     std::int64_t onNull;
 };
 struct RecordMember {
-    std::string type; // int, uint, long, ulong, llong, ullong, ptr, desc, or own (an owned child field)
+    std::string type; // int, uint, long, ulong, llong, ullong, ptr, desc, own (an owned child field) or fn (a function designator)
     unsigned bits, offset, alignment; // offset and alignment in eight-bit bytes
 };
 // A configured flat record. `integer_record` (typed == false) is the legacy
@@ -187,6 +202,14 @@ struct EntryRecord {
     unsigned root, instance, key, alignment;
     std::optional<std::pair<unsigned,unsigned>> descriptor = {}; // member ordinal, referenced storage
     std::optional<EntryChild> child = {};
+};
+// The successful exit of an exported-record construction: the premises a
+// consumed-record provider takes at entry (descriptor member, owned child and
+// its extent member), checked at the export.
+struct ExitRecord {
+    unsigned root, instance, key, alignment;
+    std::optional<std::pair<unsigned,unsigned>> descriptor = {}; // member ordinal, referenced storage
+    std::optional<std::pair<unsigned,unsigned>> child = {};      // owned child slot, extent member ordinal
 };
 struct Program {
     std::vector<Slot> slots;
@@ -221,6 +244,11 @@ struct Program {
     // Consumed-record provider entry: the premised entry inventory of a provider
     // that receives ownership of one live typed record (entry contract E1-E7).
     std::optional<EntryRecord> entryRecord = {};
+    bool pointerResult = false;                       // the function returns a pointer: NULL or an export
+    std::map<unsigned,unsigned> tokens = {};          // token symbol slot -> bits of its input conversion
+    std::map<unsigned,std::pair<unsigned,unsigned>> ownedExtents = {}; // owned child -> (record, extent member)
+    std::optional<ExitRecord> exitRecord = {};
+    std::map<std::uint64_t,std::string> designators = {}; // designator id -> static function name
 };
 struct Result {
     std::string code; // empty = accepted, CR9xx = unsupported
