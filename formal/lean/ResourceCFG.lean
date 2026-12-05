@@ -9407,6 +9407,369 @@ theorem factory_outcomes_meet_entry {fuel q} (run : checkFactory p fuel q = true
 
 end ExportedRecord
 
+/-! ### Checked provider composition
+
+A producer's successful exits are transported into a consumed-record provider's
+slot and declaration space; the consumer is checked from each transported state
+with its own checker. See docs/composition.md. -/
+section Composition
+variable {p c : Program} {f : BlockValues} {t : ExecutionPoint}
+
+/-! ### Checked provider composition
+
+A producer's successful exits are transported into a consumed-record provider's
+slot and declaration space, and the consumer is checked from each transported
+state with its own checker. -/
+
+-- The consumer operations composition admits. Their observable state is listed in
+-- docs/composition.md; the transport preserves all of it.
+def consumerProfile (c : Program) : Bool :=
+  c.voidResult && c.entryRecord.isSome && c.blocks.all fun b =>
+    (b.ops.all fun op => match op with
+      | .borrow .shared _ _ | .finish _ | .loadDescriptor .. | .defineScalar _ | .releaseSized .. | .releaseMember .. => true
+      | _ => false) &&
+    (match b.term with | .present .. | .edges _ | .ret .plain => true | _ => false)
+
+-- The ordinal of the member at the same offset with the same kind in another layout.
+def ordinalAt (src dst : IntegerRecordLayout) (i : Nat) : Option Nat := do
+  let m ← src.members[i]?
+  dst.members.findIdx? fun m' => m'.offset == m.offset && decide (m'.kind = m.kind)
+
+-- Producer slot → consumer slot: the record, the instance, the record's extent
+-- symbol and the child by declaration; every other producer symbol to a fresh
+-- consumer slot past the consumer's own (so that tokens and their ranges travel).
+def slotMap (p c : Program) (e : ExitRecord) (e' : EntryRecord) (child cchild : Slot) (k : Slot) : Option Slot :=
+  if k = e.root then some e'.root
+  else if k = e.inst then some e'.inst
+  else if k = e.key then some e'.key
+  else if k = child then some cchild
+  else if p.slots[k]? = some .symbol then some (c.slots.length + k)
+  else none
+
+-- An owning binding of the record or child, renamed; nothing else is transported as an owner.
+def transportOwner (σ : Slot → Option Slot) : Binding → Option Binding
+  | .bytes (some a) k n => do return .bytes (some (← σ a)) (← σ k) n
+  | .owner (some a) => do return .owner (some (← σ a))
+  | _ => none
+
+def transportCell (σ : Slot → Option Slot) : CellValue → Option CellValue
+  | .int v => some (.int v)
+  | .pointer v => some (.pointer v)
+  | .descriptor st => .descriptor <$> σ st
+  | .symbol k => .symbol <$> σ k
+  | .function _ => none
+
+def transportEvidence (σ : Slot → Option Slot) (ev : AllocationEvidence) : Option AllocationEvidence := do
+  return {ev with allocator := ← σ ev.allocator}
+
+
+-- Every producer slot other than the record and child carries no obligation, and
+-- no other allocation is live.
+def onlyExported (f : BlockValues) (root child : Slot) : Bool :=
+  (List.range f.store.length).all fun i =>
+    i == root || i == child || ((f.store[i]?).all vacant && (f.history.live i).isNone)
+
+def transportStore (p c : Program) (f : BlockValues) (e : ExitRecord) (e' : EntryRecord) (child cchild : Slot)
+    (rootB childB : Binding) : Store :=
+  ((List.range c.slots.length).map fun i =>
+    if i = e'.root then rootB else if i = cchild then childB else Binding.empty) ++
+  ((List.range p.slots.length).map fun k =>
+    if p.slots[k]? = some .symbol ∧ k ≠ e.key ∧ k ≠ e.root ∧ k ≠ child then (f.store[k]?).getD .empty else .empty)
+
+def transportCells (σ : Slot → Option Slot) (lf lc : IntegerRecordLayout) (object : ScalarRecord) :
+    Option (List (Option CellValue)) :=
+  (List.range lc.members.length).mapM fun j =>
+    match ordinalAt lc lf j with
+    | none => none
+    | some i => match object.cells[i]? with
+      | some (some v) => (transportCell σ v).map some
+      | _ => some none
+
+
+def transportHistory (f : BlockValues) (e' : EntryRecord) (cchild ccap : Nat) (projC : OwnedProjection)
+    (rootLive childLive : LiveAllocation) : AllocationHistory :=
+  { next := f.history.next, contentEpoch := f.history.contentEpoch,
+    live := fun i => if i = e'.root then some rootLive else if i = cchild then some childLive else none,
+    installed := fun i => if i = cchild then some (rootLive.identity, projC, childLive.identity) else none,
+    related := fun i => if i = cchild then some (rootLive.identity, ccap) else none }
+
+-- The producer's child is installed in this record lifetime through the member the
+-- consumer's projection names, and related to the member the consumer's extent names.
+def childLinked (f : BlockValues) (lf lc : IntegerRecordLayout) (cs cap : Nat) (ccap : Nat)
+    (projC : OwnedProjection) (live child : LiveAllocation) : Bool :=
+  match f.history.installed cs, f.history.related cs with
+  | some (rid, proj, cid), some (rr, rm) =>
+    decide (rid = live.identity ∧ cid = child.identity ∧ rr = live.identity) && proj.record == lf.declaration &&
+    projC.record == lc.declaration && ordinalAt lf lc proj.member == some projC.member &&
+    ordinalAt lf lc rm == some ccap && rm == cap
+  | _, _ => false
+
+def transportChildEvidence (σ : Slot → Option Slot) (child : LiveAllocation) : Option (Option AllocationEvidence) :=
+  match child.evidence with
+  | none => some none
+  | some v => (transportEvidence σ v).map some
+
+def transportExit (p c : Program) (f : BlockValues) : Option ExecutionPoint :=
+  match p.exitRecord, c.entryRecord, p.integerRecord, c.integerRecord with
+  | some e, some e', some lf, some lc =>
+    match e.child, e'.child with
+    | some (cs, cap), some ch =>
+      let σ := slotMap p c e e' cs ch.slot
+      match f.store[e.root]?, f.store[cs]?, f.history.live e.root, f.history.live cs,
+            c.ownedProjections.find? (·.2 == ch.slot) with
+      | some rb, some cb, some live, some child, some (projC, _) =>
+        match transportOwner σ rb, transportOwner σ cb, live.evidence, live.fields with
+        | some rootB, some childB, some ev, some object =>
+          match transportCells σ lf lc object, transportEvidence σ ev, transportChildEvidence σ child with
+          | some cells, some ev', some childEv =>
+            if exitMatchesEntry p c && consumerProfile c && onlyExported f e.root cs &&
+               e'.root != ch.slot && e'.root < c.slots.length && ch.slot < c.slots.length &&
+               f.store[e.inst]? == some .empty && c.allocatorInstances.contains e'.inst &&
+               object.declaration == lf.declaration && childLinked f lf lc cs cap ch.cap projC live child then
+              some ⟨0, 0, transportStore p c f e e' cs ch.slot rootB childB,
+                transportHistory f e' ch.slot ch.cap projC
+                  {live with object := some (.record ⟨lc.declaration, cells⟩), evidence := some ev'}
+                  {child with evidence := childEv}, [], 0⟩
+            else none
+          | _, _, _ => none
+        | _, _, _, _ => none
+      | _, _, _, _, _ => none
+    | _, _ => none
+  | _, _, _, _ => none
+
+
+theorem transportExit_spec (h : transportExit p c f = some t) :
+    ∃ e e' lf lc cs cap ch live child projC rootB childB ev object cells ev' childEv,
+      p.exitRecord = some e ∧ c.entryRecord = some e' ∧ p.integerRecord = some lf ∧ c.integerRecord = some lc ∧
+      e.child = some (cs,cap) ∧ e'.child = some ch ∧
+      (f.store[e.root]?).bind (transportOwner (slotMap p c e e' cs ch.slot)) = some rootB ∧
+      (f.store[cs]?).bind (transportOwner (slotMap p c e e' cs ch.slot)) = some childB ∧
+      f.history.live e.root = some live ∧ f.history.live cs = some child ∧
+      (c.ownedProjections.find? (·.2 == ch.slot)).map Prod.fst = some projC ∧
+      live.evidence = some ev ∧ live.fields = some object ∧
+      transportCells (slotMap p c e e' cs ch.slot) lf lc object = some cells ∧
+      transportEvidence (slotMap p c e e' cs ch.slot) ev = some ev' ∧
+      transportChildEvidence (slotMap p c e e' cs ch.slot) child = some childEv ∧
+      exitMatchesEntry p c = true ∧ consumerProfile c = true ∧ onlyExported f e.root cs = true ∧
+      e'.root ≠ ch.slot ∧ e'.root < c.slots.length ∧ ch.slot < c.slots.length ∧
+      f.store[e.inst]? = some .empty ∧ c.allocatorInstances.contains e'.inst = true ∧
+      childLinked f lf lc cs cap ch.cap projC live child = true ∧
+      t = ⟨0, 0, transportStore p c f e e' cs ch.slot rootB childB,
+        transportHistory f e' ch.slot ch.cap projC
+          {live with object := some (.record ⟨lc.declaration, cells⟩), evidence := some ev'}
+          {child with evidence := childEv}, [], 0⟩ := by
+  unfold transportExit at h
+  split at h
+  next e e' lf lc he he' hlf hlc =>
+    split at h
+    next cs cap ch hc hch =>
+      split at h
+      next rb cb live child projC x hs hcs hl hcl hp =>
+        dsimp only at h
+        split at h
+        next rootB childB ev object hr hcb hev hob =>
+          split at h
+          next cells ev' childEv hcells hev' hce =>
+            split at h
+            next cond =>
+              simp only [Bool.and_eq_true,beq_iff_eq,bne_iff_ne,ne_eq,decide_eq_true_eq] at cond
+              obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨m1,m2⟩,m3⟩,r1⟩,r2⟩,r3⟩,m4⟩,m5⟩,m6⟩,m7⟩ := cond
+              simp only [Option.some.injEq] at h
+              refine ⟨e,e',lf,lc,cs,cap,ch,live,child,projC,rootB,childB,ev,object,cells,ev',childEv,
+                he,he',hlf,hlc,hc,hch,by simp [hs,hr],by simp [hcs,hcb],hl,hcl,by simp [hp],hev,hob,hcells,hev',hce,
+                m1,m2,m3,r1,r2,r3,m4,m5,m7,h.symm⟩
+            next => simp at h
+          next => simp at h
+        next => simp at h
+      next => simp at h
+    next => simp at h
+  next => simp at h
+
+theorem transportOwner_owner {σ b b'} (h : transportOwner σ b = some b') : owner b' = true ∧ owner b = true := by
+  unfold transportOwner at h
+  split at h
+  · simp only [bind,Option.bind_eq_some,pure,Option.some.injEq] at h
+    obtain ⟨_,_,_,_,rfl⟩ := h; simp [owner]
+  · simp only [bind,Option.bind_eq_some,pure,Option.some.injEq] at h
+    obtain ⟨_,_,rfl⟩ := h; simp [owner]
+  · simp at h
+
+-- Transport creates, duplicates and discards no obligation: the producer's only
+-- non-vacant bindings are its record and child, and the transported state's only
+-- non-vacant bindings are the consumer's record and child, both owners.
+theorem transport_obligations (h : transportExit p c f = some t) :
+    ∃ e e' cs cap ch, p.exitRecord = some e ∧ c.entryRecord = some e' ∧ e.child = some (cs,cap) ∧
+      e'.child = some ch ∧
+      (∀ i b, f.store[i]? = some b → vacant b = false → i = e.root ∨ i = cs) ∧
+      (∀ i b, t.store[i]? = some b → vacant b = false → i = e'.root ∨ i = ch.slot) ∧
+      (t.store[e'.root]?).any owner = true ∧ (t.store[ch.slot]?).any owner = true ∧ e'.root ≠ ch.slot := by
+  obtain ⟨e,e',lf,lc,cs,cap,ch,live,child,projC,rootB,childB,ev,object,cells,ev',childEv,
+    he,he',_,_,hc,hch,hr,hcb,_,_,_,_,_,_,_,_,_,_,only,ne,rlt,clt,_,_,_,rfl⟩ := transportExit_spec h
+  obtain ⟨rb,_,hrb⟩ := Option.bind_eq_some.mp hr
+  obtain ⟨cb,_,hcbb⟩ := Option.bind_eq_some.mp hcb
+  unfold onlyExported at only
+  refine ⟨e,e',cs,cap,ch,he,he',hc,hch,?_,?_,?_,?_,ne⟩
+  · intro i b at_ live'
+    by_cases r0 : i = e.root
+    · exact .inl r0
+    · by_cases c0 : i = cs
+      · exact .inr c0
+      · have := List.all_eq_true.mp only i (List.mem_range.mpr (List.getElem?_eq_some_iff.mp at_).1)
+        simp [r0,c0,at_,live'] at this
+  · intro i b at_ live'
+    simp only [transportStore,List.getElem?_append,List.length_map,List.length_range] at at_
+    split at at_
+    · rename_i lt
+      simp only [List.getElem?_map,List.getElem?_range lt,Option.map_some',Option.some.injEq] at at_
+      split at at_
+      · left; assumption
+      · split at at_
+        · right; assumption
+        · subst at_; simp [vacant] at live'
+    · rename_i ge
+      simp only [List.getElem?_map,Option.map_eq_some'] at at_
+      obtain ⟨k,hk,rfl⟩ := at_
+      have krange := (List.getElem?_eq_some_iff.mp hk).1
+      simp only [List.length_range] at krange
+      split at live'
+      · rename_i cond
+        obtain ⟨_,_,kr,kc⟩ := cond
+        cases hfk : f.store[k]? with
+        | none => simp [hfk,vacant] at live'
+        | some bk =>
+          have := List.all_eq_true.mp only k (List.mem_range.mpr (List.getElem?_eq_some_iff.mp hfk).1)
+          simp [kr,kc,hfk] at this
+          simp [hfk,this.1] at live'
+      · simp [vacant] at live'
+  · simp only [transportStore,List.getElem?_append,List.length_map,List.length_range,rlt,if_true,
+      List.getElem?_map,List.getElem?_range rlt,Option.map_some',Option.any_some]
+    exact (transportOwner_owner hrb).1
+  · simp only [transportStore,List.getElem?_append,List.length_map,List.length_range,clt,if_true,
+      List.getElem?_map,List.getElem?_range clt,Option.map_some',Option.any_some,Ne.symm ne,if_false]
+    exact (transportOwner_owner hcbb).1
+
+-- Transport keeps the record and child lifetimes and identities, the captured
+-- evidence exactly (only the allocator slot is renamed), and the child's
+-- installation and extent relation, re-indexed onto the consumer's members at the
+-- same offsets. It adds no evidence the producer state does not have.
+theorem transport_preserves (h : transportExit p c f = some t) :
+    ∃ e e' lf lc cs cap ch live child projC ev ev' childEv,
+      p.exitRecord = some e ∧ c.entryRecord = some e' ∧ p.integerRecord = some lf ∧ c.integerRecord = some lc ∧
+      e.child = some (cs,cap) ∧ e'.child = some ch ∧
+      f.history.live e.root = some live ∧ f.history.live cs = some child ∧
+      (t.history.live e'.root).map (·.identity) = some live.identity ∧
+      (t.history.live ch.slot).map (·.identity) = some child.identity ∧
+      live.evidence = some ev ∧ (t.history.live e'.root).bind (·.evidence) = some ev' ∧
+      ev'.extent = ev.extent ∧ ev'.alignment = ev.alignment ∧
+      slotMap p c e e' cs ch.slot ev.allocator = some ev'.allocator ∧
+      (t.history.live ch.slot).bind (·.evidence) = childEv ∧ (childEv.isSome ↔ child.evidence.isSome) ∧
+      f.history.related cs = some (live.identity, cap) ∧ t.history.related ch.slot = some (live.identity, ch.cap) ∧
+      ordinalAt lf lc cap = some ch.cap ∧
+      t.history.installed ch.slot = some (live.identity, projC, child.identity) ∧
+      (c.ownedProjections.find? (·.2 == ch.slot)).map Prod.fst = some projC ∧
+      (∀ i, i ≠ e'.root → i ≠ ch.slot → t.history.live i = none) ∧ t.history.next = f.history.next := by
+  obtain ⟨e,e',lf,lc,cs,cap,ch,live,child,projC,rootB,childB,ev,object,cells,ev',childEv,
+    he,he',hlf,hlc,hc,hch,_,_,hl,hcl,hp,hev,_,_,hev',hce,_,_,_,ne,_,_,_,_,linked,rfl⟩ := transportExit_spec h
+  unfold childLinked at linked
+  cases hi : f.history.installed cs with
+  | none => simp [hi] at linked
+  | some ins =>
+    cases hrel : f.history.related cs with
+    | none => simp [hi,hrel] at linked
+    | some rel =>
+      obtain ⟨rid,proj,cid⟩ := ins
+      obtain ⟨rr,rm⟩ := rel
+      simp only [hi,hrel,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at linked
+      obtain ⟨⟨⟨⟨⟨⟨rfl,rfl,rfl⟩,_⟩,_⟩,_⟩,ord⟩,rfl⟩ := linked
+      unfold transportEvidence at hev'
+      simp only [bind,Option.bind_eq_some,pure,Option.some.injEq] at hev'
+      obtain ⟨a,ha,rfl⟩ := hev'
+      refine ⟨e,e',lf,lc,cs,rm,ch,live,child,projC,ev,{ev with allocator := a},childEv,
+        he,he',hlf,hlc,hc,hch,hl,hcl,?_,?_,hev,?_,rfl,rfl,ha,?_,?_,hrel,?_,ord,?_,hp,?_,rfl⟩
+      · simp [transportHistory]
+      · simp [transportHistory,ne.symm]
+      · simp [transportHistory]
+      · simp [transportHistory,ne.symm]
+      · unfold transportChildEvidence at hce
+        cases hv : child.evidence with
+        | none => simp [hv] at hce; simp [hce]
+        | some v =>
+          simp only [hv,Option.map_eq_some'] at hce
+          obtain ⟨_,_,rfl⟩ := hce
+          simp
+      · simp [transportHistory]
+      · simp [transportHistory]
+      · intro i r c'
+        simp [transportHistory,r,c']
+
+-- A producer's every path checked against an arbitrary outcome predicate.
+def checkProducer (p : Program) (post : BlockValues → Exit → Bool) : Nat → ExecutionPoint → Bool
+  | 0, _ => false
+  | fuel+1, point =>
+    if atReturn p point then (factoryOutcome p point).any fun (f,e) => post f e
+    else (allNextPoints p point).any fun next => !next.isEmpty && next.all (checkProducer p post fuel)
+
+theorem checkProducer_sound {post fuel q} (ok : checkProducer p post fuel q = true) :
+    FactoryPath p (fun f e => post f e = true) q := by
+  induction fuel generalizing q with
+  | zero => simp [checkProducer] at ok
+  | succ fuel ih =>
+    cases terminal : atReturn p q with
+    | true =>
+      cases hr : factoryOutcome p q with
+      | none => simp [checkProducer,terminal,hr] at ok
+      | some pair =>
+        obtain ⟨f,e⟩ := pair
+        exact .done hr (by simpa [checkProducer,terminal,hr] using ok) (terminal_has_no_successors terminal)
+    | false =>
+      cases hs : allNextPoints p q with
+      | none => simp [checkProducer,terminal,hs] at ok
+      | some ns =>
+        cases ns with
+        | nil => simp [checkProducer,terminal,hs] at ok
+        | cons n rest =>
+          have all : (n::rest).all (checkProducer p post fuel) = true := by
+            simpa [checkProducer,terminal,hs] using ok
+          exact .branches hs (fun v mem => ih ((List.all_eq_true.mp all) v mem))
+
+-- Rejected input and failed construction end with nothing live and never invoke the
+-- consumer; a successful export must pass the producer's exit check, transport into
+-- the consumer's space, and the consumer's own checker from that state.
+def composedOutcome (p c : Program) (cfuel : Nat) (f : BlockValues) : Exit → Bool
+  | .null => f.store.all vacant
+  | .exported r => checkExport p f r && (match transportExit p c f with
+      | some q => safeProviderInvocation c cfuel q
+      | none => false)
+  | _ => false
+
+def checkComposition (p c : Program) (fuel cfuel : Nat) (q : ExecutionPoint) : Bool :=
+  checkProducer p (composedOutcome p c cfuel) fuel q
+
+-- Checked provider composition. Every outcome of the producer is NULL with nothing
+-- live, or an export whose actual exit state passes the producer's exit check, meets
+-- the consumer's entry premises, transports, and from whose transport every path of
+-- the consumer ends with every binding vacant.
+theorem composition_outcomes {fuel cfuel q} (run : checkComposition p c fuel cfuel q = true) :
+    FactoryPath p (fun f x => (x = .null ∧ f.store.all vacant = true) ∨
+      ∃ r t, x = .exported r ∧ checkExport p f r = true ∧ MeetsEntry p c f r ∧ transportExit p c f = some t ∧
+        OutcomePath .void c [] (fun _ => True) (fun g _ => g.store.all vacant = true) t) q := by
+  refine (checkProducer_sound run).mono ?_
+  intro f x ok
+  cases x <;> simp only [composedOutcome] at ok
+  case null => exact .inl ⟨rfl, ok⟩
+  case exported r =>
+    simp only [Bool.and_eq_true] at ok
+    obtain ⟨exp, rest⟩ := ok
+    cases ht : transportExit p c f with
+    | none => simp [ht] at rest
+    | some t =>
+      simp only [ht] at rest
+      obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,compat,_⟩ := transportExit_spec ht
+      exact .inr ⟨r, t, rfl, exp, factory_exit_meets_entry compat exp, rfl, safeProviderInvocation_sound rest⟩
+  all_goals simp at ok
+
+end Composition
+
 
 
 theorem safeInvocation_sound {p fuel q} (ok : safeInvocation p fuel q = true) :
@@ -10109,6 +10472,18 @@ def main (args : List String) : IO UInt32 := do
       else if p.pointerResult then checkFactory p
       else if p.localEntries.isEmpty then safeInvocation p else checkLocalBlocks p none
     if !starts.isEmpty && starts.all (run (p.blocks.length+1)) then
+      IO.println "accepted"
+      return 0
+    IO.println "rejected"
+    return 1
+  | ["compose-run",producerFile,consumerFile] => do
+    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "unsupported"; return 2
+    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2
+    if !(f.pointerResult && consumerProfile c && exitMatchesEntry f c) then
+      IO.println "unsupported"
+      return 2
+    let start := ExecutionPoint.mk 0 0 (initialStore f) (AllocationHistory.entry (initialStore f) (fun _ => none)) [] 0
+    if checkComposition f c (f.blocks.length+1) (c.blocks.length+1) start then
       IO.println "accepted"
       return 0
     IO.println "rejected"
