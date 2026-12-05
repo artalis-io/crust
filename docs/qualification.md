@@ -458,6 +458,34 @@ persistent manifest (4,581 files) before the run.
 **Identity.** The regressed snapshot equals the working tree; this section was
 written after the run.
 
+**Commits** (signed, on `qualify-allocator-instances`):
+
+| Commit | Content |
+|---|---|
+| `da59d0b` | Lean transport, composed checker, soundness theorem and the `compose-run` runner command |
+| `f524c95` | Independent source binding (one configured translation unit) |
+| `4f23780` | Fixtures, registration and documentation |
+
+The committed implementation, tests and qualification configuration equal the
+regressed snapshot. The only difference is the timing figures in this file,
+written after the run.
+
+**Hosted Linux.** GitHub Actions run 47560925575 passed every job:
+
+- commit `4f2378088423394ed7a878cbace5d1beb734667e`, tree
+  `ca2ae9d779489fc0a20aac189895125af4945d7a`;
+- image `ubuntu-24.04` (20261129.29.1), x86-64; the same pinned Lean 4.19.0
+  (`lean-4.19.0-linux.tar.zst`) and LLVM 22.1.8 (SHA-256 `df0e1ecf…0006384`,
+  checked) as before;
+- results: static and kernel 3/3, frontend 4/4;
+- formal and contracts 55/55, including `contracts/composition-graphs` and
+  `contracts/composition`;
+- cache security 1/1;
+- the two Apple-only CTest classes are blocked, as before.
+
+The Keel composition assessment runs on arm64 macOS only, like the other Keel
+production assessments.
+
 ## Factory route: Keel buffer-reader factory (2026-12-05)
 
 [Exported-record construction](exported-records.md) adds three checks:
