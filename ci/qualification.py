@@ -139,6 +139,13 @@ def inventory():
              run="python3 tests/contracts/owned_fields/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/owned_fields",
              note="D3c synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
+        dict(id="contracts/consumed-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/consumed_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="consumed-record providers (entry premises E1-E7); hand-written graphs, kernel and Lean must agree"),
+        dict(id="contracts/consumed-records", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/consumed_records/qualification.py " + CONTRACT +
+                 " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/consumed_records",
+             note="consumed-record provider synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
              evidence="production-interface-caller",
              run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +
@@ -157,7 +164,7 @@ def inventory():
              note="an unmodified production release body under its recorded macOS SDK configuration; "
                   "other configurations are not qualified")
         for case, project in (("keel-stdlib-free", "keel"), ("otto-trace-destructor", "otto"),
-                              ("bitnet-aligned-free", "bitnet"))
+                              ("bitnet-aligned-free", "bitnet"), ("keel-buf-destroy", "keel"))
     ]
     checks += [
         dict(id="platform/lean-model-cache-security", tier="platform", group="formal", needs=["lean"],

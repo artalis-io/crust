@@ -25,6 +25,10 @@ CASES = {
         "project": "otto", "source": "shared/src/sh_trace.c", "function": "trace_destructor",
         "includes": ["shared/include"], "contract": HERE / "scoped/trace_destructor.contract.json",
         "receipt": HERE / "scoped/trace_destructor.receipt.json"},
+    "keel-buf-destroy": {
+        "project": "keel", "source": "src/protocols/http/http_body_reader_buffer.c", "function": "buf_destroy",
+        "includes": ["include", "src"], "contract": HERE / "keel/buf_destroy.json",
+        "receipt": HERE / "keel/buf_destroy.receipt.json"},
     "bitnet-aligned-free": {
         "project": "bitnet", "source": "src/platform.c", "function": "bn_platform_aligned_free",
         "includes": ["include"], "contract": HERE / "scoped/bn_platform_aligned_free.contract.json",
@@ -57,7 +61,9 @@ def main():
     receipt = json.loads(run.stdout)
     fn = case["function"]
     differences = [k for k in COMPARED if receipt.get(k) != committed.get(k)]
-    old, new = committed["witness"]["functions"][fn], receipt["witness"]["functions"][fn]
+    # Invocation receipts carry one witness for the whole program; others key it by function.
+    old = committed["witness"].get("functions", {}).get(fn, committed["witness"])
+    new = receipt["witness"].get("functions", {}).get(fn, receipt["witness"])
     if old["graph_sha256"] != new["graph_sha256"]:
         differences.append("graph_sha256")
     if new.get("verdict") != "accepted":

@@ -560,3 +560,25 @@ Remaining production dependencies on the critical path:
 - receiver entry with a record invariant and the first-member downcast;
 - Keel's alignment contract.
 
+## First production provider: `buf_destroy` (2026-12-05, local, uncommitted)
+
+The unmodified `buf_destroy` (lines 45–50) is `verified_with_trust` under the
+frozen entry contract E1–E7. Details are in
+[../consumed-records.md](../consumed-records.md) and
+[buf-destroy-provider.md](buf-destroy-provider.md).
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | 1 of 5 (`buf_destroy`), conditional on E1–E7 |
+| Newly discharged obligations | X1, X2, X3 (3 of 19), conditional on E1–E7 |
+| Trust changes | Seven explicit entry premises (`crust.entry.E1`–`E7`) for this provider. No allocator alignment premise, no new primitive and no axiom. |
+| Formal-model changes | Consumed-record entry (`entry_record`, `entry_descriptor`, `entry_child`) on the consume-mode shape; a void provider result; a member-sized release checked against a history relation; unmodeled nested members in this route only |
+
+**Not established.**
+
+- That the factory, `buf_on_data` and the connection lifecycle establish
+  E1–E7 at the call through `destroy`: F2–F7, D3, D4, D6, C1 and C2.
+- Keel's allocator alignment guarantee, which remains an external dependency
+  for discharging E1's alignment at the factory.
+- Lifecycle evidence of any kind.
+

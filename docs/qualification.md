@@ -374,6 +374,46 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## First production provider: Keel `buf_destroy` (2026-12-05, local, uncommitted)
+
+[Consumed-record providers](consumed-records.md) add three checks:
+
+- `contracts/consumed-records-graphs` (26 graphs);
+- `contracts/consumed-records` (23 synthetic source controls);
+- `external/production-function-keel-buf-destroy` (the unmodified production
+  function, replayed against its committed receipt).
+
+**Release tier on arm64 macOS.**
+
+- The first run gave 63 passed and 1 failed. `platform/lean-model-cache-security`
+  failed in its harness setup, before any CRust code ran: the Lean 4.19.0
+  toolchain under `/private/tmp` had lost 3,274 files, including every Lake
+  `.olean`, to the operating system's periodic temporary-file cleanup.
+- The 1,307 surviving files were confirmed byte-identical to the official
+  `lean-4.19.0-darwin_aarch64` release, whose `lean` matches the pinned
+  `lean_sha256` (`5c1fe58d…`). Only the missing files were restored from that
+  release.
+- The failed run is preserved locally (`/private/tmp/crust-p6-qual-failed1`).
+- The second run gave 64 passed, 0 failed and 0 blocked. Production-function
+  evidence: 4 passed.
+
+**Receipts.** 53 receipts were compared with the frozen D3c baseline. Graphs,
+verdicts, established properties and every correspondence field are
+unchanged. Only build metadata differs:
+
+- the Lean model hashes;
+- `audit_sha256` and `profile.namespace_sha256`.
+
+In the failed run the toolchain `library_sha256` also differed, because of the
+purged files. The second run's library hash equals the baseline's.
+
+**Time.** Checks took 1795 s (D3c second run: 3534 s; first run: 2039 s). The
+three new checks take about 50 s.
+
+**Identity.** The regressed snapshot is byte-identical to the working tree.
+
+Not committed, not pushed, not hosted-qualified.
+
 ## D3c ownership-bearing record members (2026-12-04): qualified baseline
 
 [D3c](owned-fields.md) adds `contracts/owned-fields-graphs` and
