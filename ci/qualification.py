@@ -151,6 +151,11 @@ def inventory():
              run="python3 tests/contracts/exported_records/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/exported_records",
              note="exported-record construction synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
+        dict(id="contracts/infrastructure-failures", tier="self-contained", group="contracts",
+             needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/infrastructure_failures.py --clang {clang} --audit {audit} --kernel {kernel} "
+                 "--driver {driver} --lean {lean}",
+             note="model or toolchain identity failures and internal errors are unsupported, never rejected"),
         dict(id="contracts/composition-graphs", tier="self-contained", group="contracts", needs=["lean"],
              run="python3 tests/contracts/exported_records/composition_graphs.py --lean {lean} --modules {modules}",
              note="checked provider composition; hand-written producer/consumer pairs judged by Lean compose-run"),

@@ -15,6 +15,7 @@ from lower import Lower
 from schema import Schema, Violation, need
 from witness import replay
 from correspondence import check as check_correspondence, check_literal_extents, check_pruned_edges
+from lean_model import ModelIdentityError
 
 def object_fields(pairs):
     result={}
@@ -597,6 +598,17 @@ def main():
         status="rejected" if isinstance(error,Violation) else "unsupported"
         print(json.dumps({"status":status,"reason":str(error)}))
         return 1 if status=="rejected" else 2
+    except ModelIdentityError as error:
+        # The Lean model or toolchain identity could not be established: no
+        # verification judgment was reached, so this is never a rejection.
+        print(json.dumps({"status":"unsupported","failure":"infrastructure","reason":str(error)}))
+        return 2
+    except Exception as error:
+        # Any other unexpected failure is likewise not a verdict. Exit status 1 is
+        # reserved for a semantic rejection (a Violation).
+        print(json.dumps({"status":"unsupported","failure":"internal",
+                          "reason":f"{type(error).__name__}: {error}"}))
+        return 2
     print(json.dumps(result,sort_keys=True))
     return 0
 
