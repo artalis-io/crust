@@ -1,0 +1,15 @@
+crust-ir 1
+scalar_function int 32
+size_bits 64
+extent_literal 2 16
+slot 0 allocator
+slot 1 owner
+slot 2 symbol
+block 0
+  try_alloc_sized 1 0 2 @1 1 2
+block 1
+  define_int 0 @2
+  destroy_sized_value 1 0 1 0 @3
+  return_int 0
+block 2
+  return_int 0

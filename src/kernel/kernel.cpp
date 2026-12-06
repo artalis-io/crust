@@ -833,8 +833,11 @@ Result step(const Program& p, const Instruction& i, State& current,
                 *allocation->second.related != std::make_pair(parent->second.incarnation,i.projection->member) ||
                 std::get<0>(*allocation->second.installed) != parent->second.incarnation)
                 return {"CR008", "release size is not the related extent member of the owning record", i.line};
-        } else if (allocation->second.entryExtent || size->second < 0 ||
+        } else if (allocation->second.entryExtent || allocation->second.token || size->second < 0 ||
                    static_cast<std::uint64_t>(size->second) != allocation->second.extent)
+            // A symbolic captured extent (an entry child's, or an input token's) is
+            // not a known constant: its numeric field is not extent evidence, and
+            // only the related extent member above can release it.
             return {"CR008", "executed release size differs from captured allocation extent", i.line};
         return step(p, Instruction{Op::DestroyWith,i.a,*instance,i.line}, current);
     }
@@ -842,6 +845,7 @@ Result step(const Program& p, const Instruction& i, State& current,
         const auto operand = current.definitions.find({i.value->block,i.value->instruction});
         const auto allocation = current.allocations.find(i.a);
         if (operand == current.definitions.end() || operand->second < 0 || allocation == current.allocations.end() ||
+            allocation->second.entryExtent || allocation->second.token ||
             allocation->second.allocator != i.b || static_cast<std::uint64_t>(operand->second) != allocation->second.extent)
             return {"CR008", "executed size differs from live allocation extent", i.line};
         return step(p, Instruction{Op::DestroyWith,i.a,i.b,i.line}, current);

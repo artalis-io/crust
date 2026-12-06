@@ -1,0 +1,59 @@
+crust-ir 1
+scalar_function pointer 64
+typed_record 0 56 8 64 fn:64:0:8 fn:64:8:8 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8 ulong:64:48:8
+aggregate_result 1 0 3
+owned_field 3 0 3
+exit_record 1 0 2 8
+exit_descriptor 2 0
+exit_child 3 5
+owned_extent 3 0 5
+token 5 64
+allocator_alignment 0 16
+allocator_instance 0
+size_bits 64
+extent_literal 2 56
+extent_literal 4 1024
+slot 0 allocator
+slot 1 owner
+slot 2 symbol
+slot 3 owner
+slot 4 symbol
+slot 5 symbol
+slot 6 extent
+slot 7 extent
+block 0
+  allocator_require 0 0 @1
+  try_alloc_sized 1 0 2 @1 1 1
+block 1
+  present 1 @2 3 2
+block 2
+  export_null @2
+  return
+block 3
+  store_descriptor 1 0 2 128 0 @3
+  value_input 6 5 @3
+  compare_branch gt v:6 c:0 @4 4 7
+block 4
+  value_set 7 6 @5
+  allocator_require 0 0 @5
+  try_alloc_sized 3 0 7 field 1 0 3 @5 6 6
+block 5
+  value_set 7 4 @6
+  allocator_require 0 0 @6
+  try_alloc_sized 3 0 4 field 1 0 3 @6 6 6
+block 6
+  present 3 @7 8 7
+block 7
+  define_int 56 @8
+  define_int 0 @8
+  release_sized 1 0 7 0 7 1 @8
+  export_null @8
+  return
+block 8
+  define_int 0 @9
+  destroy_sized_value 3 0 8 0 @9
+  define_int 56 @9
+  define_int 0 @9
+  release_sized 1 0 8 1 8 2 @9
+  export_null @9
+  return

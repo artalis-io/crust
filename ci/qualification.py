@@ -151,6 +151,9 @@ def inventory():
              run="python3 tests/contracts/exported_records/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/exported_records",
              note="exported-record construction synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
+        dict(id="contracts/native-sized-release", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/native_soundness/sized_release.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="native soundness correction: symbolic allocation extent is never zero-sized release evidence"),
         dict(id="contracts/infrastructure-failures", tier="self-contained", group="contracts",
              needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/infrastructure_failures.py --clang {clang} --audit {audit} --kernel {kernel} "
