@@ -442,14 +442,20 @@ reproduction procedure, identities and digests in
   - random lines.
 - **Extra inputs:** 400 random graphs, plus empty, minimal, oversized-line,
   oversized-file and slot-limit inputs.
-- **Result:** 34,482 inputs (SHA-256 `6f7b7a57…`) give 103,446 comparisons,
-  all identical.
+- **Result (official, reproducible):** 34,482 inputs (SHA-256 `6f7b7a57…`)
+  give 103,446 comparisons with zero differences. This is the official
+  decoder differential qualification.
   - Of the corpus graphs, 1,071 are accepted by at least one entry point.
   - Every instruction and terminator keyword occurs in at least one accepted
     input.
 
-An earlier development run over a wider set, which included scratch graphs,
-also found no difference: 103,698 comparisons.
+**Exploratory runs, kept separately and not part of the official
+qualification.** Development runs over a wider set that included scratch
+graphs also found no difference:
+
+- 1,040 inputs over the quick corpus;
+- 103,698 comparisons over 1,368 graphs;
+- the 41 keyword supplements and their variants, run on their own.
 
 This is differential evidence over those inputs, not a proof of decoder
 equivalence.
@@ -486,6 +492,46 @@ time reached 666 s.
 - The 33,582 development inputs took 251.9 s with the reference and 251.7 s
   with the candidate (6 shards).
 - The official run took 147.6 s and 124.0 s under varying load.
+
+**Commits** (signed, on `qualify-allocator-instances`):
+
+| Commit | Content |
+|---|---|
+| `0ac3b92` | Decoder restructuring, the differential tool and its documentation |
+| `bc78c09` | Keel alignment-binding plan and evidence policy (documentation only) |
+
+The committed `ResourceCFG.lean`, `Ownership.lean` and `ci/qualification.py`
+are byte-identical to the regressed snapshot. The differential tool is not in
+the qualification inventory. Its later reporting changes (corpus digest,
+embedded-graph extraction and generated supplements) were exercised by the
+official differential run recorded above.
+
+**Hosted Linux.** GitHub Actions run 47602907442 passed every job:
+
+- commit `bc78c09d767844edb31439d92875e81977820282`, tree
+  `66eaa4099c24bf3c2cdb1f8652aadf2ea1c8a190`;
+- image `ubuntu-24.04` (20261111.635), x86-64; pinned Lean 4.19.0
+  (`lean-4.19.0-linux.tar.zst`) and LLVM 22.1.8 (SHA-256 `df0e1ecf…0006384`,
+  checked);
+- results: static 2/2, kernel 1/1, frontend 4/4;
+- formal and contracts 55/55;
+- cache security 1/1;
+- the two Apple-only CTest classes are blocked.
+
+**Hosted cold model build.** The runner compiles `ResourceCFG` into a fresh
+cache before the first check (`ci/qualification.py`). The time from the start
+of the qualification step to the first check result is therefore the model
+build plus a few seconds of start-up.
+
+| Hosted run (same image) | Model build | Formal qualification step | Formal job |
+|---|---|---|---|
+| Previous qualified baseline 47566843907 (`029d54f`) | 708 s | 21 min 27 s | 25 min 53 s |
+| This run 47602907442 (`bc78c09`) | 107 s | 9 min 24 s | 13 min 8 s |
+
+The model-build figures include the qualification step's start-up interval
+before the build. Accepted: from 708 s to 107 s. After this record the decoder,
+the formal model, the composition machinery and the qualification inventory are
+frozen.
 
 ## Checked provider composition (2026-12-05)
 
