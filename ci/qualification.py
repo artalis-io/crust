@@ -162,6 +162,14 @@ def inventory():
         dict(id="contracts/composition-graphs", tier="self-contained", group="contracts", needs=["lean"],
              run="python3 tests/contracts/exported_records/composition_graphs.py --lean {lean} --modules {modules}",
              note="checked provider composition; hand-written producer/consumer pairs judged by Lean compose-run"),
+        dict(id="contracts/native-route", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/native_route/differential.py --crust {crust} --driver {driver} --kernel {kernel} "
+                 "--lean {lean} --results {results}/native_route",
+             note="N2 native configured route against the qualified route at every shared level; adversarial controls; "
+                  "native_checked is not production evidence"),
+        dict(id="contracts/native-route-isolation", tier="self-contained", group="contracts", needs=["build"],
+             run="python3 tests/contracts/native_route/isolation.py --crust {crust}",
+             note="N2 preliminary dependency isolation: no Python or Lean linked, no process creation"),
         dict(id="contracts/native-composition", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/exported_records/native_composition.py --kernel {kernel} --lean {lean} "
                  "--modules {modules} --results {results}/native_composition",
@@ -337,6 +345,7 @@ def main():
     values = dict(lean=lean, llvm=args.llvm.resolve() if args.llvm else None, build=build,
                   kernel=build / "src/kernel/crust-ir" if build else None,
                   driver=build / "src/contracts/crust-contracts" if build else None,
+                  crust=build / "src/frontend/crust" if build else None,
                   audit=build / "src/admission/libcrust-admission-audit.so" if build else None,
                   clang=(args.llvm.resolve() / "bin/clang") if args.llvm else None,
                   keel=args.keel.resolve() if args.keel else None, bitnet=args.bitnet.resolve() if args.bitnet else None,

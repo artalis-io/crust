@@ -1,6 +1,33 @@
 find_package(LLVM 22.1.8 EXACT REQUIRED CONFIG)
 find_package(Clang REQUIRED CONFIG HINTS "${LLVM_DIR}/../clang")
-add_executable(crust frontend.cpp database.cpp headers.cpp)
+add_executable(crust frontend.cpp database.cpp headers.cpp native_route.cpp)
+# Native configured route (N2): the in-process compiler's identity is bound to the
+# exact libraries and builtin headers of the LLVM installation it was built with.
+get_target_property(_crust_clang_cpp clang-cpp LOCATION)
+if(TARGET LLVM)
+  get_target_property(_crust_llvm_library LLVM LOCATION)
+else()
+  set(_crust_llvm_library "")
+endif()
+set(_crust_resource_dir "${LLVM_LIBRARY_DIR}/clang/${LLVM_VERSION_MAJOR}")
+file(SHA256 "${_crust_clang_cpp}" _crust_clang_cpp_sha256)
+if(_crust_llvm_library)
+  file(SHA256 "${_crust_llvm_library}" _crust_llvm_sha256)
+endif()
+file(GLOB_RECURSE _crust_builtin_headers RELATIVE "${_crust_resource_dir}/include" "${_crust_resource_dir}/include/*")
+list(SORT _crust_builtin_headers)
+set(_crust_builtin_listing "")
+foreach(_header IN LISTS _crust_builtin_headers)
+  file(SHA256 "${_crust_resource_dir}/include/${_header}" _digest)
+  string(APPEND _crust_builtin_listing "${_header}:${_digest}\n")
+endforeach()
+string(SHA256 _crust_builtin_sha256 "${_crust_builtin_listing}")
+target_compile_definitions(crust PRIVATE
+  CRUST_CLANG_RESOURCE_DIR="${_crust_resource_dir}"
+  CRUST_EXPECTED_CLANG_CPP_SHA256="${_crust_clang_cpp_sha256}"
+  CRUST_EXPECTED_LLVM_SHA256="${_crust_llvm_sha256}"
+  CRUST_EXPECTED_BUILTIN_SHA256="${_crust_builtin_sha256}"
+  CRUST_BUILD_PROVENANCE="${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}, LLVM_DIR=${LLVM_DIR}")
 include(${PROJECT_SOURCE_DIR}/cmake/StageHeader.cmake)
 crust_stage_header(crust "${PROJECT_SOURCE_DIR}/include/crust.h" "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_definitions(crust PRIVATE CRUST_CLANG_DRIVER="${LLVM_TOOLS_BINARY_DIR}/clang")

@@ -1,12 +1,25 @@
 #include "lowering.hpp"
+#include "native_route.hpp"
 using namespace crust::frontend;
 int main(int argc, char **argv) {
+  if (argc > 1 && (std::string(argv[1]) == "verify" || std::string(argv[1]) == "compose")) {
+    // The native configured route has its own options and receipt.
+    try {
+      return runNativeRoute(argc, argv);
+    } catch (...) {
+      llvm::outs() << "{\"status\": \"unsupported\", \"failure\": \"internal\"}\n";
+      return 2;
+    }
+  }
   const std::string command = argc > 1 ? argv[1] : "";
   bool database = argc == 5 && std::string(argv[2]) == "-p";
   bool overlay = argc == 5 && std::string(argv[2]) == "--contracts";
   if ((!database && !overlay && argc != 3) ||
       (command != "check" && command != "dump-ir" && command != "coverage" && command != "contracts")) {
-    llvm::errs() << "usage: crust {check|dump-ir|coverage|contracts} [-p directory] source.c\n";
+    llvm::errs() << "usage: crust {check|dump-ir|coverage|contracts} [-p directory] source.c\n"
+                    "       crust verify --function NAME --contracts FILE [-I DIR]... [-D DEF]... [--system DIR]... "
+                    "[--target TRIPLE] [--cflag FLAG]... source.c\n"
+                    "       crust compose --producer NAME --consumer NAME --contracts FILE [options] source.c\n";
     return 2;
   }
   std::string source = argv[argc - 1];

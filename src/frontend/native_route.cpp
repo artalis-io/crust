@@ -1,0 +1,908 @@
+// Native configured verification route (N2): `crust verify` and `crust compose`.
+//
+// The ordinary configured verification of an allocator-instance provider, an
+// exported-record construction (factory) or a consumed-record provider, entirely
+// in process: no Python, no Lean and no external compiler process.
+//
+//   * configuration: the pinned flag whitelist of the qualified route, a fixed
+//     environment, configured include and system directories;
+//   * the compiler is the linked Clang; its identity (version, loaded libraries,
+//     builtin headers, effective triple) is established and must equal the
+//     identity recorded when this executable was built;
+//   * every file the compiler reads is snapshotted once and hashed (dependency
+//     identities); the production-token digest compares preprocessing with and
+//     without CRUST_ANALYSIS;
+//   * admission and configured lowering run the very `Audit` consumer of the
+//     audit plugin (src/admission/audit_consumer.hpp), with the plugin's options;
+//   * the lowered graph is re-read from its serialized form and checked by the
+//     linked kernel, as the qualified route checks it with crust-ir.
+//
+// Independent source correspondence (N3) and Lean replay are not performed. A
+// successful result is `native_checked`, which is not production verification
+// evidence and is not equivalent to `verified_with_trust`.
+#define CRUST_CONFIGURED_LOWER 1
+#include "../admission/audit_consumer.hpp"
+#include "native_route.hpp"
+#include "clang/Basic/Version.h"
+#include "clang/Driver/Compilation.h"
+#include "clang/Driver/Driver.h"
+#include "clang/Driver/ToolChain.h"
+#include "clang/Frontend/FrontendActions.h"
+#include "clang/Frontend/TextDiagnosticPrinter.h"
+#include "clang/Tooling/Tooling.h"
+#include "../kernel/reader.hpp"
+#include "llvm/ADT/ScopeExit.h"
+#include "llvm/Support/Chrono.h"
+#include "llvm/Support/FormatVariadic.h"
+#include "llvm/Support/Path.h"
+#include "llvm/TargetParser/Host.h"
+#include <chrono>
+#include <dlfcn.h>
+#ifdef __APPLE__
+#include <CommonCrypto/CommonDigest.h>
+#endif
+#include <regex>
+#include <sstream>
+#include <unistd.h>
+
+extern char **environ;
+
+namespace {
+using namespace clang;
+
+const char expectedClangCpp[] = "crust-expected-clang-cpp:" CRUST_EXPECTED_CLANG_CPP_SHA256;
+const char expectedLLVM[] = "crust-expected-llvm:" CRUST_EXPECTED_LLVM_SHA256;
+const char expectedBuiltins[] = "crust-expected-builtins:" CRUST_EXPECTED_BUILTIN_SHA256;
+
+// A refusal: no judgment was reached. `failure` is "configuration",
+// "infrastructure" or "internal"; empty for an admission refusal (unsupported
+// source or contract), as in the qualified route.
+struct Refusal {
+  std::string message, failure;
+};
+
+std::string hex(llvm::ArrayRef<uint8_t> digest) { return llvm::toHex(digest, true); }
+std::string sha(llvm::StringRef bytes) { return hex(llvm::SHA256::hash(llvm::arrayRefFromStringRef(bytes))); }
+
+std::optional<std::string> readFile(const std::string &path, size_t limit) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) return std::nullopt;
+  std::string data;
+  std::vector<char> buffer(1 << 16);
+  while (in) {
+    in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+    data.append(buffer.data(), static_cast<size_t>(in.gcount()));
+    if (data.size() > limit) return std::nullopt;
+  }
+  if (in.bad()) return std::nullopt;
+  return data;
+}
+
+// The SHA-256 of a file, streamed (the linked compiler libraries are large).
+std::optional<std::string> fileDigest(const std::string &path) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) return std::nullopt;
+  std::vector<char> buffer(1 << 20);
+#ifdef __APPLE__
+  CC_SHA256_CTX context;
+  CC_SHA256_Init(&context);
+  while (in) {
+    in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+    CC_SHA256_Update(&context, buffer.data(), static_cast<CC_LONG>(in.gcount()));
+  }
+  if (in.bad()) return std::nullopt;
+  std::array<uint8_t, CC_SHA256_DIGEST_LENGTH> digest;
+  CC_SHA256_Final(digest.data(), &context);
+  return hex(digest);
+#else
+  llvm::SHA256 hasher;
+  while (in) {
+    in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+    hasher.update(llvm::ArrayRef<uint8_t>(reinterpret_cast<const uint8_t *>(buffer.data()), static_cast<size_t>(in.gcount())));
+  }
+  if (in.bad()) return std::nullopt;
+  return hex(hasher.final());
+#endif
+}
+
+std::optional<std::string> realPath(const std::string &path) {
+  llvm::SmallString<256> out;
+  if (llvm::sys::fs::real_path(path, out)) return std::nullopt;
+  return std::string(out);
+}
+
+// ------------------------------------------------------------ configuration
+
+// The qualified route's `configuration_flags` (src/admission/translation.py).
+std::optional<Refusal> configurationFlags(const std::vector<std::string> &defines, const std::optional<std::string> &target,
+                                          const std::vector<std::string> &flags, const std::string &nativeTarget,
+                                          std::vector<std::string> &options) {
+  if (target && *target != nativeTarget) return Refusal{"only the pinned driver's native target is admitted", "configuration"};
+  std::set<std::string> kinds;
+  static const std::regex cpu("-mcpu=[a-z][a-z0-9-]{0,40}");
+  for (const auto &flag : flags) {
+    std::string kind;
+    if (flag == "-fsigned-char" || flag == "-funsigned-char") kind = "plain-char";
+    else if ((nativeTarget.rfind("arm64-", 0) == 0 || nativeTarget.rfind("aarch64-", 0) == 0) &&
+             std::regex_match(flag, cpu) && flag != "-mcpu=native")
+      kind = "cpu";
+    else return Refusal{"unsupported compilation flag: " + flag, "configuration"};
+    if (!kinds.insert(kind).second) return Refusal{"conflicting compilation flags for " + kind, "configuration"};
+  }
+  if (target) options.push_back("--target=" + nativeTarget);
+  static const std::regex macro(R"([A-Za-z][A-Za-z0-9_]*(?:=(?:0|[1-9][0-9]{0,8}|"[A-Za-z0-9._/-]{0,128}"))?)");
+  std::set<std::string> names;
+  for (const auto &definition : defines) {
+    const bool sdkFeature = nativeTarget.find("-apple-") != std::string::npos &&
+                            (definition == "_DARWIN_C_SOURCE" || definition == "_FILE_OFFSET_BITS=64");
+    if (!sdkFeature && !std::regex_match(definition, macro))
+      return Refusal{"unsupported configuration macro: " + definition, "configuration"};
+    const auto name = definition.substr(0, definition.find('='));
+    if (name.rfind("CR_", 0) == 0 || name.rfind("CRUST_", 0) == 0 || !names.insert(name).second)
+      return Refusal{"reserved or repeated configuration macro: " + name, "configuration"};
+    options.push_back("-D" + definition);
+  }
+  options.insert(options.end(), flags.begin(), flags.end());
+  return std::nullopt;
+}
+
+// ---------------------------------------------------------------- contracts
+
+// Numbers in a contract must be integers: the qualified route's checks are typed
+// (`type(x) is int`), and a fractional or exponent literal never satisfies them.
+bool integralNumbersOnly(llvm::StringRef text) {
+  bool inString = false, escaped = false;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char c = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c == '\\') escaped = true;
+      else if (c == '"') inString = false;
+      continue;
+    }
+    if (c == '"') inString = true;
+    else if (c == '.' || c == 'e' || c == 'E') {
+      // `e`/`E` occur outside strings only in `true`, `false`, `null` and exponents.
+      const bool literal = (i >= 3 && text.substr(i - 3, 4) == "true") || (i >= 3 && text.substr(i - 3, 5) == "false") ||
+                           (i >= 1 && text.substr(i - 1, 4) == "false");
+      if (c == '.' || !literal) return false;
+    }
+  }
+  return true;
+}
+
+bool isInt(const llvm::json::Value *v) { return v && v->kind() == llvm::json::Value::Number && v->getAsInteger(); }
+bool isTrue(const llvm::json::Value *v) { return v && v->getAsBoolean() && *v->getAsBoolean(); }
+std::set<std::string> keysOf(const llvm::json::Object &o) {
+  std::set<std::string> out;
+  for (const auto &kv : o) out.insert(kv.first.str());
+  return out;
+}
+bool identifier(const llvm::json::Value *v) {
+  static const std::regex name("[a-zA-Z_][a-zA-Z0-9_]*");
+  auto s = v ? v->getAsString() : std::nullopt;
+  return s && std::regex_match(s->str(), name);
+}
+
+// A port of `function_effects.normalize` (src/contracts/function_effects.py):
+// standalone permission/result clauses become the existing checked effects.
+std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value &out) {
+  auto fail = [](const char *message) { return Refusal{message, ""}; };
+  const auto *o = row.getAsObject();
+  if (!o || !o->get("permissions")) { out = row; return std::nullopt; }
+  auto keys = keysOf(*o);
+  keys.erase("entry");
+  if (keys != std::set<std::string>{"function", "linkage", "evidence", "permissions", "effects", "result"})
+    return fail("unsupported standalone contract clause");
+  const auto *premises = o->get("permissions"), *effects = o->get("effects"), *result = o->get("result");
+  llvm::json::Object base{{"function", *o->get("function")}, {"linkage", *o->get("linkage")}, {"evidence", *o->get("evidence")}};
+  const auto evidenceDefinition = o->getString("evidence") && *o->getString("evidence") == "definition";
+  if (const auto *entryValue = o->get("entry")) {
+    const auto *entry = entryValue->getAsObject();
+    const char *names[] = {"container", "first_member", "descriptor", "owned", "extent"};
+    bool ok = entry && keysOf(*entry) == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
+                                                               "alignment", "nullable"};
+    std::set<std::string> distinct;
+    for (unsigned k = 0; ok && k < 5; ++k) {
+      auto s = entry->getString(names[k]);
+      ok = s && !s->empty();
+      if (ok && k) distinct.insert(s->str());
+    }
+    const auto alignment = ok ? entry->getInteger("alignment") : std::nullopt;
+    ok = ok && distinct.size() == 4 && isInt(entry->get("alignment")) && alignment && *alignment > 0 &&
+         *alignment <= 4096 && (*alignment & (*alignment - 1)) == 0 && entry->getBoolean("nullable").has_value();
+    const llvm::json::Value expectPremises = llvm::json::Array{llvm::json::Object{{"parameter", 0}, {"permission", "owned"}}};
+    const llvm::json::Value expectEffects = llvm::json::Array{llvm::json::Object{{"consume", 0}}};
+    const llvm::json::Value expectResult = llvm::json::Object{{"void", true}};
+    ok = ok && premises && *premises == expectPremises && effects && *effects == expectEffects && result &&
+         *result == expectResult && evidenceDefinition;
+    if (!ok) return fail("unsupported consumed-record entry contract");
+    llvm::json::Object parameter{{"receiver", 0}};
+    for (const auto &kv : *entry) parameter[kv.first] = kv.second;
+    base["effect"] = "consumed_record";
+    base["parameter"] = std::move(parameter);
+    out = std::move(base);
+    return std::nullopt;
+  }
+  const auto *P = premises ? premises->getAsArray() : nullptr;
+  const auto *E = effects ? effects->getAsArray() : nullptr;
+  const auto *R = result ? result->getAsObject() : nullptr;
+  if (!P || !E || !R) return fail("malformed standalone contract");
+  std::vector<std::pair<int64_t, std::string>> modes;  // insertion order, as a Python dict
+  auto mode = [&](int64_t i) -> std::optional<std::string> {
+    for (const auto &[k, m] : modes) if (k == i) return m;
+    return std::nullopt;
+  };
+  std::set<std::pair<int64_t, std::string>> ownedMembers;
+  for (const auto &arg : *P) {
+    const auto *a = arg.getAsObject();
+    if (a && keysOf(*a) == std::set<std::string>{"parameter", "member", "permission"}) {
+      const auto index = a->getInteger("parameter");
+      if (!isInt(a->get("parameter")) || !index || *index < 0 || a->getString("permission") != llvm::StringRef("owned"))
+        return fail("expected ownership premise on a receiver member");
+      if (!identifier(a->get("member"))) return fail("invalid identifier");
+      if (!ownedMembers.insert({*index, a->getString("member")->str()}).second) return fail("duplicate owned member premise");
+      continue;
+    }
+    const auto index = a ? a->getInteger("parameter") : std::nullopt;
+    const auto permission = a ? a->getString("permission") : std::nullopt;
+    if (!a || keysOf(*a) != std::set<std::string>{"parameter", "permission"} || !isInt(a->get("parameter")) || !index ||
+        *index < 0 || mode(*index) || !permission ||
+        (*permission != "owned" && *permission != "shared" && *permission != "nullable_shared" && *permission != "exclusive"))
+      return fail("invalid or repeated parameter permission");
+    modes.push_back({*index, permission->str()});
+  }
+  std::vector<int64_t> exclusive;
+  for (const auto &[i, m] : modes) if (m == "exclusive") exclusive.push_back(i);
+  const auto resultKeys = keysOf(*R);
+  if (!ownedMembers.empty()) {
+    if (!(ownedMembers.size() == 1 && modes.size() == 1 && E->size() == 1 &&
+          resultKeys == std::set<std::string>{"void"} && isTrue(R->get("void")) && evidenceDefinition))
+      return fail("unsupported projected resource effects");
+    const auto [receiver, member] = *ownedMembers.begin();
+    if (exclusive != std::vector<int64_t>{receiver}) return fail("projected consumption requires exclusive receiver permission");
+    const auto *effect = (*E)[0].getAsObject();
+    const auto *consume = effect ? effect->getObject("consume") : nullptr;
+    if (!effect || keysOf(*effect) != std::set<std::string>{"consume"} || !consume ||
+        keysOf(*consume) != std::set<std::string>{"parameter", "member"} || !isInt(consume->get("parameter")) ||
+        consume->getInteger("parameter") != receiver || consume->getString("member") != llvm::StringRef(member))
+      return fail("consumed projection lacks matching owned member premise");
+    base["effect"] = "scalar_function";
+    base["parameter"] = llvm::json::Object{{"exclusive", receiver}, {"consume_member", member}, {"return", "void"}};
+    out = std::move(base);
+    return std::nullopt;
+  }
+  if (!exclusive.empty()) {
+    const auto *effect = E->size() == 1 ? (*E)[0].getAsObject() : nullptr;
+    const bool scalar = resultKeys == std::set<std::string>{"scalar"} && isTrue(R->get("scalar"));
+    const bool isVoid = resultKeys == std::set<std::string>{"void"} && isTrue(R->get("void"));
+    if (!(exclusive.size() == 1 && modes.size() == 1 && effect && keysOf(*effect) == std::set<std::string>{"write"} &&
+          isInt(effect->get("write")) && effect->getInteger("write") == exclusive[0] && (scalar || isVoid) && evidenceDefinition))
+      return fail("unsupported exclusive method effects");
+    llvm::json::Object parameter{{"exclusive", exclusive[0]}};
+    if (isVoid) parameter["return"] = "void";
+    base["effect"] = "scalar_function";
+    base["parameter"] = std::move(parameter);
+    out = std::move(base);
+    return std::nullopt;
+  }
+  std::vector<int64_t> consumed;
+  for (const auto &op : *E) {
+    const auto *e = op.getAsObject();
+    const auto index = e ? e->getInteger("consume") : std::nullopt;
+    if (!e || keysOf(*e) != std::set<std::string>{"consume"} || !isInt(e->get("consume")) || !index ||
+        mode(*index) != std::optional<std::string>("owned") ||
+        std::find(consumed.begin(), consumed.end(), *index) != consumed.end())
+      return fail("consume requires a distinct owning premise");
+    consumed.push_back(*index);
+  }
+  if (resultKeys == std::set<std::string>{"void"} && isTrue(R->get("void"))) {
+    std::set<int64_t> owned, used(consumed.begin(), consumed.end());
+    bool nullable = false;
+    std::vector<int64_t> shared;
+    for (const auto &[i, m] : modes) {
+      if (m == "owned") owned.insert(i);
+      if (m == "nullable_shared") nullable = true;
+      if (m == "shared") shared.push_back(i);
+    }
+    if (consumed.empty() || used != owned || nullable) return fail("unsupported outgoing owner frame");
+    if (!shared.empty() && !evidenceDefinition) return fail("unsupported external shared premise");
+    llvm::json::Array consumes, shares;
+    for (auto i : consumed) consumes.push_back(i);
+    for (auto i : shared) shares.push_back(i);
+    base["effect"] = "consume";
+    if (shared.empty()) base["parameter"] = std::move(consumes);
+    else base["parameter"] = llvm::json::Object{{"consume", std::move(consumes)}, {"shared", std::move(shares)}};
+    out = std::move(base);
+    return std::nullopt;
+  }
+  if (resultKeys == std::set<std::string>{"member_of", "member", "on_null"}) {
+    const auto index = R->getInteger("member_of");
+    if (!isInt(R->get("member_of")) || !index || modes.size() != 1 || modes[0].first != *index ||
+        modes[0].second != "nullable_shared" || !E->empty() || !R->getString("member") || !isInt(R->get("on_null")))
+      return fail("field result requires a nullable shared input and a preserved frame");
+    base["effect"] = "inspect_shared";
+    base["parameter"] = llvm::json::Object{{"source", *index}, {"member", *R->get("member")}, {"on_null", *R->get("on_null")}};
+    out = std::move(base);
+    return std::nullopt;
+  }
+  if (!E->empty() || !modes.empty() || resultKeys != std::set<std::string>{"scalar"} || !isTrue(R->get("scalar")))
+    return fail("unsupported result or outgoing resource effect");
+  base["effect"] = "scalar_function";
+  base["parameter"] = llvm::json::Array{};
+  out = std::move(base);
+  return std::nullopt;
+}
+
+// ----------------------------------------------------------- compiler identity
+
+std::string loadedPath(const void *symbol) {
+  Dl_info info;
+  if (!dladdr(symbol, &info) || !info.dli_fname) return {};
+  return realPath(info.dli_fname).value_or("");
+}
+
+// The digest of the builtin headers, computed as the build records it.
+std::optional<std::string> builtinDigest(const std::string &resource) {
+  std::vector<std::string> names;
+  std::error_code ec;
+  const std::string root = resource + "/include";
+  for (llvm::sys::fs::recursive_directory_iterator it(root, ec), end; it != end && !ec; it.increment(ec)) {
+    llvm::sys::fs::file_status status;
+    if (llvm::sys::fs::status(it->path(), status) || !llvm::sys::fs::is_regular_file(status)) continue;
+    names.push_back(it->path().substr(root.size() + 1));
+  }
+  if (ec) return std::nullopt;
+  std::sort(names.begin(), names.end());
+  std::string listing;
+  for (const auto &name : names) {
+    auto bytes = readFile(root + "/" + name, 64 * 1024 * 1024);
+    if (!bytes) return std::nullopt;
+    listing += name + ":" + sha(*bytes) + "\n";
+  }
+  return sha(listing);
+}
+
+std::optional<Refusal> compilerIdentity(llvm::json::Object &identity) {
+  const std::string version = getClangFullVersion();
+  const auto clangCpp = loadedPath(reinterpret_cast<const void *>(&clang::getClangFullVersion));
+  const auto llvmLib = loadedPath(reinterpret_cast<const void *>(&llvm::sys::getDefaultTargetTriple));
+  const auto resource = realPath(CRUST_CLANG_RESOURCE_DIR);
+  if (version.find("clang version " LLVM_VERSION_STRING) == std::string::npos || std::string(LLVM_VERSION_STRING) != "22.1.8")
+    return Refusal{"the linked Clang is not the pinned 22.1.8: " + version, "infrastructure"};
+  if (clangCpp.empty() || llvmLib.empty() || !resource)
+    return Refusal{"the linked compiler libraries or its builtin headers cannot be located", "infrastructure"};
+  const auto clangDigest = fileDigest(clangCpp), llvmDigest = fileDigest(llvmLib);
+  auto builtins = builtinDigest(*resource);
+  if (!clangDigest || !llvmDigest || !builtins)
+    return Refusal{"the linked compiler libraries or builtin headers cannot be read", "infrastructure"};
+  const auto clangSha = *clangDigest, llvmSha = *llvmDigest;
+  const std::string expectClang = expectedClangCpp + std::strlen("crust-expected-clang-cpp:");
+  const std::string expectLLVM = expectedLLVM + std::strlen("crust-expected-llvm:");
+  const std::string expectBuiltins = expectedBuiltins + std::strlen("crust-expected-builtins:");
+  identity = llvm::json::Object{
+      {"compiler", "in-process Clang (libclang-cpp), no external compiler process"},
+      {"clang_version", version},
+      {"llvm_version", LLVM_VERSION_STRING},
+      {"libclang_cpp", llvm::json::Object{{"path", clangCpp}, {"sha256", clangSha}}},
+      {"libllvm", llvm::json::Object{{"path", llvmLib}, {"sha256", llvmSha}}},
+      {"resource_dir", *resource},
+      {"builtin_headers_sha256", *builtins},
+      {"build_provenance", CRUST_BUILD_PROVENANCE},
+      {"linkage", "dynamic; identity bound to the libraries recorded when this executable was built"}};
+  if (clangSha != expectClang || llvmSha != expectLLVM || *builtins != expectBuiltins)
+    return Refusal{"compiler identity differs from the identity recorded at build time", "infrastructure"};
+  return std::nullopt;
+}
+
+// The pinned driver's effective target triple, as `-print-effective-triple`.
+std::optional<std::string> effectiveTriple(const std::vector<std::string> &profile) {
+  DiagnosticOptions options;
+  std::string ignored;
+  llvm::raw_string_ostream sink(ignored);
+  TextDiagnosticPrinter printer(sink, options);
+  DiagnosticsEngine diags(new DiagnosticIDs(), options, &printer, false);
+  driver::Driver driver("clang", llvm::sys::getDefaultTargetTriple(), diags);
+  std::vector<const char *> argv{"clang"};
+  for (const auto &a : profile) argv.push_back(a.c_str());
+  // No input: the triple before any deployment-target resolution, which is what
+  // `clang -print-effective-triple` reports.
+  std::unique_ptr<driver::Compilation> compilation(driver.BuildCompilation(argv));
+  // "no input files" is expected here; only the toolchain's triple is read.
+  if (!compilation) return std::nullopt;
+  return compilation->getDefaultToolChain().ComputeEffectiveClangTriple(compilation->getArgs());
+}
+
+// --------------------------------------------------------------- compilation
+
+// Snapshot on first read: every file the compiler opens is admitted only inside
+// the configured roots (the source itself, and `.h`, `.inc`, `.def` files under
+// the include, builtin and system directories), read once, hashed, and served
+// from memory thereafter, so every compilation sees the same bytes.
+class SnapshotFileSystem : public llvm::vfs::ProxyFileSystem {
+public:
+  SnapshotFileSystem(std::string source, std::vector<std::string> roots)
+      : ProxyFileSystem(llvm::vfs::getRealFileSystem()), source(std::move(source)), roots(std::move(roots)),
+        memory(llvm::makeIntrusiveRefCnt<llvm::vfs::InMemoryFileSystem>()) {}
+  std::map<std::string, std::string> digests;
+  std::string refusal;
+
+  llvm::ErrorOr<llvm::vfs::Status> status(const llvm::Twine &path) override {
+    const auto name = path.str();
+    if (digests.count(name)) return memory->status(name);
+    auto real = ProxyFileSystem::status(path);
+    if (!real) return real;
+    // Directories carry no content; only admitted files can be read.
+    if (!real->isDirectory() && !admitted(name)) return std::errc::no_such_file_or_directory;
+    return real;
+  }
+  llvm::ErrorOr<std::unique_ptr<llvm::vfs::File>> openFileForRead(const llvm::Twine &path) override {
+    const auto name = path.str();
+    if (!digests.count(name)) {
+      if (!admitted(name)) return std::errc::no_such_file_or_directory;
+      auto bytes = readFile(name, 8u * 1024u * 1024u);
+      if (!bytes || digests.size() >= 16384 || total + bytes->size() > 256u * 1024u * 1024u) {
+        refusal = "translation snapshot exceeds admission budget or is unreadable";
+        return std::errc::io_error;
+      }
+      total += bytes->size();
+      digests[name] = sha(*bytes);
+      memory->addFile(name, 0, llvm::MemoryBuffer::getMemBufferCopy(*bytes, name));
+    }
+    return memory->openFileForRead(name);
+  }
+  llvm::vfs::directory_iterator dir_begin(const llvm::Twine &, std::error_code &ec) override {
+    ec = std::make_error_code(std::errc::permission_denied);
+    return {};
+  }
+
+private:
+  bool insideRoot(const std::string &path) const {
+    const auto real = realPath(path);
+    if (!real) return false;
+    for (const auto &root : roots)
+      if (llvm::StringRef(*real).starts_with(root + "/")) return true;
+    return false;
+  }
+  bool admitted(const std::string &path) const {
+    if (path == source) return true;
+    const auto extension = llvm::sys::path::extension(path);
+    return (extension == ".h" || extension == ".inc" || extension == ".def") && insideRoot(path);
+  }
+  std::string source;
+  std::vector<std::string> roots;
+  IntrusiveRefCntPtr<llvm::vfs::InMemoryFileSystem> memory;
+  size_t total = 0;
+};
+
+struct CompileResult {
+  bool ok = false;
+  std::string diagnostics;
+  std::string triple;
+};
+
+// Runs one in-process compilation of `source` with `action` over the snapshot.
+CompileResult compile(const std::vector<std::string> &args, std::unique_ptr<FrontendAction> action,
+                      IntrusiveRefCntPtr<SnapshotFileSystem> fs) {
+  CompileResult result;
+  IntrusiveRefCntPtr<FileManager> files(new FileManager(FileSystemOptions(), fs));
+  tooling::ToolInvocation invocation(args, std::move(action), files.get(), std::make_shared<PCHContainerOperations>());
+  llvm::raw_string_ostream sink(result.diagnostics);
+  DiagnosticOptions options;
+  TextDiagnosticPrinter printer(sink, options);
+  invocation.setDiagnosticConsumer(&printer);
+  result.ok = invocation.run() && result.diagnostics.find("error:") == std::string::npos;
+  sink.flush();
+  return result;
+}
+
+// The Audit consumer of the audit plugin, with the plugin's options.
+class AuditAction : public ASTFrontendAction {
+public:
+  AuditAction(std::string receipt, std::set<std::string> options, std::string *triple)
+      : receipt(std::move(receipt)), options(std::move(options)), triple(triple) {}
+  std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &ci, llvm::StringRef) override {
+    *triple = ci.getTarget().getTriple().str();
+    return std::make_unique<Audit>(receipt, options, ci);
+  }
+
+private:
+  std::string receipt;
+  std::set<std::string> options;
+  std::string *triple;
+};
+
+// ------------------------------------------------------------------ the route
+
+struct Options {
+  std::vector<std::string> functions;  // verify: one; compose: producer, consumer
+  std::string contracts, source;
+  std::vector<std::string> includes, defines, systems, cflags;
+  std::optional<std::string> target;
+};
+
+std::optional<Refusal> parseOptions(int argc, char **argv, bool compose, Options &o) {
+  std::optional<std::string> function, producer, consumer;
+  for (int i = 2; i < argc; ++i) {
+    const std::string a = argv[i];
+    auto value = [&]() -> std::optional<std::string> {
+      if (i + 1 >= argc) return std::nullopt;
+      return std::string(argv[++i]);
+    };
+    std::optional<std::string> v;
+    if (a == "--function" && !compose && !function) function = v = value();
+    else if (a == "--producer" && compose && !producer) producer = v = value();
+    else if (a == "--consumer" && compose && !consumer) consumer = v = value();
+    else if (a == "--contracts" && o.contracts.empty()) { v = value(); if (v) o.contracts = *v; }
+    else if (a == "-I") { v = value(); if (v) o.includes.push_back(*v); }
+    else if (a == "-D") { v = value(); if (v) o.defines.push_back(*v); }
+    else if (a == "--system") { v = value(); if (v) o.systems.push_back(*v); }
+    else if (a == "--cflag") { v = value(); if (v) o.cflags.push_back(*v); }
+    else if (a == "--target" && !o.target) { v = value(); o.target = v; }
+    else if (i == argc - 1 && !a.empty() && a[0] != '-') { o.source = a; continue; }
+    else return Refusal{"unrecognized or repeated argument: " + a, "configuration"};
+    if (!v) return Refusal{"missing value for " + a, "configuration"};
+  }
+  static const std::regex name("[A-Za-z_]\\w*");
+  if (compose) {
+    if (!producer || !consumer) return Refusal{"compose requires --producer and --consumer", "configuration"};
+    o.functions = {*producer, *consumer};
+  } else {
+    if (!function) return Refusal{"verify requires --function", "configuration"};
+    o.functions = {*function};
+  }
+  for (const auto &f : o.functions)
+    if (!std::regex_match(f, name)) return Refusal{"invalid function name: " + f, "configuration"};
+  if (o.contracts.empty()) return Refusal{"configured verification requires --contracts", "configuration"};
+  if (o.source.empty()) return Refusal{"missing source file", "configuration"};
+  return std::nullopt;
+}
+
+using Clock = std::chrono::steady_clock;
+double since(Clock::time_point start) {
+  return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+}
+
+// Fixed environment, as the qualified route's: the compiler reads no inherited
+// variable (include paths, SDK, deployment target, configuration files).
+void fixEnvironment() {
+  std::vector<std::string> names;
+  for (char **e = environ; *e; ++e) {
+    const std::string entry = *e;
+    names.push_back(entry.substr(0, entry.find('=')));
+  }
+  for (const auto &n : names) unsetenv(n.c_str());
+  setenv("PATH", "/usr/bin:/bin", 1);
+  setenv("LC_ALL", "C", 1);
+}
+
+struct Lowered {
+  std::string ir, effect;
+  llvm::json::Array trust;
+  crust::Program program;
+  crust::Result kernel;
+};
+
+const char *ensuresFor(const std::string &effect, unsigned line) {
+  static const char *factory[] = {
+      "every path returns NULL with nothing live, or the address of the constructed record's first member, "
+      "carrying the ownership of the record and its owned child",
+      "a successful exit satisfies every exit premise: the record is the whole allocation from the premised instance "
+      "with its premised alignment; its descriptor member references the instance's storage; its owned child is "
+      "installed, captured from the instance with a positive extent, and related to the extent member, which holds "
+      "exactly that extent",
+      "these exit premises are E1-E7 of the consumed-record provider entry contract except that alignment holds only "
+      "through the declared allocator guarantee; no production call sequence or lifecycle is established"};
+  static const char *provider[] = {
+      "every entry resource (the consumed record and any child it owns) is released on every feasible exit, under "
+      "the stated entry premises",
+      "each release names the live base, the instance designated by the record's descriptor member and the captured "
+      "extent (for the child, the premised extent member)",
+      "no member of the record is read after the record is released",
+      "the entry premises are not established here; callers must establish them"};
+  static const char *instance[] = {"every acquired allocation is released on every feasible exit",
+                                   "each release names the live base, the captured extent and the acquiring instance"};
+  if (effect == "exported_record") return line < 3 ? factory[line] : nullptr;
+  if (effect == "consumed_record") return line < 4 ? provider[line] : nullptr;
+  return line < 2 ? instance[line] : nullptr;
+}
+
+}  // namespace
+
+int crust::frontend::runNativeRoute(int argc, char **argv) {
+  const auto started = Clock::now();
+  const bool composing = std::string(argv[1]) == "compose";
+  llvm::json::Object receipt{{"engine", "crust native configured route (N2): in-process Clang, shared audit and "
+                                        "configured lowering, linked native kernel"},
+                             {"source_correspondence", "not independently checked (requires N3)"},
+                             {"lean_replay", "not performed"},
+                             {"evidence_class", "native_checked: not production verification evidence; "
+                                                "not equivalent to verified_with_trust"}};
+  llvm::json::Object timings;
+  auto finish = [&](const char *status, int code, const Refusal *refusal = nullptr) {
+    receipt["status"] = status;
+    if (refusal) {
+      receipt["reason"] = refusal->message;
+      if (!refusal->failure.empty()) receipt["failure"] = refusal->failure;
+    }
+    timings["end_to_end"] = since(started);
+    receipt["timings_ms"] = std::move(timings);
+    llvm::outs() << llvm::formatv("{0:2}\n", llvm::json::Value(std::move(receipt)));
+    return code;
+  };
+  auto unsupported = [&](const Refusal &r) { return finish("unsupported", 2, &r); };
+
+  fixEnvironment();
+  receipt["environment"] = "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables";
+  // Configuration and contracts.
+  auto phase = Clock::now();
+  Options o;
+  if (auto r = parseOptions(argc, argv, composing, o)) return unsupported(*r);
+  const auto source = realPath(o.source);
+  if (!source) return unsupported({"cannot resolve source file", "configuration"});
+  receipt["source"] = *source;
+  receipt[composing ? "functions" : "function"] =
+      composing ? llvm::json::Value(llvm::json::Array{o.functions[0], o.functions[1]}) : llvm::json::Value(o.functions[0]);
+  const auto supplied = readFile(o.contracts, 65536);
+  if (!supplied) return unsupported({"contract file unreadable or exceeds size budget", "configuration"});
+  if (!integralNumbersOnly(*supplied)) return unsupported({"contract numbers must be integers", ""});
+  auto parsed = llvm::json::parse(*supplied);
+  if (!parsed) {
+    const auto message = llvm::toString(parsed.takeError());
+    return unsupported({"malformed contract: " + message, ""});
+  }
+  const auto *rows = parsed->getAsArray();
+  if (!rows) return unsupported({"expected standalone declarations", ""});
+  llvm::json::Array normalized;
+  for (const auto &row : *rows) {
+    llvm::json::Value out = nullptr;
+    if (auto r = normalize(row, out)) return unsupported(*r);
+    normalized.push_back(std::move(out));
+  }
+  const std::string normalizedText = llvm::formatv("{0}", llvm::json::Value(llvm::json::Array(normalized))).str();
+  receipt["contracts_sha256"] = sha(*supplied);
+  receipt["normalized_contracts"] = llvm::json::Array(normalized);
+  // Scope: the three configured routes of N2.
+  std::vector<std::string> effects;
+  for (const auto &f : o.functions) {
+    std::string effect;
+    for (const auto &row : normalized) {
+      const auto *r = row.getAsObject();
+      if (!r || r->getString("function") != llvm::StringRef(f)) continue;
+      const auto e = r->getString("effect");
+      const auto *list = r->getArray("parameter");
+      if (e && (*e == "consumed_record" || *e == "exported_record" || (*e == "scalar_function" && list && !list->empty())))
+        effect = e->str();
+    }
+    if (effect.empty())
+      return unsupported({"no allocator-instance, factory or consumed-record provider contract for " + f +
+                              " (outside the native configured route)", "configuration"});
+    effects.push_back(effect);
+  }
+  if (composing && (effects[0] != "exported_record" || effects[1] != "consumed_record"))
+    return unsupported({"composition requires an exported-record producer and a consumed-record consumer", "configuration"});
+  timings["configuration_and_contracts"] = since(phase);
+
+  // Compiler identity and effective configuration.
+  phase = Clock::now();
+  llvm::json::Object identity;
+  if (auto r = compilerIdentity(identity)) {
+    receipt["compiler"] = std::move(identity);
+    return unsupported(*r);
+  }
+  const auto resource = *realPath(CRUST_CLANG_RESOURCE_DIR);
+  std::vector<std::string> profile{"--no-default-config", "-std=c11", "-nostdinc", "-fno-modules", "-pedantic-errors", "-Werror"};
+  const auto native = effectiveTriple({"--no-default-config"});
+  if (!native) return unsupported({"the effective target triple cannot be established", "infrastructure"});
+  std::vector<std::string> configured;
+  if (auto r = configurationFlags(o.defines, o.target, o.cflags, *native, configured)) return unsupported(*r);
+  configured.push_back("-Wno-gnu-zero-variadic-macro-arguments");
+  profile.insert(profile.end(), configured.begin(), configured.end());
+  std::vector<std::string> includes, absent, systems{resource + "/include"}, roots;
+  for (const auto &i : o.includes) {
+    if (auto real = realPath(i)) includes.push_back(*real), roots.push_back(*real);
+    else if (!llvm::sys::fs::exists(i)) {
+      llvm::SmallString<256> missing(i);
+      llvm::sys::fs::make_absolute(missing);
+      llvm::sys::path::remove_dots(missing, true);
+      includes.push_back(std::string(missing));
+      absent.push_back(std::string(missing));
+    } else return unsupported({"include directory cannot be resolved: " + i, "configuration"});
+  }
+  for (const auto &s : o.systems) {
+    auto real = realPath(s);
+    if (!real || !llvm::sys::fs::is_directory(*real)) return unsupported({"expected header directory " + s, "configuration"});
+    systems.push_back(*real);
+  }
+  for (const auto &s : systems) roots.push_back(s);
+  std::vector<std::string> args{"clang"};
+  args.insert(args.end(), profile.begin(), profile.end());
+  for (const char *a : {"-x", "c"}) args.push_back(a);
+  for (const auto &i : includes) args.push_back("-I"), args.push_back(i);
+  for (const auto &s : systems) args.push_back("-isystem"), args.push_back(s);
+  args.push_back("-resource-dir");
+  args.push_back(resource);
+  llvm::json::Array flagList, includeList, absentList, systemList;
+  for (const auto &f : profile) flagList.push_back(f);
+  for (const auto &i : includes) includeList.push_back(i);
+  for (const auto &i : absent) absentList.push_back(i);
+  for (const auto &s : systems) systemList.push_back(s);
+  identity["effective_target"] = *native;
+  receipt["compiler"] = std::move(identity);
+  receipt["profile"] = llvm::json::Object{{"flags", std::move(flagList)}, {"include_dirs", std::move(includeList)},
+                                          {"absent_include_dirs", std::move(absentList)},
+                                          {"system_dirs", std::move(systemList)}, {"target", *native},
+                                          {"environment", "fixed native C11"}};
+  timings["compiler_identity"] = since(phase);
+
+  auto fs = llvm::makeIntrusiveRefCnt<SnapshotFileSystem>(*source, roots);
+  // Private scratch for the preprocessor output and the audit receipt.
+  llvm::SmallString<128> scratch;
+  if (llvm::sys::fs::createUniqueDirectory("crust-native", scratch))
+    return unsupported({"cannot create a private scratch directory", "infrastructure"});
+  llvm::scope_exit cleanup([&] { llvm::sys::fs::remove_directories(scratch); });
+
+  // Production-token digest: preprocessing with and without CRUST_ANALYSIS.
+  phase = Clock::now();
+  std::string digests[2];
+  for (int k = 0; k < 2; ++k) {
+    const std::string output = (scratch + "/preprocessed-" + std::to_string(k)).str();
+    auto pre = args;
+    if (k) pre.push_back("-DCRUST_ANALYSIS=1");
+    for (const auto &a : {std::string("-E"), std::string("-P"), std::string("-o"), output, *source}) pre.push_back(a);
+    const auto run = compile(pre, std::make_unique<PrintPreprocessedAction>(), fs);
+    if (!fs->refusal.empty()) return unsupported({fs->refusal, "infrastructure"});
+    if (!run.ok) return unsupported({"frozen preprocessing failed: " + run.diagnostics.substr(0, 2048), ""});
+    auto bytes = readFile(output, 96u * 1024u * 1024u);
+    if (!bytes) return unsupported({"could not compare frozen production and analysis preprocessing", "infrastructure"});
+    digests[k] = sha(*bytes);
+  }
+  if (digests[0] != digests[1])
+    return unsupported({"analysis preprocessing changes tokens; use the restricted inline route", ""});
+  receipt["production_analysis_tokens_sha256"] = digests[0];
+  timings["token_digest"] = since(phase);
+
+  // Admission and configured lowering: the audit plugin's consumer, per function.
+  // `verify` binds the normalized file as the qualified route does. `compose` binds
+  // each function against the rows other than the other function's own definition
+  // rows: exactly the file the qualified route is given for that function alone.
+  auto contractFor = [&](size_t n) -> std::optional<std::string> {
+    std::string text = normalizedText;
+    if (composing) {
+      llvm::json::Array rowsFor;
+      for (const auto &row : normalized) {
+        const auto *r = row.getAsObject();
+        const auto f = r ? r->getString("function") : std::nullopt;
+        if (r && f && *f == o.functions[1 - n]) continue;
+        rowsFor.push_back(row);
+      }
+      text = llvm::formatv("{0}", llvm::json::Value(std::move(rowsFor))).str();
+    }
+    const std::string path = (scratch + "/function-contracts-" + std::to_string(n) + ".json").str();
+    std::ofstream out(path, std::ios::binary);
+    out << text;
+    if (!out) return std::nullopt;
+    return path;
+  };
+  std::vector<Lowered> lowered;
+  std::string compiledTriple;
+  double lowering = 0, kernel = 0;
+  for (size_t n = 0; n < o.functions.size(); ++n) {
+    const auto &name = o.functions[n];
+    phase = Clock::now();
+    const std::string auditReceipt = (scratch + "/audit-" + std::to_string(n) + ".json").str();
+    const auto contractPath = contractFor(n);
+    if (!contractPath) return unsupported({"cannot write the normalized contracts", "infrastructure"});
+    std::set<std::string> options{name, "--lower=" + *contractPath, "--scoped-admission", "--literal-array-bounds",
+                                  "--layout-operands", "--resource-operands"};
+    auto run = [&](const std::set<std::string> &opts) {
+      auto syntax = args;
+      syntax.push_back("-fsyntax-only");
+      syntax.push_back(*source);
+      std::string triple;
+      auto result = compile(syntax, std::make_unique<AuditAction>(auditReceipt, opts, &triple), fs);
+      result.triple = triple;
+      return result;
+    };
+    auto result = run(options);
+    if (!result.ok && result.diagnostics.find("enumerator value which exceeds the range of 'int'") != std::string::npos) {
+      // The qualified route's single retry of the unchanged frozen unit.
+      auto retry = options;
+      retry.insert("--unused-enum-retry");
+      result = run(retry);
+    }
+    if (!fs->refusal.empty()) return unsupported({fs->refusal, "infrastructure"});
+    if (!result.ok) return unsupported({"Clang rejected production TU: " + result.diagnostics.substr(0, 2048), ""});
+    if (compiledTriple.empty()) compiledTriple = result.triple;
+    else if (compiledTriple != result.triple) return unsupported({"compiled targets differ between functions", "infrastructure"});
+    auto text = readFile(auditReceipt, 256u * 1024u * 1024u);
+    auto record = text ? llvm::json::parse(*text) : llvm::Expected<llvm::json::Value>(llvm::createStringError("missing"));
+    if (!record) {
+      llvm::consumeError(record.takeError());
+      return unsupported({"the audit produced no receipt", "internal"});
+    }
+    const auto *events = record->getAsObject() ? record->getAsObject()->getObject("events") : nullptr;
+    const auto *lowerings = record->getAsObject() ? record->getAsObject()->getObject("lowered") : nullptr;
+    const auto *module = lowerings ? lowerings->getObject(name) : nullptr;
+    if (!events || !events->get(name)) return unsupported({"missing selected definition", ""});
+    if (!module || !module->getString("ir")) return unsupported({"no configured lowering for " + name, ""});
+    if (module->get("unresolved_entries")) return unsupported({"unresolved local entries are outside the native route", ""});
+    Lowered l;
+    l.ir = module->getString("ir")->str();
+    l.effect = effects[n];
+    if (const auto *trust = module->getArray("trust")) l.trust = *trust;
+    lowering += since(phase);
+    // The serialized graph, re-read and checked by the linked kernel.
+    phase = Clock::now();
+    std::istringstream in(l.ir);
+    auto parsedGraph = crust::parse(in, l.program);
+    if (parsedGraph.code.empty()) parsedGraph = crust::checkInstructionForms(l.program);
+    l.kernel = parsedGraph.code.empty() ? crust::verify(l.program) : parsedGraph;
+    kernel += since(phase);
+    lowered.push_back(std::move(l));
+  }
+  if (auto *compiler = receipt.getObject("compiler")) (*compiler)["compiled_target"] = compiledTriple;
+  timings["clang_audit_and_lowering"] = lowering;
+  timings["kernel"] = kernel;
+
+  // Receipt.
+  phase = Clock::now();
+  llvm::json::Object dependencies;
+  for (const auto &[path, digest] : fs->digests) dependencies[path] = digest;
+  receipt["source_sha256"] = fs->digests.count(*source) ? fs->digests.at(*source) : "";
+  receipt["dependencies"] = std::move(dependencies);
+  llvm::json::Array results;
+  const crust::Result *failed = nullptr;
+  for (size_t n = 0; n < lowered.size(); ++n) {
+    auto &l = lowered[n];
+    std::vector<std::string> trust;
+    for (const auto &t : l.trust) if (auto s = t.getAsString()) trust.push_back(s->str());
+    std::sort(trust.begin(), trust.end());
+    llvm::json::Array premises, ensures;
+    for (const auto &t : trust) premises.push_back(t);
+    premises.push_back("no external interference with tracked allocations");
+    for (unsigned k = 0; ensuresFor(l.effect, k); ++k) ensures.push_back(ensuresFor(l.effect, k));
+    llvm::json::Object row{{"function", o.functions[n]}, {"effect", l.effect},
+                           {"lowering", llvm::json::Object{{"ir", l.ir}, {"trust", llvm::json::Array(l.trust)}}},
+                           {"graph_sha256", sha(l.ir)}, {"trusted_premises", std::move(premises)}};
+    if (l.kernel.code.empty() && l.program.scalarSignatureBits) {
+      row["ownership"] = "native-invocation-checked";
+      row["ensures"] = std::move(ensures);
+    } else {
+      row["kernel"] = l.kernel.code + " " + std::to_string(l.kernel.line) + " " + l.kernel.message;
+      if (!failed) failed = &l.kernel;
+    }
+    results.push_back(std::move(row));
+  }
+  if (!composing) {
+    auto row = std::move(*results[0].getAsObject());
+    for (auto &kv : row) receipt[kv.first] = std::move(kv.second);
+  } else receipt["providers"] = std::move(results);
+  timings["receipt"] = since(phase);
+  if (failed) {
+    const Refusal r{failed->code + " " + std::to_string(failed->line) + " " + failed->message, ""};
+    return failed->code.rfind("CR9", 0) == 0 ? unsupported(r) : finish("rejected", 1, &r);
+  }
+  if (composing) {
+    // Abstract composition of the two lowered graphs (N1). Not source-bound: the
+    // independent composition binding is part of N3.
+    phase = Clock::now();
+    std::string report;
+    const auto composed = crust::compose(lowered[0].program, lowered[1].program, report);
+    llvm::json::Array lines;
+    std::istringstream text(report);
+    for (std::string line; std::getline(text, line);) {
+      auto value = llvm::json::parse(line);
+      if (value) lines.push_back(std::move(*value));
+      else llvm::consumeError(value.takeError());
+    }
+    receipt["composition"] = llvm::json::Object{{"scope", "abstract native composition; not source-bound (requires N3)"},
+                                                {"report", std::move(lines)}};
+    timings["composition"] = since(phase);
+    if (!composed.code.empty()) {
+      const Refusal r{composed.code + " " + std::to_string(composed.line) + " " + composed.message, ""};
+      return composed.code.rfind("CR9", 0) == 0 ? unsupported(r) : finish("rejected", 1, &r);
+    }
+  }
+  return finish("native_checked", 0);
+}

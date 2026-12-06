@@ -374,6 +374,94 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## N2 native configured route (2026-12-06, local, uncommitted)
+
+`crust verify` and `crust compose` cover allocator-instance providers,
+factories and consumed-record providers, plus abstract composition. See
+[native-configured-route.md](native-configured-route.md).
+
+- **Status.** Results are `native_checked`. That is not production evidence
+  and not `verified_with_trust`.
+- **Shared code.** The audit plugin's consumer moved to
+  `src/admission/audit_consumer.hpp`, and its configured lowering is the one
+  shared function `lowerConfigured`. The plugin's receipts are unchanged.
+
+**Differential against the qualified route** (`contracts/native-route`): 73
+checks.
+
+- **46 configured cases:**
+  - 16 allocator-instance providers;
+  - 25 factories, including contract substitutions and alignment controls;
+  - 5 consumed-record providers, and 3 pairs of factory and provider from one
+    file.
+- **The two routes are equal on:**
+  - normalised contracts, profile flags, include, absent and system
+    directories, and the target;
+  - dependency digests and the token digest;
+  - graphs and lowering trust lines;
+  - kernel verdicts, guarantees and premises (except the E1–E7 rendering);
+  - rejection codes and error classes.
+- **Exactly two verdict differences**, enumerated as correspondence-only:
+  - `no_validity_check`: native `native_checked`, qualified `unsupported`;
+  - `validity_voided`: native rejected, qualified `unsupported`.
+
+  In both, the qualified route's independent correspondence refuses an
+  acquisition that no declared descriptor query dominates, while the graphs
+  are the same. This is the N3 gap.
+- **3 composition pairs.** The native `crust compose` report equals
+  `crust-ir --compose` on the qualified route's graphs, at every exit.
+- **24 adversarial controls.** None yields `native_checked`:
+  - malformed configuration (3);
+  - prohibited flags, a reserved macro, a foreign target;
+  - missing, malformed, non-integer and oversized contracts;
+  - incorrect function selection (3), an out-of-scope contract;
+  - compiler identity mismatch (a copy with an altered build-time record);
+  - a dependency change (recorded as exactly one changed digest);
+  - a header outside the roots, a non-header include;
+  - an unreadable source;
+  - an injected compiler environment, which is ignored and leaves the receipt
+    unchanged.
+
+**Dependency isolation, preliminary** (`contracts/native-route-isolation`):
+
+- `crust` links only LLVM, Clang, libc++, the sanitizer runtime and
+  libSystem.
+- No source compiled into `crust` creates a process.
+- `crust verify` and `crust compose` give `native_checked` with process
+  creation denied, with `RLIMIT_NPROC=0` and an empty `PATH`. On macOS they
+  also do so under a sandbox denying `process-fork`.
+- A control confirms the restriction blocks process creation.
+- This is not N4.
+
+**Performance** (arm64 macOS, the sanitizer-instrumented qualification build,
+load average 9–14). Medians of 5 native and 3 qualified runs per fixture,
+over 6 fixtures:
+
+| | Native route | Qualified route |
+|---|---|---|
+| End to end | 0.97–1.15 s | 3.09–3.96 s |
+| of which Lean replay | — | 0.23–0.32 s (model precompiled; compilation excluded) |
+| without Lean | — | 2.64–3.73 s (Python, external Clang processes, correspondence probes) |
+| Peak memory | 157–159 MB | about 350 MB |
+
+**Native phases (ms):**
+
+| Phase | Time |
+|---|---|
+| Configuration and contracts | 1.6–1.9 |
+| Compiler identity | 625–779: hashing the loaded `libclang-cpp` and `libLLVM` and the builtin headers, which dominates |
+| Token digest | 26–29 |
+| Clang audit and lowering | 12–17 |
+| Kernel | 1.8–6.9 |
+| Receipt | 0.2 |
+
+**Release tier on arm64 macOS:** 75 passed, 0 failed, 0 blocked, in 2,760 s.
+
+- All 64 compared receipts are identical: the 63 existing ones and N1's
+  native-composition receipt.
+- Production evidence is unchanged.
+- The snapshot equals the working tree, apart from this record.
+
 ## N0, native sized-release correction and N1 native composition (2026-12-06)
 
 **N0 (committed `19306e6`).** A Lean model or toolchain identity failure, or
