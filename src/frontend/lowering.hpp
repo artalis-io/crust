@@ -161,7 +161,7 @@ inline llvm::json::Object resultContract(const BorrowedResult &result) {
 }
 // Resolve exactly one immutable file-scope dispatch slot. Reading this table
 // cannot evaluate user expressions or observe a replacement callback in C11.
-const FunctionDecl *deepCallback(const Expr *callee, ASTContext &ctx,
+inline const FunctionDecl *deepCallback(const Expr *callee, ASTContext &ctx,
                                  std::string &dispatch) {
   const auto *member = dyn_cast<MemberExpr>(operand(callee));
   if (!member || member->isArrow()) return nullptr;
