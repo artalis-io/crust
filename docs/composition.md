@@ -10,11 +10,15 @@ exported-record construction (the producer). No canonical entry state is used.
 **What is not added.** No resource transition, trusted primitive, axiom or
 general simulation theory.
 
-**Engines.** Composition itself is checked by Lean only
-(`composition_engine`: Lean `checkComposition`; no native counterpart). It is
-not independently verified by two engines. Each provider is verified on its own
-by the native kernel and by Lean, as before (`provider_verification`). Both
-fields appear in the composition report and the Keel assessment.
+**Engines.**
+
+- **Composition.** The native kernel (`crust-ir --compose`, N1) and Lean
+  (`checkComposition`) both check it. The two are qualified against each other
+  at every producer exit (see "Native composition" below).
+- **Providers.** Each provider is also verified on its own by both engines
+  (`provider_verification`).
+- **Soundness.** It rests on the Lean theorem. The native implementation is
+  qualified differentially; that is not a proof of its correctness.
 
 ## Composition theorem (Lean, `section Composition`)
 
@@ -151,3 +155,82 @@ The result is **abstract provider composition**. It is not:
 - No intervening code changes the record, its child or the descriptor storage.
   E4's "unmodified by other agents" is a lifecycle obligation.
 - The declared allocator contracts, including any alignment guarantee, hold.
+
+## Native composition (N1)
+
+`crust-ir --compose PRODUCER CONSUMER` implements the same algorithm in the
+native kernel (`src/kernel/kernel.cpp`, section "composition"). It adds no
+resource transition.
+
+1. **Producer.** The producer is analysed as usual. Every successful exit is
+   captured immediately before its export instruction (`export_record` or
+   `export_null`). Native exploration keeps exact states, so the captured
+   states are the actual exit states.
+2. **Transport.** Each `export_record` exit is transported by `transport`, a
+   direct counterpart of Lean `transportExit`. It uses the same slot map, the
+   same refusal conditions, the same re-indexing of cells by offset, and the
+   same `exitMatchesEntry` and `consumerProfile` checks. The consumer's slot
+   space is its own slots followed by one slot per producer slot.
+3. **Consumer.** The consumer's existing analysis runs from the transported
+   state, supplied explicitly instead of from the premised entry states.
+4. **Verdict.** Accepted only when the producer is accepted and every
+   exported exit transports and its consumer run accepts. An exit that cannot
+   be transported is a rejection. A pair outside the admitted profile or
+   declarations is unsupported.
+
+**Representation differences between the engines (all justified, documented,
+and removed by the comparison representation):**
+
+| Aspect | Native | Lean | Treatment |
+|---|---|---|---|
+| Allocation identity | `incarnation` numbers, assigned at each projected creation | `AllocationName` (`incoming`, `created k`) | The transport keeps identities unchanged in both engines, which preserves every equality, installation and relation. The comparison names an identity by the slot that holds it. |
+| Name supply | `nextIncarnation` | `next` | Both are copied by the transport. Not compared, because the numbering differs. |
+| `contentEpoch` | — | present | No admitted consumer operation reads it. Not compared. |
+| Designation of consumer allocator slots | The premised entry makes non-instance slots designate nothing | The transport leaves them `.empty`, which designates themselves | The native transport follows Lean: no designation entry |
+| Child extent evidence | `extent`, `token`, `entryExtent`, and the acquisition origin `scalarLocal` | `evidence : Option AllocationEvidence` | Kept distinct; see below |
+
+**Extent evidence: conservative normalisation.** The transported child keeps
+exactly the evidence the Lean reference has:
+
+- **Concrete.** For a sized acquisition named directly by an extent literal,
+  the byte count is carried.
+- **Symbolic.** For an acquisition through a scalar local denoting an input
+  token, the token is carried (with its range, in the appended slot). It is
+  never zero-sized evidence.
+- **Absent.** For an acquisition through a scalar local denoting a literal,
+  the transported child is marked `entryExtent`: it can be released only
+  through the related extent member.
+
+  Natively the child would have concrete evidence, which is sound and more
+  precise. But Lean `createValue` records none, so native composition must not
+  derive stronger evidence than the qualified Lean model. This is a
+  normalisation, not a correction of a defect.
+
+The acquisition origin is recorded at the acquisition (`AllocationRecord::scalarLocal`).
+Standalone analysis never reads it. Over the whole qualification corpus,
+verdicts and witnesses are identical with and without it.
+
+**Per-exit differential.** For every producer/consumer pair, the two engines
+must agree on:
+
+- the set of producer exit states;
+- transport acceptance or refusal;
+- the transported states;
+- the consumer outcomes;
+- the verdict.
+
+Both engines print the canonical representation in
+[`tests/contracts/exported_records/compose_compare.py`](../tests/contracts/exported_records/compose_compare.py).
+The Lean report is `composeExitsReport` (runner command `compose-exits`). It is
+reporting only, and its verdict is `checkComposition`'s.
+
+The qualified pairs:
+
+- the 19 hand-written pairs;
+- targeted and generic mutations of them
+  ([`native_composition.py`](../tests/contracts/exported_records/native_composition.py));
+- the source pairs ([`composition.py`](../tests/contracts/exported_records/composition.py));
+- the conditional Keel pair, which remains hypothetical and uncounted.
+
+N1 is not additional production-function or lifecycle evidence.
+

@@ -374,6 +374,136 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## N0, native sized-release correction and N1 native composition (2026-12-06)
+
+**N0 (committed `19306e6`).** A Lean model or toolchain identity failure, or
+any other unexpected exception, in `crust-contracts` is now `unsupported`
+(exit 2), with `failure: infrastructure` or `failure: internal`. Exit 1 is
+reserved for semantic rejection.
+
+- Control: `contracts/infrastructure-failures`, 8 controls.
+- Before the correction, both identity failures exited with status 1.
+
+**Native soundness correction (committed `c557649`).** A token-sized
+allocation was accepted natively for a literal release of 0 bytes; Lean
+rejects it. See
+[native-soundness-sized-release.md](native-soundness-sized-release.md).
+
+- Controls: `contracts/native-sized-release`, with 15 native–Lean agreement
+  cases and 1 pinned precision difference.
+- No existing judgment changed.
+
+**N1 native composition (local, uncommitted).**
+
+- **Implementation.** `crust-ir --compose`, in the native kernel. It adds:
+  - exit capture before export;
+  - consumer analysis from supplied states;
+  - transport (the Lean `transportExit` conditions);
+  - the declaration check and consumer-profile allow-list.
+
+  The acquisition origin (`scalarLocal`) is recorded for the conservative
+  evidence normalisation. See [composition.md](composition.md#native-composition-n1).
+- **Lean.** A reporting-only runner command, `compose-exits`
+  (`composeExitsReport`), was added. No semantics or theorem changed.
+- **Standalone behaviour unchanged.** The acquisition-origin field changes no
+  standalone result: verdicts and `--witness` output are identical across all
+  1,335 corpus graphs.
+
+**Per-exit differential.** The native and Lean reports are compared on the
+producer exit-state set, transport acceptance, transported states, consumer
+outcomes and verdict, through `compose_compare.py`.
+
+- `contracts/native-composition`: 833 pairs, 0 disagreements.
+  - The pairs are the 19 hand-written pairs with their expected verdicts,
+    targeted producer, consumer and pair mutations, and 12 seeded generic
+    mutations per pair (seed 20261206).
+  - 577 exits: 209 transported, 9 transport refusals, 128 consumer
+    rejections.
+  - Verdicts: 46 accepted, 275 rejected, 512 unsupported.
+- `contracts/composition`: every source pair agrees at every exit.
+- The Keel conditional pair: accepted by both engines, identical at every
+  exit. It remains hypothetical and uncounted.
+- **Harness fix during qualification.** The first full run reported one
+  disagreement. Both engines had judged the pair unsupported, but the
+  comparator also compared producer status, which Lean does not report for a
+  decoder refusal. The native report now labels such a producer
+  `unsupported`, and the comparator ignores producer status when both
+  verdicts are `unsupported`.
+
+**Meaning of the counts.** They are summed over the 833 pairs, from the
+native reports. Those are identical, as sets, to the Lean reports for every
+pair.
+
+- **Exits:** the distinct per-exit lines of pairs whose producer passed
+  analysis. A line is one exit kind (`null` or `exported`) with one actual
+  producer exit state; duplicate paths to the same state count once. Null
+  exits are included.
+- **Transported:** `exported` exits whose transport was accepted.
+- **Refused:** `exported` exits whose transport was refused.
+- **Consumer rejections:** transported exits from which the consumer's
+  analysis rejected.
+- **Verdicts:** the aggregate result per pair.
+
+**Final qualification review (N1).**
+
+- **Lean's fresh-name counter and `contentEpoch`** are excluded from the
+  comparison. Neither is observable under the admitted consumer profile:
+  - The counter (`next`, and natively `nextIncarnation`) is read only by
+    acquisition (`AllocationHistory.fresh`; native creation). The profile
+    admits no acquisition term.
+  - `contentEpoch` is read only by stamped field reads (`readStampedField`,
+    `loadMember`, `loadRoot`, `readField`), which the profile excludes.
+  - Both values are still carried unchanged by the transport.
+- **Identity normalisation** (an identity is named by the slot holding it) is
+  exact, because identities are unique in both engines:
+  - Lean: `fresh` uses `created next`, then increments `next`.
+  - Native: the transport requires the child to be installed and related, and
+    installation exists only for projected creations. In a program with a
+    projected creation, every creation draws a distinct `nextIncarnation`.
+  - The transported state holds exactly the record and the child (the
+    transport refuses any other live allocation). Equality, installation and
+    relation are therefore preserved, not merely renamed.
+- **Unsupported pairs.** Producer status is ignored only when **both** engines
+  report `unsupported`. Lean reports that only at its decoding or admission
+  boundary (decoder refusal, or `pointerResult`, `consumerProfile` or
+  `exitMatchesEntry` failing). Native reports it only at parsing, the same
+  admission checks, the slot limit, or a `CR9xx` refusal of the producer.
+  Whenever either engine reaches a judgment, the verdicts must be equal, so a
+  judgment from one engine against a refusal from the other is reported as a
+  disagreement.
+- **The comparator cannot conceal transport or consumer disagreement on the
+  compared inputs.** Each exit line carries the transport outcome, the full
+  canonical transported state and the consumer outcome. Lines are compared as
+  sets of complete lines. Only diagnostic `native` fields are removed.
+  - The canonical state covers every input of the admitted consumer
+    operations: bindings and initialized prefixes, designations, token
+    ranges, live allocations, evidence, record cells, installation and
+    relation.
+  - Native distinctions that print the same way are covered by the consumer
+    outcome comparison. For example, a token child and an `entryExtent` child
+    both print as evidence `null`, and both refuse literal-size release.
+  - This is differential evidence over these inputs, not a proof.
+- **Snapshot identity.** The implementation and qualification infrastructure
+  are byte-identical to the regressed snapshot. Only this documentation
+  changed afterwards.
+
+**Native composition performance.** Measured on the `crust-ir --compose` binary
+alone, under `/usr/bin/time -l`, 20 repetitions of the 19 base pairs:
+
+- median 0.10 s and maximum 0.18 s per invocation, including process start;
+- peak memory 17.2 MB;
+- 8.8 pairs per second sequentially, including process start.
+
+The Lean batch for the same 833 pairs took 2.8 s, excluding model compilation.
+
+**Release tier on arm64 macOS:** 73 passed, 0 failed, 0 blocked, in 2,487 s at
+a load average of 8–16.
+
+- The model build took 116 s.
+- All 63 receipts are identical to the N0 and correction baseline.
+- Production evidence is unchanged; N1 adds none.
+- The snapshot equals the working tree.
+
 ## Lean graph decoder restructuring (2026-12-06)
 
 The graph decoder in `formal/lean/ResourceCFG.lean` was restructured to cut

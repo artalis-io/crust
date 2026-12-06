@@ -60,10 +60,15 @@ struct AllocationRecord {
     // function-designator members holding a designator identifier.
     std::map<unsigned,unsigned> symbols = {};
     std::map<unsigned,std::uint64_t> functions = {};
+    // Acquisition origin: the size was named through a scalar local. Read only by
+    // composition, whose transport keeps the extent evidence of the Lean reference
+    // (which records none for such an acquisition); standalone checks never read it.
+    bool scalarLocal = false;
     bool operator<(const AllocationRecord& other) const {
-        return std::tie(allocator,extent,alignment,cells,pointers,descriptors,incarnation,installed,entryExtent,related,token,symbols,functions) <
+        return std::tie(allocator,extent,alignment,cells,pointers,descriptors,incarnation,installed,entryExtent,related,token,symbols,functions,scalarLocal) <
                std::tie(other.allocator,other.extent,other.alignment,other.cells,other.pointers,other.descriptors,
-                        other.incarnation,other.installed,other.entryExtent,other.related,other.token,other.symbols,other.functions);
+                        other.incarnation,other.installed,other.entryExtent,other.related,other.token,other.symbols,other.functions,
+                        other.scalarLocal);
     }
 };
 struct State {
@@ -1835,7 +1840,11 @@ Result checkInstructionForms(const Program& p) {
     return {};
 }
 
-static Result analyze(const Program& p, std::string* witness, std::optional<std::int64_t> expected = {}) {
+// A successful return's state immediately before its export instruction.
+struct CapturedExit { State state; Op op; };
+
+static Result analyze(const Program& p, std::string* witness, std::optional<std::int64_t> expected = {},
+                      const std::vector<State>* starts = nullptr, std::vector<CapturedExit>* exits = nullptr) {
     if (auto form = checkInstructionForms(p); !form.code.empty()) return form;
     if (p.localEntries.count(0)) return {"CR902","parametric entry requires provider certificate"};
     if (p.sharedInput || (witness && p.scalarSignatureBits))
@@ -1847,14 +1856,22 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
     Result schema = validate(p);
     if (!schema.code.empty()) return schema;
     using Item = std::pair<unsigned, State>;
-    Item entry{0, entryState(p)};
+    // Entry states: the program's own premised entry, or explicitly supplied states.
+    std::vector<State> seeds;
+    if (starts) seeds = *starts;
+    else {
+        seeds.push_back(entryState(p));
+        for (auto& alternative : entryStates(p)) seeds.push_back(std::move(alternative));
+    }
+    if (seeds.empty()) return {"CR902", "no entry state"};
+    Item entry{0, seeds.front()};
     struct Witness { unsigned block; size_t parent; };
     constexpr size_t root = 0;
     std::vector<Witness> witnesses{{0, root}};
     std::map<Item, size_t> seen{{entry, root}};
     std::deque<Item> queue{entry};
-    for (auto& alternative : entryStates(p))
-        if (Item other{0, std::move(alternative)}; seen.emplace(other, root).second) queue.push_back(std::move(other));
+    for (size_t k = 1; k < seeds.size(); ++k)
+        if (Item other{0, std::move(seeds[k])}; seen.emplace(other, root).second) queue.push_back(std::move(other));
     auto explain = [&](Result error, size_t id) {
         std::vector<unsigned> path;
         for (;;) {
@@ -1950,6 +1967,8 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                 i.a = actual(i.a);
                 if (i.op == Op::Shared) i.b = actual(i.b);
             }
+            if (exits && (i.op == Op::ExportRecord || i.op == Op::ExportNull))
+                exits->push_back({current, i.op});
             auto result = step(p, i, current, DefinitionSite{index,ordinal});
             if (!result.code.empty()) return explain(std::move(result),witness);
         }
@@ -2200,6 +2219,7 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                     AllocationRecord record{acquiring,bytes ? *bytes : 0,alignment == p.allocatorAlignments.end() ?
                         std::nullopt : std::optional<unsigned>(alignment->second),{}};
                     if (token) record.token = static_cast<unsigned>(key);
+                    record.scalarLocal = block.guard == Guard::TryAllocSized && p.slots[block.extent].kind == Kind::Extent;
                     if (projected) record.incarnation = next.second.nextIncarnation++;
                     if (block.allocationField) {
                         const auto& f = *block.allocationField;
@@ -2288,6 +2308,333 @@ Result verifyWithWitness(const Program& p, std::string& witness) {
         return s.kind == Kind::Region || s.kind == Kind::Child;
     })) return {"CR900", "schema outside typed resource witness profile"};
     return analyze(p, &witness);
+}
+
+// ---------------------------------------------------------------- composition
+//
+// Checked provider composition (the native counterpart of the Lean section
+// `Composition`): every successful exit of an exported-record construction is
+// captured before its export, transported into a consumed-record provider's slot
+// and declaration space, and the provider is analysed from the transported state.
+// No transition is added; the consumer runs the existing analysis.
+namespace {
+bool sameKind(const RecordMember& a, const RecordMember& b) { return a.type == b.type && a.bits == b.bits; }
+
+// The ordinal of the member at the same offset with the same kind in another layout.
+std::optional<unsigned> ordinalAt(const IntegerRecordLayout& src, const IntegerRecordLayout& dst, unsigned i) {
+    if (i >= src.members.size()) return {};
+    for (unsigned j = 0; j < dst.members.size(); ++j)
+        if (dst.members[j].offset == src.members[i].offset && sameKind(dst.members[j], src.members[i])) return j;
+    return {};
+}
+std::optional<unsigned> memberOffset(const IntegerRecordLayout& l, unsigned m) {
+    if (m < l.members.size()) return l.members[m].offset;
+    return {};
+}
+std::optional<unsigned> ownedOffset(const Program& p, unsigned slot) {
+    const auto f = p.ownedFields.find(slot);
+    if (f == p.ownedFields.end() || !p.integerRecord) return {};
+    return memberOffset(*p.integerRecord, f->second.second);
+}
+
+// Lean `exitMatchesEntry`.
+bool exitMatchesEntry(const Program& p, const Program& c) {
+    if (!p.exitRecord || !p.integerRecord || !c.entryRecord || !c.integerRecord) return false;
+    const auto &e = *p.exitRecord; const auto &e2 = *c.entryRecord;
+    const auto &lf = *p.integerRecord; const auto &lc = *c.integerRecord;
+    if (lf.bytes != lc.bytes || lf.alignment != lc.alignment || e2.alignment == 0 || e.alignment % e2.alignment) return false;
+    for (const auto& m : lc.members)
+        if (std::none_of(lf.members.begin(), lf.members.end(),
+                         [&](const RecordMember& x) { return x.offset == m.offset && sameKind(x, m); })) return false;
+    if (e2.descriptor) {
+        if (!e.descriptor) return false;
+        const auto a = memberOffset(lf, e.descriptor->first);
+        if (!a || a != memberOffset(lc, e2.descriptor->first)) return false;
+    }
+    if (!e2.child) return !e.child;
+    if (!e.child) return false;
+    const auto a = memberOffset(lf, e.child->second);
+    const auto o = ownedOffset(p, e.child->first);
+    return a && a == memberOffset(lc, e2.child->cap) && o && o == ownedOffset(c, e2.child->slot);
+}
+
+// Lean `consumerProfile`: the consumer operations composition admits. Anything
+// else, including any operation added later, is outside the profile.
+bool consumerProfile(const Program& c) {
+    if (!c.voidResult || !c.entryRecord) return false;
+    for (const auto& b : c.blocks) {
+        for (const auto& i : b.instructions)
+            if (i.op != Op::Shared && i.op != Op::End && i.op != Op::LoadDescriptor && i.op != Op::DefineInt &&
+                i.op != Op::NotEqualInt && i.op != Op::ReleaseSized) return false;
+        const bool plain = b.guard == Guard::None && !b.unreachable && !b.scalarBranch && !b.valueCondition &&
+                           std::holds_alternative<std::monostate>(b.scalarReturn);
+        if (b.guard != Guard::Present && !plain) return false;
+    }
+    return true;
+}
+
+// Extent evidence as the Lean reference records it: concrete for a sized
+// acquisition named directly by an extent literal; none for an acquisition through
+// a scalar local (token or literal) and for a premised entry child.
+bool concreteEvidence(const AllocationRecord& a) { return !a.token && !a.entryExtent && !a.scalarLocal; }
+
+bool hasObject(const AllocationRecord& a) {
+    return !a.pointers.empty() || !a.descriptors.empty() || !a.symbols.empty() || !a.functions.empty() ||
+           std::any_of(a.cells.begin(), a.cells.end(), [](const auto& c) { return c.first.has_value(); });
+}
+
+// Canonical state in the representation shared with the Lean runner
+// (`compose-exits`): bindings by slot; live allocations by slot, with identities
+// named by the slot holding them; evidence as the Lean reference has it.
+std::string canonical(const Program& p, const State& s, unsigned slotCount) {
+    std::ostringstream o;
+    auto slotOf = [&](unsigned incarnation) -> long {
+        for (const auto& [slot, a] : s.allocations) if (a.incarnation == incarnation) return slot;
+        return -1;
+    };
+    o << "{\"slots\":[";
+    for (unsigned i = 0; i < slotCount; ++i) {
+        if (i) o << ',';
+        const int b = i < s.bindings.size() ? s.bindings[i] : empty;
+        const Kind kind = i < p.slots.size() ? p.slots[i].kind : Kind::Symbol;
+        std::string text = "other";
+        if (kind == Kind::Allocator) {
+            const auto d = s.designations.find(i);
+            text = d == s.designations.end() ? "-" : d->second ? "designates:" + std::to_string(*d->second) : "n";
+        } else if (kind == Kind::Symbol) {
+            const auto r = s.ranges.find(i);
+            text = r == s.ranges.end() ? "-" : "range:" + std::to_string(r->second.first) + ":" + std::to_string(r->second.second);
+        } else if (kind == Kind::Extent) {
+            text = i < s.extents.size() && s.extents[i] != unknownExtent ? "value:" + std::to_string(s.extents[i]) : "-";
+        } else if (b == empty) text = "-";
+        else if (b == knownNull) text = "n";
+        else if (b >= firstAllocatorTag && b < firstParkedTag) {
+            const unsigned a = static_cast<unsigned>(b - firstAllocatorTag);
+            if (i < s.extents.size() && s.extents[i] != unknownExtent && i < s.prefixes.size() && s.prefixes[i])
+                text = "bytes:" + std::to_string(a) + ":" + std::to_string(s.extents[i]) + ":" + std::to_string(*s.prefixes[i]);
+            else text = "owner:" + std::to_string(a);
+        } else if (b == owning) text = "owner:-";
+        o << '"' << text << '"';
+    }
+    o << "],\"live\":[";
+    bool first = true;
+    for (const auto& [slot, a] : s.allocations) {
+        if (!first) o << ',';
+        first = false;
+        o << "{\"slot\":" << slot << ",\"evidence\":";
+        if (concreteEvidence(a))
+            o << "{\"a\":" << a.allocator << ",\"x\":" << a.extent << ",\"g\":"
+              << (a.alignment ? std::to_string(*a.alignment) : std::string("null")) << '}';
+        else o << "null";
+        o << ",\"cells\":";
+        const unsigned members = p.integerRecord ? static_cast<unsigned>(p.integerRecord->members.size()) : 0;
+        if (!hasObject(a)) o << "null";
+        else {
+            o << '[';
+            for (unsigned m = 0; m < members; ++m) {
+                if (m) o << ',';
+                if (auto c = a.cells.find(m); c != a.cells.end()) o << "\"int:" << c->second << '"';
+                else if (auto q = a.pointers.find(m); q != a.pointers.end()) o << (q->second ? "\"ptr:nonnull\"" : "\"ptr:null\"");
+                else if (auto d = a.descriptors.find(m); d != a.descriptors.end()) o << "\"desc:" << d->second << '"';
+                else if (auto y = a.symbols.find(m); y != a.symbols.end()) o << "\"sym:" << y->second << '"';
+                else if (auto f = a.functions.find(m); f != a.functions.end()) o << "\"fn:" << f->second << '"';
+                else o << "null";
+            }
+            o << ']';
+        }
+        o << ",\"installed\":";
+        if (a.installed) o << '[' << slotOf(std::get<0>(*a.installed)) << ',' << std::get<1>(*a.installed) << ','
+                            << std::get<2>(*a.installed) << ']';
+        else o << "null";
+        o << ",\"related\":";
+        if (a.related) o << '[' << slotOf(a.related->first) << ',' << a.related->second << ']';
+        else o << "null";
+        o << ",\"native\":{\"x\":" << a.extent << ",\"token\":" << (a.token ? std::to_string(*a.token) : std::string("null"))
+          << ",\"scalar_local\":" << (a.scalarLocal ? "true" : "false") << ",\"entry_extent\":"
+          << (a.entryExtent ? "true" : "false") << ",\"incarnation\":" << a.incarnation << "}}";
+    }
+    o << "]}";
+    return o.str();
+}
+
+std::string quoted(const std::string& text) {
+    std::string out = "\"";
+    for (char ch : text) {
+        if (ch == '"' || ch == '\\') out += '\\';
+        if (ch == '\n') { out += "\\n"; continue; }
+        out += ch;
+    }
+    return out + '"';
+}
+
+// Lean `transportExit`: the producer's actual exit state `f` (immediately before
+// its export) in the consumer's slot space `ce` (the consumer's slots followed by
+// one slot per producer slot). On refusal the reason is returned instead.
+std::variant<State, std::string> transport(const Program& p, const Program& c, const Program& ce, const State& f) {
+    const auto& e = *p.exitRecord; const auto& e2 = *c.entryRecord;
+    const auto& lf = *p.integerRecord; const auto& lc = *c.integerRecord;
+    if (!e.child || !e2.child) return std::string("exit or entry declares no owned child");
+    const unsigned cs = e.child->first, cap = e.child->second;
+    const auto& ch = *e2.child;
+    const unsigned base = static_cast<unsigned>(c.slots.size());
+    auto sigma = [&](unsigned k) -> std::optional<unsigned> {
+        if (k == e.root) return e2.root;
+        if (k == e.instance) return e2.instance;
+        if (k == e.key) return e2.key;
+        if (k == cs) return ch.slot;
+        if (k < p.slots.size() && p.slots[k].kind == Kind::Symbol) return base + k;
+        return {};
+    };
+    const auto root = f.allocations.find(e.root), child = f.allocations.find(cs);
+    const auto projC = c.ownedFields.find(ch.slot);
+    if (root == f.allocations.end() || child == f.allocations.end()) return std::string("record or child not live");
+    if (projC == c.ownedFields.end()) return std::string("consumer child has no owned projection");
+    // Owners: an allocator-tagged binding, sized (bytes) or not; nothing else.
+    struct Owner { unsigned allocator; int key; std::optional<std::uint64_t> prefix; };
+    auto owner = [&](unsigned slot) -> std::optional<Owner> {
+        const int b = f.bindings[slot];
+        if (b < firstAllocatorTag || b >= firstParkedTag) return {};
+        const auto a = sigma(static_cast<unsigned>(b - firstAllocatorTag));
+        if (!a) return {};
+        if (f.extents[slot] != unknownExtent && f.prefixes[slot]) {
+            const auto k = sigma(static_cast<unsigned>(f.extents[slot]));
+            if (!k) return {};
+            return Owner{*a, static_cast<int>(*k), f.prefixes[slot]};
+        }
+        return Owner{*a, unknownExtent, std::nullopt};
+    };
+    const auto rootB = owner(e.root), childB = owner(cs);
+    if (!rootB || !childB) return std::string("record or child binding is not a transportable owner");
+    if (!concreteEvidence(root->second)) return std::string("record has no extent evidence");
+    if (!hasObject(root->second)) return std::string("record has no typed object");
+    const auto rootAllocator = sigma(root->second.allocator);
+    if (!rootAllocator) return std::string("record evidence allocator has no image");
+    if (concreteEvidence(child->second) && !sigma(child->second.allocator))
+        return std::string("child evidence allocator has no image");
+    // Cells re-indexed by offset onto the consumer's members.
+    AllocationRecord record{*rootAllocator, root->second.extent, root->second.alignment, {}};
+    record.incarnation = root->second.incarnation;
+    for (unsigned j = 0; j < lc.members.size(); ++j) {
+        const auto i = ordinalAt(lc, lf, j);
+        if (!i) return std::string("consumer member has no producer counterpart");
+        const auto& a = root->second;
+        if (auto v = a.cells.find(*i); v != a.cells.end()) record.cells[j] = v->second;
+        else if (auto q = a.pointers.find(*i); q != a.pointers.end()) record.pointers[j] = q->second;
+        else if (auto d = a.descriptors.find(*i); d != a.descriptors.end()) {
+            const auto st = sigma(d->second);
+            if (!st) return std::string("descriptor storage has no image");
+            record.descriptors[j] = *st;
+        } else if (auto y = a.symbols.find(*i); y != a.symbols.end()) {
+            const auto k = sigma(y->second);
+            if (!k) return std::string("symbol cell has no image");
+            record.symbols[j] = *k;
+        } else if (a.functions.count(*i)) return std::string("function cell in a consumer-modelled member");
+    }
+    // The remaining conditions of Lean `transportExit`.
+    if (!exitMatchesEntry(p, c)) return std::string("exit does not match entry");
+    if (!consumerProfile(c)) return std::string("consumer outside the composed profile");
+    for (unsigned i = 0; i < p.slots.size(); ++i)
+        if (i != e.root && i != cs && !vacant(f.bindings[i])) return std::string("another producer binding is not vacant");
+    for (const auto& [slot, a] : f.allocations)
+        if (slot != e.root && slot != cs) return std::string("another allocation is live");
+    if (e2.root == ch.slot || e2.root >= c.slots.size() || ch.slot >= c.slots.size())
+        return std::string("entry record and child slots are not distinct consumer slots");
+    if (f.designations.count(e.instance) || f.bindings[e.instance] != empty)
+        return std::string("producer instance does not designate itself");
+    if (!c.allocatorInstances.count(e2.instance)) return std::string("consumer instance is not declared");
+    const auto& inst = child->second.installed;
+    const auto& rel = child->second.related;
+    if (!inst || !rel || std::get<0>(*inst) != root->second.incarnation || rel->first != root->second.incarnation ||
+        std::get<1>(*inst) != lf.record || projC->second.first != lc.record ||
+        ordinalAt(lf, lc, std::get<2>(*inst)) != std::optional<unsigned>(projC->second.second) ||
+        ordinalAt(lf, lc, rel->second) != std::optional<unsigned>(ch.cap) || rel->second != cap)
+        return std::string("child is not installed and related through the consumer's members");
+    // The transported state.
+    const size_t n = ce.slots.size();
+    State t{Bindings(n, empty), std::vector<int>(n, unknownExtent), std::vector<std::optional<std::uint64_t>>(n)};
+    t.bindings[e2.root] = allocatorTag(rootB->allocator);
+    t.extents[e2.root] = rootB->key;
+    t.prefixes[e2.root] = rootB->prefix;
+    t.bindings[ch.slot] = allocatorTag(childB->allocator);
+    t.extents[ch.slot] = childB->key;
+    t.prefixes[ch.slot] = childB->prefix;
+    for (const auto& [slot, range] : f.ranges)
+        if (slot < p.slots.size() && p.slots[slot].kind == Kind::Symbol && slot != e.key && slot != e.root && slot != cs)
+            t.ranges[base + slot] = range;
+    AllocationRecord moved = child->second;
+    AllocationRecord kid{*sigma(child->second.allocator), 0, moved.alignment, {}};
+    kid.incarnation = moved.incarnation;
+    if (concreteEvidence(moved)) kid.extent = moved.extent;          // concrete: kept exactly
+    else if (moved.token) kid.token = *sigma(*moved.token);           // symbolic: an input token
+    else kid.entryExtent = true;                                      // absent: only the relation
+    kid.installed = std::make_tuple(record.incarnation, projC->second.first, projC->second.second);
+    kid.related = std::make_pair(record.incarnation, ch.cap);
+    t.allocations.emplace(e2.root, std::move(record));
+    t.allocations.emplace(ch.slot, std::move(kid));
+    t.nextIncarnation = f.nextIncarnation;
+    return t;
+}
+}
+
+Result compose(const Program& p, const Program& c, std::string& report) {
+    std::ostringstream out;
+    if (!p.pointerResult || !consumerProfile(c) || !exitMatchesEntry(p, c)) {
+        out << "{\"verdict\":\"unsupported\"}\n";
+        report = out.str();
+        return {"CR900", "composition outside the admitted producer, consumer or declaration profile"};
+    }
+    if (c.slots.size() + p.slots.size() > maxSlots) {
+        out << "{\"verdict\":\"unsupported\"}\n";
+        report = out.str();
+        return {"CR900", "composed slot space exceeds the slot limit"};
+    }
+    std::vector<CapturedExit> exits;
+    const auto produced = analyze(p, nullptr, {}, nullptr, &exits);
+    if (!produced.code.empty()) {
+        const bool unsupported = produced.code.substr(0, 3) == "CR9";
+        out << "{\"producer\":\"" << (unsupported ? "unsupported" : "rejected") << "\",\"native\":"
+            << quoted(produced.code + " " + produced.message) << "}\n"
+            << "{\"verdict\":\"" << (unsupported ? "unsupported" : "rejected") << "\"}\n";
+        report = out.str();
+        return produced;
+    }
+    // The consumer's slots followed by one slot per producer slot (producer symbols
+    // travel there, with their ranges); the producer's extent literals keep their values.
+    Program ce = c;
+    for (unsigned k = 0; k < p.slots.size(); ++k)
+        ce.slots.push_back(Slot{"producer." + p.slots[k].name, Kind::Symbol});
+    for (const auto& lit : p.literals)
+        ce.literals.push_back(ExtentLiteral{static_cast<unsigned>(c.slots.size()) + lit.symbol, lit.bytes});
+    std::set<std::pair<std::string, Op>> distinct;
+    Result verdict;
+    for (const auto& x : exits) {
+        const auto producerState = canonical(p, x.state, static_cast<unsigned>(p.slots.size()));
+        if (!distinct.emplace(producerState, x.op).second) continue;
+        out << "{\"exit\":\"" << (x.op == Op::ExportNull ? "null" : "exported") << "\",\"producer\":" << producerState;
+        if (x.op == Op::ExportNull) {
+            out << ",\"transport\":\"n/a\",\"transported\":null,\"consumer\":\"n/a\"}\n";
+            continue;
+        }
+        auto moved = transport(p, c, ce, x.state);
+        if (auto* reason = std::get_if<std::string>(&moved)) {
+            out << ",\"transport\":\"refused\",\"transported\":null,\"consumer\":\"n/a\",\"native\":" << quoted(*reason) << "}\n";
+            if (verdict.code.empty()) verdict = {"CR008", "producer exit not transportable: " + *reason};
+            continue;
+        }
+        const auto& t = std::get<State>(moved);
+        const std::vector<State> start{t};
+        const auto consumed = analyze(ce, nullptr, {}, &start, nullptr);
+        out << ",\"transport\":\"accepted\",\"transported\":" << canonical(ce, t, static_cast<unsigned>(ce.slots.size()))
+            << ",\"consumer\":\"" << (consumed.code.empty() ? "accepted" : "rejected") << '"';
+        if (!consumed.code.empty()) {
+            out << ",\"native\":" << quoted(consumed.code + " " + std::to_string(consumed.line) + " " + consumed.message);
+            if (verdict.code.empty()) verdict = {consumed.code, "consumer from a transported exit: " + consumed.message, consumed.line};
+        }
+        out << "}\n";
+    }
+    out << "{\"verdict\":\"" << (verdict.code.empty() ? "accepted" : "rejected") << "\"}\n";
+    report = out.str();
+    return verdict;
 }
 
 std::string dump(const Program& p) {

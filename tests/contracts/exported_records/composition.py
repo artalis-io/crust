@@ -13,8 +13,10 @@ two synthetic allocator interfaces. For each pair:
     pairs, including a structurally identical container declared separately, are
     refused as unsupported.
 
-Composition itself is checked by Lean only (`composition_engine`); each provider is
-verified by the native kernel and Lean (`provider_verification`).
+Composition is checked by the native kernel (`crust-ir --compose`) and by Lean
+(`checkComposition`), and the two are compared at every producer exit
+(`composition_engine`). Each provider is verified by the native kernel and Lean
+(`provider_verification`).
 
 Graph-level controls then corrupt one side, or both coordinately, and require the
 expected refusal. Nothing here is production evidence, and composition is abstract:
@@ -28,7 +30,7 @@ import tempfile
 from pathlib import Path
 
 cli = argparse.ArgumentParser(description=__doc__)
-for flag in ("clang", "audit", "driver", "lean", "modules", "results"):
+for flag in ("clang", "audit", "driver", "kernel", "lean", "modules", "results"):
     cli.add_argument("--" + flag, required=True, type=Path)
 opts = cli.parse_args()
 here = Path(__file__).resolve().parent
@@ -39,12 +41,15 @@ from translation import Translation  # noqa: E402
 from function_effects import normalize  # noqa: E402
 from record_members import container_layout  # noqa: E402
 from composition_correspondence import check  # noqa: E402
+sys.path.insert(0, str(here))
+from compose_compare import compare as compare_exits  # noqa: E402
 
 interfaces = json.loads((shared / "interfaces.json").read_text())
 opts.results.mkdir(parents=True, exist_ok=True)
 env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(opts.modules)}
 QUERY = {"pool": "pool_valid", "arena": "arena_valid"}
-ENGINE = "Lean checkComposition; no native counterpart"
+ENGINE = "native crust-ir --compose and Lean checkComposition, compared at every exit"
+DIFFERENTIAL = []
 ALIGN = {"pool": 16, "arena": 8}
 POOL_OUT = dict(allocator=0, discarded=[1], input=2, container="PoolBuf", first_member="base", alignment=8,
                 descriptor="alloc", owned="data", extent="cap")
@@ -99,7 +104,16 @@ def compose(work, producer_graph, consumer_graph):
     b.write_text(consumer_graph)
     run = subprocess.run([opts.lean, "--run", Path(work) / "Run.lean", "compose-run", a, b], cwd=work, env=env,
                          capture_output=True, text=True, timeout=600)
-    return run.stdout.strip() or "error: " + run.stderr.strip()[:200]
+    verdict = run.stdout.strip() or "error: " + run.stderr.strip()[:200]
+    # Native composition, compared with Lean's per-exit report at every exit.
+    exits = subprocess.run([opts.lean, "--run", Path(work) / "Run.lean", "compose-exits", a, b], cwd=work, env=env,
+                           capture_output=True, text=True, timeout=600).stdout.splitlines()
+    native = subprocess.run([opts.kernel, "--compose", a, b], capture_output=True, text=True, timeout=600).stdout.splitlines()
+    problem = compare_exits(native, exits)
+    native_verdict = next((json.loads(l)["verdict"] for l in native if '"verdict"' in l), None)
+    if problem or native_verdict != verdict:
+        DIFFERENTIAL.append(f"{problem}; native {native_verdict}, Lean compose-run {verdict}")
+    return verdict
 
 
 def bind(work, interface, producer, consumer, producer_spec, consumer_spec, graphs):
@@ -216,6 +230,8 @@ with tempfile.TemporaryDirectory() as work:
                {"compose": composed, "binding": bound[:200], "composition_engine": ENGINE})
     except AssertionError as missing:
         record("extent premise moved to max_size on both sides", False, {"graph lacks": str(missing)})
+    record("native composition agrees with Lean at every exit of every pair", not DIFFERENTIAL,
+           {"disagreements": DIFFERENTIAL[:10]})
     report["failures"] = failures
     (opts.results / "composition.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print("FAILED: " + ", ".join(failures) if failures else "All composition checks qualified.")

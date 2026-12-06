@@ -10568,6 +10568,97 @@ private def decisions (programs : List String) : IO UInt32 := do
     | some p => IO.println (if (propose p).any (check p) then "accepted" else "rejected")
   return 0
 
+namespace CRust.ResourceCFG
+/-! ### Composition reporting (differential qualification only)
+
+Per-exit composition results in the canonical representation shared with the
+native kernel (`crust-ir --compose`). Nothing here is used by a checker or a
+theorem: the verdict printed by `compose-exits` is `checkComposition`'s. -/
+
+-- Every return outcome of a producer, along the same exploration as `checkProducer`.
+def producerOutcomes (p : Program) : Nat → ExecutionPoint → Option (List (BlockValues × Exit))
+  | 0, _ => none
+  | fuel+1, point =>
+    if atReturn p point then (factoryOutcome p point).map ([·])
+    else do
+      let next ← allNextPoints p point
+      guard !next.isEmpty
+      let outcomes ← next.mapM (producerOutcomes p fuel)
+      return outcomes.flatten
+
+def canonBinding : Binding → String
+  | .empty => "-" | .null => "n"
+  | .owner none => "owner:-" | .owner (some a) => "owner:" ++ toString a
+  | .bytes (some a) k n => "bytes:" ++ toString a ++ ":" ++ toString k ++ ":" ++ toString n
+  | .designates j => "designates:" ++ toString j
+  | .range lo hi => "range:" ++ toString lo ++ ":" ++ toString hi
+  | .value k => "value:" ++ toString k
+  | _ => "other"
+
+def canonCell : CellValue → String
+  | .int v => "int:" ++ toString v.z
+  | .pointer .null => "ptr:null" | .pointer .nonnull => "ptr:nonnull"
+  | .descriptor st => "desc:" ++ toString st
+  | .symbol k => "sym:" ++ toString k
+  | .function id => "fn:" ++ toString id
+
+-- Bindings by slot; live allocations by slot, identities named by the slot that
+-- holds them; extent evidence as recorded; record cells by member ordinal.
+def canonState (p : Program) (count : Nat) (s : Store) (h : AllocationHistory) : String :=
+  let slotOf (id : AllocationName) : String :=
+    match (List.range count).find? (fun j => (h.live j).any (·.identity == id)) with
+    | some j => toString j
+    | none => "-1"
+  let members := (p.integerRecord.map (·.members.length)).getD 0
+  let slots := (List.range count).map fun i => "\"" ++ canonBinding ((s[i]?).getD .empty) ++ "\""
+  let lives := (List.range count).filterMap fun i => (h.live i).map fun l =>
+    let ev := match l.evidence with
+      | none => "null"
+      | some e => "{\"a\":" ++ toString e.allocator ++ ",\"x\":" ++ toString e.extent ++ ",\"g\":" ++
+          (match e.alignment with | some g => toString g | none => "null") ++ "}"
+    let cells := match l.fields with
+      | none => "null"
+      | some r =>
+        if r.cells.all (·.isNone) then "null" else
+        "[" ++ ",".intercalate ((List.range members).map fun m => match r.cells[m]? with
+          | some (some v) => "\"" ++ canonCell v ++ "\""
+          | _ => "null") ++ "]"
+    let installed := match h.installed i with
+      | some (rid, proj, _) => "[" ++ slotOf rid ++ "," ++ toString proj.record ++ "," ++ toString proj.member ++ "]"
+      | none => "null"
+    let related := match h.related i with
+      | some (rid, m) => "[" ++ slotOf rid ++ "," ++ toString m ++ "]"
+      | none => "null"
+    "{\"slot\":" ++ toString i ++ ",\"evidence\":" ++ ev ++ ",\"cells\":" ++ cells ++
+      ",\"installed\":" ++ installed ++ ",\"related\":" ++ related ++ "}"
+  "{\"slots\":[" ++ ",".intercalate slots ++ "],\"live\":[" ++ ",".intercalate lives ++ "]}"
+
+-- One line per distinct producer outcome, then `checkComposition`'s verdict.
+def composeExitsReport (f c : Program) : List String :=
+  let start := ExecutionPoint.mk 0 0 (initialStore f) (AllocationHistory.entry (initialStore f) (fun _ => none)) [] 0
+  let fuel := f.blocks.length + 1
+  let cfuel := c.blocks.length + 1
+  let verdict := if checkComposition f c fuel cfuel start then "accepted" else "rejected"
+  if !checkFactory f fuel start then
+    ["{\"producer\":\"rejected\"}", "{\"verdict\":\"" ++ verdict ++ "\"}"]
+  else match producerOutcomes f fuel start with
+    | none => ["{\"producer\":\"rejected\"}", "{\"verdict\":\"" ++ verdict ++ "\"}"]
+    | some outcomes =>
+      let lines := outcomes.map fun (g, x) =>
+        let producer := canonState f f.slots.length g.store g.history
+        match x with
+        | .null => "{\"exit\":\"null\",\"producer\":" ++ producer ++
+            ",\"transport\":\"n/a\",\"transported\":null,\"consumer\":\"n/a\"}"
+        | .exported _ => match transportExit f c g with
+          | none => "{\"exit\":\"exported\",\"producer\":" ++ producer ++
+              ",\"transport\":\"refused\",\"transported\":null,\"consumer\":\"n/a\"}"
+          | some q => "{\"exit\":\"exported\",\"producer\":" ++ producer ++ ",\"transport\":\"accepted\",\"transported\":" ++
+              canonState c (c.slots.length + f.slots.length) q.store q.history ++ ",\"consumer\":\"" ++
+              (if safeProviderInvocation c cfuel q then "accepted" else "rejected") ++ "\"}"
+        | _ => "{\"exit\":\"other\"}"
+      lines.eraseDups ++ ["{\"verdict\":\"" ++ verdict ++ "\"}"]
+end CRust.ResourceCFG
+
 open CRust.ResourceCFG in
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -10587,6 +10678,15 @@ def main (args : List String) : IO UInt32 := do
       return 0
     IO.println "rejected"
     return 1
+  | ["compose-exits",producerFile,consumerFile] => do
+    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    if !(f.pointerResult && consumerProfile c && exitMatchesEntry f c) then
+      IO.println "{\"verdict\":\"unsupported\"}"
+      return 2
+    let lines := composeExitsReport f c
+    for line in lines do IO.println line
+    return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
   | ["compose-run",producerFile,consumerFile] => do
     let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "unsupported"; return 2
     let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2

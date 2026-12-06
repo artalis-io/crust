@@ -260,5 +260,9 @@ Result verify(const Program&, std::optional<std::int64_t> expected = {});
 // Resource judgment conditional on any supplied scalar pruning claims.
 Result verifyOwnership(const Program&);
 Result verifyWithWitness(const Program&, std::string& witness);
+// Checked provider composition: the consumed-record provider `consumer` is analysed
+// from the transport of every successful exit of the exported-record construction
+// `producer`. `report` receives one canonical JSON line per distinct exit and a verdict.
+Result compose(const Program& producer, const Program& consumer, std::string& report);
 std::string dump(const Program&);
 }

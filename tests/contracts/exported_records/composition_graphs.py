@@ -13,10 +13,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-cli = argparse.ArgumentParser(description=__doc__)
-cli.add_argument("--lean", required=True)
-cli.add_argument("--modules", required=True, type=Path)
-opts = cli.parse_args()
 
 # Producer: a 56-byte record (two callbacks, desc 16, own 24, len 32, cap 40, max 48)
 # whose child is acquired literal-sized (1024) when the input limit is zero and
@@ -250,21 +246,32 @@ EXTRA = variant(PRODUCER, ("slot 7 extent", "slot 7 extent\nslot 8 owner\nslot 9
                  "block 9\n  export_record 1 @9\n  return\n"))
 cases["producer exports with an extra live allocation"] = (EXTRA, CONSUMER, "rejected")
 
-with tempfile.TemporaryDirectory() as work:
-    (Path(work) / "Run.lean").write_text("import ResourceCFG\n")
-    env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(opts.modules)}
-    failed = []
-    for name, (producer, consumer, expected) in cases.items():
-        a, b = Path(work) / "p.ir", Path(work) / "c.ir"
-        a.write_text(producer)
-        b.write_text(consumer)
-        run = subprocess.run([opts.lean, "--run", Path(work) / "Run.lean", "compose-run", a, b], cwd=work, env=env,
-                             capture_output=True, text=True, timeout=600)
-        got = run.stdout.strip() or "error: " + run.stderr.strip()[:200]
-        ok = got == expected
-        print(f"{'ok  ' if ok else 'FAIL'} {name}: {got}")
-        if not ok:
-            failed.append(name)
-    if failed:
-        raise SystemExit(f"{len(failed)} composition graph checks failed: " + ", ".join(failed))
-    print(f"{len(cases)} composition graph pairs judged as expected")
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--lean", required=True)
+    cli.add_argument("--modules", required=True, type=Path)
+    opts = cli.parse_args()
+    with tempfile.TemporaryDirectory() as work:
+        (Path(work) / "Run.lean").write_text("import ResourceCFG\n")
+        env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(opts.modules)}
+        failed = []
+        for name, (producer, consumer, expected) in cases.items():
+            a, b = Path(work) / "p.ir", Path(work) / "c.ir"
+            a.write_text(producer)
+            b.write_text(consumer)
+            run = subprocess.run([opts.lean, "--run", Path(work) / "Run.lean", "compose-run", a, b], cwd=work, env=env,
+                                 capture_output=True, text=True, timeout=600)
+            got = run.stdout.strip() or "error: " + run.stderr.strip()[:200]
+            ok = got == expected
+            print(f"{'ok  ' if ok else 'FAIL'} {name}: {got}")
+            if not ok:
+                failed.append(name)
+        if failed:
+            raise SystemExit(f"{len(failed)} composition graph checks failed: " + ", ".join(failed))
+        print(f"{len(cases)} composition graph pairs judged as expected")
+
+
+if __name__ == "__main__":
+    main()

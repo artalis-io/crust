@@ -1,8 +1,29 @@
 #include "reader.hpp"
 #include <iostream>
+#include <fstream>
 #include <charconv>
 
 int main(int argc, char** argv) {
+  if (argc == 4 && std::string(argv[1]) == "--compose") {
+    // Checked provider composition: an exported-record construction and a
+    // consumed-record provider. Exit 0 accepted, 1 rejected, 2 unsupported.
+    crust::Program producer, consumer;
+    std::ifstream a(argv[2]), b(argv[3]);
+    if (!a || !b) { std::cerr << "CR900 0 unreadable composition input\n"; return 2; }
+    auto parsed = crust::parse(a, producer);
+    if (parsed.code.empty()) parsed = crust::parse(b, consumer);
+    if (!parsed.code.empty()) {
+      std::cout << "{\"verdict\":\"unsupported\"}\n";
+      std::cerr << parsed.code << ' ' << parsed.line << ' ' << parsed.message << '\n';
+      return 2;
+    }
+    std::string report;
+    const auto result = crust::compose(producer, consumer, report);
+    std::cout << report;
+    if (result.code.empty()) return 0;
+    std::cerr << result.code << ' ' << result.line << ' ' << result.message << '\n';
+    return result.code.substr(0, 3) == "CR9" ? 2 : 1;
+  }
   const bool emitWitness = argc == 2 && std::string(argv[1]) == "--witness";
   const bool ownershipOnly = argc == 2 && std::string(argv[1]) == "--ownership";
   const bool roundTrip = argc == 2 && std::string(argv[1]) == "--dump";
@@ -15,7 +36,7 @@ int main(int argc, char** argv) {
     expected = value;
   }
   if (!expected && argc != 1 && !emitWitness && !ownershipOnly && !roundTrip) {
-    std::cerr << "usage: crust-ir [--ownership|--witness|--dump|--expect-return INTEGER]\n";
+    std::cerr << "usage: crust-ir [--ownership|--witness|--dump|--expect-return INTEGER|--compose PRODUCER CONSUMER]\n";
     return 2;
   }
   std::string witness;

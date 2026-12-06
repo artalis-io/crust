@@ -64,7 +64,7 @@ def bind_sources(args, source, factory_graph, destroy_graph, factory_rows):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--root", required=True, type=Path, help="pinned Keel checkout")
-    for name in ("driver", "lean", "system", "modules", "clang", "audit"):
+    for name in ("driver", "kernel", "lean", "system", "modules", "clang", "audit"):
         cli.add_argument("--" + name, required=True, type=Path)
     cli.add_argument("--results", type=Path)
     args = cli.parse_args()
@@ -124,7 +124,19 @@ def main():
                                  cwd=work, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(args.modules)},
                                  capture_output=True, text=True, timeout=600)
             entry["composition"] = run.stdout.strip() or run.stderr.strip()[:200]
-            entry["composition_engine"] = "Lean checkComposition; no native counterpart"
+            entry["composition_engine"] = "native crust-ir --compose and Lean checkComposition, compared at every exit"
+            exits = subprocess.run([args.lean, "--run", Path(work) / "Run.lean", "compose-exits", graph, consumer],
+                                   cwd=work, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(args.modules)},
+                                   capture_output=True, text=True, timeout=600).stdout.splitlines()
+            native = subprocess.run([str(args.kernel), "--compose", graph, consumer], capture_output=True, text=True,
+                                    timeout=600).stdout.splitlines()
+            sys.path.insert(0, str(HERE.parents[1] / "tests/contracts/exported_records"))
+            from compose_compare import compare as compare_exits
+            disagreement = compare_exits(native, exits)
+            entry["native_composition"] = next((json.loads(l)["verdict"] for l in native if '"verdict"' in l), None)
+            entry["native_lean_exits"] = disagreement or "identical at every exit"
+            if disagreement or entry["native_composition"] != entry["composition"]:
+                failures.append("native and Lean composition disagree: " + str(disagreement))
             entry["provider_verification"] = "native kernel and Lean, per provider"
             if entry["composition"] != "accepted":
                 failures.append("buf_destroy is not accepted from every transported factory exit")
