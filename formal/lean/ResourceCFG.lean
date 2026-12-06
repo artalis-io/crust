@@ -4132,15 +4132,15 @@ private def recordInstruction (p : Program) (ops : List Effect) (line : List Str
   | op :: slot :: recId :: ordinal :: kind :: bits :: bitOffset :: tail =>
     if op == "store_pointer" || op == "test_pointer" || op == "store_descriptor" || op == "load_descriptor" then pointerInstruction p r op slot recId ordinal (kind :: bits :: bitOffset :: tail) else
     guard (op == "store_member" || op == "load_member")
-    let member ← natural ordinal
+    let [member,record,width,arg] ← [ordinal,recId,bits,slot].mapM natural | none
     let m ← r.members[member]?
-    let place : ScalarPlace := ⟨← natural recId,member,← projectionTy kind (← natural bits)⟩
-    let arg ← natural slot
+    let place : ScalarPlace := ⟨record,member,← projectionTy kind width⟩
     guard (place.record == r.declaration && m.kind == .int place.ty && (← sizeNumber bitOffset) == m.offset*8)
     match op,tail with
     | "store_member",[block,index,loc] =>
       guard (location loc && (hasKind p arg .owner || hasKind p arg .loan))
-      return .storeMember arg place (← decodedDefinition p ops (← natural block) (← natural index))
+      let [b,i] ← [block,index].mapM natural | none
+      return .storeMember arg place (← decodedDefinition p ops b i)
     | "load_member",[loc] =>
       guard (location loc && hasKind p arg .loan)
       return .loadMember arg place
@@ -4152,19 +4152,16 @@ private def recordInstruction (p : Program) (ops : List Effect) (line : List Str
 -- operand is the record's extent member; only the premised entry child.
 private def decodeMemberRelease (p : Program) (ops : List Effect) (line : List String) : Option Effect := do
   let [_,owner,via,kw,rec,mem,ty,width,bitoff,ob,oi,loc] := line | none
-  let src ← natural owner
-  let d ← natural via
+  let [src,d,record,member,bits,offsetBits,block,index] ← [owner,via,rec,mem,width,bitoff,ob,oi].mapM natural | none
   let e ← p.entryRecord
   let c ← e.child
   let layout ← p.integerRecord
-  let record ← natural rec
-  let member ← natural mem
-  let mty ← projectionTy ty (← natural width)
+  let mty ← projectionTy ty bits
   let m ← layout.members[member]?
   guard (kw == "member" && !p.allocatorInstances.isEmpty && src == c.slot && hasKind p d .allocator &&
          location loc && record == layout.declaration && m.kind == .int mty && !mty.signed &&
-         p.sizeBits == some mty.bits && (← natural bitoff) == m.offset * 8)
-  let offset ← decodedDefinition p ops (← natural ob) (← natural oi)
+         p.sizeBits == some mty.bits && offsetBits == m.offset * 8)
+  let offset ← decodedDefinition p ops block index
   return .releaseMember src d record member offset
 
 -- Exported-record construction headers, kept out of the main decoder match.
@@ -4230,11 +4227,8 @@ private def factoryInstruction (p : Program) (line : List String) : Option Effec
     guard (op == "store_value" || op == "store_function")
     let [_, owner, rec, mem, bitoff, operand, loc] := line | none
     let r ← p.integerRecord
-    let arg ← natural owner
-    let record ← natural rec
-    let member ← natural mem
+    let [arg,record,member,o] ← [owner,rec,mem,operand].mapM natural | none
     let m ← r.members[member]?
-    let o ← natural operand
     guard (location loc && arg == e.root && hasKind p arg .owner && record == r.declaration &&
            (← sizeNumber bitoff) == m.offset * 8)
     if op == "store_value" then
@@ -4247,311 +4241,410 @@ private def factoryInstruction (p : Program) (line : List String) : Option Effec
     return .storeFunction arg record member o
   | none => none
 
-private def parseProgramCore (source : String) (functionBoundary := false) : Option Program := do
-  let ["crust-ir","1"] :: lines ← rows source | none
-  let mut p : Program := {slots := [], shape := none, blocks := []}
-  let mut inBlock := false
-  let mut ops : List Effect := []
-  let mut exported : Option Exit := none
-  for line in lines do
-    if line.head? == some "local_entry" || line.head? == some "formal_entry" then
-      let _ :: entry :: formals := line | none
-      let pc ← natural entry
-      guard (functionBoundary && !inBlock && p.slots.isEmpty && p.blocks.isEmpty && ((pc == 0) == (line.head? == some "formal_entry")) &&
-             p.scalarSignature.isSome && p.sharedFormal.isNone && (p.localEntries.lookup pc).isNone)
-      let isVoid := formals.head? == some "void"
-      let signature ← match formals with
-        | "void" :: "params" :: tail => typedFormals tail
-        | "params" :: tail => typedFormals tail
-        | old => (old.mapM natural).map fun slots => none :: slots.map (fun s => some (.place,s))
-      p := {p with localEntries := (pc,signature) :: p.localEntries,
-                   voidEntries := if isVoid then pc :: p.voidEntries else p.voidEntries}
-    else if line.head? == some "consume_child" then
-      let ["consume_child",entry,ordinal,r,m,slot,via] := line | none
-      let pc ← natural entry
-      guard (functionBoundary && !inBlock && p.slots.isEmpty && p.blocks.isEmpty &&
-        (p.localEntries.lookup pc).isSome && p.consumedChildren.isEmpty)
-      p := {p with consumedChildren := [(pc,⟨← natural ordinal,⟨← natural r,← natural m⟩,
-        ← natural slot,← natural via⟩)]}
-    else if line.head? == some "call_local" || line.head? == some "argument_int" then
-      guard (functionBoundary && inBlock && exported.isNone && !p.localEntries.isEmpty)
-      match line with
-      | ["argument_int",loc] => guard (location loc); ops := .argumentInt 0 :: ops
-      | ["argument_int",ordinal,loc] => guard (location loc); ops := .argumentInt (← natural ordinal) :: ops
-      | "call_local" :: entry :: "args" :: tail =>
-        guard ((tail.getLast?).any location)
-        ops := .callLocal (← natural entry) (← typedArguments p ops tail.dropLast) :: ops
-      | "call_local" :: entry :: block :: idx :: tail =>
-        guard ((tail.getLast?).any location)
-        ops := .callLocal (← natural entry) (.scalar (← decodedDefinition p ops (← natural block) (← natural idx)) ::
-          (← tail.dropLast.mapM natural).map CallArgument.place) :: ops
-      | _ => none
-    else if line.head? == some "integer_record" || line.head? == some "typed_record" || line.head? == some "allocator_alignment" then
-      guard (functionBoundary && !inBlock)
-      p ← recordHeader p line
-    else if !inBlock && (line.head? == some "exit_record" || line.head? == some "exit_descriptor" ||
-        line.head? == some "exit_child" || line.head? == some "token" || line.head? == some "owned_extent" ||
-        line.head? == some "designator") then
-      p ← factoryHeader p line
-    else if inBlock && line.head? == some "export_record" then
-      guard exported.isNone
-      exported := some (← factoryExport p line)
-    else if inBlock && (line.head? == some "value_input" || line.head? == some "value_set" ||
-        line.head? == some "store_value" || line.head? == some "store_function") then
-      guard exported.isNone
-      ops := (← factoryInstruction p line) :: ops
-    else if line.head? == some "store_root" || line.head? == some "load_root" then
-      guard (functionBoundary && inBlock && exported.isNone && p.localStorage && p.integerRecord.isNone)
-      let op :: child :: parent :: recId :: index :: "int" :: bits :: alignment :: tail := line | none
-      let sig ← p.scalarSignature
-      let g ← p.shape
-      let slot ← natural child
-      let receiver ← natural parent
-      let ty ← projectionTy "int" (← natural bits)
-      let align ← natural alignment
-      let field : OwnedProjection := ⟨← natural recId,← natural index⟩
-      guard (hasKind p slot .owner && g.parent == receiver && g.children.contains slot &&
-        ty == sig.result && align > 0 && (ty.bits/8) % align == 0)
-      let instruction ← match op,tail with
-        | "store_root",[pc,k,loc] => do
-          guard (location loc)
-          pure (.storeRoot slot receiver field ty align (← decodedDefinition p ops (← natural pc) (← natural k)))
-        | "load_root",[loc] => do
-          guard (location loc)
-          pure (.loadRoot slot receiver field ty align)
-        | _,_ => none
-      ops := instruction :: ops
-    else if line.head? == some "store_member" || line.head? == some "load_member" ||
-        line.head? == some "store_pointer" || line.head? == some "test_pointer" ||
-        line.head? == some "store_descriptor" || line.head? == some "load_descriptor" then
-      guard (functionBoundary && inBlock && exported.isNone)
-      ops := (← recordInstruction p ops line) :: ops
-    else if !inBlock then
-      match line with
-      | ["scalar_function",result,width] => do
-        let bits ← natural width
-        guard (functionBoundary && p.scalarSignature.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
-               [16,32,64].contains bits && (result == "int" || result == "void" || result == "pointer"))
-        p := {p with scalarSignature := some ⟨[],⟨true,bits,3⟩⟩, voidResult := result == "void",
-                     pointerResult := result == "pointer"}
-      | ["entry_record", root, inst, key, align] => do
-        guard (p.shape.isSome && p.intent == .drop && p.entryRecord.isNone && p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with entryRecord := some ⟨← natural root, ← natural inst, ← natural key, ← natural align, none, none⟩}
-      | ["entry_descriptor", member, storage] => do
-        let e ← p.entryRecord
-        guard (e.descriptor.isNone && p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with entryRecord := some {e with descriptor := some (← natural member, ← natural storage)}}
-      | ["entry_child", child, cap, mode] => do
-        let e ← p.entryRecord
-        guard (e.child.isNone && p.slots.isEmpty && p.blocks.isEmpty && (mode == "live" || mode == "nullable"))
-        p := {p with entryRecord := some {e with child := some ⟨← natural child, ← natural cap, mode == "nullable"⟩}}
-      | ["nullable_shared", param, slot, record, member, kind, width, offset, fallback] =>
-        guard (functionBoundary && p.scalarSignature.isNone && p.slots.isEmpty && p.blocks.isEmpty)
-        let bits ← natural width
-        let ty ← projectionTy kind bits
-        let z ← fallback.toInt?
-        guard (CInt.fits ty z)
-        let place : ScalarPlace := ⟨← natural record, ← natural member,ty⟩
-        let formal : SharedFormal := ⟨← natural param, ← natural slot,place,← sizeNumber offset,z⟩
-        p := {p with sharedFormal := some formal, scalarSignature := some ⟨[],ty⟩}
-      | ["allocator_instance", descriptor] =>
-        let d ← natural descriptor
-        guard (functionBoundary && p.scalarSignature.isSome && p.sharedFormal.isNone && p.slots.isEmpty &&
-               p.blocks.isEmpty && !p.allocatorInstances.contains d && p.allocatorInstances.length < 128)
-        p := {p with allocatorInstances := p.allocatorInstances ++ [d]}
-      | ["size_bits", width] =>
-        guard (p.sizeBits.isNone && p.slots.isEmpty && p.blocks.isEmpty && (width == "32" || width == "64"))
-        p := {p with sizeBits := some (← natural width)}
-      | ["first_member", origin, member, interface, "0"] =>
-        guard (p.shape.isSome && p.firstMember.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
-               identifier origin && identifier member && identifier interface &&
-               origin != interface)
-        p := {p with firstMember := some (origin,member,interface)}
-      | ["initialized_through", ownerSlot, field] =>
-        guard (p.initializedThrough.length < 128 && p.shape.isSome && p.intent == .construct && p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with initializedThrough := p.initializedThrough ++ [(← natural ownerSlot, ← natural field)]}
-      | ["resize_size", pc, field] =>
-        guard (p.resizeSizes.length < 128 && p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with resizeSizes := p.resizeSizes ++ [(← natural pc, ← natural field)]}
-      | ["view_index", view, field] =>
-        guard (p.viewIndices.length < 128 && p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with viewIndices := p.viewIndices ++ [(← natural view, ← natural field)]}
-      | ["metadata_result", field, key] =>
-        guard (p.metadataResults.length < 128 && p.shape.isSome && p.intent == .construct && p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with metadataResults := p.metadataResults ++ [(← natural field, ← natural key)]}
-      | ["prefix_result", ownerSlot, key, required] =>
-        guard (p.shape.isSome && p.intent == .construct && p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with prefixes := p.prefixes ++ [(← natural ownerSlot, ← natural key, ← sizeNumber required)]}
-      | ["extent_literal", k, n] =>
-        guard (p.slots.isEmpty && p.blocks.isEmpty)
-        p := {p with literals := p.literals ++ [(← natural k, ← sizeNumber n)]}
-      | ["view_range", v, o, l, mode] =>
-        guard (p.slots.isEmpty && p.blocks.isEmpty && (mode == "exclusive" || mode == "shared"))
-        let w : Window := ⟨← sizeNumber o, ← sizeNumber l, if mode == "shared" then .shared else .exclusive⟩
-        p := {p with windows := p.windows ++ [(← natural v, w)]}
-      | ["owned_field", child, record, member] =>
-        guard (p.shape.isSome && (p.localStorage || p.intent == .drop || p.intent == .construct) &&
-               p.slots.isEmpty && p.blocks.isEmpty && p.ownedProjections.length < 128)
-        let field : OwnedProjection := ⟨← natural record, ← natural member⟩
-        let slot ← natural child
-        guard (p.ownedProjections.all fun (other,dst) => other.record == field.record && other != field && dst != slot)
-        p := {p with ownedProjections := (field,slot) :: p.ownedProjections}
-      | op :: root :: via :: cs =>
-        if op == "aggregate_storage" || op == "aggregate_result" || op == "aggregate_mut" || op == "aggregate_drop" then
-          guard (p.shape.isNone && p.projection.isNone && p.slots.isEmpty && p.blocks.isEmpty && !cs.isEmpty)
-          let intent := if op == "aggregate_result" || op == "aggregate_storage" then .construct else if op == "aggregate_mut" then .mutate else .drop
-          p := {p with shape := some ⟨← natural root, ← family via, ← cs.mapM natural⟩, intent := intent, localStorage := op == "aggregate_storage"}
-        else if op == "interface_result" then
-          let [interface] := cs | none
-          guard (p.shape.isNone && p.projection.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
-                 identifier root && identifier via && identifier interface && root != interface)
-          p := {p with projection := some (root,via,interface)}
-        else if op == "extent_relation" then
-          let [initial] := cs | none
-          guard (p.shape.isSome && p.slots.isEmpty && p.blocks.isEmpty)
-          p := {p with relations := p.relations ++ [⟨← natural root, ← natural via, ← natural initial⟩]}
-        else if op == "slot" && cs.isEmpty then
-          guard (p.blocks.isEmpty && p.slots.length < 128 && (← natural root) == p.slots.length)
-          p := {p with slots := p.slots ++ [← parseKind via]}
-        else none
-      | ["block",n] =>
-        guard (p.blocks.length < 8192 && (← natural n) == p.blocks.length)
-        inBlock := true
-        ops := []
-        exported := none
-      | _ => none
-    else if line.head? == some "branch_value" then
-      let [_,pc,k,yes,no] := line | none
-      guard (functionBoundary && exported.isNone && !p.localEntries.isEmpty && p.sharedFormal.isNone)
-      let id ← decodedDefinition p ops (← natural pc) (← natural k)
-      p := {p with blocks := p.blocks ++ [⟨ops.reverse,.branchValue id (← natural yes) (← natural no)⟩]}
-      inBlock := false
-    else if line.head? == some "return_int" || line.head? == some "return_value" then
-      let sig ← p.scalarSignature
-      guard (exported.isNone && !p.voidResult)
-      let expr ← match line with
-        | ["return_int", literal] => do
-          let z ← literal.toInt?
-          guard (CInt.fits sig.result z)
-          pure (CInt.Expr.literal sig.result z)
-        | ["return_value", definingBlock, index] => do
-          let k ← natural index
-          let pc ← natural definingBlock
-          let id ← decodedDefinition p ops pc k
-          pure (.input sig.result (sig.parameters.length + id))
+-- The decoder state between lines. The decoder is a fold of `decodeLine` over the
+-- rows, followed by whole-program validation (`finishProgram`). Each line kind
+-- is decoded by its own helper; a helper that fails rejects the whole graph.
+private structure DecodeState where
+  p : Program
+  inBlock : Bool
+  ops : List Effect
+  exported : Option Exit
+
+-- `local_entry` / `formal_entry`: a local function entry and its formals.
+private def decodeEntry (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option Program := do
+  let p := s.p
+  let _ :: entry :: formals := line | none
+  let pc ← natural entry
+  guard (functionBoundary && !s.inBlock && p.slots.isEmpty && p.blocks.isEmpty && ((pc == 0) == (line.head? == some "formal_entry")) &&
+         p.scalarSignature.isSome && p.sharedFormal.isNone && (p.localEntries.lookup pc).isNone)
+  let isVoid := formals.head? == some "void"
+  let signature ← match formals with
+    | "void" :: "params" :: tail => typedFormals tail
+    | "params" :: tail => typedFormals tail
+    | old => (old.mapM natural).map fun slots => none :: slots.map (fun s => some (.place,s))
+  return {p with localEntries := (pc,signature) :: p.localEntries,
+                 voidEntries := if isVoid then pc :: p.voidEntries else p.voidEntries}
+
+private def decodeConsumeChild (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option Program := do
+  let p := s.p
+  let ["consume_child",entry,ordinal,r,m,slot,via] := line | none
+  let [pc,o,record,member,child,descriptor] ← [entry,ordinal,r,m,slot,via].mapM natural | none
+  guard (functionBoundary && !s.inBlock && p.slots.isEmpty && p.blocks.isEmpty &&
+    (p.localEntries.lookup pc).isSome && p.consumedChildren.isEmpty)
+  return {p with consumedChildren := [(pc,⟨o,⟨record,member⟩,child,descriptor⟩)]}
+
+private def decodeCall (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option Effect := do
+  let p := s.p
+  guard (functionBoundary && s.inBlock && s.exported.isNone && !p.localEntries.isEmpty)
+  match line with
+  | ["argument_int",loc] => guard (location loc); return .argumentInt 0
+  | ["argument_int",ordinal,loc] => guard (location loc); return .argumentInt (← natural ordinal)
+  | "call_local" :: entry :: "args" :: tail =>
+    guard ((tail.getLast?).any location)
+    return .callLocal (← natural entry) (← typedArguments p s.ops tail.dropLast)
+  | "call_local" :: entry :: block :: idx :: tail =>
+    guard ((tail.getLast?).any location)
+    let [e,b,k] ← [entry,block,idx].mapM natural | none
+    return .callLocal e (.scalar (← decodedDefinition p s.ops b k) ::
+      (← tail.dropLast.mapM natural).map CallArgument.place)
+  | _ => none
+
+private def decodeRoot (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option Effect := do
+  let p := s.p
+  guard (functionBoundary && s.inBlock && s.exported.isNone && p.localStorage && p.integerRecord.isNone)
+  let op :: child :: parent :: recId :: index :: "int" :: bits :: alignment :: tail := line | none
+  let sig ← p.scalarSignature
+  let g ← p.shape
+  let [slot,receiver,width,align,record,member] ← [child,parent,bits,alignment,recId,index].mapM natural | none
+  let ty ← projectionTy "int" width
+  let field : OwnedProjection := ⟨record,member⟩
+  guard (hasKind p slot .owner && g.parent == receiver && g.children.contains slot &&
+    ty == sig.result && align > 0 && (ty.bits/8) % align == 0)
+  match op,tail with
+  | "store_root",[pc,k,loc] => do
+    guard (location loc)
+    let [b,i] ← [pc,k].mapM natural | none
+    pure (.storeRoot slot receiver field ty align (← decodedDefinition p s.ops b i))
+  | "load_root",[loc] => do
+    guard (location loc)
+    pure (.loadRoot slot receiver field ty align)
+  | _,_ => none
+
+-- Program headers before the first block (other than `block` itself).
+private def headerScalar (functionBoundary : Bool) (p : Program) (line : List String) : Option Program := do
+  match line with
+  | ["scalar_function",result,width] => do
+    let bits ← natural width
+    guard (functionBoundary && p.scalarSignature.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
+           [16,32,64].contains bits && (result == "int" || result == "void" || result == "pointer"))
+    return {p with scalarSignature := some ⟨[],⟨true,bits,3⟩⟩, voidResult := result == "void",
+                   pointerResult := result == "pointer"}
+  | ["nullable_shared", param, slot, record, member, kind, width, offset, fallback] =>
+    guard (functionBoundary && p.scalarSignature.isNone && p.slots.isEmpty && p.blocks.isEmpty)
+    let [bits,r,m,a,sl] ← [width,record,member,param,slot].mapM natural | none
+    let ty ← projectionTy kind bits
+    let z ← fallback.toInt?
+    guard (CInt.fits ty z)
+    let place : ScalarPlace := ⟨r,m,ty⟩
+    let formal : SharedFormal := ⟨a,sl,place,← sizeNumber offset,z⟩
+    return {p with sharedFormal := some formal, scalarSignature := some ⟨[],ty⟩}
+  | ["allocator_instance", descriptor] =>
+    let d ← natural descriptor
+    guard (functionBoundary && p.scalarSignature.isSome && p.sharedFormal.isNone && p.slots.isEmpty &&
+           p.blocks.isEmpty && !p.allocatorInstances.contains d && p.allocatorInstances.length < 128)
+    return {p with allocatorInstances := p.allocatorInstances ++ [d]}
+  | ["size_bits", width] =>
+    guard (p.sizeBits.isNone && p.slots.isEmpty && p.blocks.isEmpty && (width == "32" || width == "64"))
+    return {p with sizeBits := some (← natural width)}
+  | _ => none
+
+private def headerEntry (p : Program) (line : List String) : Option Program := do
+  match line with
+  | ["entry_record", root, inst, key, align] => do
+    guard (p.shape.isSome && p.intent == .drop && p.entryRecord.isNone && p.slots.isEmpty && p.blocks.isEmpty)
+    let [r,i,k,a] ← [root,inst,key,align].mapM natural | none
+    return {p with entryRecord := some ⟨r, i, k, a, none, none⟩}
+  | ["entry_descriptor", member, storage] => do
+    let e ← p.entryRecord
+    guard (e.descriptor.isNone && p.slots.isEmpty && p.blocks.isEmpty)
+    let [m,st] ← [member,storage].mapM natural | none
+    return {p with entryRecord := some {e with descriptor := some (m, st)}}
+  | ["entry_child", child, cap, mode] => do
+    let e ← p.entryRecord
+    guard (e.child.isNone && p.slots.isEmpty && p.blocks.isEmpty && (mode == "live" || mode == "nullable"))
+    let [c,k] ← [child,cap].mapM natural | none
+    return {p with entryRecord := some {e with child := some ⟨c, k, mode == "nullable"⟩}}
+  | _ => none
+
+private def headerLists (p : Program) (line : List String) : Option Program := do
+  match line with
+  | ["first_member", origin, member, interface, "0"] =>
+    guard (p.shape.isSome && p.firstMember.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
+           identifier origin && identifier member && identifier interface &&
+           origin != interface)
+    return {p with firstMember := some (origin,member,interface)}
+  | ["initialized_through", ownerSlot, field] =>
+    guard (p.initializedThrough.length < 128 && p.shape.isSome && p.intent == .construct && p.slots.isEmpty && p.blocks.isEmpty)
+    let [o,f] ← [ownerSlot,field].mapM natural | none
+    return {p with initializedThrough := p.initializedThrough ++ [(o, f)]}
+  | ["resize_size", pc, field] =>
+    guard (p.resizeSizes.length < 128 && p.slots.isEmpty && p.blocks.isEmpty)
+    let [b,f] ← [pc,field].mapM natural | none
+    return {p with resizeSizes := p.resizeSizes ++ [(b, f)]}
+  | ["view_index", view, field] =>
+    guard (p.viewIndices.length < 128 && p.slots.isEmpty && p.blocks.isEmpty)
+    let [v,f] ← [view,field].mapM natural | none
+    return {p with viewIndices := p.viewIndices ++ [(v, f)]}
+  | ["metadata_result", field, key] =>
+    guard (p.metadataResults.length < 128 && p.shape.isSome && p.intent == .construct && p.slots.isEmpty && p.blocks.isEmpty)
+    let [f,k] ← [field,key].mapM natural | none
+    return {p with metadataResults := p.metadataResults ++ [(f, k)]}
+  | ["prefix_result", ownerSlot, key, required] =>
+    guard (p.shape.isSome && p.intent == .construct && p.slots.isEmpty && p.blocks.isEmpty)
+    let [o,k] ← [ownerSlot,key].mapM natural | none
+    return {p with prefixes := p.prefixes ++ [(o, k, ← sizeNumber required)]}
+  | ["extent_literal", k, n] =>
+    guard (p.slots.isEmpty && p.blocks.isEmpty)
+    return {p with literals := p.literals ++ [(← natural k, ← sizeNumber n)]}
+  | ["view_range", v, o, l, mode] =>
+    guard (p.slots.isEmpty && p.blocks.isEmpty && (mode == "exclusive" || mode == "shared"))
+    let w : Window := ⟨← sizeNumber o, ← sizeNumber l, if mode == "shared" then .shared else .exclusive⟩
+    return {p with windows := p.windows ++ [(← natural v, w)]}
+  | ["owned_field", child, record, member] =>
+    guard (p.shape.isSome && (p.localStorage || p.intent == .drop || p.intent == .construct) &&
+           p.slots.isEmpty && p.blocks.isEmpty && p.ownedProjections.length < 128)
+    let [r,m,slot] ← [record,member,child].mapM natural | none
+    let field : OwnedProjection := ⟨r, m⟩
+    guard (p.ownedProjections.all fun (other,dst) => other.record == field.record && other != field && dst != slot)
+    return {p with ownedProjections := (field,slot) :: p.ownedProjections}
+  | _ => none
+
+private def headerShape (p : Program) (op root via : String) (cs : List String) : Option Program := do
+  if op == "aggregate_storage" || op == "aggregate_result" || op == "aggregate_mut" || op == "aggregate_drop" then
+    guard (p.shape.isNone && p.projection.isNone && p.slots.isEmpty && p.blocks.isEmpty && !cs.isEmpty)
+    let intent := if op == "aggregate_result" || op == "aggregate_storage" then .construct else if op == "aggregate_mut" then .mutate else .drop
+    return {p with shape := some ⟨← natural root, ← family via, ← cs.mapM natural⟩, intent := intent, localStorage := op == "aggregate_storage"}
+  else if op == "interface_result" then
+    let [interface] := cs | none
+    guard (p.shape.isNone && p.projection.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
+           identifier root && identifier via && identifier interface && root != interface)
+    return {p with projection := some (root,via,interface)}
+  else if op == "extent_relation" then
+    let [initial] := cs | none
+    guard (p.shape.isSome && p.slots.isEmpty && p.blocks.isEmpty)
+    let [c,m,i] ← [root,via,initial].mapM natural | none
+    return {p with relations := p.relations ++ [⟨c, m, i⟩]}
+  else if op == "slot" && cs.isEmpty then
+    guard (p.blocks.isEmpty && p.slots.length < 128 && (← natural root) == p.slots.length)
+    return {p with slots := p.slots ++ [← parseKind via]}
+  else none
+
+-- Every line before the first block that is not handled by a dedicated header decoder.
+private def decodeHeader (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option DecodeState := do
+  let p := s.p
+  match line with
+  | ["block",n] =>
+    guard (p.blocks.length < 8192 && (← natural n) == p.blocks.length)
+    return {s with inBlock := true, ops := [], exported := none}
+  | _ =>
+    let head := line.head?
+    let p' ← if head == some "scalar_function" || head == some "nullable_shared" ||
+                 head == some "allocator_instance" || head == some "size_bits" then headerScalar functionBoundary p line
+      else if head == some "entry_record" || head == some "entry_descriptor" || head == some "entry_child" then
+        headerEntry p line
+      else if head == some "first_member" || head == some "initialized_through" || head == some "resize_size" ||
+              head == some "view_index" || head == some "metadata_result" || head == some "prefix_result" ||
+              head == some "extent_literal" || head == some "view_range" || head == some "owned_field" then
+        headerLists p line
+      else match line with
+        | op :: root :: via :: cs => headerShape p op root via cs
         | _ => none
-      p := {p with blocks := p.blocks ++ [⟨ops.reverse,.ret (.scalar expr)⟩]}
-      inBlock := false
-    else if let some term := (if line.head? == some "query" || line.head? == some "compare_branch"
-        then factoryTerm p line else parseTerm p line) then
-      guard (allowedTerm p term)
-      let t ← match term,exported with
-        | .ret _, some e => pure (.ret e)
-        | _, none => pure term
-        | _, _ => none
-      let projected := match t with
-        | .createSized slot _ _ _ _ (some (_,field)) | .createValue slot _ _ _ _ (some (_,field)) => some (slot,field)
-        | _ => none
-      if let some (slot,field) := projected then
-        guard (p.ownedProjections.all fun (other,dst) =>
-          other.record == field.record && ((other == field) == (dst == slot)))
-        -- Owned record fields are declared up front; an acquisition cannot add one.
-        guard (p.integerRecord.isNone || p.ownedProjections.contains (field,slot))
-        if !(p.ownedProjections.contains (field,slot)) then
-          p := {p with ownedProjections := (field,slot)::p.ownedProjections}
-      if let some field := p.resizeSizes.lookup p.blocks.length then
-        let .resize _ _ _ key _ _ _ := t | none
-        ops := .checkMetadata field key :: ops
-      p := {p with blocks := p.blocks ++ [⟨ops.reverse,t⟩]}
-      inBlock := false
-    else if line.head? == some "release_sized" && line.length == 12 then
-      guard (exported.isNone && functionBoundary)
-      ops := (← decodeMemberRelease p ops line) :: ops
-    else
-      guard exported.isNone
-      match line with
-      | ["not_equal_int",ab,ai,bb,bi,loc] => do
-        let sig ← p.scalarSignature
-        guard (functionBoundary && p.sharedFormal.isNone && location loc)
-        let a ← decodedDefinition p ops (← natural ab) (← natural ai)
-        let b ← decodedDefinition p ops (← natural bb) (← natural bi)
-        ops := .defineScalar (.two .ne sig.result (.input sig.result a) (.input sig.result b)) :: ops
-      | ["define_int",literal,loc] => do
-        let signature ← p.scalarSignature
-        let value ← literal.toInt?
-        guard (location loc && CInt.fits signature.result value)
-        ops := .defineScalar (.literal signature.result value) :: ops
-      | ["read_field", slot, record, member, kind, width, offset, loc] =>
-        let f ← p.sharedFormal
-        let arg ← natural slot
-        let field : ScalarPlace := ⟨← natural record, ← natural member, ← projectionTy kind (← natural width)⟩
-        guard (location loc && hasKind p arg .loan && arg = f.slot && field = f.field &&
-          (← sizeNumber offset) = f.offsetBits)
-        ops := .readField arg field :: ops
-      | ["destroy_sized_value",owner,via,block,index,loc] => do
-        let src ← natural owner
-        let allocator ← natural via
-        guard (p.scalarSignature.isSome && hasKind p src .owner && hasKind p allocator .allocator &&
-               location loc && p.sizeBits.isSome && !p.literals.isEmpty)
-        let id ← decodedDefinition p ops (← natural block) (← natural index)
-        ops := .destroySized src allocator id :: ops
-      | ["release_sized",owner,via,sb,si,ob,oi,loc] => do
-        let src ← natural owner
-        let d ← natural via
-        guard (functionBoundary && !p.allocatorInstances.isEmpty && hasKind p src .owner &&
-               hasKind p d .allocator && location loc && p.sizeBits.isSome && !p.literals.isEmpty)
-        let size ← decodedDefinition p ops (← natural sb) (← natural si)
-        let offset ← decodedDefinition p ops (← natural ob) (← natural oi)
-        ops := .releaseSized src d size offset :: ops
-      | ["allocator_copy",a,b,loc] => do
-        let src ← natural a
-        let dst ← natural b
-        guard (functionBoundary && !p.allocatorInstances.isEmpty && src != dst && location loc &&
-               hasKind p src .allocator && hasKind p dst .allocator)
-        ops := .allocatorCopy src dst :: ops
-      | ["allocator_require",a,b,loc] => do
-        let d ← natural a
-        let i ← natural b
-        guard (functionBoundary && p.allocatorInstances.contains i && location loc &&
-               hasKind p d .allocator && hasKind p i .allocator)
-        ops := .allocatorRequire d i :: ops
-      | ["allocator_invalidate",a,loc] => do
-        let d ← natural a
-        guard (functionBoundary && !p.allocatorInstances.isEmpty && location loc && hasKind p d .allocator)
-        ops := .allocatorInvalidate d :: ops
-      | ["export_null",loc] => guard (!p.localStorage && (p.shape.isSome || p.projection.isSome) && p.intent == .construct && location loc); exported := some .null
-      | ["export",s,loc] =>
-        let id ← natural s
-        guard (p.projection.isSome && hasKind p id .owner && location loc)
-        exported := some (.projected id none)
-      | ["export_with",s,a,loc] =>
-        let id ← natural s
-        let via ← natural a
-        guard (p.projection.isSome && hasKind p id .owner && hasKind p via .allocator && location loc)
-        exported := some (.projected id (some via))
-      | ["export_aggregate",s,loc] =>
-        let id ← natural s
-        guard (!p.localStorage && p.shape.any (·.parent == id) && p.intent != .drop && location loc)
-        exported := some (.package id)
-      | _ =>
-        let subject ← parseEffect p line
-        guard (allowedEffect p subject)
-        ops := subject :: ops
-  guard (!inBlock && !p.blocks.isEmpty && p.blocks.all (fun b => (dests b.term).all (· < p.blocks.length)))
-  if !p.allocatorInstances.isEmpty then
-    guard (instanceProfile p)
-  guard (entryComposes p)
-  guard (exportComposes p)
-  if p.exitRecord.isSome then
-    guard (p.blocks.zipIdx.all fun (b,pc) => (dests b.term).all (pc < ·))
-  if p.localStorage then
-    guard (p.intent == .construct && p.relations.isEmpty && p.prefixes.isEmpty &&
+    return {s with p := p'}
+
+private def closeBlock (s : DecodeState) (t : Term) : DecodeState :=
+  {s with p := {s.p with blocks := s.p.blocks ++ [⟨s.ops.reverse,t⟩]}, inBlock := false}
+
+private def decodeBranchValue (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option DecodeState := do
+  let p := s.p
+  let [_,pc,k,yes,no] := line | none
+  guard (functionBoundary && s.exported.isNone && !p.localEntries.isEmpty && p.sharedFormal.isNone)
+  let [b,i,y,n] ← [pc,k,yes,no].mapM natural | none
+  let id ← decodedDefinition p s.ops b i
+  return closeBlock s (.branchValue id y n)
+
+private def decodeReturn (s : DecodeState) (line : List String) : Option DecodeState := do
+  let p := s.p
+  let sig ← p.scalarSignature
+  guard (s.exported.isNone && !p.voidResult)
+  let expr ← match line with
+    | ["return_int", literal] => do
+      let z ← literal.toInt?
+      guard (CInt.fits sig.result z)
+      pure (CInt.Expr.literal sig.result z)
+    | ["return_value", definingBlock, index] => do
+      let [pc,k] ← [definingBlock,index].mapM natural | none
+      let id ← decodedDefinition p s.ops pc k
+      pure (.input sig.result (sig.parameters.length + id))
+    | _ => none
+  return closeBlock s (.ret (.scalar expr))
+
+-- An owned record field named by an acquisition must agree with the declared projections.
+private def projectAcquisition (p : Program) (t : Term) : Option Program := do
+  let projected := match t with
+    | .createSized slot _ _ _ _ (some (_,field)) | .createValue slot _ _ _ _ (some (_,field)) => some (slot,field)
+    | _ => none
+  let some (slot,field) := projected | return p
+  guard (p.ownedProjections.all fun (other,dst) =>
+    other.record == field.record && ((other == field) == (dst == slot)))
+  -- Owned record fields are declared up front; an acquisition cannot add one.
+  guard (p.integerRecord.isNone || p.ownedProjections.contains (field,slot))
+  return if !(p.ownedProjections.contains (field,slot)) then {p with ownedProjections := (field,slot)::p.ownedProjections} else p
+
+private def decodeTermLine (s : DecodeState) (term : Term) : Option DecodeState := do
+  guard (allowedTerm s.p term)
+  let t ← match term,s.exported with
+    | .ret _, some e => pure (.ret e)
+    | _, none => pure term
+    | _, _ => none
+  let p ← projectAcquisition s.p t
+  let ops ← match p.resizeSizes.lookup p.blocks.length with
+    | some field => do
+      let .resize _ _ _ key _ _ _ := t | none
+      pure (.checkMetadata field key :: s.ops)
+    | none => pure s.ops
+  return closeBlock {s with p := p, ops := ops} t
+
+-- Effects in a block that have no dedicated decoder.
+private def decodeScalarEffect (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option Effect := do
+  let p := s.p
+  match line with
+  | ["not_equal_int",ab,ai,bb,bi,loc] => do
+    let sig ← p.scalarSignature
+    guard (functionBoundary && p.sharedFormal.isNone && location loc)
+    let [x,y,z,w] ← [ab,ai,bb,bi].mapM natural | none
+    let a ← decodedDefinition p s.ops x y
+    let b ← decodedDefinition p s.ops z w
+    return .defineScalar (.two .ne sig.result (.input sig.result a) (.input sig.result b))
+  | ["define_int",literal,loc] => do
+    let signature ← p.scalarSignature
+    let value ← literal.toInt?
+    guard (location loc && CInt.fits signature.result value)
+    return .defineScalar (.literal signature.result value)
+  | ["read_field", slot, record, member, kind, width, offset, loc] =>
+    let f ← p.sharedFormal
+    let [arg,r,m,bits] ← [slot,record,member,width].mapM natural | none
+    let field : ScalarPlace := ⟨r, m, ← projectionTy kind bits⟩
+    guard (location loc && hasKind p arg .loan && arg = f.slot && field = f.field &&
+      (← sizeNumber offset) = f.offsetBits)
+    return .readField arg field
+  | _ => none
+
+private def decodeAllocatorEffect (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option Effect := do
+  let p := s.p
+  match line with
+  | ["destroy_sized_value",owner,via,block,index,loc] => do
+    let [src,allocator,b,i] ← [owner,via,block,index].mapM natural | none
+    guard (p.scalarSignature.isSome && hasKind p src .owner && hasKind p allocator .allocator &&
+           location loc && p.sizeBits.isSome && !p.literals.isEmpty)
+    let id ← decodedDefinition p s.ops b i
+    return .destroySized src allocator id
+  | ["release_sized",owner,via,sb,si,ob,oi,loc] => do
+    let [src,d,x,y,z,w] ← [owner,via,sb,si,ob,oi].mapM natural | none
+    guard (functionBoundary && !p.allocatorInstances.isEmpty && hasKind p src .owner &&
+           hasKind p d .allocator && location loc && p.sizeBits.isSome && !p.literals.isEmpty)
+    let size ← decodedDefinition p s.ops x y
+    let offset ← decodedDefinition p s.ops z w
+    return .releaseSized src d size offset
+  | ["allocator_copy",a,b,loc] => do
+    let [src,dst] ← [a,b].mapM natural | none
+    guard (functionBoundary && !p.allocatorInstances.isEmpty && src != dst && location loc &&
+           hasKind p src .allocator && hasKind p dst .allocator)
+    return .allocatorCopy src dst
+  | ["allocator_require",a,b,loc] => do
+    let [d,i] ← [a,b].mapM natural | none
+    guard (functionBoundary && p.allocatorInstances.contains i && location loc &&
+           hasKind p d .allocator && hasKind p i .allocator)
+    return .allocatorRequire d i
+  | ["allocator_invalidate",a,loc] => do
+    let d ← natural a
+    guard (functionBoundary && !p.allocatorInstances.isEmpty && location loc && hasKind p d .allocator)
+    return .allocatorInvalidate d
+  | _ => none
+
+private def decodeExport (s : DecodeState) (line : List String) : Option Exit := do
+  let p := s.p
+  match line with
+  | ["export_null",loc] =>
+    guard (!p.localStorage && (p.shape.isSome || p.projection.isSome) && p.intent == .construct && location loc)
+    return .null
+  | ["export",x,loc] =>
+    let id ← natural x
+    guard (p.projection.isSome && hasKind p id .owner && location loc)
+    return .projected id none
+  | ["export_with",x,a,loc] =>
+    let [id,via] ← [x,a].mapM natural | none
+    guard (p.projection.isSome && hasKind p id .owner && hasKind p via .allocator && location loc)
+    return .projected id (some via)
+  | ["export_aggregate",x,loc] =>
+    let id ← natural x
+    guard (!p.localStorage && p.shape.any (·.parent == id) && p.intent != .drop && location loc)
+    return .package id
+  | _ => none
+
+private def pushOp (s : DecodeState) (op : Effect) : DecodeState := {s with ops := op :: s.ops}
+
+private def decodeBlockLine (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option DecodeState := do
+  guard s.exported.isNone
+  let head := line.head?
+  if head == some "not_equal_int" || head == some "define_int" || head == some "read_field" then
+    pushOp s <$> decodeScalarEffect functionBoundary s line
+  else if head == some "destroy_sized_value" || head == some "release_sized" || head == some "allocator_copy" ||
+          head == some "allocator_require" || head == some "allocator_invalidate" then
+    pushOp s <$> decodeAllocatorEffect functionBoundary s line
+  else if head == some "export_null" || head == some "export" || head == some "export_with" ||
+          head == some "export_aggregate" then
+    (fun e => {s with exported := some e}) <$> decodeExport s line
+  else do
+    let subject ← parseEffect s.p line
+    guard (allowedEffect s.p subject)
+    return pushOp s subject
+
+private def decodeLine (functionBoundary : Bool) (s : DecodeState) (line : List String) : Option DecodeState :=
+  let head := line.head?
+  if head == some "local_entry" || head == some "formal_entry" then
+    (fun p => {s with p := p}) <$> decodeEntry functionBoundary s line
+  else if head == some "consume_child" then
+    (fun p => {s with p := p}) <$> decodeConsumeChild functionBoundary s line
+  else if head == some "call_local" || head == some "argument_int" then
+    pushOp s <$> decodeCall functionBoundary s line
+  else if head == some "integer_record" || head == some "typed_record" || head == some "allocator_alignment" then
+    if functionBoundary && !s.inBlock then (fun p => {s with p := p}) <$> recordHeader s.p line else none
+  else if !s.inBlock && (head == some "exit_record" || head == some "exit_descriptor" ||
+      head == some "exit_child" || head == some "token" || head == some "owned_extent" ||
+      head == some "designator") then
+    (fun p => {s with p := p}) <$> factoryHeader s.p line
+  else if s.inBlock && head == some "export_record" then
+    if s.exported.isNone then (fun e => {s with exported := some e}) <$> factoryExport s.p line else none
+  else if s.inBlock && (head == some "value_input" || head == some "value_set" ||
+      head == some "store_value" || head == some "store_function") then
+    if s.exported.isNone then pushOp s <$> factoryInstruction s.p line else none
+  else if head == some "store_root" || head == some "load_root" then
+    pushOp s <$> decodeRoot functionBoundary s line
+  else if head == some "store_member" || head == some "load_member" ||
+      head == some "store_pointer" || head == some "test_pointer" ||
+      head == some "store_descriptor" || head == some "load_descriptor" then
+    if functionBoundary && s.inBlock && s.exported.isNone then pushOp s <$> recordInstruction s.p s.ops line else none
+  else if !s.inBlock then
+    decodeHeader functionBoundary s line
+  else if head == some "branch_value" then
+    decodeBranchValue functionBoundary s line
+  else if head == some "return_int" || head == some "return_value" then
+    decodeReturn s line
+  else if let some term := (if head == some "query" || head == some "compare_branch"
+      then factoryTerm s.p line else parseTerm s.p line) then
+    decodeTermLine s term
+  else if head == some "release_sized" && line.length == 12 then
+    if s.exported.isNone && functionBoundary then pushOp s <$> decodeMemberRelease s.p s.ops line else none
+  else
+    decodeBlockLine functionBoundary s line
+
+-- Whole-program conditions, checked once every line is decoded.
+private def finishStructure (p : Program) : Bool :=
+  !p.blocks.isEmpty && p.blocks.all (fun b => (dests b.term).all (· < p.blocks.length)) &&
+  (p.allocatorInstances.isEmpty || instanceProfile p) && entryComposes p && exportComposes p &&
+  (p.exitRecord.isNone || p.blocks.zipIdx.all fun (b,pc) => (dests b.term).all (pc < ·)) &&
+  (!p.localStorage ||
+    (p.intent == .construct && p.relations.isEmpty && p.prefixes.isEmpty &&
       p.metadataResults.isEmpty && p.initializedThrough.isEmpty && p.resizeSizes.isEmpty &&
       p.firstMember.isNone && p.projection.isNone && p.sharedFormal.isNone &&
-      (p.integerRecord.isNone || (!p.allocatorInstances.isEmpty && ownedFieldsCompose p)))
-  if !p.ownedProjections.isEmpty then
-    let g ← p.shape
-    guard ((p.scalarSignature.isNone || p.localStorage || p.entryRecord.isSome || p.exitRecord.isSome) && (p.localEntries.isEmpty ||
+      (p.integerRecord.isNone || (!p.allocatorInstances.isEmpty && ownedFieldsCompose p))))
+
+private def finishOwned (p : Program) : Bool :=
+  p.ownedProjections.isEmpty ||
+  match p.shape with
+  | none => false
+  | some g =>
+    (p.scalarSignature.isNone || p.localStorage || p.entryRecord.isSome || p.exitRecord.isSome) && (p.localEntries.isEmpty ||
       (p.localStorage && p.localEntries.all (fun e => e.1 > 0 && (p.consumedChildren.lookup e.1).isSome))) && p.blocks.zipIdx.all
       fun (b,pc) => (dests b.term).all (pc < ·) &&
         (b.ops.all fun op => match op with
@@ -4563,41 +4656,59 @@ private def parseProgramCore (source : String) (functionBoundary := false) : Opt
         match b.term with
         | .create .. | .replace .. | .resize .. => false
         | .createSized dst _ _ _ _ none | .createValue dst _ _ _ _ none => !g.children.contains dst
-        | _ => true)
+        | _ => true
+
+private def finishExports (p : Program) : Bool :=
   let exports := p.blocks.filterMap fun b => match b.term with
     | .ret (.projected _ via) => some via
     | _ => none
-  guard (exports.all fun via => exports.head? == some via)
-  if let some g := p.shape then
-    guard (decide (members g).Nodup && (members g).all (fun id => hasKind p id .owner) &&
-           g.allocator.all (fun id => hasKind p id .allocator))
-    guard (decide p.initializedThrough.Nodup)
-    guard (p.initializedThrough.all fun (i,m) => g.children.contains i &&
-           p.prefixes.any (·.1 == i) && hasKind p m .extent && !p.relations.any (·.metadata == m))
-    guard (decide (p.metadataResults.map Prod.fst).Nodup)
-    guard (p.metadataResults.all fun (i,k) => hasKind p i .extent && hasKind p k .symbol &&
-           (p.literals.lookup k).isSome && !p.relations.any (·.metadata == i))
-    guard (decide (p.prefixes.map Prod.fst).Nodup)
-    guard (p.prefixes.all fun (i,k,n) => (members g).contains i && hasKind p k .symbol &&
-           (p.literals.lookup k).any (fun bytes => bytes > 0 && n ≤ bytes))
-    guard (decide (p.relations.map (·.child)).Nodup && decide (p.relations.map (·.metadata)).Nodup)
-    guard (p.relations.all fun r => g.children.contains r.child && hasKind p r.metadata .extent &&
-                                   hasKind p r.initialToken .symbol &&
-                                   (p.intent != .construct || p.prefixes.any (fun (i,k,_) => i == r.child && k == r.initialToken)))
-  if !(p.literals.isEmpty && p.windows.isEmpty) then
-    let some width := p.sizeBits | none
+  exports.all fun via => exports.head? == some via
+
+private def finishShape (p : Program) : Bool :=
+  match p.shape with
+  | none => true
+  | some g =>
+    decide (members g).Nodup && (members g).all (fun id => hasKind p id .owner) &&
+    g.allocator.all (fun id => hasKind p id .allocator) &&
+    decide p.initializedThrough.Nodup &&
+    p.initializedThrough.all (fun (i,m) => g.children.contains i &&
+      p.prefixes.any (·.1 == i) && hasKind p m .extent && !p.relations.any (·.metadata == m)) &&
+    decide (p.metadataResults.map Prod.fst).Nodup &&
+    p.metadataResults.all (fun (i,k) => hasKind p i .extent && hasKind p k .symbol &&
+      (p.literals.lookup k).isSome && !p.relations.any (·.metadata == i)) &&
+    decide (p.prefixes.map Prod.fst).Nodup &&
+    p.prefixes.all (fun (i,k,n) => (members g).contains i && hasKind p k .symbol &&
+      (p.literals.lookup k).any (fun bytes => bytes > 0 && n ≤ bytes)) &&
+    decide (p.relations.map (·.child)).Nodup && decide (p.relations.map (·.metadata)).Nodup &&
+    p.relations.all fun r => g.children.contains r.child && hasKind p r.metadata .extent &&
+      hasKind p r.initialToken .symbol &&
+      (p.intent != .construct || p.prefixes.any (fun (i,k,_) => i == r.child && k == r.initialToken))
+
+private def finishWindows (p : Program) : Bool :=
+  (p.literals.isEmpty && p.windows.isEmpty) ||
+  match p.sizeBits with
+  | none => false
+  | some width =>
     let lim := 2 ^ width
-    guard (decide (p.literals.map Prod.fst).Nodup && decide (p.windows.map Prod.fst).Nodup)
-    guard (p.literals.all fun (i,n) => hasKind p i .symbol && n < lim)
-    guard (p.windows.all fun (i,w) => hasKind p i .view && w.bytes > 0 && CInt.within w.offset w.bytes (lim - 1))
-  guard (decide (p.resizeSizes.map Prod.fst).Nodup)
-  guard (p.resizeSizes.all fun (pc,m) => pc < p.blocks.length && hasKind p m .extent &&
-         (p.shape.isNone || declaredMetadata p m))
-  guard (decide (p.viewIndices.map Prod.fst).Nodup)
-  guard (p.viewIndices.all fun (v,m) => hasKind p v .view && hasKind p m .extent &&
-         (p.windows.lookup v).isSome && (p.shape.isNone || independentMetadata p m))
-  guard (p.slots.zipIdx.all fun (k,i) => k != .view || (p.windows.lookup i).isSome)
-  return p
+    decide (p.literals.map Prod.fst).Nodup && decide (p.windows.map Prod.fst).Nodup &&
+    p.literals.all (fun (i,n) => hasKind p i .symbol && n < lim) &&
+    p.windows.all (fun (i,w) => hasKind p i .view && w.bytes > 0 && CInt.within w.offset w.bytes (lim - 1))
+
+private def finishIndices (p : Program) : Bool :=
+  decide (p.resizeSizes.map Prod.fst).Nodup &&
+  p.resizeSizes.all (fun (pc,m) => pc < p.blocks.length && hasKind p m .extent &&
+    (p.shape.isNone || declaredMetadata p m)) &&
+  decide (p.viewIndices.map Prod.fst).Nodup &&
+  p.viewIndices.all (fun (v,m) => hasKind p v .view && hasKind p m .extent &&
+    (p.windows.lookup v).isSome && (p.shape.isNone || independentMetadata p m)) &&
+  p.slots.zipIdx.all fun (k,i) => k != .view || (p.windows.lookup i).isSome
+
+private def parseProgramCore (source : String) (functionBoundary := false) : Option Program := do
+  let ["crust-ir","1"] :: lines ← rows source | none
+  let s ← lines.foldlM (decodeLine functionBoundary) ⟨{slots := [], shape := none, blocks := []}, false, [], none⟩
+  guard (!s.inBlock && finishStructure s.p && finishOwned s.p && finishExports s.p &&
+         finishShape s.p && finishWindows s.p && finishIndices s.p)
+  return s.p
 
 def printBinding : Binding → String
   | .empty => "-" | .null => "n" | .owner none => "o"

@@ -78,6 +78,32 @@ external contract enter the trusted base. Open obligations include:
 The [guarantee ledger](../docs/guarantees.md) records, per guarantee, what is
 formally established.
 
+**The graph decoder is trusted.** `parseProgram`, `decodeFunctionGraph` and
+`decodeProviderGraph` turn `crust-ir` text into a `Program`. The theorems are
+stated over the decoded `Program`; none states that decoding is faithful to the
+text. The decoder is a fold of `decodeLine` over the rows, with one small helper
+per line kind, followed by whole-program validation (`finishProgram`'s
+`finish*` predicates). Numeric operands of a line are decoded together with one
+`mapM natural`.
+
+This structure was adopted (2026-12) only to cut compilation time. Lean's
+compiler cost grows steeply with the number of chained failure points in one
+`do` block: the previous single-block decoder dominated the model build. The
+change was qualified differentially rather than proved:
+
+- **Unchanged proofs and semantics:** every theorem statement is unchanged.
+  Only the decoder's own definitions differ, compared declaration by
+  declaration up to bound-variable names and shared match helpers.
+- **Identical decoded structures:**
+  [`tests/formal/decoder_differential.py`](../tests/formal/decoder_differential.py)
+  compares the full decoded `Option Program` of a frozen reference model with
+  the candidate on a corpus and on deterministically generated malformed
+  variants. The reproduction procedure is
+  [docs/decoder-differential.md](../docs/decoder-differential.md).
+
+That is differential evidence over those inputs, not a proof of decoder
+equivalence.
+
 ## External retirement
 
 Run TLC 1.7.4 from formal/tla with `java -cp /path/to/tla2tools.jar tlc2.TLC -workers 1 -config correct.cfg Retirement.tla`. Repeat for broken.cfg and witness.cfg. The jar used had SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.

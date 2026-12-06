@@ -374,6 +374,119 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## Lean graph decoder restructuring (2026-12-06)
+
+The graph decoder in `formal/lean/ResourceCFG.lean` was restructured to cut
+compilation time. Nothing else changed: the graph language, decoded `Program`
+values, resource semantics, checker behaviour and theorem statements are all
+unchanged. The decoder remains part of the trusted boundary
+(see [formal/README.md](../formal/README.md)).
+
+**Cause.** Lean's compiler cost grows steeply with the number of chained
+failure points in one `do` block. In the reference model:
+
+- `parseProgramCore`, one 350-line loop, took 1,350 s to compile, out of a
+  1,613 s build;
+- `decodeMemberRelease` took 78 s.
+
+Two plausible alternative fixes were measured and did not help:
+
+- **Indexed operand access:** slower, still compiling after 500 s.
+- **`@[noinline]` helpers:** no effect.
+
+The effective fix is structural:
+
+- the numeric operands of a line are decoded with one `mapM natural`, which
+  took `decodeMemberRelease` from 78 s to 0.74 s;
+- the decoder is a fold of `decodeLine` over the rows, with one small helper
+  per line kind;
+- whole-program validation is pure `Bool` predicates.
+
+`Option` has no other effects, so each rewrite returns the same value on every
+input.
+
+**Formal comparison** of the reference model (commit `029d54f`) with the
+candidate, declaration by declaration. Statements and definition bodies are
+compared up to bound-variable names, with shared match helpers and auxiliary
+names identified by their content:
+
+- All 1,363 theorem statements, including generated equation lemmas, are
+  identical. No theorem was removed. The only new theorems are three generated
+  lemmas of the new `DecodeState` structure.
+- The only definitions that differ are `parseProgramCore`,
+  `decodeMemberRelease`, `recordInstruction` and `factoryInstruction`, plus
+  the new decoder helpers. The axioms used are unchanged.
+
+**Differential qualification**
+([tests/formal/decoder_differential.py](../tests/formal/decoder_differential.py);
+reproduction procedure, identities and digests in
+[decoder-differential.md](decoder-differential.md)).
+
+- **Method:** the full `repr` of the decoded `Option Program` is compared for
+  `parseProgram`, `decodeFunctionGraph` and `decodeProviderGraph`, between the
+  frozen reference model (`029d54f`) and the candidate.
+- **Corpus:** 1,322 distinct graphs, with SHA-256 `0ec4bb75…`:
+  - every graph passed to a subprocess during the release regression (1,252,
+    recorded by a scratch capture hook used for that run only);
+  - the release receipts;
+  - the repository's graph files and the graphs embedded in its Python tests.
+- **Supplements:** 41 tool-generated graphs, so that `try_alloc` and
+  `scalar_byte_read` also occur in accepted inputs.
+- **Variants:** 24 deterministic variants per base graph (seed 20261205):
+  - dropped, duplicated, swapped and reordered lines;
+  - missing and unexpected operands;
+  - invalid, shifted and boundary numerals, including 2^32, 2^64 and non-ASCII
+    digits;
+  - invalid identifiers and locations;
+  - wrong keywords, bad headers, whitespace, empty lines and truncated files;
+  - random lines.
+- **Extra inputs:** 400 random graphs, plus empty, minimal, oversized-line,
+  oversized-file and slot-limit inputs.
+- **Result:** 34,482 inputs (SHA-256 `6f7b7a57…`) give 103,446 comparisons,
+  all identical.
+  - Of the corpus graphs, 1,071 are accepted by at least one entry point.
+  - Every instruction and terminator keyword occurs in at least one accepted
+    input.
+
+An earlier development run over a wider set, which included scratch graphs,
+also found no difference: 103,698 comparisons.
+
+This is differential evidence over those inputs, not a proof of decoder
+equivalence.
+
+**Release tier on arm64 macOS:** 70 passed, 0 failed, 0 blocked.
+
+- **Receipts:** all 63 compared receipts are identical to the composition
+  baseline. Verdicts and graphs are unchanged.
+- **Production evidence:** unchanged (production-function 4).
+- **Snapshot:** equals the working tree, except the Keel alignment-binding plan
+  (§7, documentation only).
+- **Load:** the run took 4,432 s at a load average of 17–19 from other
+  sessions on the machine, so its total is not comparable with earlier runs.
+- **Model build inside the release run:** 131–142 s, against 1,610 s and
+  1,707 s in the two previous qualifications.
+- **Earlier failed attempt:** the first attempt failed 6 CTest checks because
+  the capture hook broke Python 3.13 start-up. The hook was fixed and the
+  whole tier rerun.
+
+**Cold compile of `ResourceCFG`.** Three alternating, sequential repetitions on
+an Apple M1 Max (10 cores, 32 GB), macOS 26.6.2, with the verified Lean 4.19.0
+toolchain. Other sessions kept the load average between 13 and 19.
+
+| Model | Wall | CPU (user + sys) | Peak memory |
+|---|---|---|---|
+| Reference (`029d54f`) | 1,792–3,072 s | 1,115–1,404 s | 8.0–8.8 GB |
+| Candidate | 139–148 s | 186–199 s | 1.2–1.4 GB |
+
+The reference's wall time varies with load and memory pressure; its system
+time reached 666 s.
+
+**Decoder execution.** Runtime decoding speed is unchanged:
+
+- The 33,582 development inputs took 251.9 s with the reference and 251.7 s
+  with the candidate (6 shards).
+- The official run took 147.6 s and 124.0 s under varying load.
+
 ## Checked provider composition (2026-12-05)
 
 [Checked provider composition](composition.md) adds two checks:
