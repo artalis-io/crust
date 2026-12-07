@@ -42,14 +42,16 @@ def check(label, ok, detail=""):
 tool = ["otool", "-L"] if platform.system() == "Darwin" else ["ldd"]
 linked = subprocess.run([*tool, str(opts.crust)], capture_output=True, text=True).stdout
 check("no Python or Lean library linked", not re.search(r"python|libpython|lean|libleanshared", linked, re.I),
-      ", ".join(sorted({Path(l.split()[0]).name for l in linked.splitlines()[1:] if l.strip()})))
+      ", ".join(sorted({Path(l.split()[0]).name for l in
+                            linked.splitlines()[1 if platform.system() == "Darwin" else 0:] if l.strip()})))
 
 # Static: no process creation in the sources compiled into `crust`.
 sources = [root / "src/frontend" / f for f in ("frontend.cpp", "native_route.cpp", "lowering.hpp", "database.cpp",
                                               "headers.cpp")] + \
           [root / "src/admission" / f for f in ("audit_consumer.hpp", "direct_return.hpp", "link_interface.hpp",
                                                 "unused_enum.hpp")] + \
-          [root / "src/kernel" / f for f in ("kernel.cpp", "reader.cpp", "scalar_cfg.cpp")]
+          [root / "src/kernel" / f for f in ("kernel.cpp", "reader.cpp", "scalar_cfg.cpp")] + \
+          [root / "src/correspondence" / f for f in ("correspondence.cpp", "correspondence.hpp")]
 pattern = re.compile(r"\b(fork|vfork|execv|execve|execvp|execl|execlp|posix_spawn|posix_spawnp|popen|system)\s*\(")
 offending = [f"{p.name}:{n}" for p in sources if p.exists() for n, line in enumerate(p.read_text().splitlines(), 1)
              if pattern.search(line) and not line.strip().startswith("//")]

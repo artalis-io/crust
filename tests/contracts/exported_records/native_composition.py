@@ -35,6 +35,8 @@ import importlib.util
 import json
 import random
 import re
+import platform
+import os
 import statistics
 import subprocess
 import sys
@@ -212,15 +214,18 @@ def main():
                 print(f"ok   {origin}: {verdict} (native and Lean, every exit)")
 
         # Native performance on the base pairs: the binary alone, repeated.
+        # Portable measurement: wall time around the process, and the children's peak
+        # resident memory (ru_maxrss: bytes on macOS, kilobytes on Linux).
         samples, peak = [], 0
         for _ in range(20):
             for pid, a, b in files[:len(BASE)]:
-                run = subprocess.run(["/usr/bin/time", "-l", opts.kernel, "--compose", a, b],
-                                     capture_output=True, text=True, timeout=600)
-                real = float(re.search(r"([\d.]+) real", run.stderr).group(1))
-                rss = int(re.search(r"(\d+)\s+maximum resident set size", run.stderr).group(1))
-                samples.append(real)
-                peak = max(peak, rss)
+                started = time.monotonic()
+                child = subprocess.Popen([opts.kernel, "--compose", a, b], stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL)
+                _, _, usage = os.wait4(child.pid, 0)
+                child.returncode = 0  # reaped here; keep Popen from waiting again
+                samples.append(time.monotonic() - started)
+                peak = max(peak, usage.ru_maxrss * (1 if platform.system() == "Darwin" else 1024))
         throughput_start = time.monotonic()
         for pid, a, b in files:
             subprocess.run([opts.kernel, "--compose", a, b], capture_output=True, timeout=600)

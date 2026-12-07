@@ -341,9 +341,20 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
 
 // ----------------------------------------------------------- compiler identity
 
+// The module (executable or shared library) that defines `symbol`.
+const void *loadedBase(const void *symbol) {
+  Dl_info info;
+  return dladdr(symbol, &info) ? info.dli_fbase : nullptr;
+}
+const void *selfBase();
 std::string loadedPath(const void *symbol) {
   Dl_info info;
-  if (!dladdr(symbol, &info) || !info.dli_fname) return {};
+  if (!dladdr(symbol, &info)) return {};
+#ifdef __linux__
+  // glibc may name the main executable "" or argv[0]: use the kernel's record.
+  if (info.dli_fbase && info.dli_fbase == selfBase()) return realPath("/proc/self/exe").value_or("");
+#endif
+  if (!info.dli_fname || !*info.dli_fname) return {};
   return realPath(info.dli_fname).value_or("");
 }
 
@@ -368,6 +379,9 @@ std::optional<std::string> builtinDigest(const std::string &resource) {
   return sha(listing);
 }
 
+std::optional<Refusal> compilerIdentity(llvm::json::Object &identity);
+const void *selfBase() { return loadedBase(reinterpret_cast<const void *>(&compilerIdentity)); }
+
 std::optional<Refusal> compilerIdentity(llvm::json::Object &identity) {
   const std::string version = getClangFullVersion();
   const auto clangCpp = loadedPath(reinterpret_cast<const void *>(&clang::getClangFullVersion));
@@ -377,26 +391,45 @@ std::optional<Refusal> compilerIdentity(llvm::json::Object &identity) {
     return Refusal{"the linked Clang is not the pinned 22.1.8: " + version, "infrastructure"};
   if (clangCpp.empty() || llvmLib.empty() || !resource)
     return Refusal{"the linked compiler libraries or its builtin headers cannot be located", "infrastructure"};
-  const auto clangDigest = fileDigest(clangCpp), llvmDigest = fileDigest(llvmLib);
+  const std::string expectClang = expectedClangCpp + std::strlen("crust-expected-clang-cpp:");
+  const std::string expectLLVM = expectedLLVM + std::strlen("crust-expected-llvm:");
+  const std::string expectBuiltins = expectedBuiltins + std::strlen("crust-expected-builtins:");
+  // LLVM is a shared library (its digest was recorded at build time), or, where
+  // the distribution ships only component archives (the LLVM release archives
+  // for Linux), linked statically: then the build records "static", and the
+  // loaded LLVM must be this executable's own copy or the digested libclang-cpp.
+  const bool staticLLVM = expectLLVM == "static";
+  const auto llvmBase = loadedBase(reinterpret_cast<const void *>(&llvm::sys::getDefaultTargetTriple));
+  const auto clangBase = loadedBase(reinterpret_cast<const void *>(&clang::getClangFullVersion));
+  const bool inSelf = llvmBase && llvmBase == selfBase();
+  if (staticLLVM && !inSelf && llvmBase != clangBase)
+    return Refusal{"compiler identity differs from the identity recorded at build time: libllvm (statically linked at "
+                   "build time, loaded from " + llvmLib + ")", "infrastructure"};
+  const auto clangDigest = fileDigest(clangCpp);
+  const auto llvmDigest = staticLLVM ? std::optional<std::string>("static") : fileDigest(llvmLib);
   auto builtins = builtinDigest(*resource);
   if (!clangDigest || !llvmDigest || !builtins)
     return Refusal{"the linked compiler libraries or builtin headers cannot be read", "infrastructure"};
   const auto clangSha = *clangDigest, llvmSha = *llvmDigest;
-  const std::string expectClang = expectedClangCpp + std::strlen("crust-expected-clang-cpp:");
-  const std::string expectLLVM = expectedLLVM + std::strlen("crust-expected-llvm:");
-  const std::string expectBuiltins = expectedBuiltins + std::strlen("crust-expected-builtins:");
   identity = llvm::json::Object{
       {"compiler", "in-process Clang (libclang-cpp), no external compiler process"},
       {"clang_version", version},
       {"llvm_version", LLVM_VERSION_STRING},
       {"libclang_cpp", llvm::json::Object{{"path", clangCpp}, {"sha256", clangSha}}},
-      {"libllvm", llvm::json::Object{{"path", llvmLib}, {"sha256", llvmSha}}},
+      {"libllvm", staticLLVM ? llvm::json::Object{{"path", llvmLib},
+                                                  {"linkage", inSelf ? "static, in this executable"
+                                                                              : "static, in libclang-cpp"}}
+                             : llvm::json::Object{{"path", llvmLib}, {"sha256", llvmSha}}},
       {"resource_dir", *resource},
       {"builtin_headers_sha256", *builtins},
       {"build_provenance", CRUST_BUILD_PROVENANCE},
-      {"linkage", "dynamic; identity bound to the libraries recorded when this executable was built"}};
-  if (clangSha != expectClang || llvmSha != expectLLVM || *builtins != expectBuiltins)
-    return Refusal{"compiler identity differs from the identity recorded at build time", "infrastructure"};
+      {"linkage", "identity bound to the libraries and headers recorded when this executable was built"}};
+  std::string differing;
+  if (clangSha != expectClang) differing += " libclang-cpp";
+  if (llvmSha != expectLLVM) differing += " libllvm";
+  if (*builtins != expectBuiltins) differing += " builtin-headers";
+  if (!differing.empty())
+    return Refusal{"compiler identity differs from the identity recorded at build time:" + differing, "infrastructure"};
   return std::nullopt;
 }
 

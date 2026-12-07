@@ -13,6 +13,10 @@ set(_crust_resource_dir "${LLVM_LIBRARY_DIR}/clang/${LLVM_VERSION_MAJOR}")
 file(SHA256 "${_crust_clang_cpp}" _crust_clang_cpp_sha256)
 if(_crust_llvm_library)
   file(SHA256 "${_crust_llvm_library}" _crust_llvm_sha256)
+else()
+  # No shared LLVM (component archives, as in the LLVM release archives for Linux):
+  # LLVM is linked statically into this executable.
+  set(_crust_llvm_sha256 "static")
 endif()
 file(GLOB_RECURSE _crust_builtin_headers RELATIVE "${_crust_resource_dir}/include" "${_crust_resource_dir}/include/*")
 list(SORT _crust_builtin_headers)
