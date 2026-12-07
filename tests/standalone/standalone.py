@@ -363,6 +363,30 @@ if opts.environment == "sandbox":
         real = os.path.realpath(target)
         run = subprocess.run(["/usr/bin/sandbox-exec", "-f", str(probe), "/bin/cat", real], capture_output=True, text=True)
         environment[label] = "unreadable" if run.returncode != 0 else "readable"
+    # The isolation controls themselves: the same profile, with a probe program
+    # admitted in place of the executable, must block what it claims to block.
+    def isolation_probe(program, args):
+        profile = W / "tmp" / f"isolation-{Path(program).name}.sb"
+        profile.write_text(sandbox_profile(executable=program).replace('(literal "/")', '(literal "/") (subpath "/bin")', 1))
+        return subprocess.run(["/usr/bin/sandbox-exec", "-f", str(profile), program, *args], capture_output=True,
+                              text=True, env={"PATH": ""}, timeout=60)
+
+    # A subshell around a builtin creates a process without executing a program.
+    fork = ["-c", "( echo spawned ); true"]
+    spawned = isolation_probe("/bin/bash", fork)
+    check("isolation control: process creation is denied in the sandbox", "spawned" not in spawned.stdout,
+          {"exit": spawned.returncode, "stderr": spawned.stderr[-120:]})
+    outside = subprocess.run(["/bin/bash", *fork], capture_output=True, text=True)
+    check("isolation control: the same command creates a process outside (positive)", "spawned" in outside.stdout)
+    connect = ["-v", "-z", "-w", "2", "127.0.0.1", "9"]
+    net = isolation_probe("/usr/bin/nc", connect)
+    net_outside = subprocess.run(["/usr/bin/nc", *connect], capture_output=True, text=True, timeout=60)
+    check("isolation control: network access is denied in the sandbox (outside, the connection is attempted)",
+          "not permitted" in net.stderr.lower() and "not permitted" not in net_outside.stderr.lower(),
+          {"inside": net.stderr.strip()[-100:], "outside": net_outside.stderr.strip()[-100:]})
+    write = isolation_probe("/usr/bin/touch", [str(Path.home() / ".crust-standalone-probe")])
+    check("isolation control: writing outside the scratch directories is denied",
+          write.returncode != 0 and not (Path.home() / ".crust-standalone-probe").exists(), {"exit": write.returncode})
     for inv in INVOCATIONS:
         standalone[inv["id"]], _, _ = run_sandbox(inv["id"], inv["argv"])
     # Dependency controls.
@@ -427,6 +451,25 @@ else:
     base = [opts.engine, "run", "--rm", "--network", "none", "--cap-drop", "ALL", "--read-only", "--tmpfs", "/tmp",
             "--user", "10001:10001", "-v", f"{W}:{W}"]
     limit = "prlimit --nproc=0:0"
+    # The isolation controls themselves, in the same container configuration.
+    def in_image(script):
+        return subprocess.run([*base, image, "/bin/sh", "-c", script], capture_output=True, text=True, timeout=300)
+
+    # A subshell followed by another command forces a fork (no exec optimization).
+    spawned = in_image(f"{limit} /bin/sh -c '( echo spawned ); true' 2>&1; true")
+    check("isolation control: process creation is denied under the verification limit", "spawned" not in spawned.stdout,
+          spawned.stdout[-160:])
+    unlimited = in_image("/bin/sh -c '( echo spawned ); true'")
+    check("isolation control: the same command creates a process without the limit (positive)",
+          "spawned" in unlimited.stdout)
+    interfaces = in_image("ls /sys/class/net")
+    check("isolation control: no network interface other than loopback", interfaces.stdout.split() == ["lo"],
+          interfaces.stdout.split())
+    readonly = in_image("touch /usr/probe 2>&1; echo rc=$?")
+    check("isolation control: the root filesystem is read-only", "rc=0" not in readonly.stdout, readonly.stdout[-120:])
+    user = in_image("id -u; grep CapEff /proc/self/status")
+    check("isolation control: unprivileged user with no effective capabilities",
+          user.stdout.split()[:1] == ["10001"] and user.stdout.strip().endswith("0000000000000000"), user.stdout.split())
     run = subprocess.run([*base, image, "/bin/sh", str(W / "run.sh"), str(CRUST), limit], capture_output=True, text=True,
                          timeout=7200)
     check("standalone runner completed", run.returncode == 0, run.stderr[-300:] if run.returncode else None)
