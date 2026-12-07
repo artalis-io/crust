@@ -218,6 +218,16 @@ def inventory():
                               ("bitnet-aligned-free", "bitnet"), ("keel-buf-destroy", "keel"))
     ]
     checks += [
+        # N4: the native route where neither Python nor Lean is installed (Linux: a
+        # container image without them, no network; macOS: a sandbox in which they
+        # are unreadable), against the same executable and the Python/Lean route
+        # outside. Platform tier: the environment is platform-specific.
+        dict(id="platform/standalone-native-route", tier="platform", group="standalone", needs=["lean", "build"],
+             platforms=["Darwin", "Linux"],
+             run="python3 tests/standalone/standalone.py --crust {crust} --driver {driver} --lean {lean} "
+                 "--work {work}/standalone-bundle --results {results}/standalone",
+             note="N4 standalone qualification of the native configured route: no Python, Lean, external compiler, "
+                  "repository, network or process creation; qualification evidence, native_checked"),
         # Platform tier: the Keel cases are recorded against the macOS SDK's system
         # headers, so the check is qualified on Darwin only (blocked elsewhere).
         dict(id="platform/native-correspondence-interfaces", tier="platform", group="contracts",

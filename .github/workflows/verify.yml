@@ -78,3 +78,27 @@ jobs:
       - name: Platform security checks (model cache, as the unprivileged runner user)
         run: |
           python3 ci/qualification.py --tier platform --group formal --lean "$LEAN" --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal-platform.json"
+  standalone:
+    # N4: the native configured route in a container image with no Python, Lean or
+    # compiler, no network and process creation denied. The references (the same
+    # executable and the Python/Lean route) run on the runner.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install qualified LLVM and Lean
+        run: |
+          curl --fail --location --retry 3 "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/$LLVM_ARCHIVE" -o "$RUNNER_TEMP/$LLVM_ARCHIVE"
+          echo "$LLVM_SHA256  $RUNNER_TEMP/$LLVM_ARCHIVE" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/llvm" && tar -xf "$RUNNER_TEMP/$LLVM_ARCHIVE" --strip-components=1 -C "$RUNNER_TEMP/llvm"
+          curl --fail --location --retry 3 "https://github.com/leanprover/lean4/releases/download/v4.19.0/$LEAN_ARCHIVE" -o "$RUNNER_TEMP/$LEAN_ARCHIVE"
+          sudo install -d -m 755 -o root -g root /crust-toolchain
+          sudo tar -xf "$RUNNER_TEMP/$LEAN_ARCHIVE" -C /crust-toolchain
+          sudo chown -R root:root /crust-toolchain/lean-4.19.0-linux
+          echo "LEAN=/crust-toolchain/lean-4.19.0-linux/bin/lean" >> "$GITHUB_ENV"
+          echo "CRUST_LEAN_MODEL_CACHE=$(mktemp -d)/lean-models" >> "$GITHUB_ENV"
+      - name: Configure and build (release)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/llvm" \
+            -DCMAKE_C_COMPILER="$RUNNER_TEMP/llvm/bin/clang" -DCMAKE_CXX_COMPILER="$RUNNER_TEMP/llvm/bin/clang++"
+          cmake --build build --parallel
+      - run: python3 ci/qualification.py --tier platform --group standalone --lean "$LEAN" --llvm "$RUNNER_TEMP/llvm" --build build --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/standalone.json"

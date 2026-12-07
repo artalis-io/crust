@@ -374,6 +374,57 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## N4 standalone qualification of the native route (2026-12-07, local, uncommitted)
+
+`platform/standalone-native-route` runs the native configured route where
+neither Python nor Lean is installed and compares it with two references run
+outside: the same executable, and the Python/Lean route. See
+[native-standalone.md](native-standalone.md). The proposed `native_verified`
+class is in [native-verified-proposal.md](native-verified-proposal.md); it is
+not active.
+
+**Coverage.**
+
+- 49 `verify` cases: allocator-instance providers, factories and
+  consumed-record providers, including `no_validity_check` and
+  `validity_voided`;
+- 3 same-unit `compose` pairs;
+- 10 coordinated correspondence corruptions through `crust correspond`;
+- 5 infrastructure controls;
+- dependency controls: corrupted `libclang-cpp`, both re-signed and unsigned;
+  missing `libclang-cpp`; a missing builtin header; both identity records
+  patched.
+
+**macOS arm64, sandbox:** Python, Lean, the repository and the driver are
+unreadable, and process creation and the network are denied.
+
+- Release regression check: 80 of 80 checks pass:
+  - 21 `native_checked`, 22 `rejected`, 14 `unsupported`;
+  - each standalone receipt equals the outside receipt;
+  - every verify case agrees with the Python/Lean route;
+  - no dependency control yields `native_checked`.
+- Peak memory, sanitizer build: 187 MB median, inside the sandbox and outside
+  alike.
+- Release build, separately: 80 of 80 checks pass.
+  - End to end: 281 ms median.
+  - Compiler identity: 262 ms.
+  - Correspondence: 2.6 ms parse and 3.8 ms check.
+  - Lowering: 4.2 ms; kernel: 0.1 ms.
+  - Peak memory: 69 MB.
+
+**Linux:** a hosted job, `standalone`, runs the same check in an
+`ubuntu:24.04` image with only the C library headers added. The image has no
+network, all capabilities dropped, a read-only root and an unprivileged user,
+and process creation is denied. **Not yet run:** it requires pushing these
+changes.
+
+**Release tier on arm64 macOS:** 80 passed, 0 failed, 0 blocked, in 6,174 s.
+
+- The snapshot equals the working tree, apart from this record.
+- All 64 receipts and N2's native-route report are identical to N2's
+  qualification.
+- Production evidence is unchanged.
+
 ## N3 independent native source correspondence (2026-12-07, local, uncommitted)
 
 The `crust_correspondence` library (`src/correspondence/`) checks, natively and
