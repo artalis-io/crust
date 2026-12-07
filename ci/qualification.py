@@ -167,6 +167,10 @@ def inventory():
                  "--lean {lean} --results {results}/native_route",
              note="N2 native configured route against the qualified route at every shared level; adversarial controls; "
                   "native_checked is not production evidence"),
+        dict(id="contracts/native-correspondence-boundary", tier="self-contained", group="contracts", needs=["build"],
+             run="python3 tests/contracts/native_correspondence/boundary.py "
+                 "--library {build}/src/correspondence/libcrust_correspondence.a",
+             note="N3 architectural boundary: no lowering, audit or kernel dependency, direct or transitive"),
         dict(id="contracts/native-correspondence-frozen-reference", tier="self-contained", group="contracts",
              needs=["build", "llvm"],
              run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit}",

@@ -1,0 +1,2712 @@
+// Independent native source correspondence (N3). See correspondence.hpp.
+//
+// A line-for-line port of src/contracts/allocator_correspondence.py (check),
+// record_members.py, entry_premises.py and composition_correspondence.py over
+// Clang's JSON AST of a separately parsed translation unit. The order in which
+// obligations are evaluated is the Python checker's, so that both can emit the
+// same per-obligation trace. Layout facts that the Python checker obtains from
+// separate probe compilations are taken from this library's own ASTContext,
+// under the same spelling restrictions.
+#include "correspondence.hpp"
+#include "clang/AST/ASTContext.h"
+#include "clang/AST/Decl.h"
+#include "clang/AST/Expr.h"
+#include "clang/AST/RecordLayout.h"
+#include "clang/AST/RecursiveASTVisitor.h"
+#include "llvm/ADT/StringExtras.h"
+#include "llvm/Support/SHA256.h"
+#include "llvm/Support/raw_ostream.h"
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <regex>
+#include <set>
+
+namespace crust::correspondence {
+namespace {
+using llvm::json::Array;
+using llvm::json::Object;
+using llvm::json::Value;
+
+// ------------------------------------------------------------- refusals
+
+struct Structural {};
+struct Explicit {
+  std::string message;
+};
+struct MoreChoices {};
+[[noreturn]] void structural() { throw Structural{}; }
+[[noreturn]] void refuse(const std::string &m) { throw Explicit{m}; }
+
+// ------------------------------------------------- Python-like values (V)
+
+struct V {
+  // Big: a Python integer outside int64, kept exactly as its canonical decimal in `s`.
+  enum Kind { Null, Bool, Int, Str, List, Big } kind = Null;
+  bool b = false;
+  int64_t i = 0;
+  std::string s;
+  std::vector<V> l;
+  V() = default;
+  V(std::nullptr_t) {}
+  V(bool v) : kind(Bool), b(v) {}
+  V(int v) : kind(Int), i(v) {}
+  V(int64_t v) : kind(Int), i(v) {}
+  V(unsigned v) : kind(Int), i(v) {}
+  V(size_t v) : kind(Int), i(static_cast<int64_t>(v)) {}
+  V(const char *v) : kind(Str), s(v) {}
+  V(std::string v) : kind(Str), s(std::move(v)) {}
+  V(std::initializer_list<V> v) : kind(List), l(v) {}
+  static V list(std::vector<V> v) {
+    V out;
+    out.kind = List;
+    out.l = std::move(v);
+    return out;
+  }
+  bool isNull() const { return kind == Null; }
+  bool isList() const { return kind == List; }
+  bool numeric() const { return kind == Bool || kind == Int; }
+  int64_t num() const { return kind == Bool ? int64_t(b) : i; }
+  const V &operator[](size_t k) const {
+    if (kind != List || k >= l.size()) structural();
+    return l[k];
+  }
+  size_t size() const {
+    if (kind != List) structural();
+    return l.size();
+  }
+  // Python truthiness.
+  bool truthy() const {
+    switch (kind) {
+    case Null: return false;
+    case Bool: return b;
+    case Int: return i != 0;
+    case Str: return !s.empty();
+    case List: return !l.empty();
+    case Big: return true;
+    }
+    return false;
+  }
+};
+bool operator==(const V &a, const V &b) {
+  if (a.numeric() && b.numeric()) return a.num() == b.num();
+  if (a.kind != b.kind) return false;
+  switch (a.kind) {
+  case V::Null: return true;
+  case V::Str:
+  case V::Big: return a.s == b.s;
+  case V::List: return a.l == b.l;
+  default: return false;
+  }
+}
+bool operator!=(const V &a, const V &b) { return !(a == b); }
+V slice(const V &v, size_t from) {
+  if (!v.isList()) structural();
+  std::vector<V> out;
+  for (size_t k = from; k < v.l.size(); ++k) out.push_back(v.l[k]);
+  return V::list(std::move(out));
+}
+Value toJson(const V &v, const std::map<std::string, std::string> *names = nullptr) {
+  switch (v.kind) {
+  case V::Null: return nullptr;
+  case V::Bool: return v.b;
+  case V::Int: return v.i;
+  case V::Str:
+    if (names) {
+      if (auto it = names->find(v.s); it != names->end()) return it->second;
+    }
+    return v.s;
+  case V::List: {
+    Array a;
+    for (const auto &x : v.l) a.push_back(toJson(x, names));
+    return a;
+  }
+  case V::Big: return "int:" + v.s;  // the trace's spelling of an integer outside int64 (both checkers)
+  }
+  return nullptr;
+}
+
+// An insertion-ordered map with V keys (Python dict semantics).
+struct VMap {
+  std::vector<std::pair<V, V>> items;
+  V *find(const V &k) {
+    for (auto &[key, value] : items)
+      if (key == k) return &value;
+    return nullptr;
+  }
+  const V *find(const V &k) const {
+    for (const auto &[key, value] : items)
+      if (key == k) return &value;
+    return nullptr;
+  }
+  bool contains(const V &k) const { return find(k) != nullptr; }
+  void set(const V &k, V v) {
+    if (auto *p = find(k)) *p = std::move(v);
+    else items.push_back({k, std::move(v)});
+  }
+  const V &at(const V &k) const {
+    if (auto *p = find(k)) return *p;
+    structural();
+  }
+  void erase(const V &k) {
+    items.erase(std::remove_if(items.begin(), items.end(), [&](const auto &kv) { return kv.first == k; }), items.end());
+  }
+  size_t size() const { return items.size(); }
+  bool hasValue(const V &v) const {
+    for (const auto &kv : items)
+      if (kv.second == v) return true;
+    return false;
+  }
+};
+struct VSet {
+  std::vector<V> items;
+  bool contains(const V &k) const { return std::find(items.begin(), items.end(), k) != items.end(); }
+  void add(const V &k) {
+    if (!contains(k)) items.push_back(k);
+  }
+  void discard(const V &k) { items.erase(std::remove(items.begin(), items.end(), k), items.end()); }
+  size_t size() const { return items.size(); }
+  bool empty() const { return items.empty(); }
+};
+
+// ----------------------------------------------------- JSON access (dict)
+
+const Object &O(const Value &v) {
+  const auto *o = v.getAsObject();
+  if (!o) structural();
+  return *o;
+}
+const Value &K(const Value &n, llvm::StringRef key) {
+  const auto *v = O(n).get(key);
+  if (!v) structural();
+  return *v;
+}
+const Value *G(const Value &n, llvm::StringRef key) {
+  const auto *o = n.getAsObject();
+  return o ? o->get(key) : nullptr;
+}
+std::string S(const Value &v) {
+  auto s = v.getAsString();
+  if (!s) structural();
+  return s->str();
+}
+std::string KS(const Value &n, llvm::StringRef key) { return S(K(n, key)); }
+std::optional<std::string> GS(const Value &n, llvm::StringRef key) {
+  const auto *v = G(n, key);
+  if (!v) return std::nullopt;
+  auto s = v->getAsString();
+  if (!s) return std::nullopt;
+  return s->str();
+}
+bool is(const Value &n, llvm::StringRef key, llvm::StringRef value) {
+  auto s = GS(n, key);
+  return s && *s == value;
+}
+bool truthyKey(const Value &n, llvm::StringRef key) {
+  const auto *v = G(n, key);
+  if (!v) return false;
+  if (auto b = v->getAsBoolean()) return *b;
+  if (auto s = v->getAsString()) return !s->empty();
+  if (auto i = v->getAsInteger()) return *i != 0;
+  return v->kind() != Value::Null;
+}
+const Array &A(const Value &v) {
+  const auto *a = v.getAsArray();
+  if (!a) structural();
+  return *a;
+}
+const Array &inner(const Value &n) { return A(K(n, "inner")); }
+const Array &innerOr(const Value &n) {
+  static const Array none;
+  const auto *v = G(n, "inner");
+  if (!v) return none;
+  return A(*v);
+}
+const Value &child(const Value &n) {
+  const auto &in = inner(n);
+  if (in.size() != 1) structural();
+  return in[0];
+}
+std::string qual(const Value &n) { return KS(K(n, "type"), "qualType"); }
+std::string kindOf(const Value &n) { return KS(n, "kind"); }
+// Python int() of a string, over the graph reader's ASCII alphabet: an optional
+// sign, then decimal digits with single underscores allowed between digits.
+// Anything else is a ValueError (structural). The value is exact: integers
+// outside int64 become V::Big.
+V pyintV(llvm::StringRef text) {
+  size_t k = 0;
+  bool negative = false;
+  if (!text.empty() && (text[0] == '-' || text[0] == '+')) negative = text[0] == '-', k = 1;
+  std::string digits;
+  bool lastDigit = false;
+  for (; k < text.size(); ++k) {
+    const char c = text[k];
+    if (c >= '0' && c <= '9') digits += c, lastDigit = true;
+    else if (c == '_' && lastDigit && k + 1 < text.size() && text[k + 1] >= '0' && text[k + 1] <= '9') lastDigit = false;
+    else structural();
+  }
+  if (digits.empty()) structural();
+  const auto first = digits.find_first_not_of('0');
+  digits = first == std::string::npos ? "0" : digits.substr(first);
+  // int64: |value| <= 9223372036854775807 (the minimum is representable too).
+  static const std::string limit = "9223372036854775807";
+  const bool fits = digits.size() < limit.size() || (digits.size() == limit.size() && digits <= limit) ||
+                    (negative && digits == "9223372036854775808");
+  if (!fits) {
+    V big;
+    big.kind = V::Big;
+    big.s = (negative && digits != "0" ? "-" : "") + digits;
+    return big;
+  }
+  if (negative && digits == "9223372036854775808") return V(INT64_MIN);
+  const int64_t magnitude = std::stoll(digits);
+  return V(negative ? -magnitude : magnitude);
+}
+// The same value, saturated to int64, for comparisons against small bounds
+// (where saturation preserves every outcome).
+int64_t saturate(const V &v) {
+  if (v.kind == V::Big) return v.s[0] == '-' ? INT64_MIN : INT64_MAX;
+  return v.num();
+}
+int64_t pyintStr(const std::string &s) { return saturate(pyintV(s)); }
+// int() of a JSON AST value (a decimal string or a number).
+V pyintJ(const Value &v) {
+  if (auto i = v.getAsInteger()) return V(*i);
+  auto s = v.getAsString();
+  if (!s) structural();
+  return pyintV(*s);
+}
+int64_t pyint(const Value &v) { return saturate(pyintJ(v)); }
+const Value &strip(const Value &start, std::initializer_list<const char *> kinds = {}) {
+  const Value *n = &start;
+  for (;;) {
+    bool more = kindOf(*n) == "ParenExpr";
+    if (!more)
+      if (auto cast = GS(*n, "castKind"))
+        for (const char *k : kinds)
+          if (*cast == k) more = true;
+    if (!more) return *n;
+    n = &child(*n);
+  }
+}
+
+std::string sha(llvm::StringRef bytes) { return llvm::toHex(llvm::SHA256::hash(llvm::arrayRefFromStringRef(bytes)), true); }
+
+// Python's str.split() and str.splitlines() over ASCII text (the reader refuses
+// any other byte): the whitespace and line-break sets of Python's str type.
+bool pySpace(char c) { return c == ' ' || (c >= '\t' && c <= '\r') || (c >= 0x1c && c <= 0x1f); }
+bool pyLineBreak(char c) { return c == '\n' || c == '\r' || c == '\v' || c == '\f' || (c >= 0x1c && c <= 0x1e); }
+std::vector<std::string> words(llvm::StringRef line) {
+  std::vector<std::string> out;
+  size_t k = 0;
+  while (k < line.size()) {
+    while (k < line.size() && pySpace(line[k])) ++k;
+    size_t start = k;
+    while (k < line.size() && !pySpace(line[k])) ++k;
+    if (k > start) out.push_back(line.substr(start, k - start).str());
+  }
+  return out;
+}
+std::vector<llvm::StringRef> splitlines(llvm::StringRef text) {
+  std::vector<llvm::StringRef> out;
+  size_t start = 0, k = 0;
+  while (k < text.size()) {
+    if (!pyLineBreak(text[k])) {
+      ++k;
+      continue;
+    }
+    out.push_back(text.slice(start, k));
+    k += (text[k] == '\r' && k + 1 < text.size() && text[k + 1] == '\n') ? 2 : 1;
+    start = k;
+  }
+  if (start < text.size()) out.push_back(text.substr(start));
+  return out;
+}
+V wordsV(const std::vector<std::string> &w, size_t from = 0) {
+  std::vector<V> out;
+  for (size_t k = from; k < w.size(); ++k) out.push_back(V(w[k]));
+  return V::list(std::move(out));
+}
+// ------------------------------------------------------ the AST session
+
+struct NodeIndex : clang::RecursiveASTVisitor<NodeIndex> {
+  std::map<std::string, const clang::Decl *> decls;
+  std::map<std::string, const clang::Stmt *> stmts;
+  std::vector<const clang::RecordDecl *> records;
+  static std::string id(const void *p) { return "0x" + llvm::utohexstr(reinterpret_cast<uint64_t>(p), true); }
+  bool shouldVisitImplicitCode() const { return true; }
+  bool VisitDecl(clang::Decl *d) {
+    decls[id(d)] = d;
+    if (auto *r = llvm::dyn_cast<clang::RecordDecl>(d))
+      if (r->isCompleteDefinition()) records.push_back(r);
+    return true;
+  }
+  bool VisitStmt(clang::Stmt *s) {
+    stmts[id(s)] = s;
+    return true;
+  }
+};
+
+}  // namespace
+
+struct Session::Impl {
+  clang::ASTContext &ctx;
+  std::string data;
+  Value ast = nullptr;
+  NodeIndex index;
+  std::map<std::string, std::string> names;  // AST id -> stable name (traces)
+
+  Impl(clang::ASTContext &ctx, std::string source) : ctx(ctx), data(std::move(source)) {
+    std::string dump;
+    llvm::raw_string_ostream out(dump);
+    ctx.getTranslationUnitDecl()->dump(out, /*Deserialize=*/false, clang::ADOF_JSON);
+    out.flush();
+    auto parsed = llvm::json::parse(dump);
+    if (parsed) ast = std::move(*parsed);
+    else llvm::consumeError(parsed.takeError());
+    index.TraverseDecl(ctx.getTranslationUnitDecl());
+    nameNodes(ast);
+  }
+  void nameNodes(const Value &n) {
+    if (const auto *o = n.getAsObject()) {
+      const auto id = o->getString("id");
+      const auto kind = o->getString("kind");
+      if (id && kind && !names.count(id->str())) {
+        const Value *pos = o->get("loc");
+        if (!pos || !pos->getAsObject() || pos->getAsObject()->empty())
+          if (const auto *range = o->getObject("range")) pos = range->get("begin");
+        std::string offset;
+        if (pos && pos->getAsObject())
+          if (auto off = pos->getAsObject()->getInteger("offset")) offset = std::to_string(*off);
+        names[id->str()] = kind->str() + ":" + o->getString("name").value_or("").str() + ":" + offset;
+      }
+      for (const auto &kv : *o)
+        if (kv.second.getAsObject() || kv.second.getAsArray()) nameNodes(kv.second);
+    } else if (const auto *a = n.getAsArray()) {
+      for (const auto &x : *a) nameNodes(x);
+    }
+  }
+
+  // ------------------------------------------------ layout evidence
+  // The values the Python checker obtains from separate probe compilations of
+  // the unchanged source, taken from this session's own ASTContext under the
+  // same spelling restrictions.
+
+  int64_t intBits() const { return static_cast<int64_t>(ctx.getTypeSize(ctx.IntTy)); }
+  int64_t pointerBits() const { return static_cast<int64_t>(ctx.getTypeSize(ctx.VoidPtrTy)); }
+
+  static bool spelledForProbe(const std::string &t) {
+    static const std::regex object(R"([A-Za-z_][\w *]*(\[\d+\])*)");
+    static const std::regex function(R"([A-Za-z_][\w ]*\**\s*\(\*\)\([\w *,]*\))");
+    return std::regex_match(t, object) || std::regex_match(t, function);
+  }
+  // Whether a probe unit that includes the source could name the type at file
+  // scope: every named type in it is declared at file scope; complete; no VLA.
+  bool fileScopeNameable(clang::QualType t) const {
+    t = t.getCanonicalType().isNull() ? t : t;
+    std::function<bool(clang::QualType)> ok = [&](clang::QualType q) -> bool {
+      if (q.isNull()) return false;
+      if (q->isVariablyModifiedType()) return false;
+      if (const auto *td = q->getAs<clang::TypedefType>())
+        if (!td->getDecl()->getDeclContext()->getRedeclContext()->isTranslationUnit()) return false;
+      if (const auto *p = q->getAs<clang::PointerType>()) return ok(p->getPointeeType());
+      if (const auto *a = ctx.getAsArrayType(q)) return ok(a->getElementType());
+      if (const auto *f = q->getAs<clang::FunctionProtoType>()) {
+        for (auto p : f->getParamTypes())
+          if (!ok(p)) return false;
+        return ok(f->getReturnType());
+      }
+      if (const auto *r = q->getAsTagDecl())
+        return r->getDeclContext()->getRedeclContext()->isTranslationUnit() &&
+               (r->getIdentifier() || r->getTypedefNameForAnonDecl());
+      return true;
+    };
+    return ok(t);
+  }
+  int64_t probe(clang::QualType t, const std::string &spelled, bool alignment) const {
+    if (!spelledForProbe(spelled)) refuse("unsupported sizeof operand");
+    if (!fileScopeNameable(t) || t->isIncompleteType() || t->isFunctionType())
+      refuse("sizeof operand not established by the configured compiler");
+    return alignment ? ctx.getTypeAlignInChars(t).getQuantity() : ctx.getTypeSizeInChars(t).getQuantity();
+  }
+  const clang::FieldDecl *field(const Value &f) const {
+    auto it = index.decls.find(KS(f, "id"));
+    if (it == index.decls.end()) structural();
+    return llvm::dyn_cast<clang::FieldDecl>(it->second);
+  }
+  const clang::RecordDecl *recordOf(const Value &r) const {
+    auto it = index.decls.find(KS(r, "id"));
+    if (it == index.decls.end()) structural();
+    const auto *rd = llvm::dyn_cast<clang::RecordDecl>(it->second);
+    if (!rd) structural();
+    return rd;
+  }
+  // `__builtin_offsetof(type_name, member[.member])` in bytes.
+  int64_t offsetOf(const clang::RecordDecl *record, const std::string &typeName, const std::string &path) const {
+    static const std::regex type(R"([A-Za-z_]\w*( [A-Za-z_]\w*)?)");
+    static const std::regex member(R"([A-Za-z_]\w*(\.[A-Za-z_]\w*)?)");
+    if (!std::regex_match(typeName, type) || !std::regex_match(path, member)) refuse("unsupported offsetof operand");
+    int64_t offset = 0;
+    const clang::RecordDecl *current = record;
+    llvm::StringRef rest = path;
+    while (!rest.empty()) {
+      auto [name, tail] = rest.split('.');
+      const clang::FieldDecl *found = nullptr;
+      for (const auto *f : current->fields())
+        if (f->getName() == name) found = f;
+      if (!found) refuse("sizeof operand not established by the configured compiler");
+      offset += static_cast<int64_t>(ctx.getFieldOffset(found) / ctx.getCharWidth());
+      rest = tail;
+      if (!rest.empty()) {
+        current = found->getType()->getAsRecordDecl();
+        if (!current || !current->isCompleteDefinition())
+          refuse("sizeof operand not established by the configured compiler");
+      }
+    }
+    return offset;
+  }
+
+  // record_members.member_type
+  static std::optional<std::string> memberType(const Value &f, const std::vector<std::string> &descriptorTypes) {
+    const auto &ty = K(f, "type");
+    const auto spelled = KS(ty, "qualType");
+    const auto plain = GS(ty, "desugaredQualType").value_or(spelled);
+    for (const auto &d : descriptorTypes)
+      if (spelled == d || plain == d) return std::string("desc");
+    static const std::map<std::string, std::string> integers{{"int", "int"},     {"unsigned int", "uint"},
+                                                             {"long", "long"},   {"unsigned long", "ulong"},
+                                                             {"long long", "llong"}, {"unsigned long long", "ullong"}};
+    if (auto it = integers.find(plain); it != integers.end()) return it->second;
+    static const std::regex qualified(R"(\*\s*(const|volatile|restrict))");
+    if (!plain.empty() && plain.back() == '*' && plain.find('(') == std::string::npos &&
+        !std::regex_search(plain, qualified))
+      return std::string("ptr");
+    return std::nullopt;
+  }
+
+  struct Layout {
+    V row, members, recordId, fields;
+  };
+  static V member4(const std::string &k, int64_t bits, int64_t offset, int64_t align) {
+    return V{V(k), V(bits), V(offset), V(align)};
+  }
+  static V rowOf(int64_t size, int64_t align, int64_t pointerBits, const std::vector<V> &members) {
+    std::vector<V> row{V("typed_record"), V("0"), V(std::to_string(size)), V(std::to_string(align)),
+                       V(std::to_string(pointerBits))};
+    for (const auto &m : members)
+      row.push_back(V(m[0].s + ":" + std::to_string(m[1].i) + ":" + std::to_string(m[2].i) + ":" +
+                      std::to_string(m[3].i)));
+    return V::list(std::move(row));
+  }
+
+  // record_members.record_layout (tag is "struct X").
+  Layout recordLayout(const std::string &tag, const std::vector<std::string> &descriptorTypes) const {
+    std::vector<const Value *> found;
+    for (const auto &d : inner(ast))
+      if (is(d, "kind", "RecordDecl") && is(d, "tagUsed", "struct") &&
+          "struct " + GS(d, "name").value_or("") == tag && truthyKey(d, "completeDefinition"))
+        found.push_back(&d);
+    if (found.size() != 1) structural();
+    const auto &record = *found[0];
+    const auto &fields = innerOr(record);
+    bool ok = !fields.empty();
+    for (const auto &f : fields)
+      ok = ok && is(f, "kind", "FieldDecl") && truthyKey(f, "name") && !truthyKey(f, "isBitfield") && !G(f, "inner") &&
+           memberType(f, descriptorTypes);
+    if (!ok) refuse("unsupported record representation");
+    // tx.record_layouts(source)[tag]: one complete layout of that tag in the unit.
+    std::vector<const clang::RecordDecl *> laid;
+    for (const auto *r : index.records)
+      if (r->isStruct() && "struct " + r->getName().str() == tag && !r->getName().empty()) laid.push_back(r);
+    if (laid.size() != 1) structural();
+    const auto &layout = ctx.getASTRecordLayout(laid[0]);
+    const int64_t size = static_cast<int64_t>(ctx.toBits(layout.getSize()));
+    const int64_t align = static_cast<int64_t>(ctx.toBits(layout.getAlignment()));
+    std::vector<int64_t> offsets;
+    for (unsigned k = 0; k < layout.getFieldCount(); ++k) offsets.push_back(static_cast<int64_t>(layout.getFieldOffset(k)));
+    const int64_t intAlign = static_cast<int64_t>(ctx.getTypeAlign(ctx.IntTy));
+    bool valid = offsets.size() == fields.size() && size % 8 == 0 && align % 8 == 0 && intAlign % 8 == 0;
+    for (auto o : offsets) valid = valid && o % 8 == 0;
+    if (!valid) refuse("invalid complete record layout");
+    std::vector<std::string> spelled;
+    for (const auto &f : fields) spelled.push_back(qual(f));
+    for (const auto &s : spelled)
+      if (!spelledForProbe(s)) refuse("unsupported sizeof operand");
+    std::vector<V> members;
+    for (size_t k = 0; k < fields.size(); ++k) {
+      const auto *fd = field(fields[k]);
+      if (!fd) structural();
+      const auto width = probe(fd->getType(), spelled[k], false), fieldAlign = probe(fd->getType(), spelled[k], true);
+      members.push_back(member4(*memberType(fields[k], descriptorTypes), width * 8, offsets[k] / 8, fieldAlign));
+    }
+    for (const auto &m : members) {
+      const bool pointer = m[0].s == "ptr" || m[0].s == "desc";
+      if (pointer ? m[1].i != pointerBits() : (m[1].i != 16 && m[1].i != 32 && m[1].i != 64))
+        refuse("unsupported member width");
+    }
+    V row;
+    const bool allInt = std::all_of(members.begin(), members.end(),
+                                    [&](const V &m) { return m[0].s == "int" && m[1].i == intBits(); });
+    if (allInt) {
+      std::vector<V> r{V("integer_record"), V("0"), V(std::to_string(size / 8)), V(std::to_string(align / 8)),
+                       V(std::to_string(intAlign / 8))};
+      for (auto o : offsets) r.push_back(V(std::to_string(o / 8)));
+      row = V::list(std::move(r));
+    } else {
+      std::vector<V> r{V("typed_record"), V("0"), V(std::to_string(size / 8)), V(std::to_string(align / 8)),
+                       V(std::to_string(pointerBits()))};
+      for (const auto &m : members)
+        r.push_back(V(m[0].s + ":" + std::to_string(m[1].i) + ":" + std::to_string(m[2].i) + ":" +
+                      std::to_string(m[3].i)));
+      row = V::list(std::move(r));
+    }
+    std::vector<V> ids;
+    for (const auto &f : fields) ids.push_back(V(KS(f, "id")));
+    return {row, V::list(std::move(members)), V(KS(record, "id")), V::list(std::move(ids))};
+  }
+
+  // record_members.designator_struct
+  std::optional<std::vector<const Value *>> designatorStruct(const std::string &spelling) const {
+    if (spelling.rfind("struct ", 0) != 0 || (!spelling.empty() && spelling.back() == '*') ||
+        spelling.find('[') != std::string::npos)
+      return std::nullopt;
+    const auto tag = spelling.substr(7);
+    std::vector<const Value *> defs;
+    for (const auto &d : inner(ast))
+      if (is(d, "kind", "RecordDecl") && is(d, "tagUsed", "struct") && GS(d, "name") == tag &&
+          truthyKey(d, "completeDefinition"))
+        defs.push_back(&d);
+    if (defs.size() != 1) return std::nullopt;
+    std::vector<const Value *> fields;
+    for (const auto &c : innerOr(*defs[0]))
+      if (kindOf(c) != "FullComment") fields.push_back(&c);
+    static const std::regex fnptr(R"([^()]*\(\*\)\(.*\))");
+    if (fields.empty()) return std::nullopt;
+    for (const auto *f : fields)
+      if (!is(*f, "kind", "FieldDecl") || !truthyKey(*f, "name") || truthyKey(*f, "isBitfield") ||
+          !std::regex_match(qual(*f), fnptr))
+        return std::nullopt;
+    return fields;
+  }
+
+  struct Container {
+    V row, members, ids, every;
+  };
+  // record_members.container_layout
+  Container containerLayout(const Value &record, const std::string &typeName,
+                            const std::vector<std::string> &descriptorTypes, const VSet &ownedIds, bool exported) const {
+    std::vector<const Value *> fields;
+    for (const auto &c : innerOr(record))
+      if (kindOf(c) != "FullComment") fields.push_back(&c);
+    bool ok = !fields.empty();
+    for (const auto *f : fields) {
+      ok = ok && is(*f, "kind", "FieldDecl") && truthyKey(*f, "name") && !truthyKey(*f, "isBitfield");
+      for (const auto &c : innerOr(*f)) ok = ok && kindOf(c) == "FullComment";
+    }
+    if (!ok) refuse("unsupported record representation");
+    const auto *rd = recordOf(record);
+    std::map<std::string, int64_t> offsets;
+    for (const auto *f : fields) offsets[KS(*f, "name")] = offsetOf(rd, typeName, KS(*f, "name"));
+    const auto recordType = clang::QualType(ctx.getCanonicalTagType(rd));
+    const int64_t size = probe(recordType, typeName, false), align = probe(recordType, typeName, true);
+    std::vector<V> every;
+    for (const auto *f : fields)
+      every.push_back(V{V(KS(*f, "id")), V(KS(*f, "name")), V(offsets[KS(*f, "name")]),
+                        V(GS(K(*f, "type"), "desugaredQualType").value_or(qual(*f)))});
+    auto plainOf = [](const Value &f) { return GS(K(f, "type"), "desugaredQualType").value_or(qual(f)); };
+    auto unmodeled = [&](const Value &f) {
+      const auto plain = plainOf(f);
+      return ((plain.rfind("struct ", 0) == 0 || plain.rfind("union ", 0) == 0) && plain.back() != '*') ||
+             plain.find('[') != std::string::npos;
+    };
+    std::map<std::string, std::vector<const Value *>> flat;
+    if (exported)
+      for (const auto *f : fields)
+        if (auto in = designatorStruct(plainOf(*f))) flat[KS(*f, "id")] = *in;
+    if (!flat.empty()) {
+      struct Item {
+        V key;
+        std::optional<V> member;  // complete member for a designator; none for a plain field
+      };
+      std::vector<Item> result;
+      for (const auto *f : fields) {
+        const auto id = KS(*f, "id");
+        if (auto it = flat.find(id); it != flat.end()) {
+          for (const auto *g : it->second) {
+            const auto path = KS(*f, "name") + "." + KS(*g, "name");
+            const auto where = offsetOf(rd, typeName, path);
+            const auto t = field(*g)->getType();
+            const auto spelled = qual(*g);
+            result.push_back({V{V(id), V(KS(*g, "id"))},
+                              member4("fn", probe(t, spelled, false) * 8, where, probe(t, spelled, true))});
+          }
+        } else if (!unmodeled(*f)) {
+          result.push_back({V(id), std::nullopt});
+        } else {
+          refuse("unsupported nested member of an exported record");
+        }
+      }
+      std::vector<V> members, ids;
+      for (auto &item : result) {
+        if (!item.member) {
+          const Value *f = nullptr;
+          for (const auto *x : fields)
+            if (KS(*x, "id") == item.key.s) f = x;
+          auto kind = memberType(*f, descriptorTypes);
+          if (!kind) refuse("unsupported record representation");
+          if (ownedIds.contains(V(KS(*f, "id")))) {
+            if (*kind != "ptr") refuse("owned member is not a data pointer");
+            kind = "own";
+          }
+          const auto t = field(*f)->getType();
+          item.member = member4(*kind, probe(t, qual(*f), false) * 8, offsets[KS(*f, "name")], probe(t, qual(*f), true));
+        }
+        members.push_back(*item.member);
+        ids.push_back(item.key);
+      }
+      for (const auto &m : members) {
+        const bool pointer = m[0].s == "ptr" || m[0].s == "desc" || m[0].s == "own" || m[0].s == "fn";
+        if (pointer ? m[1].i != pointerBits() : (m[1].i != 16 && m[1].i != 32 && m[1].i != 64))
+          refuse("unsupported member width");
+      }
+      return {rowOf(size, align, pointerBits(), members), V::list(members), V::list(ids), V::list(every)};
+    }
+    std::vector<const Value *> modeled;
+    for (const auto *f : fields)
+      if (!unmodeled(*f)) modeled.push_back(f);
+    for (const auto *f : modeled)
+      if (!memberType(*f, descriptorTypes)) refuse("unsupported record representation");
+    std::vector<V> members, ids;
+    for (const auto *f : modeled) {
+      auto kind = *memberType(*f, descriptorTypes);
+      if (ownedIds.contains(V(KS(*f, "id")))) {
+        if (kind != "ptr") refuse("owned member is not a data pointer");
+        kind = "own";
+      }
+      const auto t = field(*f)->getType();
+      members.push_back(member4(kind, probe(t, qual(*f), false) * 8, offsets[KS(*f, "name")], probe(t, qual(*f), true)));
+      ids.push_back(V(KS(*f, "id")));
+    }
+    for (const auto &m : members) {
+      const bool pointer = m[0].s == "ptr" || m[0].s == "desc" || m[0].s == "own";
+      if (pointer ? m[1].i != pointerBits() : (m[1].i != 16 && m[1].i != 32 && m[1].i != 64))
+        refuse("unsupported member width");
+    }
+    return {rowOf(size, align, pointerBits(), members), V::list(members), V::list(ids), V::list(every)};
+  }
+
+  // The size of a container named by typedef or tag.
+  int64_t containerSize(const Value &record, const std::string &typeName) const {
+    return probe(clang::QualType(ctx.getCanonicalTagType(recordOf(record))), typeName, false);
+  }
+  // `sizeof(T)` of a UnaryExprOrTypeTraitExpr node.
+  int64_t sizeofNode(const Value &n) const {
+    auto it = index.stmts.find(KS(n, "id"));
+    if (it == index.stmts.end()) structural();
+    const auto *e = llvm::dyn_cast<clang::UnaryExprOrTypeTraitExpr>(it->second);
+    if (!e || !e->isArgumentType()) structural();
+    return probe(e->getArgumentType(), KS(K(n, "argType"), "qualType"), false);
+  }
+
+  Outcome check(const std::string &name, const std::string &graph, const Array &declarations,
+                const std::string &filesSha, Object *trace);
+  Outcome composition(const Object &pRow, const std::string &pGraph, const Object &cRow, const std::string &cGraph,
+                      const Array &contracts);
+};
+
+// ------------------------------------------------------------------ check
+
+Outcome Session::Impl::check(const std::string &name, const std::string &graph, const Array &declarations,
+                             const std::string &filesSha, Object *trace) {
+  Array needs, pathsTrace;
+  std::vector<std::pair<V, V>> bindingTrace;
+  std::string context = "setup";
+  auto need = [&](bool test, const std::string &message) {
+    if (trace) needs.push_back(Array{message, test, context});
+    if (!test) refuse(message);
+  };
+  Outcome outcome;
+  V resultV;
+  Value resultJson = nullptr;
+  try {
+    if (ast.kind() == Value::Null) structural();
+    need(sha(data) == filesSha, "source changed during allocator correspondence");
+    // decls = {d["id"]: d for d in ast["inner"] if "id" in d}
+    std::map<std::string, const Value *> decls;
+    for (const auto &d : inner(ast))
+      if (auto id = GS(d, "id"); id && !decls.count(*id)) decls[*id] = &d;
+    for (const auto &d : inner(ast))
+      if (auto id = GS(d, "id")) decls[*id] = &d;
+    std::vector<std::pair<std::string, int64_t>> confirmed;
+
+    auto line = [&](const Value &n) -> int64_t {
+      const auto &pos = K(K(n, "range"), "begin");
+      need(G(pos, "offset") && !G(pos, "spellingLoc") && !G(pos, "expansionLoc"), "unsupported macro evaluation site");
+      const auto offset = O(pos).getInteger("offset");
+      if (!offset || *offset < 0) structural();
+      const size_t end = std::min(static_cast<size_t>(*offset), data.size());
+      return static_cast<int64_t>(std::count(data.begin(), data.begin() + static_cast<long>(end), '\n')) + 1;
+    };
+    auto ref = [&](const Value &start) -> std::string {
+      const auto &n = strip(start, {"LValueToRValue", "FunctionToPointerDecay"});
+      need(kindOf(n) == "DeclRefExpr", "expected direct binding");
+      return KS(K(n, "referencedDecl"), "id");
+    };
+
+    // ---- declared interface ----
+    std::map<std::string, const Value *> rows;
+    for (const auto &d : declarations) rows[KS(d, "function")] = &d;
+    std::vector<const Value *> acquires, releases;
+    for (const auto &r : declarations) {
+      if (is(r, "effect", "allocator_acquire")) acquires.push_back(&r);
+      if (is(r, "effect", "allocator_release")) releases.push_back(&r);
+    }
+    if (acquires.size() != 1 || releases.size() != 1) structural();
+    const auto &acquire = *acquires[0];
+    const auto &release = *releases[0];
+    if (!rows.count(name)) structural();
+    const auto &caller = *rows[name];
+    const bool provider = is(caller, "effect", "consumed_record");
+    const bool factory = is(caller, "effect", "exported_record");
+    {
+      const auto *param = G(caller, "parameter");
+      need(provider || factory ||
+               (is(caller, "effect", "scalar_function") && param && param->getAsArray() && !param->getAsArray()->empty()),
+           "expected a closed descriptor caller or consumed-record provider");
+    }
+    need(is(caller, "evidence", "definition"), "expected a checked definition");
+    const bool copyPreserves = KS(K(acquire, "parameter"), "copy") == "same_instance";
+
+    auto interface = [&](const Value &row, const std::string &result, size_t arity) {
+      std::vector<const Value *> named;
+      for (const auto &kv : decls)
+        if (is(*kv.second, "kind", "FunctionDecl") && GS(*kv.second, "name") == KS(row, "function"))
+          named.push_back(kv.second);
+      // Python iterates decls.values() in AST order.
+      std::vector<const Value *> ordered;
+      for (const auto &d : inner(ast))
+        if (std::find(named.begin(), named.end(), &d) != named.end()) ordered.push_back(&d);
+      bool noBody = !ordered.empty();
+      for (const auto *d : ordered)
+        for (const auto &c : innerOr(*d))
+          if (kindOf(c) == "CompoundStmt") noBody = false;
+      need(noBody, "assumed allocator primitive has a definition in this translation unit");
+      std::set<std::vector<std::string>> types;
+      for (const auto *d : ordered) {
+        std::vector<const Value *> params, others;
+        for (const auto &c : innerOr(*d)) {
+          if (kindOf(c) == "ParmVarDecl") params.push_back(&c);
+          else if (kindOf(c) != "FullComment") others.push_back(&c);
+        }
+        const auto storage = GS(*d, "storageClass");
+        need(params.size() == arity && others.empty() && storage != "static" && storage != "extern" &&
+                 !truthyKey(*d, "variadic") && llvm::StringRef(qual(*d)).starts_with(result + "("),
+             "allocator primitive declaration mismatch");
+        std::vector<std::string> t;
+        for (const auto *p : params) t.push_back(qual(*p));
+        types.insert(t);
+      }
+      need(types.size() == 1, "inconsistent allocator primitive redeclarations");
+      std::set<std::string> ids;
+      for (const auto *d : ordered) ids.insert(KS(*d, "id"));
+      return std::make_pair(ids, *types.begin());
+    };
+    const auto acquired = interface(acquire, "void *", 2);
+    const auto releasedIface = interface(release, "void ", 3);
+    const std::set<std::string> &acqIds = acquired.first, &relIds = releasedIface.first;
+    const std::vector<std::string> &acqTypes = acquired.second, &relTypes = releasedIface.second;
+    const auto &a = K(acquire, "parameter");
+    const auto &r = K(release, "parameter");
+    auto at = [](const std::vector<std::string> &v, const Value &k) -> std::string {
+      auto i = k.getAsInteger();
+      if (!i) structural();
+      int64_t idx = *i < 0 ? static_cast<int64_t>(v.size()) + *i : *i;
+      if (idx < 0 || idx >= static_cast<int64_t>(v.size())) structural();
+      return v[static_cast<size_t>(idx)];
+    };
+    const auto descriptorPointer = at(acqTypes, K(a, "descriptor"));
+    need(llvm::StringRef(descriptorPointer).ends_with(" *") && at(relTypes, K(r, "descriptor")) == descriptorPointer &&
+             at(acqTypes, K(a, "size")) == "size_t" && at(relTypes, K(r, "size")) == "size_t" &&
+             at(relTypes, K(r, "base")) == "void *",
+         "allocator interface formals differ from contract");
+    const auto descriptorType = descriptorPointer.substr(0, descriptorPointer.size() - 2);
+
+    // ---- caller declaration ----
+    std::vector<const Value *> fns;
+    for (const auto &f : inner(ast))
+      if (is(f, "kind", "FunctionDecl") && GS(f, "name") == name) {
+        bool body = false;
+        for (const auto &c : innerOr(f)) body = body || kindOf(c) == "CompoundStmt";
+        if (body) fns.push_back(&f);
+      }
+    if (fns.size() != 1) structural();
+    const auto &fn = *fns[0];
+    std::vector<const Value *> params;
+    std::vector<const Value *> bodies;
+    for (const auto &c : inner(fn)) {
+      if (kindOf(c) == "ParmVarDecl") params.push_back(&c);
+      if (kindOf(c) == "CompoundStmt") bodies.push_back(&c);
+    }
+    if (bodies.size() != 1) structural();
+    const auto &body = *bodies[0];
+    const auto &begin = K(K(fn, "range"), "begin");
+    const auto &end = K(K(fn, "range"), "end");
+    {
+      bool ok = true;
+      for (const Value *pos : {&begin, &end, &K(fn, "loc")})
+        for (const char *k : {"includedFrom", "spellingLoc", "expansionLoc"}) ok = ok && !G(*pos, k);
+      ok = ok && G(begin, "offset") && G(end, "offset");
+      if (ok) {
+        const auto off = O(K(fn, "loc")).getInteger("offset");
+        if (!off) structural();
+        ok = llvm::StringRef(data).substr(static_cast<size_t>(*off)).starts_with(name);
+      }
+      need(ok, "caller definition is not located in the analysed source file");
+    }
+    {
+      const auto b = static_cast<size_t>(*O(begin).getInteger("offset"));
+      const auto e = static_cast<size_t>(*O(end).getInteger("offset"));
+      static const std::regex directive(R"((^|\n)[ \t]*#)");
+      const std::string text = data.substr(std::min(b, data.size()), e > b ? e - b : 0);
+      need(!std::regex_search(text, directive), "preprocessor directive inside the caller definition");
+    }
+
+    // entry: the provider's or factory's resolved contract.
+    struct Entry {
+      const Value *spec = nullptr;
+      std::string typeName;
+      V row, members, modeled;
+      int64_t descriptor = 0, owned = 0, extent = 0, size = 0;
+      std::string receiver, first;
+      std::optional<std::string> input;
+      VSet discarded;
+      std::vector<std::pair<std::string, std::string>> queries;  // id -> function (insertion order)
+      bool hasQuery(const std::string &id) const {
+        for (const auto &q : queries)
+          if (q.first == id) return true;
+        return false;
+      }
+    } entry;
+    std::vector<std::string> formals;
+    auto specKeys = [&](const Value &spec) {
+      std::set<std::string> keys;
+      for (const auto &kv : O(spec)) keys.insert(kv.first.str());
+      return keys;
+    };
+    auto resolveContainer = [&](const Value &spec, const char *what) -> std::pair<const Value *, std::string> {
+      std::vector<const Value *> named, tagged;
+      for (const auto &d : inner(ast)) {
+        if (is(d, "kind", "TypedefDecl") && GS(d, "name") == KS(spec, "container")) named.push_back(&d);
+        if (is(d, "kind", "RecordDecl") && is(d, "tagUsed", "struct") && GS(d, "name") == KS(spec, "container") &&
+            truthyKey(d, "completeDefinition"))
+          tagged.push_back(&d);
+      }
+      need(named.size() + tagged.size() == 1, std::string(what) + " container is not uniquely declared");
+      std::string recordId, typeName;
+      if (!named.empty()) {
+        std::vector<const Value *> targets;
+        for (const auto &c : innerOr(*named[0]))
+          if (kindOf(c) == "RecordType") targets.push_back(&c);
+        if (targets.size() != 1) structural();
+        recordId = KS(K(*targets[0], "decl"), "id");
+        typeName = KS(spec, "container");
+      } else {
+        recordId = KS(*tagged[0], "id");
+        typeName = "struct " + KS(spec, "container");
+      }
+      std::vector<const Value *> records;
+      for (const auto &d : inner(ast))
+        if (is(d, "kind", "RecordDecl") && GS(d, "id") == recordId && truthyKey(d, "completeDefinition") &&
+            is(d, "tagUsed", "struct"))
+          records.push_back(&d);
+      if (records.size() != 1) structural();
+      return {records[0], typeName};
+    };
+    auto fieldsByName = [&](const Value &record) {
+      std::map<std::string, const Value *> byName;
+      for (const auto &f : innerOr(record))
+        if (is(f, "kind", "FieldDecl")) byName[KS(f, "name")] = &f;
+      return byName;
+    };
+    auto countUses = [&](const Value &n, const std::string &decl) {
+      std::function<int64_t(const Value &)> uses = [&](const Value &x) -> int64_t {
+        int64_t here = is(x, "kind", "DeclRefExpr") && G(x, "referencedDecl") && GS(K(x, "referencedDecl"), "id") == decl;
+        for (const auto &c : innerOr(x)) here += uses(c);
+        return here;
+      };
+      return uses(n);
+    };
+    auto modeledIndex = [](const V &modeled, const V &id) -> std::optional<int64_t> {
+      for (size_t k = 0; k < modeled.l.size(); ++k)
+        if (modeled.l[k] == id) return static_cast<int64_t>(k);
+      return std::nullopt;
+    };
+    if (provider) {
+      const auto &spec = K(caller, "parameter");
+      need(specKeys(spec) == std::set<std::string>{"receiver", "container", "first_member", "alignment", "descriptor",
+                                                    "owned", "nullable", "extent"} &&
+               O(spec).getInteger("receiver") == 0 && params.size() == 1 &&
+               llvm::StringRef(qual(fn)).starts_with("void ("),
+           "provider declaration differs from its consumed-record contract");
+      auto [record, typeName] = resolveContainer(spec, "consumed");
+      auto byName = fieldsByName(*record);
+      need(byName.count(KS(spec, "first_member")) && byName.count(KS(spec, "descriptor")) &&
+               byName.count(KS(spec, "owned")) && byName.count(KS(spec, "extent")),
+           "consumed-record member is not declared");
+      VSet owned;
+      owned.add(V(KS(*byName[KS(spec, "owned")], "id")));
+      auto c = containerLayout(*record, typeName, {descriptorPointer}, owned, false);
+      const auto &first = c.every[0];
+      need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
+               qual(*params[0]) == KS(K(*byName[KS(spec, "first_member")], "type"), "qualType") + " *",
+           "formal is not the container's first member at offset 0");
+      auto di = modeledIndex(c.ids, V(KS(*byName[KS(spec, "descriptor")], "id")));
+      auto oi = modeledIndex(c.ids, V(KS(*byName[KS(spec, "owned")], "id")));
+      auto ei = modeledIndex(c.ids, V(KS(*byName[KS(spec, "extent")], "id")));
+      need(di && oi && ei, "consumed-record member is not modeled");
+      need(c.members[static_cast<size_t>(*di)][0] == V("desc") && qual(*byName[KS(spec, "extent")]) == "size_t",
+           "consumed-record member kinds differ from contract");
+      const auto receiver = KS(*params[0], "id");
+      need(countUses(body, receiver) == 1, "receiver formal used other than by its downcast");
+      entry.spec = &spec;
+      entry.typeName = typeName;
+      entry.row = c.row;
+      entry.members = c.members;
+      entry.modeled = c.ids;
+      entry.descriptor = *di;
+      entry.owned = *oi;
+      entry.extent = *ei;
+      entry.receiver = receiver;
+      entry.size = containerSize(*record, typeName);
+    } else if (factory) {
+      const auto &spec = K(caller, "parameter");
+      {
+        bool ok = specKeys(spec) == std::set<std::string>{"allocator", "discarded", "input", "container", "first_member",
+                                                         "alignment", "descriptor", "owned", "extent"};
+        if (ok) {
+          std::vector<int64_t> all{*O(spec).getInteger("allocator")};
+          for (const auto &d : A(K(spec, "discarded"))) all.push_back(*d.getAsInteger());
+          const auto input = O(spec).getInteger("input");
+          if (!input) structural();
+          if (*input >= 0) all.push_back(*input);
+          std::sort(all.begin(), all.end());
+          std::vector<int64_t> range;
+          for (size_t k = 0; k < params.size(); ++k) range.push_back(static_cast<int64_t>(k));
+          ok = all == range;
+          if (ok) {
+            const auto alloc = *O(spec).getInteger("allocator");
+            ok = qual(*params[static_cast<size_t>(alloc)]) == descriptorPointer;
+          }
+        }
+        need(ok, "factory declaration differs from its exported-record contract");
+      }
+      auto [record, typeName] = resolveContainer(spec, "exported");
+      auto byName = fieldsByName(*record);
+      need(byName.count(KS(spec, "first_member")) && byName.count(KS(spec, "descriptor")) &&
+               byName.count(KS(spec, "owned")) && byName.count(KS(spec, "extent")),
+           "exported-record member is not declared");
+      VSet owned;
+      owned.add(V(KS(*byName[KS(spec, "owned")], "id")));
+      auto c = containerLayout(*record, typeName, {descriptorPointer}, owned, true);
+      const auto &first = c.every[0];
+      need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
+               llvm::StringRef(qual(fn)).starts_with(KS(K(*byName[KS(spec, "first_member")], "type"), "qualType") + " *("),
+           "result is not the container's first member at offset 0");
+      auto di = modeledIndex(c.ids, V(KS(*byName[KS(spec, "descriptor")], "id")));
+      auto oi = modeledIndex(c.ids, V(KS(*byName[KS(spec, "owned")], "id")));
+      auto ei = modeledIndex(c.ids, V(KS(*byName[KS(spec, "extent")], "id")));
+      need(di && oi && ei, "exported-record member is not modeled");
+      need(c.members[static_cast<size_t>(*di)][0] == V("desc") && qual(*byName[KS(spec, "extent")]) == "size_t",
+           "exported-record member kinds differ from contract");
+      for (const auto &d : A(K(spec, "discarded")))
+        need(countUses(body, KS(*params[static_cast<size_t>(*d.getAsInteger())], "id")) == 1,
+             "discarded formal used other than by its discard");
+      const auto input = *O(spec).getInteger("input");
+      if (input >= 0) {
+        const auto &p = *params[static_cast<size_t>(input)];
+        need(countUses(body, KS(p, "id")) == 1 && llvm::StringRef(qual(p)).ends_with("*"),
+             "converted input used other than by its one conversion");
+      }
+      for (const auto &qrow : declarations) {
+        if (!is(qrow, "effect", "descriptor_query")) continue;
+        std::vector<const Value *> qdefs;
+        for (const auto &d : inner(ast))
+          if (is(d, "kind", "FunctionDecl") && GS(d, "name") == KS(qrow, "function")) {
+            bool b = false;
+            for (const auto &c2 : innerOr(d)) b = b || kindOf(c2) == "CompoundStmt";
+            if (b) qdefs.push_back(&d);
+          }
+        const Value expectParameter = Object{{"descriptor", 0}};
+        need(qdefs.size() == 1 && K(qrow, "parameter") == expectParameter, "descriptor query is not defined once");
+        const auto &qfn = *qdefs[0];
+        std::vector<const Value *> qparams, qbodies;
+        for (const auto &c2 : inner(qfn)) {
+          if (kindOf(c2) == "ParmVarDecl") qparams.push_back(&c2);
+          if (kindOf(c2) == "CompoundStmt") qbodies.push_back(&c2);
+        }
+        if (qbodies.size() != 1) structural();
+        const auto &qbody = *qbodies[0];
+        auto unconst = [](std::string s) {
+          size_t p;
+          while ((p = s.find("const ")) != std::string::npos) s.erase(p, 6);
+          return s;
+        };
+        need(qparams.size() == 1 && llvm::StringRef(qual(qfn)).starts_with("int (") &&
+                 unconst(qual(*qparams[0])) == descriptorPointer && innerOr(qbody).size() == 1 &&
+                 kindOf(innerOr(qbody)[0]) == "ReturnStmt",
+             "descriptor query is not a single returned predicate");
+        const auto formal = KS(*qparams[0], "id");
+        std::function<bool(const Value &)> pure = [&](const Value &n) -> bool {
+          const auto k = kindOf(n);
+          if (k == "DeclRefExpr") return KS(K(n, "referencedDecl"), "id") == formal;
+          if (k == "MemberExpr") return truthyKey(n, "isArrow") && pure(child(n));
+          if (k == "BinaryOperator") {
+            const auto op = KS(n, "opcode");
+            if (op != "&&" && op != "||") return false;
+            for (const auto &c2 : inner(n))
+              if (!pure(c2)) return false;
+            return true;
+          }
+          if (k == "UnaryOperator") return KS(n, "opcode") == "!" && pure(child(n));
+          if (k == "ImplicitCastExpr" || k == "ParenExpr") {
+            const auto cast = GS(n, "castKind");
+            static const std::set<std::string> allowed{"LValueToRValue", "PointerToBoolean", "NoOp",
+                                                       "IntegralToBoolean", "IntegralCast", "FunctionToPointerDecay"};
+            return (!cast || allowed.count(*cast)) && pure(child(n));
+          }
+          return false;
+        };
+        need(pure(child(innerOr(qbody)[0])), "descriptor query is not a pure predicate of its formal");
+        entry.queries.push_back({KS(qfn, "id"), KS(qrow, "function")});
+        for (const auto &d : inner(ast))
+          if (is(d, "kind", "FunctionDecl") && GS(d, "name") == KS(qrow, "function") && !entry.hasQuery(KS(d, "id")))
+            entry.queries.push_back({KS(d, "id"), KS(qrow, "function")});
+      }
+      entry.spec = &spec;
+      entry.typeName = typeName;
+      entry.row = c.row;
+      entry.members = c.members;
+      entry.modeled = c.ids;
+      entry.descriptor = *di;
+      entry.owned = *oi;
+      entry.extent = *ei;
+      entry.size = containerSize(*record, typeName);
+      entry.first = c.every[0][0].s;
+      if (input >= 0) entry.input = KS(*params[static_cast<size_t>(input)], "id");
+      for (const auto &d : A(K(spec, "discarded"))) entry.discarded.add(V(KS(*params[static_cast<size_t>(*d.getAsInteger())], "id")));
+      formals = {KS(*params[static_cast<size_t>(*O(spec).getInteger("allocator"))], "id")};
+    } else {
+      std::vector<int64_t> ordinals;
+      for (const auto &p : A(K(caller, "parameter"))) {
+        auto o = O(p).getInteger("allocator");
+        if (!o) structural();
+        ordinals.push_back(*o);
+      }
+      auto sorted = ordinals;
+      std::sort(sorted.begin(), sorted.end());
+      std::vector<int64_t> range;
+      for (size_t k = 0; k < params.size(); ++k) range.push_back(static_cast<int64_t>(k));
+      bool ok = sorted == range && llvm::StringRef(qual(fn)).starts_with("int (");
+      for (const auto *p : params) ok = ok && qual(*p) == descriptorPointer;
+      need(ok, "caller formals are not exactly the declared descriptors");
+      for (auto o : ordinals) {
+        if (o < 0 || o >= static_cast<int64_t>(params.size())) structural();
+        formals.push_back(KS(*params[static_cast<size_t>(o)], "id"));
+      }
+    }
+    auto isFormal = [&](const V &d) { return d.kind == V::Str && std::count(formals.begin(), formals.end(), d.s); };
+
+    auto literalSize = [&](const Value &start) -> int64_t {
+      const auto &n = strip(start, {"IntegralCast"});
+      if (kindOf(n) == "UnaryExprOrTypeTraitExpr") {
+        need(is(n, "name", "sizeof") && G(n, "argType") && !G(n, "inner"), "expected sizeof with a type operand");
+        const auto value = sizeofNode(n);
+        need(0 < value && value < (int64_t(1) << 31), "expected positive literal size");
+        const auto t = KS(K(n, "argType"), "qualType");
+        bool seen = false;
+        for (auto &kv : confirmed)
+          if (kv.first == t) kv.second = value, seen = true;
+        if (!seen) confirmed.push_back({t, value});
+        return value;
+      }
+      need(kindOf(n) == "IntegerLiteral" && 0 < pyint(K(n, "value")) && pyint(K(n, "value")) < (int64_t(1) << 31),
+           "expected positive literal size");
+      return pyint(K(n, "value"));
+    };
+    auto callTarget = [&](const Value &n) -> std::string {
+      need(kindOf(n) == "CallExpr", "expected direct call");
+      const auto &in = inner(n);
+      if (in.empty()) structural();
+      return ref(in[0]);
+    };
+
+    std::vector<std::string> typedTags;  // insertion-ordered set
+    VSet downcasts;
+    VSet ownedFields;
+    if (provider || factory) {
+      ownedFields.add(entry.modeled[static_cast<size_t>(entry.owned)]);
+    } else {
+      std::set<std::string> bodyLocals;
+      std::vector<V> found;
+      std::function<void(const Value &)> scan = [&](const Value &n) {
+        if (is(n, "kind", "VarDecl")) bodyLocals.insert(KS(n, "id"));
+        if (is(n, "kind", "BinaryOperator") && is(n, "opcode", "=")) {
+          const auto &in = inner(n);
+          if (in.size() != 2) structural();
+          const auto &dst = strip(in[0]);
+          if (kindOf(dst) == "MemberExpr" && truthyKey(dst, "isArrow") && llvm::StringRef(qual(dst)).ends_with("*") &&
+              qual(dst).find('(') == std::string::npos && qual(dst) != descriptorPointer) {
+            const auto &value = strip(in[1], {"BitCast", "LValueToRValue", "NoOp"});
+            bool acquired = false;
+            if (kindOf(value) == "CallExpr" && !innerOr(value).empty()) {
+              const auto &callee = strip(innerOr(value)[0], {"FunctionToPointerDecay"});
+              const auto *rd = G(callee, "referencedDecl");
+              acquired = rd && GS(*rd, "id") && acqIds.count(*GS(*rd, "id"));
+            }
+            if (acquired) found.push_back(V(KS(dst, "referencedMemberDecl")));
+            else if (kindOf(value) == "DeclRefExpr" && is(K(value, "referencedDecl"), "kind", "VarDecl"))
+              found.push_back(V{V("local?"), V(KS(dst, "referencedMemberDecl")), V(KS(K(value, "referencedDecl"), "id"))});
+          }
+        }
+        for (const auto &c : innerOr(n)) scan(c);
+      };
+      scan(body);
+      for (const auto &f : found) {
+        if (f.isList()) {
+          if (bodyLocals.count(f[2].s)) ownedFields.add(f[1]);
+        } else {
+          ownedFields.add(f);
+        }
+      }
+    }
+
+    auto layout = [&](const std::string &tag) -> Layout {
+      if ((provider || factory) && tag == entry.typeName) return {entry.row, entry.members, V(), entry.modeled};
+      auto l = recordLayout(tag, {descriptorPointer});
+      bool any = false;
+      for (const auto &f : l.fields.l) any = any || ownedFields.contains(f);
+      if (any) {
+        std::vector<V> members;
+        for (size_t k = 0; k < l.members.l.size(); ++k) {
+          V m = l.members.l[k];
+          if (ownedFields.contains(l.fields.l[k]) && m[0] == V("ptr")) m.l[0] = V("own");
+          members.push_back(m);
+        }
+        bool ok = l.row[0] == V("typed_record");
+        for (size_t k = 0; k < members.size(); ++k)
+          if (ownedFields.contains(l.fields.l[k])) ok = ok && members[k][0] == V("own");
+        need(ok, "unsupported owned member type");
+        std::vector<V> row(l.row.l.begin(), l.row.l.begin() + 5);
+        for (const auto &m : members)
+          row.push_back(V(m[0].s + ":" + std::to_string(m[1].i) + ":" + std::to_string(m[2].i) + ":" + std::to_string(m[3].i)));
+        l.row = V::list(row);
+        l.members = V::list(members);
+      }
+      return l;
+    };
+
+    // ---- the source paths ----
+    const auto &aParam = K(acquire, "parameter");
+    const auto &rParam = K(release, "parameter");
+    auto argIndex = [](const Value &p, const char *key) -> size_t {
+      auto i = O(p).getInteger(key);
+      if (!i || *i < 0) structural();
+      return static_cast<size_t>(*i);
+    };
+    std::vector<std::pair<std::vector<bool>, std::vector<V>>> paths;
+
+    auto sourcePath = [&](const std::vector<bool> &choiceList) -> std::vector<V> {
+      size_t cursor = 0;
+      auto next = [&]() -> std::optional<bool> {
+        if (cursor < choiceList.size()) return choiceList[cursor++];
+        return std::nullopt;
+      };
+      VSet descriptors;
+      for (const auto &f : formals) descriptors.add(V(f));
+      VSet owners;
+      VMap live;
+      std::vector<V> events;
+      VMap tags;
+      VMap locals;
+      VMap pointerAliases;
+      std::vector<std::string> entryChild;
+      VSet values, validated;
+
+      std::function<std::tuple<V, int64_t, V>(const Value &)> memberOf;
+      std::function<V(const Value &)> descriptorRef;
+      std::function<V(const Value &)> descriptorOperand;
+      memberOf = [&](const Value &start) -> std::tuple<V, int64_t, V> {
+        const auto &n = strip(start);
+        need(kindOf(n) == "MemberExpr" && truthyKey(n, "isArrow"), "unsupported member place");
+        const V owner(ref(child(n)));
+        need(owners.contains(owner) && tags.contains(owner), "member access through an untracked pointer");
+        auto l = layout(tags.at(owner).s);
+        if (std::find(typedTags.begin(), typedTags.end(), tags.at(owner).s) == typedTags.end())
+          typedTags.push_back(tags.at(owner).s);
+        const V member(KS(n, "referencedMemberDecl"));
+        int64_t idx = -1;
+        for (size_t k = 0; k < l.fields.l.size(); ++k)
+          if (l.fields.l[k] == member && idx < 0) idx = static_cast<int64_t>(k);
+        need(idx >= 0, "member of another record");
+        return {owner, idx, l.members};
+      };
+      descriptorRef = [&](const Value &n) -> V {
+        const auto &m = strip(n, {"LValueToRValue", "NoOp"});
+        if (kindOf(m) == "MemberExpr" && truthyKey(m, "isArrow")) {
+          auto [owner, idx, members] = memberOf(m);
+          need(members[static_cast<size_t>(idx)][0] == V("desc"), "descriptor operand is not a descriptor member");
+          events.push_back(V{V("dload"), owner, V(idx), V(line(m))});
+          return V{V("field"), V(events.size() - 1)};
+        }
+        if (kindOf(m) == "DeclRefExpr" && pointerAliases.contains(V(KS(K(m, "referencedDecl"), "id"))))
+          return pointerAliases.at(V(KS(K(m, "referencedDecl"), "id")));
+        return descriptorOperand(n);
+      };
+      auto nullConstant = [&](const Value &start) -> bool {
+        const Value *n = &strip(start, {"NullToPointer", "BitCast", "NoOp"});
+        if (kindOf(*n) == "CStyleCastExpr" && is(*n, "castKind", "NullToPointer") && qual(*n) == "void *")
+          n = &strip(child(*n));
+        return kindOf(*n) == "IntegerLiteral" && pyint(K(*n, "value")) == 0;
+      };
+      auto pointerConstant = [&](const Value &start) -> bool {
+        if (nullConstant(start)) return false;
+        const auto &n = strip(start, {"BitCast", "NoOp"});
+        const Value *target = nullptr;
+        if (is(n, "castKind", "ArrayToPointerDecay")) {
+          const auto &array = strip(child(n));
+          if (kindOf(array) == "StringLiteral") return true;
+          auto it = decls.find(ref(array));
+          target = it == decls.end() ? nullptr : it->second;
+        } else {
+          need(kindOf(n) == "UnaryOperator" && KS(n, "opcode") == "&", "unsupported pointer member operand");
+          auto it = decls.find(ref(child(n)));
+          target = it == decls.end() ? nullptr : it->second;
+        }
+        need(target != nullptr && kindOf(*target) == "VarDecl", "pointer operand is not a file-scope object");
+        return true;
+      };
+      auto scalar = [&](const Value &start) -> int64_t {
+        need(qual(start) == "int", "unsupported scalar type");
+        const auto &n = strip(start);
+        if (kindOf(n) == "BinaryOperator" && KS(n, "opcode") == "!=") {
+          const auto &in = inner(n);
+          if (in.size() != 2) structural();
+          for (int k = 0; k < 2; ++k) {
+            const auto &load = in[static_cast<size_t>(k)];
+            const auto &other = in[static_cast<size_t>(1 - k)];
+            if (is(load, "castKind", "LValueToRValue") && nullConstant(other)) {
+              auto [owner, idx, members] = memberOf(child(load));
+              need(members[static_cast<size_t>(idx)][0] == V("ptr"), "pointer test of a non-pointer member");
+              events.push_back(V{V("ptest"), owner, V(idx), V(line(n))});
+              return static_cast<int64_t>(events.size() - 1);
+            }
+          }
+          refuse("unsupported comparison");
+        }
+        need(is(n, "castKind", "LValueToRValue"), "unsupported scalar initializer");
+        auto [owner, idx, members] = memberOf(child(n));
+        need(members[static_cast<size_t>(idx)][0] != V("ptr"), "integer load of a pointer member");
+        events.push_back(V{V("load"), owner, V(idx), V(line(child(n)))});
+        return static_cast<int64_t>(events.size() - 1);
+      };
+      descriptorOperand = [&](const Value &start) -> V {
+        const auto &n = strip(start, {"LValueToRValue"});
+        if (kindOf(n) == "UnaryOperator" && KS(n, "opcode") == "&") {
+          const V d(ref(child(n)));
+          need(descriptors.contains(d) && !isFormal(d) && qual(child(n)) == descriptorType,
+               "descriptor operand is not a local descriptor");
+          return d;
+        }
+        const V d(ref(n));
+        need(isFormal(d), "descriptor operand is not a declared formal");
+        return d;
+      };
+      auto descriptorValue = [&](const Value &start) -> V {
+        const auto &n = strip(start, {"LValueToRValue"});
+        if (kindOf(n) == "UnaryOperator" && KS(n, "opcode") == "*") {
+          const V d(ref(child(n)));
+          return isFormal(d) ? d : V();
+        }
+        if (kindOf(n) == "DeclRefExpr") {
+          const V id(KS(K(n, "referencedDecl"), "id"));
+          if (descriptors.contains(id) && !isFormal(id)) return id;
+        }
+        return V();
+      };
+      std::function<void(const Value &)> inert = [&](const Value &n) {
+        const auto k = kindOf(n);
+        need((k != "CallExpr" && k != "BinaryOperator" && k != "CompoundAssignOperator") ||
+                 (k == "BinaryOperator" && KS(n, "opcode") != "="),
+             "effectful descriptor operand");
+        need(k != "UnaryOperator" || (KS(n, "opcode") != "++" && KS(n, "opcode") != "--"), "effectful descriptor operand");
+        if (k == "DeclRefExpr")
+          need(!owners.contains(V(KS(K(n, "referencedDecl"), "id"))), "descriptor write exposes a tracked pointer");
+        for (const auto &c : innerOr(n)) inert(c);
+      };
+      auto aliases = [&](const V &d, int64_t site) {
+        if (isFormal(d)) {
+          for (const auto &other : formals)
+            if (V(other) != d) events.push_back(V{V("invalidate"), V(other), V(site)});
+          for (const auto &f : formals) validated.discard(V(f));
+        }
+      };
+      auto owned = [&](const Value &n) -> V {
+        const auto &m = strip(n, {"LValueToRValue", "NoOp", "BitCast"});
+        if (kindOf(m) != "MemberExpr" || !truthyKey(m, "isArrow")) return V();
+        auto [owner, idx, members] = memberOf(m);
+        if (members[static_cast<size_t>(idx)][0] != V("own")) return V();
+        V token{V("child"), owner, V(idx)};
+        owners.add(token);
+        return token;
+      };
+      auto valueOf = [&](const Value &n) -> V {
+        need(qual(n) == "size_t", "scalar operand is not size_t");
+        const auto &m = strip(n, {"LValueToRValue"});
+        if (kindOf(m) == "DeclRefExpr" && values.contains(V(KS(K(m, "referencedDecl"), "id"))))
+          return V{V("v"), V(KS(K(m, "referencedDecl"), "id"))};
+        const auto &c = strip(n, {"IntegralCast"});
+        need(kindOf(c) == "IntegerLiteral" && pyint(K(c, "value")) >= 0, "unsupported scalar operand");
+        return V{V("c"), pyintJ(K(c, "value"))};
+      };
+      static const std::map<std::string, std::string> comparisons{{">", "gt"}, {">=", "ge"}, {"<", "lt"},
+                                                                  {"<=", "le"}, {"==", "eq"}, {"!=", "ne"}};
+      std::function<std::optional<bool>(const Value &)> condition = [&](const Value &t) -> std::optional<bool> {
+        const auto &t0 = strip(t);
+        const bool neg = kindOf(t0) == "UnaryOperator" && KS(t0, "opcode") == "!";
+        const auto &in = neg ? strip(child(t0)) : t0;
+        if (kindOf(in) == "CallExpr") {
+          const auto &args = inner(in);
+          if (args.empty()) structural();
+          const auto &callee = strip(args[0], {"FunctionToPointerDecay"});
+          const auto *rd = G(callee, "referencedDecl");
+          const auto id = rd ? GS(*rd, "id") : std::nullopt;
+          if (!id || !entry.hasQuery(*id)) return std::nullopt;
+          need(args.size() == 2, "descriptor query arity");
+          const V d = descriptorOperand(strip(args[1], {"NoOp"}));
+          auto ok = next();
+          if (!ok) throw MoreChoices{};
+          events.push_back(V{V("query"), d, V(line(in))});
+          if (*ok) validated.add(d);
+          return *ok != neg;
+        }
+        if (kindOf(in) == "BinaryOperator" && KS(in, "opcode") == "&&" && !neg) {
+          const auto &args = inner(in);
+          if (args.size() < 2) structural();
+          auto left = condition(args[0]);
+          need(left.has_value(), "unsupported conjunction operand");
+          if (!*left) return false;
+          auto right = condition(args[1]);
+          need(right.has_value(), "unsupported conjunction operand");
+          return *right;
+        }
+        if (kindOf(in) == "BinaryOperator" && comparisons.count(KS(in, "opcode"))) {
+          const auto &args = inner(in);
+          std::vector<V> operands;
+          for (const auto &x : args) operands.push_back(valueOf(x));
+          if (operands.size() != 2) structural();
+          auto ok = next();
+          if (!ok) throw MoreChoices{};
+          events.push_back(V{V("compare"), V(comparisons.at(KS(in, "opcode"))), operands[0], operands[1], V(line(in))});
+          return *ok != neg;
+        }
+        return std::nullopt;
+      };
+      auto acquisition = [&](const V &var, const Value &call, const V &dest) {
+        need(acqIds.count(callTarget(call)) && inner(call).size() == 3, "expected declared acquisition");
+        const auto &args = inner(call);
+        const auto &descArg = args[1 + argIndex(aParam, "descriptor")];
+        const V d = descriptorRef(descArg);
+        need(!factory || entry.queries.empty() || validated.contains(d),
+             "acquisition not preceded by the declared descriptor query");
+        const auto &sizeArg = args[1 + argIndex(aParam, "size")];
+        const auto &sized = strip(sizeArg, {"LValueToRValue"});
+        V size;
+        if (factory && kindOf(sized) == "DeclRefExpr" && values.contains(V(KS(K(sized, "referencedDecl"), "id"))))
+          size = V{V("v"), V(KS(K(sized, "referencedDecl"), "id"))};
+        else
+          size = V(literalSize(sizeArg));
+        owners.add(var);
+        auto ok = next();
+        if (!ok) throw MoreChoices{};
+        live.set(var, V(*ok));
+        for (auto &kv : live.items)
+          if (kv.first.isList() && kv.first.size() >= 2 && kv.first[1] == var) kv.second = V(false);
+        events.push_back(V{V("acquire"), var, d, size, V(line(call)), dest});
+      };
+
+      std::function<bool(const Value &)> visit = [&](const Value &n) -> bool {
+        const auto k = kindOf(n);
+        if (k == "CompoundStmt") {
+          for (const auto &c : innerOr(n))
+            if (visit(c)) return true;
+          return false;
+        }
+        if (factory && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid")) {
+          need(entry.discarded.contains(V(ref(child(n)))), "discard of an undeclared formal");
+          return false;
+        }
+        if (factory && k == "IfStmt") {
+          const auto &in = inner(n);
+          if (in.size() < 2) structural();
+          auto outcome = condition(in[0]);
+          if (outcome) {
+            if (*outcome) return visit(in[1]);
+            for (size_t j = 2; j < in.size(); ++j)
+              if (visit(in[j])) return true;
+            return false;
+          }
+        }
+        if (factory && k == "ReturnStmt") {
+          const auto &value = child(n);
+          if (nullConstant(value)) {
+            events.push_back(V{V("export_null"), V(line(n))});
+            return true;
+          }
+          const auto &address = strip(value);
+          need(kindOf(address) == "UnaryOperator" && KS(address, "opcode") == "&", "unsupported factory result");
+          const auto &m = strip(child(address));
+          need(kindOf(m) == "MemberExpr" && truthyKey(m, "isArrow") && KS(m, "referencedMemberDecl") == entry.first,
+               "result is not the container's first member");
+          const V owner(ref(child(m)));
+          need(owners.contains(owner) && tags.contains(owner) && tags.at(owner) == V(entry.typeName),
+               "result is not the constructed record");
+          events.push_back(V{V("export"), owner, V(line(n))});
+          return true;
+        }
+        if (k == "DeclStmt") {
+          const auto &v = child(n);
+          need(kindOf(v) == "VarDecl" && !truthyKey(v, "storageClass") && G(v, "init"), "unsupported automatic declaration");
+          const auto &init = child(v);
+          const V vid(KS(v, "id"));
+          if (factory && qual(v) == "size_t") {
+            const auto &cast = strip(init);
+            values.add(vid);
+            if (kindOf(cast) == "CStyleCastExpr" && is(cast, "castKind", "PointerToIntegral")) {
+              need(qual(cast) == "size_t" && entry.input && ref(child(cast)) == *entry.input, "unsupported converted input");
+              events.push_back(V{V("input"), vid, V(line(v))});
+            } else {
+              values.discard(vid);
+              const V operand_ = valueOf(init);
+              values.add(vid);
+              events.push_back(V{V("vset"), vid, operand_, V(line(v))});
+            }
+            return false;
+          }
+          if (factory && qual(v) == entry.typeName + " *") tags.set(vid, V(entry.typeName));
+          if (qual(v) == descriptorType) {
+            descriptors.add(vid);
+            const V src = descriptorValue(init);
+            if (!src.isNull() && copyPreserves) {
+              events.push_back(V{V("copy"), src, vid, V(line(v))});
+            } else {
+              inert(init);
+              events.push_back(V{V("invalidate"), vid, V(line(v))});
+            }
+            return false;
+          }
+          if (qual(v) == "int") {
+            locals.set(vid, V(scalar(init)));
+            return false;
+          }
+          if (qual(v) == descriptorPointer) {
+            pointerAliases.set(vid, descriptorRef(init));
+            return false;
+          }
+          const auto &cast = strip(init);
+          if (provider && kindOf(cast) == "CStyleCastExpr") {
+            need(tags.size() == 0 && is(cast, "castKind", "BitCast") && qual(v) == entry.typeName + " *" &&
+                     qual(cast) == qual(v) && ref(child(cast)) == entry.receiver,
+                 "unsupported consumed receiver downcast");
+            owners.add(vid);
+            tags.set(vid, V(entry.typeName));
+            live.set(vid, V(true));
+            V token{V("child"), vid, V(entry.owned)};
+            owners.add(token);
+            bool ok = true;
+            if (truthyKey(*entry.spec, "nullable")) {
+              auto choice = next();
+              if (!choice) throw MoreChoices{};
+              ok = *choice;
+            }
+            live.set(token, V(ok));
+            entryChild.push_back(vid.s);
+            downcasts.add(vid);
+            return false;
+          }
+          const V token = owned(init);
+          if (!token.isNull()) {
+            need(llvm::StringRef(qual(v)).ends_with("*") && !llvm::StringRef(qual(v)).starts_with("const"),
+                 "unsupported extraction");
+            owners.add(vid);
+            const auto *was = live.find(token);
+            live.set(vid, was ? *was : V(false));
+            live.set(token, V(false));
+            events.push_back(V{V("move"), token, vid, V(line(v))});
+            return false;
+          }
+          const auto &call = strip(init, {"BitCast"});
+          need(llvm::StringRef(qual(v)).ends_with("*") && !llvm::StringRef(qual(v)).starts_with("const") &&
+                   kindOf(call) == "CallExpr",
+               "unsupported local declaration");
+          static const std::regex tagged(R"(struct [A-Za-z_]\w* \*)");
+          if (std::regex_match(qual(v), tagged)) tags.set(vid, V(qual(v).substr(0, qual(v).size() - 2)));
+          acquisition(vid, call, V());
+          return false;
+        }
+        if (k == "BinaryOperator") {
+          need(KS(n, "opcode") == "=", "unsupported assignment");
+          const auto &in = inner(n);
+          if (in.size() != 2) structural();
+          const auto &dst = strip(in[0]);
+          const auto &rhs = in[1];
+          if (factory && kindOf(dst) == "DeclRefExpr" && values.contains(V(KS(K(dst, "referencedDecl"), "id")))) {
+            const V value = valueOf(rhs);
+            events.push_back(V{V("vset"), V(KS(K(dst, "referencedDecl"), "id")), value, V(line(dst))});
+            return false;
+          }
+          if (factory && kindOf(dst) == "MemberExpr" && !truthyKey(dst, "isArrow")) {
+            const auto &outer = strip(child(dst));
+            need(kindOf(outer) == "MemberExpr" && truthyKey(outer, "isArrow"), "unsupported nested member place");
+            const V owner(ref(child(outer)));
+            need(owners.contains(owner) && tags.contains(owner), "member access through an untracked pointer");
+            auto l = layout(tags.at(owner).s);
+            if (std::find(typedTags.begin(), typedTags.end(), tags.at(owner).s) == typedTags.end())
+              typedTags.push_back(tags.at(owner).s);
+            const V key{V(KS(outer, "referencedMemberDecl")), V(KS(dst, "referencedMemberDecl"))};
+            int64_t at = -1;
+            for (size_t j = 0; j < l.fields.l.size(); ++j)
+              if (l.fields.l[j] == key && at < 0) at = static_cast<int64_t>(j);
+            need(at >= 0 && l.members[static_cast<size_t>(at)][0] == V("fn"), "unsupported nested member");
+            const auto &target = strip(rhs, {"FunctionToPointerDecay"});
+            need(kindOf(target) == "DeclRefExpr" && is(K(target, "referencedDecl"), "kind", "FunctionDecl") &&
+                     qual(strip(rhs)) == qual(dst),
+                 "function member store of another operand");
+            events.push_back(V{V("fstore"), owner, V(at), V(KS(K(target, "referencedDecl"), "name")), V(line(dst))});
+            return false;
+          }
+          if (kindOf(dst) == "DeclRefExpr" && owners.contains(V(KS(K(dst, "referencedDecl"), "id")))) {
+            acquisition(V(KS(K(dst, "referencedDecl"), "id")), strip(rhs, {"BitCast"}), V());
+            return false;
+          }
+          if (kindOf(dst) == "MemberExpr" && truthyKey(dst, "isArrow") && owners.contains(V(ref(child(dst))))) {
+            auto [owner, idx, members] = memberOf(dst);
+            const auto kind = members[static_cast<size_t>(idx)][0].s;
+            if (kind == "own") {
+              const V token = owned(dst);
+              const auto &value = strip(rhs, {"BitCast"});
+              if (kindOf(value) == "CallExpr") {
+                acquisition(token, value, V{owner, V(idx)});
+              } else if (nullConstant(rhs)) {
+                live.set(token, V(false));
+                events.push_back(V{V("setnull"), token, V(line(dst))});
+              } else {
+                const V local(ref(rhs));
+                need(owners.contains(local) && live.contains(local) && !tags.contains(local),
+                     "unsupported owned member operand");
+                live.set(token, live.at(local));
+                live.set(local, V(false));
+                events.push_back(V{V("move"), local, token, V(line(dst))});
+              }
+              return false;
+            }
+            if (kind == "desc") {
+              const V d = descriptorRef(rhs);
+              events.push_back(V{V("dstore"), owner, V(idx), d, V(line(dst))});
+              return false;
+            }
+            if (kind == "ptr") {
+              const bool constant = pointerConstant(rhs);
+              events.push_back(V{V("pstore"), owner, V(idx), V(constant), V(line(dst))});
+              return false;
+            }
+            if (factory && (kind == "uint" || kind == "ulong" || kind == "ullong")) {
+              const auto &m = strip(rhs, {"LValueToRValue"});
+              if (kindOf(m) == "DeclRefExpr" && values.contains(V(KS(K(m, "referencedDecl"), "id")))) {
+                need(qual(rhs) == "size_t", "value store of another type");
+                events.push_back(V{V("vstore"), owner, V(idx), V(KS(K(m, "referencedDecl"), "id")), V(line(dst))});
+                return false;
+              }
+            }
+            const auto &value = kind != "int" ? strip(rhs, {"IntegralCast"}) : strip(rhs);
+            need(kindOf(value) == "IntegerLiteral" && qual(value) == "int", "unsupported member store operand");
+            events.push_back(V{V("store"), owner, V(idx), pyintJ(K(value, "value")), V(line(dst))});
+            return false;
+          }
+          if (kindOf(dst) == "MemberExpr") {
+            const auto &base = strip(child(dst), {"LValueToRValue"});
+            const V d(ref(base));
+            const bool arrow = truthyKey(dst, "isArrow");
+            need((arrow && isFormal(d)) || (!arrow && descriptors.contains(d) && !isFormal(d)),
+                 "unsupported descriptor member place");
+            inert(rhs);
+            events.push_back(V{V("invalidate"), d, V(line(dst))});
+            validated.discard(d);
+            aliases(d, line(dst));
+            return false;
+          }
+          V d;
+          if (kindOf(dst) == "UnaryOperator" && KS(dst, "opcode") == "*") {
+            d = V(ref(child(dst)));
+            need(isFormal(d), "unsupported descriptor place");
+          } else {
+            d = V(ref(dst));
+            need(descriptors.contains(d) && !isFormal(d), "unsupported assignment destination");
+          }
+          const V src = descriptorValue(rhs);
+          if (!src.isNull() && src != d && copyPreserves) {
+            events.push_back(V{V("copy"), src, d, V(line(dst))});
+          } else {
+            inert(rhs);
+            events.push_back(V{V("invalidate"), d, V(line(dst))});
+            validated.discard(d);
+          }
+          aliases(d, line(dst));
+          return false;
+        }
+        if (k == "CallExpr") {
+          need(relIds.count(callTarget(n)) && inner(n).size() == 4, "unaccounted call");
+          const auto &args = inner(n);
+          const V d = descriptorRef(args[1 + argIndex(rParam, "descriptor")]);
+          const auto &sizeArg = args[1 + argIndex(rParam, "size")];
+          const auto &sizeStripped = strip(sizeArg, {"LValueToRValue"});
+          V size;
+          if (provider && kindOf(sizeStripped) == "MemberExpr") {
+            auto [owner, idx, members] = memberOf(sizeStripped);
+            const auto kind = members[static_cast<size_t>(idx)][0].s;
+            need(std::count(entryChild.begin(), entryChild.end(), owner.s) && qual(sizeStripped) == "size_t" &&
+                     (kind == "ulong" || kind == "ullong" || kind == "uint"),
+                 "release size is not a size member of the entry record");
+            size = V{V("member"), V(idx)};
+          } else {
+            size = V(literalSize(sizeArg));
+          }
+          const Value *ptr = &strip(args[1 + argIndex(rParam, "base")], {"BitCast"});
+          int64_t offset = 0;
+          if (kindOf(*ptr) == "BinaryOperator") {
+            need(KS(*ptr, "opcode") == "+", "unsupported released pointer");
+            const auto &in = inner(*ptr);
+            if (in.size() != 2) structural();
+            const auto &lhs = strip(in[0]);
+            const auto &rhs = strip(in[1]);
+            need(kindOf(lhs) == "CStyleCastExpr" && is(lhs, "castKind", "BitCast") &&
+                     (qual(lhs) == "char *" || qual(lhs) == "unsigned char *") && kindOf(rhs) == "IntegerLiteral",
+                 "unsupported released pointer displacement");
+            offset = pyint(K(rhs, "value"));
+            ptr = &child(lhs);
+          }
+          V base = owned(*ptr);
+          if (base.isNull()) base = V(ref(*ptr));
+          need(owners.contains(base), "release operand is not a tracked pointer");
+          events.push_back(V{V("release"), base, d, size, V(offset), V(line(n))});
+          return false;
+        }
+        if (k == "IfStmt") {
+          const auto &in = inner(n);
+          if (in.size() < 2) structural();
+          const auto &test = in[0];
+          const bool neg = kindOf(test) == "UnaryOperator" && KS(test, "opcode") == "!";
+          const auto &operand_ = neg ? child(test) : test;
+          V var = owned(operand_);
+          if (var.isNull()) var = V(ref(operand_));
+          need(owners.contains(var), "branch does not test an acquired pointer");
+          events.push_back(V{V("test"), var, V(line(test))});
+          const auto *l = live.find(var);
+          const bool on = l ? l->truthy() : false;
+          if (on != neg) return visit(in[1]);
+          for (size_t j = 2; j < in.size(); ++j)
+            if (visit(in[j])) return true;
+          return false;
+        }
+        if (k == "ReturnStmt" && provider) {
+          need(!G(n, "inner"), "void provider returns a value");
+          events.push_back(V{V("return"), V()});
+          return true;
+        }
+        if (k == "ReturnStmt") {
+          const auto &value = child(n);
+          if (kindOf(value) == "IntegerLiteral") {
+            events.push_back(V{V("return"), pyintJ(K(value, "value"))});
+          } else {
+            const V local(ref(value));
+            need(locals.contains(local), "returned local is not a typed member result");
+            events.push_back(V{V("return"), V{V("event"), locals.at(local)}});
+          }
+          return true;
+        }
+        refuse("unaccounted executable source operation " + k);
+      };
+      if (!visit(body)) {
+        need(provider && !factory, "incomplete closed function path");
+        events.push_back(V{V("return"), V()});
+      }
+      return events;
+    };
+    std::function<void(std::vector<bool>)> explore = [&](std::vector<bool> choices) {
+      context = "source:";
+      for (bool c : choices) context += c ? 'T' : 'F';
+      try {
+        auto events = sourcePath(choices);
+        paths.push_back({choices, std::move(events)});
+      } catch (MoreChoices &) {
+        need(choices.size() < 12, "too many acquisition outcomes");
+        for (bool flag : {true, false}) {
+          auto more = choices;
+          more.push_back(flag);
+          explore(more);
+        }
+      }
+    };
+    explore({});
+
+    // ---- graph ----
+    std::vector<std::vector<std::vector<std::string>>> blocks;
+    std::vector<std::vector<std::string>> headers;
+    {
+      // The reader's alphabet is ASCII, read with Python's ASCII line-break,
+      // whitespace and int() rules exactly. Beyond ASCII, Python's str and int()
+      // apply Unicode tables (line breaks, whitespace, digits such as "１"); this
+      // reader refuses such text instead of approximating them. Not an obligation
+      // of the Python checker, so not a traced `need`: a refusal of the reader's
+      // input (the trace's `refused`), classified in qualification.
+      if (!std::all_of(graph.begin(), graph.end(), [](char c) { return static_cast<unsigned char>(c) < 0x80; }))
+        refuse("graph text outside the configured alphabet");
+      for (auto raw : splitlines(graph)) {
+        auto w = words(raw);
+        if (w.size() == 2 && w[0] == "block" && w[1] == std::to_string(blocks.size())) blocks.push_back({});
+        else if (!blocks.empty()) blocks.back().push_back(w);
+        else headers.push_back(w);
+      }
+    }
+    auto headerIs = [](const std::vector<std::string> &h, const char *k) { return !h.empty() && h[0] == k; };
+    auto hw = [](const std::vector<std::string> &h, size_t k) -> const std::string & {
+      if (k >= h.size()) structural();
+      return h[k];
+    };
+    VMap kinds, extents, alignments, ownedRows;
+    std::vector<std::string> instances;
+    std::vector<std::vector<std::string>> recordRows, storage;
+    size_t ownedFieldHeaders = 0;
+    for (const auto &h : headers) {
+      if (h.empty()) structural();  // `h[0]` on an empty header line
+      if (headerIs(h, "slot")) kinds.set(V(hw(h, 1)), V(hw(h, 2)));
+      if (headerIs(h, "extent_literal")) extents.set(V(hw(h, 1)), pyintV(hw(h, 2)));
+      if (headerIs(h, "allocator_instance")) instances.push_back(hw(h, 1));
+      if (h[0] == "typed_record" || h[0] == "integer_record") recordRows.push_back(h);
+      if (headerIs(h, "allocator_alignment")) alignments.set(V(hw(h, 1)), pyintV(hw(h, 2)));
+      if (headerIs(h, "aggregate_storage") || (provider && headerIs(h, "aggregate_drop")) ||
+          (factory && headerIs(h, "aggregate_result")))
+        storage.push_back(h);
+      if (headerIs(h, "owned_field")) {
+        ownedRows.set(V(hw(h, 1)), V{V(hw(h, 2)), pyintV(hw(h, 3))});
+        ++ownedFieldHeaders;
+      }
+    }
+    std::vector<std::string> children;
+    if (!storage.empty()) children.assign(storage[0].begin() + std::min<size_t>(3, storage[0].size()), storage[0].end());
+    {
+      bool ok = storage.size() <= 1 && ownedRows.size() == ownedFieldHeaders;
+      if (ok && !storage.empty()) {
+        std::vector<std::string> sortedChildren = children, ownedKeys;
+        for (const auto &kv : ownedRows.items) ownedKeys.push_back(kv.first.s);
+        std::sort(sortedChildren.begin(), sortedChildren.end());
+        std::sort(ownedKeys.begin(), ownedKeys.end());
+        ok = (hw(storage[0], 2) == "default" || provider || factory) && sortedChildren == ownedKeys;
+      }
+      need(ok, "owned members differ from the record's children");
+    }
+    V row, members;
+    if (!typedTags.empty()) {
+      need(typedTags.size() == 1, "one configured record per invocation");
+      auto l = layout(typedTags[0]);
+      row = l.row;
+      members = l.members;
+      std::vector<V> rr;
+      for (const auto &h : recordRows) rr.push_back(wordsV(h));
+      need(V::list(rr) == V::list({row}), "configured record layout differs from the source declaration");
+      const auto *declared = G(aParam, "alignment");
+      bool ok = true;
+      for (const auto &kv : alignments.items) {
+        const bool equal = declared && declared->getAsInteger() && V(*declared->getAsInteger()) == kv.second;
+        ok = ok && equal && std::count(instances.begin(), instances.end(), kv.first.s);
+      }
+      need(ok, "alignment premise differs from the declared acquisition contract");
+    } else {
+      need(recordRows.empty() && alignments.size() == 0, "typed record premise without typed source access");
+      members = V::list({});
+    }
+    {
+      bool ok = headers.size() >= 2 && headers[0] == std::vector<std::string>{"crust-ir", "1"} &&
+                headers[1].size() == 3 && headers[1][0] == "scalar_function" &&
+                headers[1][1] == (provider ? "void" : factory ? "pointer" : "int");
+      if (headers.size() >= 2 && headers[1].size() < 3) structural();  // headers[1][2]
+      static const std::set<std::string> common{"crust-ir", "scalar_function", "allocator_instance", "size_bits",
+                                                "extent_literal", "slot", "typed_record", "integer_record",
+                                                "allocator_alignment", "aggregate_storage", "owned_field"};
+      static const std::set<std::string> forProvider{"aggregate_drop", "entry_record", "entry_descriptor", "entry_child"};
+      static const std::set<std::string> forFactory{"aggregate_result", "exit_record", "exit_descriptor", "exit_child",
+                                                    "owned_extent", "token", "designator"};
+      for (const auto &h : headers)
+        ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])));
+      std::set<std::string> distinct(instances.begin(), instances.end());
+      ok = ok && instances.size() == distinct.size() && instances.size() == formals.size() + (provider ? 1 : 0);
+      for (const auto &i : instances) ok = ok && kinds.contains(V(i)) && kinds.at(V(i)) == V("allocator");
+      for (const auto &kv : extents.items) ok = ok && kinds.contains(kv.first) && kinds.at(kv.first) == V("symbol");
+      std::vector<std::string> slotIds;
+      for (const auto &h : headers)
+        if (h[0] == "slot") slotIds.push_back(hw(h, 1));
+      for (size_t k = 0; ok && k < std::max(slotIds.size(), kinds.size()); ++k)
+        ok = k < slotIds.size() && k < kinds.size() && slotIds[k] == std::to_string(k);
+      ok = ok && slotIds.size() == kinds.size();
+      need(ok, "unexpected graph prerequisites");
+    }
+    auto memberOps = [&](const std::vector<std::string> &w,
+                         const std::function<void(const std::string &, int64_t, int64_t, const std::vector<std::string> &)>
+                             &kindCheck) -> int64_t {
+      const auto idx = pyintStr(hw(w, 3));
+      const auto n = static_cast<int64_t>(members.size());
+      need(hw(w, 2) == "0" && idx < n, "member outside the configured record");
+      if (idx < -n) structural();  // Python: IndexError
+      const auto &m = members[static_cast<size_t>(idx < 0 ? idx + n : idx)];  // Python negative indexing
+      kindCheck(m[0].s, m[1].i, m[2].i, w);
+      return idx;
+    };
+
+    // Declarations used by the graph interpreter (Python defines them before it runs).
+    VSet tokensDeclared;
+    for (const auto &h : headers)
+      if (headerIs(h, "token")) tokensDeclared.add(V(hw(h, 1)));
+    VSet produced;
+    VMap designators;
+    VMap designatorNames;
+    size_t designatorHeaders = 0;
+    for (const auto &h : headers)
+      if (headerIs(h, "designator")) designatorNames.set(V(hw(h, 1)), V(hw(h, 2))), ++designatorHeaders;
+    VMap binding;
+    for (size_t k = 0; k < std::min(formals.size(), instances.size()); ++k) binding.set(V(formals[k]), V(instances[k]));
+    if (provider) {
+      if (storage.size() != 1) structural();
+      const auto &drop = storage[0];
+      std::map<std::string, std::vector<std::string>> decl;
+      for (const auto &h : headers)
+        if (h[0] == "entry_record" || h[0] == "entry_descriptor" || h[0] == "entry_child")
+          decl[h[0]] = std::vector<std::string>(h.begin() + 1, h.end());
+      VMap literal;
+      for (const auto &h : headers)
+        if (headerIs(h, "extent_literal")) literal.set(V(hw(h, 1)), pyintV(hw(h, 2)));
+      bool ok = decl.size() == 3 && instances == std::vector<std::string>{hw(drop, 2)};
+      if (ok) {
+        const auto &er = decl["entry_record"], &ed = decl["entry_descriptor"], &ec = decl["entry_child"];
+        ok = er.size() >= 4 && er[0] == hw(drop, 1) && er[1] == hw(drop, 2);
+        if (ok) {
+          const auto *l = literal.find(V(er[2]));
+          ok = l && *l == V(entry.size) && er[3] == std::to_string(*O(*entry.spec).getInteger("alignment")) &&
+               ed == std::vector<std::string>{std::to_string(entry.descriptor), hw(drop, 2)} &&
+               ec == std::vector<std::string>{hw(drop, 3), std::to_string(entry.extent),
+                                              truthyKey(*entry.spec, "nullable") ? "nullable" : "live"} &&
+               std::vector<std::string>(drop.begin() + 3, drop.end()) == std::vector<std::string>{ec[0]};
+          if (ok) {
+            const auto *o = ownedRows.find(V(hw(drop, 3)));
+            ok = o && *o == V{V("0"), V(entry.owned)};
+          }
+        }
+      }
+      need(ok, "entry declarations differ from the consumed-record contract");
+      binding.set(V{V("entry"), V("storage")}, V(hw(drop, 2)));
+    }
+    need(designatorNames.size() == designatorHeaders && [&] {
+      std::set<std::string> v;
+      for (const auto &kv : designatorNames.items) v.insert(kv.second.s);
+      return v.size() == designatorNames.size();
+    }(), "duplicate function designator");
+    if (factory) {
+      if (storage.size() != 1) structural();
+      const auto &res = storage[0];
+      std::map<std::string, std::vector<std::string>> decl;
+      for (const auto &h : headers)
+        if (h[0] == "exit_record" || h[0] == "exit_descriptor" || h[0] == "exit_child")
+          decl[h[0]] = std::vector<std::string>(h.begin() + 1, h.end());
+      VMap literal;
+      for (const auto &h : headers)
+        if (headerIs(h, "extent_literal")) literal.set(V(hw(h, 1)), pyintV(hw(h, 2)));
+      std::vector<std::string> bits;
+      for (const auto &h : headers)
+        if (headerIs(h, "size_bits")) bits.push_back(hw(h, 1));
+      bool ok = decl.size() == 3 && instances == std::vector<std::string>{hw(res, 2)};
+      if (ok) {
+        const auto &er = decl["exit_record"], &ed = decl["exit_descriptor"], &ec = decl["exit_child"];
+        ok = er.size() >= 4 && er[0] == hw(res, 1) && er[1] == hw(res, 2);
+        if (ok) {
+          const auto *l = literal.find(V(er[2]));
+          ok = l && *l == V(entry.size) && er[3] == std::to_string(*O(*entry.spec).getInteger("alignment")) &&
+               ed == std::vector<std::string>{std::to_string(entry.descriptor), hw(res, 2)} &&
+               ec == std::vector<std::string>{hw(res, 3), std::to_string(entry.extent)} &&
+               std::vector<std::string>(res.begin() + 3, res.end()) == std::vector<std::string>{ec[0]};
+          if (ok) {
+            const auto *o = ownedRows.find(V(hw(res, 3)));
+            ok = o && *o == V{V("0"), V(entry.owned)};
+          }
+          if (ok) {
+            std::vector<std::vector<std::string>> extentsDecl;
+            for (const auto &h : headers)
+              if (headerIs(h, "owned_extent")) extentsDecl.push_back(std::vector<std::string>(h.begin() + 1, h.end()));
+            ok = extentsDecl == std::vector<std::vector<std::string>>{{hw(res, 3), "0", std::to_string(entry.extent)}};
+          }
+          for (const auto &t : tokensDeclared.items)
+            ok = ok && kinds.contains(t) && kinds.at(t) == V("symbol") && !literal.contains(t);
+          for (const auto &h : headers)
+            if (headerIs(h, "token")) {
+              if (bits.empty()) structural();
+              ok = ok && hw(h, 2) == bits[0];
+            }
+          ok = ok && tokensDeclared.size() == static_cast<size_t>(entry.input.has_value());
+        }
+      }
+      need(ok, "exit declarations differ from the exported-record contract");
+    }
+
+    // ---- graph paths ----
+    VMap tokens;
+    auto graphPath = [&](const std::vector<bool> &choiceList) -> std::vector<V> {
+      size_t cursor = 0;
+      auto next = [&]() -> std::optional<bool> {
+        if (cursor < choiceList.size()) return choiceList[cursor++];
+        return std::nullopt;
+      };
+      std::vector<V> events;
+      VMap defs, live, loans;
+      produced = VSet{};
+      size_t pc = 0;
+      if (provider) {
+        const std::optional<std::string> childSlot =
+            ownedRows.size() ? std::optional<std::string>(ownedRows.items[0].first.s) : std::nullopt;
+        std::optional<bool> ok = truthyKey(*entry.spec, "nullable") ? next() : std::optional<bool>(true);
+        need(childSlot.has_value() && ok.has_value(), "graph entry child differs from the contract");
+        live.set(V(*childSlot), V(*ok));
+      }
+      for (;;) {
+        if (pc >= blocks.size()) structural();
+        const auto &ops = blocks[pc];
+        bool transferred = false;
+        for (size_t j = 0; j < ops.size(); ++j) {
+          std::vector<std::string> w = ops[j];
+          if (w.empty()) structural();
+          const auto op = w[0];
+          if (op == "try_alloc_sized" || op == "present" || op == "edges" || op == "query" || op == "compare_branch") {
+            need(j == ops.size() - 1, "misplaced control transfer");
+            std::string target;
+            if (op == "edges") {
+              if (w.size() != 2) structural();
+              target = w[1];
+            } else if ((op == "query" || op == "compare_branch") && factory) {
+              auto ok = next();
+              need(ok.has_value(), "graph branches differ from source");
+              if (op == "query") {
+                if (w.size() != 5) structural();
+                events.push_back(V{V("query"), V(w[1]), pyintV(llvm::StringRef(w[2]).substr(1))});
+                target = *ok ? w[3] : w[4];
+              } else {
+                if (w.size() != 7) structural();
+                auto gop = [&](const std::string &x) -> V {
+                  auto colon = x.find(':');
+                  if (colon == std::string::npos || x.find(':', colon + 1) != std::string::npos) structural();
+                  const auto k_ = x.substr(0, colon), v_ = x.substr(colon + 1);
+                  return k_ == "v" ? V{V("v"), V(v_)} : V{V("c"), pyintV(v_)};
+                };
+                events.push_back(V{V("compare"), V(w[1]), gop(w[2]), gop(w[3]), pyintV(llvm::StringRef(w[4]).substr(1))});
+                target = *ok ? w[5] : w[6];
+              }
+            } else if (op == "present") {
+              if (w.size() != 5) structural();
+              events.push_back(V{V("test"), V(w[1]), pyintV(llvm::StringRef(w[2]).substr(1))});
+              const auto *l = live.find(V(w[1]));
+              target = (l && l->truthy()) ? w[3] : w[4];
+            } else {
+              V dest;
+              if (w.size() == 11) {
+                need(w[4] == "field", "malformed acquisition destination");
+                dest = V{V(w[5]), V(w[6]), pyintV(w[7])};
+                std::vector<std::string> shortened(w.begin(), w.begin() + 4);
+                shortened.insert(shortened.end(), w.begin() + 8, w.end());
+                w = shortened;
+              }
+              if (w.size() != 7) structural();
+              const auto &slot = w[1], &inst = w[2], &key = w[3], &loc = w[4], &yes = w[5], &no = w[6];
+              {
+                bool ok = j >= 1 && !ops[j - 1].empty() && ops[j - 1][0] == "allocator_require";
+                if (ok) ok = hw(ops[j - 1], 2) == inst && hw(ops[j - 1], 3) == loc;
+                ok = ok && kinds.contains(V(slot)) && kinds.at(V(slot)) == V("owner") && yes == no;
+                need(ok, "acquisition lacks its descriptor check");
+              }
+              auto ok = next();
+              need(ok.has_value(), "graph acquisitions differ from source");
+              live.set(V(slot), V(*ok));
+              if (!storage.empty() && slot == hw(storage[0], 1))
+                for (const auto &c : children) live.set(V(c), V(false));
+              V size;
+              if (factory && kinds.contains(V(key)) && kinds.at(V(key)) == V("extent")) size = V{V("v"), V(key)};
+              else size = extents.at(V(key));
+              events.push_back(V{V("acquire"), V(slot), V(hw(ops[j - 1], 1)), size, pyintV(llvm::StringRef(loc).substr(1)), dest});
+              target = yes;
+            }
+            const auto t = pyintStr(target);
+            need(static_cast<int64_t>(pc) < t && t < static_cast<int64_t>(blocks.size()), "unsupported control edge");
+            pc = static_cast<size_t>(t);
+            transferred = true;
+            break;
+          }
+          if (op == "return_value") {
+            need(j == ops.size() - 1 && w.size() == 3, "malformed return");
+            events.push_back(V{V("return"), defs.at(V{V(w[1]), V(w[2])})});
+            return events;
+          }
+          if (op == "return_int") {
+            need(j == ops.size() - 1 && w.size() == 2, "malformed return");
+            events.push_back(V{V("return"), pyintV(w[1])});
+            return events;
+          }
+          if (op == "return") {
+            need((provider || factory) && j == ops.size() - 1 && w.size() == 1, "malformed return");
+            if (factory) {
+              need(!events.empty() && (events.back()[0] == V("export_null") || events.back()[0] == V("export")),
+                   "factory return without its result");
+            } else {
+              events.push_back(V{V("return"), V()});
+            }
+            return events;
+          }
+          const V loc = pyintV(llvm::StringRef(w.back()).substr(1));
+          const V here{V(std::to_string(pc)), V(std::to_string(j))};
+          if (op == "define_int") {
+            defs.set(here, pyintV(hw(w, 1)));
+          } else if (op == "allocator_require") {
+            need(j == ops.size() - 2, "descriptor check outside an acquisition");
+          } else if (op == "set_null") {
+            need(w.size() == 3, "malformed null assignment");
+            live.set(V(w[1]), V(false));
+            events.push_back(V{V("setnull"), V(w[1]), loc});
+          } else if (op == "move") {
+            need(w.size() == 4, "malformed move");
+            const auto *was = live.find(V(w[1]));
+            live.set(V(w[2]), was ? *was : V(false));
+            live.set(V(w[1]), V(false));
+            events.push_back(V{V("move"), V(w[1]), V(w[2]), loc});
+          } else if (op == "allocator_copy") {
+            events.push_back(V{V("copy"), V(hw(w, 1)), V(hw(w, 2)), loc});
+          } else if (factory && op == "value_input") {
+            need(w.size() == 4 && kinds.contains(V(w[2])) && kinds.at(V(w[2])) == V("symbol") &&
+                     tokensDeclared.contains(V(w[2])) && !produced.contains(V(w[2])),
+                 "input token produced more than once");
+            produced.add(V(w[2]));
+            events.push_back(V{V("input"), V(w[1]), loc});
+          } else if (factory && op == "value_set") {
+            need(w.size() == 4, "malformed value assignment");
+            V source_;
+            if (kinds.contains(V(w[2])) && kinds.at(V(w[2])) == V("symbol") && extents.contains(V(w[2])))
+              source_ = V{V("c"), extents.at(V(w[2]))};
+            else source_ = V{V("v"), V(w[2])};
+            events.push_back(V{V("vset"), V(w[1]), source_, loc});
+          } else if (factory && op == "store_function") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
+              need(kind == "fn" && x.size() == 7 && x[4] == std::to_string(offset * 8), "function store differs from its declaration");
+            });
+            events.push_back(V{V("fstore"), V(w[1]), V(idx), V(hw(w, 5)), loc});
+          } else if (factory && op == "store_value") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
+              need((kind == "uint" || kind == "ulong" || kind == "ullong") && x.size() == 7 &&
+                       x[4] == std::to_string(offset * 8),
+                   "value store differs from its declaration");
+            });
+            events.push_back(V{V("vstore"), V(w[1]), V(idx), V(hw(w, 5)), loc});
+          } else if (factory && op == "export_null") {
+            need(j == ops.size() - 2, "misplaced null result");
+            events.push_back(V{V("export_null"), loc});
+          } else if (factory && op == "export_record") {
+            need(j == ops.size() - 2, "misplaced record export");
+            events.push_back(V{V("export"), V(hw(w, 1)), loc});
+          } else if (op == "allocator_invalidate") {
+            events.push_back(V{V("invalidate"), V(hw(w, 1)), loc});
+          } else if (op == "release_sized" && provider && w.size() == 12 && w[3] == "member") {
+            const auto &slot = w[1], &d = w[2], &rec = w[4], &idx = w[5], &ty = w[6], &bits = w[7], &bitoff = w[8],
+                       &ob = w[9], &oi = w[10];
+            const auto index = pyintStr(idx);
+            const auto n = static_cast<int64_t>(members.size());
+            if (index < -n || index >= n) structural();  // Python: IndexError
+            const auto &m = members[static_cast<size_t>(index < 0 ? index + n : index)];
+            need(rec == "0" && ty == m[0].s && bits == std::to_string(m[1].i) && bitoff == std::to_string(m[2].i * 8),
+                 "release size member differs from its declaration");
+            events.push_back(V{V("release"), V(slot), V(d), V{V("member"), V(index)}, defs.at(V{V(ob), V(oi)}), loc});
+          } else if (op == "release_sized") {
+            if (w.size() != 8) structural();
+            events.push_back(V{V("release"), V(w[1]), V(w[2]), defs.at(V{V(w[3]), V(w[4])}),
+                               defs.at(V{V(w[5]), V(w[6])}), loc});
+          } else if (op == "store_member") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t bits, int64_t offset, const std::vector<std::string> &x) {
+              need(kind != "ptr" && x.size() >= 7 &&
+                       std::vector<std::string>(x.begin() + 4, x.begin() + 7) ==
+                           std::vector<std::string>{kind, std::to_string(bits), std::to_string(offset * 8)} &&
+                       x.size() == 10,
+                   "member store differs from its declaration");
+            });
+            const auto *value = defs.find(V{V(hw(w, 7)), V(hw(w, 8))});
+            need(value && value->kind == V::Int, "member store operand is not an executed literal");
+            events.push_back(V{V("store"), V(w[1]), V(idx), *value, loc});
+          } else if (op == "store_pointer") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
+              need(kind == "ptr" && x.size() == 7 && x[4] == std::to_string(offset * 8) && (x[5] == "null" || x[5] == "nonnull"),
+                   "pointer store differs from its declaration");
+            });
+            events.push_back(V{V("pstore"), V(w[1]), V(idx), V(hw(w, 5) == "nonnull"), loc});
+          } else if (op == "store_descriptor") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
+              need(kind == "desc" && x.size() == 7 && x[4] == std::to_string(offset * 8), "descriptor store differs from its declaration");
+            });
+            events.push_back(V{V("dstore"), V(w[1]), V(idx), V(hw(w, 5)), loc});
+          } else if (op == "load_descriptor") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
+              need(kind == "desc" && x.size() == 7 && x[4] == std::to_string(offset * 8), "descriptor load differs from its declaration");
+            });
+            events.push_back(V{V("dload"), loans.at(V(w[1])), V(idx), V(hw(w, 5)), loc});
+          } else if (op == "shared") {
+            if (w.size() != 4) structural();
+            const auto &backing = w[1], &loan = w[2];
+            if (j + 2 < ops.size() && ops[j + 1].empty()) structural();  // Python: ops[j+1][0]
+            bool ok = j + 2 < ops.size() &&
+                      (ops[j + 1][0] == "load_member" || ops[j + 1][0] == "test_pointer" || ops[j + 1][0] == "load_descriptor");
+            if (ok) ok = hw(ops[j + 1], 1) == loan && ops[j + 2] == std::vector<std::string>{"end", loan, w.back()} &&
+                         ops[j + 1].back() == w.back();
+            need(ok, "loan does not bracket exactly one member read");
+            loans.set(V(loan), V(backing));
+          } else if (op == "load_member" || op == "test_pointer") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t bits, int64_t offset, const std::vector<std::string> &x) {
+              need((kind == "ptr" && op == "test_pointer" && x.size() == 6 && x[4] == std::to_string(offset * 8)) ||
+                       (kind != "ptr" && op == "load_member" && x.size() == 8 &&
+                        std::vector<std::string>(x.begin() + 4, x.begin() + 7) ==
+                            std::vector<std::string>{kind, std::to_string(bits), std::to_string(offset * 8)}),
+                   "member read differs from its declaration");
+            });
+            defs.set(here, V{V("event"), V(events.size())});
+            events.push_back(V{V(op == "load_member" ? "load" : "ptest"), loans.at(V(hw(w, 1))), V(idx), loc});
+          } else if (op == "end") {
+            need(loans.contains(V(hw(w, 1))), "end of an unknown loan");
+            loans.erase(V(w[1]));
+          } else {
+            refuse("unaccounted allocator invocation operation " + op);
+          }
+        }
+        if (!transferred) refuse("missing control transfer");
+      }
+    };
+
+    auto bind = [&](const V &src, const V &slot, const char *kind) -> V {
+      need(kinds.contains(slot) && kinds.at(slot) == V(kind), "graph slot kind differs from source operand");
+      if (binding.contains(src)) {
+        need(binding.at(src) == slot, "source operand is bound to different graph slots");
+      } else {
+        need(!binding.hasValue(slot), "distinct source operands share a graph slot");
+        binding.set(src, slot);
+      }
+      return slot;
+    };
+    auto operand = [&](const V &src, const V &slot) -> V {
+      if (src.isList() && src.size() >= 1 && src[0] == V("field")) {
+        const auto *t = tokens.find(src[1]);
+        need(t && *t == slot, "descriptor operand differs from the member read it uses");
+        return slot;
+      }
+      return bind(src, slot, "allocator");
+    };
+    auto sameSlice = [](const V &a, const V &b, size_t from) { return slice(a, from) == slice(b, from); };
+    for (const auto &[choices, expected] : paths) {
+      tokens = VMap{};
+      std::string tag;
+      for (bool c : choices) tag += c ? 'T' : 'F';
+      context = "graph:" + tag;
+      auto actual = graphPath(choices);
+      if (trace) {
+        Object p{{"choices", tag}, {"source", toJson(V::list(expected), &names)}, {"graph", toJson(V::list(actual), &names)}};
+        pathsTrace.push_back(std::move(p));
+      }
+      context = "compare:" + tag;
+      need(actual.size() == expected.size(), "source and CFG execution sites differ");
+      for (size_t position = 0; position < expected.size(); ++position) {
+        const auto &s = expected[position];
+        const auto &g = actual[position];
+        need(s[0] == g[0], "source and CFG event kinds differ");
+        const auto kind = s[0].s;
+        if (kind == "acquire") {
+          if (s[3].isList()) {
+            need(g[3].isList() && bind(s[3][1], g[3][1], "extent").truthy(), "acquisition size local differs");
+          } else {
+            need(s[3] == g[3], "acquisition operand, extent or site differs");
+          }
+          need(bind(s[1], g[1], "owner").truthy() && operand(s[2], g[2]).truthy() && s[4] == g[4],
+               "acquisition operand, extent or site differs");
+          need(s[5].isNull() == g[5].isNull(), "acquisition destination differs");
+          if (!s[5].isNull())
+            need(bind(s[5][0], g[5][0], "owner").truthy() && g[5][1] == row[1] && s[5][1] == g[5][2] &&
+                     ownedRows.contains(g[1]) && ownedRows.at(g[1]) == V{row[1], s[5][1]},
+                 "acquisition destination differs");
+        } else if (kind == "setnull") {
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2], "owned member null assignment differs");
+        } else if (kind == "move") {
+          need(bind(s[1], g[1], "owner").truthy() && bind(s[2], g[2], "owner").truthy() && s[3] == g[3],
+               "owned member installation or extraction differs");
+        } else if (kind == "release") {
+          need(bind(s[1], g[1], "owner").truthy() && operand(s[2], g[2]).truthy() && sameSlice(s, g, 3),
+               "release operand, size, base displacement or site differs");
+        } else if (kind == "dstore") {
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && operand(s[3], g[3]).truthy() && s[4] == g[4],
+               "descriptor member store differs");
+        } else if (kind == "dload") {
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && s[3] == g[4], "descriptor member read differs");
+          tokens.set(V(position), g[3]);
+        } else if (kind == "copy") {
+          need(bind(s[1], g[1], "allocator").truthy() && bind(s[2], g[2], "allocator").truthy() && s[3] == g[3],
+               "descriptor copy differs");
+        } else if (kind == "invalidate") {
+          need(bind(s[1], g[1], "allocator").truthy() && s[2] == g[2], "descriptor write differs");
+        } else if (kind == "test") {
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2], "null test differs");
+        } else if (kind == "query") {
+          need(operand(s[1], g[1]).truthy() && s[2] == g[2], "descriptor query differs");
+        } else if (kind == "compare") {
+          for (int k2 = 2; k2 <= 3; ++k2) {
+            const auto &x = s[static_cast<size_t>(k2)];
+            const auto &y = g[static_cast<size_t>(k2)];
+            need(x[0] == y[0] && (x[0] == V("v") ? bind(x[1], y[1], "extent").truthy() : x == y),
+                 "comparison operand differs");
+          }
+          need(s[1] == g[1] && s[4] == g[4], "comparison operator or site differs");
+        } else if (kind == "input") {
+          need(bind(s[1], g[1], "extent").truthy() && s[2] == g[2], "converted input differs");
+        } else if (kind == "vset") {
+          need(bind(s[1], g[1], "extent").truthy() && s[2][0] == g[2][0] &&
+                   (s[2][0] == V("v") ? bind(s[2][1], g[2][1], "extent").truthy() : s[2] == g[2]) && s[3] == g[3],
+               "scalar local assignment differs");
+        } else if (kind == "fstore") {
+          const auto *named = designatorNames.find(g[3]);
+          need(named && *named == s[3], "function designator differs");
+          designators.set(s[3], g[3]);
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && s[4] == g[4], "function member store differs");
+        } else if (kind == "vstore") {
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && bind(s[3], g[3], "extent").truthy() && s[4] == g[4],
+               "value member store differs");
+        } else if (kind == "export") {
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && g[1] == V(hw(storage.at(0), 1)),
+               "exported record differs");
+        } else if (kind == "store" || kind == "pstore" || kind == "load" || kind == "ptest") {
+          need(bind(s[1], g[1], "owner").truthy() && sameSlice(s, g, 2), "typed member access differs");
+        } else {
+          need(s == g, "returned result differs");
+        }
+      }
+    }
+    context = "final";
+    {
+      static const std::set<std::string> first{"try_alloc_sized", "present", "allocator_copy", "allocator_invalidate",
+                                               "release_sized", "store_member", "store_pointer", "store_descriptor",
+                                               "shared", "set_null", "query", "value_input", "value_set",
+                                               "store_value", "store_function", "export_record"};
+      bool ok = true;
+      for (const auto &b : blocks)
+        for (const auto &w : b) {
+          if (w.empty()) continue;
+          if (first.count(w[0])) ok = ok && binding.hasValue(V(hw(w, 1)));
+          else if (w[0] == "move")
+            for (size_t k2 = 1; k2 < std::min<size_t>(3, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
+        }
+      need(ok, "graph uses a slot with no source operand");
+    }
+    if (provider) {
+      need(downcasts.size() == 1, "provider does not name its entry record");
+      const V recordVar = downcasts.items[0];
+      need(bind(recordVar, V(hw(storage.at(0), 1)), "owner").truthy() &&
+               bind(V{V("child"), recordVar, V(entry.owned)}, V(hw(storage.at(0), 3)), "owner").truthy(),
+           "downcast record is not the entry record");
+    }
+    if (trace)
+      for (const auto &kv : binding.items) bindingTrace.push_back(kv);
+    for (const auto &[slot, recIdx] : ownedRows.items) {
+      std::vector<V> tokens_;
+      for (const auto &kv : binding.items)
+        if (kv.second == slot) tokens_.push_back(kv.first);
+      bool ok = tokens_.size() == 1 && tokens_[0].isList() && tokens_[0].size() == 3 && tokens_[0][0] == V("child") &&
+                tokens_[0][2] == recIdx[1] && recIdx[0] == row[1];
+      if (ok) {
+        const auto *b = binding.find(tokens_[0][1]);
+        ok = b && *b == V(hw(storage.at(0), 1));
+      }
+      need(ok, "owned member declaration differs from the source member");
+    }
+
+    Object result{{"source_sha256", sha(data)}, {"graph_sha256", sha(graph)},
+                  {"feasible_source_paths", static_cast<int64_t>(paths.size())},
+                  {"descriptor_formals", static_cast<int64_t>(formals.size())}};
+    if (provider)
+      result["consumed_record"] = Object{{"container", entry.typeName}, {"first_member", KS(*entry.spec, "first_member")},
+                                         {"record_bytes", entry.size}, {"alignment", *K(*entry.spec, "alignment").getAsInteger()},
+                                         {"nullable_child", truthyKey(*entry.spec, "nullable")}};
+    if (factory) {
+      std::vector<std::pair<std::string, V>> sortedDesignators;
+      for (const auto &kv : designators.items) sortedDesignators.push_back({kv.first.s, kv.second});
+      std::sort(sortedDesignators.begin(), sortedDesignators.end(), [](auto &x, auto &y) { return x.first < y.first; });
+      Object d;
+      for (const auto &kv : sortedDesignators) d[kv.first] = toJson(kv.second);
+      std::set<std::string> qs;
+      for (const auto &q : entry.queries) qs.insert(q.second);
+      Array queries;
+      for (const auto &q : qs) queries.push_back(q);
+      result["exported_record"] = Object{{"container", entry.typeName}, {"first_member", KS(*entry.spec, "first_member")},
+                                         {"record_bytes", entry.size}, {"alignment", *K(*entry.spec, "alignment").getAsInteger()},
+                                         {"designators", std::move(d)}, {"queries", std::move(queries)}};
+    }
+    std::string checked;
+    if (provider) checked += "downcast to the container's first member, entry declarations against the contract and layout, ";
+    if (factory)
+      checked += "first-member result, exit declarations against the contract and layout, discarded formals, "
+                 "the converted input, descriptor query purity and outcomes, size_t locals, comparisons and "
+                 "their outcomes, value-sized acquisitions, value and function member stores, ";
+    checked += "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
+               "released base displacement, null tests and literal results";
+    if (!typedTags.empty())
+      checked += ", typed record layout, declared alignment premise, member stores, loads and pointer tests, "
+                 "descriptor member stores and reads, and the allocator operands that use them";
+    if (ownedRows.size())
+      checked += ", owned members: acquisition destinations, installation, extraction, null assignment, "
+                 "null tests and releases through the member";
+    result["checked"] = checked;
+    if (!confirmed.empty()) {
+      std::sort(confirmed.begin(), confirmed.end());
+      Object c;
+      for (const auto &kv : confirmed) c[kv.first] = kv.second;
+      result["sizeof_extents"] = std::move(c);
+    }
+    resultJson = Value(Object(result));
+    outcome.result = Value(std::move(result));
+  } catch (const Explicit &e) {
+    outcome.refusal = Refusal{e.message, false};
+  } catch (const Structural &) {
+    outcome.refusal = Refusal{"structural", true};
+  } catch (const MoreChoices &) {
+    outcome.refusal = Refusal{"structural", true};
+  }
+  if (trace) {
+    (*trace)["needs"] = std::move(needs);
+    (*trace)["paths"] = std::move(pathsTrace);
+    Array b;
+    for (const auto &kv : bindingTrace) b.push_back(Array{toJson(kv.first, &names), toJson(kv.second, &names)});
+    (*trace)["binding"] = std::move(b);
+    (*trace)["result"] = outcome.result ? Value(Object(*outcome.result->getAsObject())) : Value(nullptr);
+    (*trace)["refused"] = outcome.refusal ? Value(outcome.refusal->message) : Value(nullptr);
+  }
+  return outcome;
+}
+
+// ------------------------------------------------- composition binding
+
+Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph, const Object &cRow,
+                                   const std::string &cGraph, const Array &contracts) {
+  Outcome outcome;
+  auto need = [&](bool test, const std::string &message) {
+    if (!test) refuse(message);
+  };
+  try {
+    const Value pRowV = Object(pRow), cRowV = Object(cRow);
+    const auto &pSpec = K(pRowV, "parameter");
+    const auto &cSpec = K(cRowV, "parameter");
+    need(is(pRowV, "effect", "exported_record") && is(cRowV, "effect", "consumed_record"),
+         "composition requires an exported-record producer and a consumed-record consumer");
+    for (const char *key : {"container", "first_member", "descriptor", "owned", "extent"})
+      need(K(pSpec, key) == K(cSpec, key), std::string("producer and consumer contracts name different ") + key + " members");
+    const auto pa = O(pSpec).getInteger("alignment"), ca = O(cSpec).getInteger("alignment");
+    if (!pa || !ca || *ca == 0) structural();
+    need(*pa % *ca == 0, "producer exit alignment below the consumer premise");
+    // One session is one configured translation unit: the same source, compiler
+    // configuration and declarations on both sides.
+    auto container = [&](const std::string &name) -> std::pair<const Value *, std::string> {
+      std::vector<const Value *> named, tagged;
+      for (const auto &d : inner(ast)) {
+        if (is(d, "kind", "TypedefDecl") && GS(d, "name") == name) named.push_back(&d);
+        if (is(d, "kind", "RecordDecl") && is(d, "tagUsed", "struct") && GS(d, "name") == name &&
+            truthyKey(d, "completeDefinition"))
+          tagged.push_back(&d);
+      }
+      need(named.size() + tagged.size() == 1, "container " + name + " is not uniquely declared");
+      std::string recordId, typeName;
+      if (!named.empty()) {
+        std::vector<const Value *> targets;
+        for (const auto &c : innerOr(*named[0]))
+          if (kindOf(c) == "RecordType") targets.push_back(&c);
+        if (targets.size() != 1) structural();
+        recordId = KS(K(*targets[0], "decl"), "id");
+        typeName = name;
+      } else {
+        recordId = KS(*tagged[0], "id");
+        typeName = "struct " + name;
+      }
+      std::vector<const Value *> records;
+      for (const auto &d : inner(ast))
+        if (is(d, "kind", "RecordDecl") && GS(d, "id") == recordId && truthyKey(d, "completeDefinition"))
+          records.push_back(&d);
+      if (records.size() != 1) structural();
+      return {records[0], typeName};
+    };
+    const auto [record, typeName] = container(KS(pSpec, "container"));
+    std::vector<const Value *> fields;
+    for (const auto &f : innerOr(*record))
+      if (is(f, "kind", "FieldDecl")) fields.push_back(&f);
+    if (fields.empty()) structural();
+    const auto *rd = recordOf(*record);
+    const auto &first = *fields[0];
+    need(KS(first, "name") == KS(pSpec, "first_member") && offsetOf(rd, typeName, KS(first, "name")) == 0,
+         "the first member is not the contract's");
+    const auto written = qual(first) + " *";
+    const auto plain = GS(K(first, "type"), "desugaredQualType").value_or(qual(first)) + " *";
+    auto function = [&](const std::string &name) -> const Value & {
+      std::vector<const Value *> fns;
+      for (const auto &f : inner(ast))
+        if (is(f, "kind", "FunctionDecl") && GS(f, "name") == name) {
+          bool body = false;
+          for (const auto &c : innerOr(f)) body = body || kindOf(c) == "CompoundStmt";
+          if (body) fns.push_back(&f);
+        }
+      if (fns.size() != 1) structural();
+      return *fns[0];
+    };
+    const auto &pFn = function(KS(pRowV, "function"));
+    const auto &cFn = function(KS(cRowV, "function"));
+    std::vector<const Value *> cParams;
+    for (const auto &x : inner(cFn))
+      if (kindOf(x) == "ParmVarDecl") cParams.push_back(&x);
+    const auto pType = qual(pFn);
+    need((llvm::StringRef(pType).starts_with(written + "(") || llvm::StringRef(pType).starts_with(plain + "(")) &&
+             cParams.size() == 1 &&
+             (qual(*cParams[0]) == written || qual(*cParams[0]) == plain ||
+              GS(K(*cParams[0], "type"), "desugaredQualType").value_or(qual(*cParams[0])) == written ||
+              GS(K(*cParams[0], "type"), "desugaredQualType").value_or(qual(*cParams[0])) == plain),
+         "the producer's result and the consumer's receiver are not the container's first member");
+    // The descriptor pointer type of the declared acquisition primitive.
+    std::string descriptorPointer;
+    for (const auto &row : contracts)
+      if (is(row, "effect", "allocator_acquire"))
+        for (const auto &d : inner(ast))
+          if (is(d, "kind", "FunctionDecl") && GS(d, "name") == KS(row, "function")) {
+            std::vector<const Value *> ps;
+            for (const auto &c : innerOr(d))
+              if (kindOf(c) == "ParmVarDecl") ps.push_back(&c);
+            const auto index = O(K(row, "parameter")).getInteger("descriptor");
+            if (index && *index >= 0 && static_cast<size_t>(*index) < ps.size()) descriptorPointer = qual(*ps[static_cast<size_t>(*index)]);
+          }
+    std::map<std::string, std::string> byName;
+    for (const auto *f : fields) byName[KS(*f, "name")] = KS(*f, "id");
+    VSet ownedIds;
+    ownedIds.add(V(byName[KS(pSpec, "owned")]));
+    const auto pLayout = containerLayout(*record, typeName, {descriptorPointer}, ownedIds, true);
+    const auto cLayout = containerLayout(*record, typeName, {descriptorPointer}, ownedIds, false);
+    auto headersOf = [](const std::string &graph) {
+      std::map<std::string, std::vector<std::vector<std::string>>> out;
+      if (!std::all_of(graph.begin(), graph.end(), [](char c) { return static_cast<unsigned char>(c) < 0x80; }))
+        refuse("graph text outside the configured alphabet");
+      const auto lines = splitlines(graph);
+      static const std::set<std::string> wanted{"exit_record", "exit_descriptor", "exit_child", "owned_extent",
+                                                "owned_field", "entry_record", "entry_descriptor", "entry_child"};
+      for (auto l : lines) {
+        auto w = words(l);
+        if (!w.empty() && wanted.count(w[0])) out[w[0]].push_back(std::vector<std::string>(w.begin() + 1, w.end()));
+      }
+      return out;
+    };
+    auto ph = headersOf(pGraph), ch = headersOf(cGraph);
+    auto first0 = [&](auto &m, const char *k) -> const std::vector<std::string> & {
+      if (m[k].empty() || m[k][0].empty()) structural();
+      return m[k][0];
+    };
+    const auto pDesc = pyintStr(first0(ph, "exit_descriptor")[0]);
+    const auto &pChildRow = first0(ph, "exit_child");
+    if (pChildRow.size() != 2) structural();
+    const auto cDesc = pyintStr(first0(ch, "entry_descriptor")[0]);
+    const auto &cChildRow = first0(ch, "entry_child");
+    if (cChildRow.size() < 2) structural();
+    auto ownedOrdinal = [&](auto &m, const std::string &child) -> int64_t {
+      for (const auto &row : m["owned_field"])
+        if (!row.empty() && row[0] == child) {
+          if (row.size() < 3) structural();
+          return pyintStr(row[2]);
+        }
+      return -1;
+    };
+    struct Item {
+      const char *label;
+      int64_t p, c;
+    };
+    for (const auto &item : {Item{"descriptor", pDesc, cDesc},
+                             Item{"extent", pyintStr(pChildRow[1]), pyintStr(cChildRow[1])},
+                             Item{"owned", ownedOrdinal(ph, pChildRow[0]), ownedOrdinal(ch, cChildRow[0])}}) {
+      const auto member = KS(pSpec, item.label);
+      need(0 <= item.p && item.p < static_cast<int64_t>(pLayout.ids.size()) &&
+               pLayout.ids[static_cast<size_t>(item.p)] == V(byName[member]),
+           std::string("the producer graph's ") + item.label + " ordinal is not member " + member);
+      need(0 <= item.c && item.c < static_cast<int64_t>(cLayout.ids.size()) &&
+               cLayout.ids[static_cast<size_t>(item.c)] == V(byName[member]),
+           std::string("the consumer graph's ") + item.label + " ordinal is not member " + member);
+    }
+    outcome.result = Value(Object{{"container", KS(pSpec, "container")}, {"same_translation_unit", true},
+                                  {"first_member", KS(first, "name")},
+                                  {"members", Object{{"descriptor", KS(pSpec, "descriptor")}, {"owned", KS(pSpec, "owned")},
+                                                     {"extent", KS(pSpec, "extent")}}},
+                                  {"producer_alignment", *pa}, {"consumer_alignment", *ca}});
+  } catch (const Explicit &e) {
+    outcome.refusal = Refusal{e.message, false};
+  } catch (const Structural &) {
+    outcome.refusal = Refusal{"structural", true};
+  }
+  return outcome;
+}
+
+Premises Session::premises(const std::string &function, const std::vector<std::string> &trust, const Object &entry,
+                          int64_t recordBytes) {
+  // formals = names of the selected definition's parameters (check.py:432-437)
+  std::vector<std::string> formals;
+  try {
+    for (const auto &d : inner(impl->ast))
+      if (is(d, "kind", "FunctionDecl") && GS(d, "name") == function) {
+        bool body = false;
+        for (const auto &c : innerOr(d)) body = body || kindOf(c) == "CompoundStmt";
+        if (!body) continue;
+        for (const auto &p : innerOr(d))
+          if (kindOf(p) == "ParmVarDecl") formals.push_back(GS(p, "name").value_or("None"));
+      }
+  } catch (const Structural &) {
+    return Premises{{}, std::string("structural")};
+  }
+  if (formals.size() != 1) return Premises{{}, std::string("consumed-record provider needs exactly one named formal")};
+  Object e = entry;
+  e.erase("receiver");
+  return entryPremises(trust, function, formals[0], e, recordBytes);
+}
+
+Outcome compositionBinding(Session &session, const Object &producerRow, const std::string &producerGraph,
+                           const Object &consumerRow, const std::string &consumerGraph, const Array &contracts) {
+  return session.impl->composition(producerRow, producerGraph, consumerRow, consumerGraph, contracts);
+}
+
+// ------------------------------------------------------------ public API
+
+Session::Session(clang::ASTContext &ctx, std::string source) : impl(std::make_unique<Impl>(ctx, std::move(source))) {}
+Session::~Session() = default;
+Outcome Session::check(const std::string &function, const std::string &graph, const Array &contracts,
+                       const std::string &sourceSha, Object *trace) {
+  return impl->check(function, graph, contracts, sourceSha, trace);
+}
+
+// entry_premises.keys / render / missing / validate
+Premises entryPremises(const std::vector<std::string> &trust, const std::string &function, const std::string &formal,
+                       const Object &e, int64_t recordBytes) {
+  Premises out;
+  auto s = [&](const char *k) { return e.getString(k).value_or("").str(); };
+  const auto alignment = std::to_string(e.getInteger("alignment").value_or(0));
+  const bool nullable = e.getBoolean("nullable").value_or(false);
+  const std::string prefix = "crust.entry.";
+  const std::string head = function + "." + formal + "=" + prefix;
+  std::set<std::string> expected{
+      head + "E1 record=" + s("container") + " extent=" + std::to_string(recordBytes) + " alignment=" + alignment,
+      head + "E2 first_member=" + s("first_member"), head + "E3 transfer", head + "E4 descriptor=" + s("descriptor"),
+      head + "E5 owned=" + s("owned") + " nullable=" + (nullable ? "1" : "0"),
+      head + "E6 owned=" + s("owned") + " extent=" + s("extent"), head + "E7 loans=none"};
+  std::set<std::string> reported;
+  for (const auto &t : trust)
+    if (t.find("=" + prefix) != std::string::npos) reported.insert(t);
+  if (reported != expected) {
+    auto list = [](const std::vector<std::string> &v) {
+      std::string o = "[";
+      for (size_t k = 0; k < v.size(); ++k) o += (k ? ", '" : "'") + v[k] + "'";
+      return o + "]";
+    };
+    std::vector<std::string> missing, unexpected;
+    std::set_difference(expected.begin(), expected.end(), reported.begin(), reported.end(), std::back_inserter(missing));
+    std::set_difference(reported.begin(), reported.end(), expected.begin(), expected.end(), std::back_inserter(unexpected));
+    out.refusal = "entry trust inventory differs from the contract's entry premises: missing " + list(missing) +
+                  ", unexpected " + list(unexpected);
+    return out;
+  }
+  const auto t = s("container"), f = formal, r = std::string("R->");
+  const auto child = r + s("owned");
+  const std::string e5 = nullable
+      ? child + " is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)"
+      : child + " is a live allocation C owned by R through that member, captured from I with captured extent K > 0";
+  std::vector<std::string> lines{
+      head + "E1 record " + t + ": R is a live allocation holding exactly one complete " + t + " object; the record is the "
+          "whole allocation, with captured extent " + std::to_string(recordBytes) + " bytes (sizeof(" + t + ")); its layout is the "
+          "configured, source-checked one; its base is aligned to at least " + alignment + " bytes "
+          "(an entry precondition, not established by any cast and not an allocator guarantee)",
+      head + "E2 receiver: " + f + " is non-null and equals &R->" + s("first_member") + " (the first member, at offset 0, "
+          "checked against the source); the object at " + f + " is that member of the live R of E1 (premised; "
+          "offset 0 alone does not establish it); " + f + " and the downcast pointer designate one resource R "
+          "with one owner",
+      head + "E3 ownership: the caller transfers R and every child R owns to the call, and all are discharged "
+             "at every normal exit; no other place owns R or its child, and none holds an outstanding loan of either",
+      head + "E4 descriptor: " + r + s("descriptor") + " is initialized and references descriptor storage D that "
+          "stays valid, live and unmodified by other agents during the call and designates allocator "
+          "instance I; R and its child were captured from I; their captured provenance is fixed by this "
+          "premise, independently of later contents of " + r + s("descriptor"),
+      head + "E5 owned child: " + e5,
+      head + "E6 extent: when C exists, " + r + s("extent") + " holds K; the relation names this member of this "
+          "record lifetime and this child's identity; any write to " + r + s("extent") + ", and any move, release "
+          "or replacement of C or R, ends it; " + r + s("extent") + " keeps one authoritative representation, its typed cell",
+      head + "E7 permissions: no outstanding loan or view of R or its child at entry"};
+  // entry_premises.missing: every element the frozen contract requires is stated.
+  {
+    std::map<std::string, std::string> fill{{"container", s("container")}, {"first_member", s("first_member")},
+                                            {"descriptor", s("descriptor")}, {"owned", s("owned")},
+                                            {"extent", s("extent")}, {"alignment", alignment},
+                                            {"bytes", std::to_string(recordBytes)}};
+    auto format = [&](std::string w) {
+      for (const auto &[k, v] : fill)
+        for (size_t at; (at = w.find("{" + k + "}")) != std::string::npos;) w.replace(at, k.size() + 2, v);
+      return w;
+    };
+    static const std::vector<std::pair<std::string, std::vector<std::string>>> required{
+        {"E1", {"live allocation", "complete {container} object", "whole allocation", "captured extent {bytes} bytes",
+                "configured, source-checked", "aligned to at least {alignment} bytes", "not established by any cast",
+                "not an allocator guarantee"}},
+        {"E2", {"non-null", "&R->{first_member}", "offset 0", "checked against the source", "premised",
+                "one resource R with one owner"}},
+        {"E3", {"transfers R and every child", "discharged at every normal exit", "no other place owns",
+                "outstanding loan"}},
+        {"E4", {"R->{descriptor}", "unmodified by other agents", "designates allocator instance I", "captured from I",
+                "independently of later contents of R->{descriptor}"}},
+        {"E5", {"R->{owned}", "owned by R through that member", "captured from I", "K > 0"}},
+        {"E6", {"R->{extent} holds K", "this member", "this child's identity", "any write to R->{extent}",
+                "move, release or replacement of C or R", "one authoritative representation"}},
+        {"E7", {"no outstanding loan or view of R or its child at entry"}}};
+    std::map<std::string, std::string> byPremise;
+    for (const auto &l : lines) {
+      const auto at = l.find(prefix);
+      if (at == std::string::npos) continue;
+      const auto rest = l.substr(at + prefix.size());
+      const auto premise = rest.substr(0, rest.find(' '));
+      byPremise[premise] += (byPremise[premise].empty() ? "" : " ") + l;
+    }
+    std::vector<std::string> gaps;
+    for (const auto &[premise, elements] : required) {
+      auto wanted = elements;
+      if (premise == "E5" && nullable) wanted.insert(wanted.end(), {"either null, owning nothing", "both states verified"});
+      for (const auto &w : wanted)
+        if (byPremise[premise].find(format(w)) == std::string::npos) gaps.push_back(premise + ": " + format(w));
+    }
+    if (!gaps.empty()) {
+      out.refusal = "entry trust inventory omits required elements: " + gaps.front();
+      return out;
+    }
+  }
+  std::vector<std::string> rest;
+  for (const auto &x : trust)
+    if (!reported.count(x)) rest.push_back(x);
+  std::sort(rest.begin(), rest.end());
+  rest.erase(std::unique(rest.begin(), rest.end()), rest.end());
+  out.lines = rest;
+  out.lines.insert(out.lines.end(), lines.begin(), lines.end());
+  return out;
+}
+
+}  // namespace crust::correspondence

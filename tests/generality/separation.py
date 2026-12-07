@@ -17,7 +17,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         stage = base / "source"
-        for name in ("cmake", "examples", "include", "src/frontend", "src/kernel", "src/package", "src/admission", "src/contracts",
+        for name in ("cmake", "examples", "include", "src/frontend", "src/correspondence", "src/kernel", "src/package", "src/admission", "src/contracts",
                      "tests/adversarial", "tests/contracts", "tests/database", "tests/frontend", "tests/kernel",
                      "tests/package", "tests/review"):
             shutil.copytree(ROOT / name, stage / name, ignore=shutil.ignore_patterns("__pycache__"))
