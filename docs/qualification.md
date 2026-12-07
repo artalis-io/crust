@@ -464,6 +464,94 @@ encoding controls.
   - `contracts/native-route` compared a composition report for a pair that
     the composition binding now refuses before composition.
 
+### N3 hosted Linux qualification (2026-12-07)
+
+The accumulated N0–N3 work was pushed by fast-forward to
+`qualify-allocator-instances`. These were the first hosted runs of N0–N3.
+
+**Qualifying run:** GitHub Actions run **47784817217**: `ubuntu-24.04` x86-64
+(image 20261129.29.1), unprivileged `runner` user. Every job passed.
+
+- Commit `c0785e46fe5d53c2bc609b618a0d37b1f1eed41d`.
+- Tree `258d2863ac694758579b7bd0d9bae0d684856cad`.
+
+| Job | Result |
+|---|---|
+| static | 2 passed |
+| kernel | CTest 17/17; 1 passed |
+| frontend | separation 70/70; CTest 78/78 self-contained and 12/12 Keel; 4 passed. Platform tier: `platform/ctest-darwin` and `platform/ctest-keel-darwin` **blocked** (Apple-only) |
+| formal and contracts | **63 passed, 0 failed, 0 blocked**; platform security 1 passed |
+
+**N0–N3 checks on Linux.** All passed:
+
+- `contracts/native-sized-release`;
+- `contracts/native-composition` (N1);
+- `contracts/native-route` (N2: 76 route checks, no control `native_checked`);
+- `contracts/native-route-isolation`;
+- `contracts/native-correspondence`;
+- `contracts/native-correspondence-boundary`;
+- `contracts/native-correspondence-frozen-reference` (472 comparisons, 0
+  differences);
+- `contracts/infrastructure-failures` (N0).
+
+**The native correspondence differential on Linux** is identical to macOS:
+
+- 887 comparisons, by origin:
+  - 98 fixtures;
+  - 17 coordinated corruptions;
+  - 588 graph mutations;
+  - 138 source mutations;
+  - 32 encoding controls;
+  - 14 adversarial cases.
+- 0 disagreements; 156 of 156 obligation messages exercised.
+- The same 25 classified non-ASCII refusals: Python refuses 19 and accepts 6.
+
+**Blocked on Linux** (not run there; not passed):
+`platform/native-correspondence-interfaces`, the Keel and BitNet
+correspondence differential. It is Darwin-only because the Keel cases use the
+macOS SDK's system headers. It passed locally on arm64 macOS.
+
+**Toolchain identities.**
+
+- **LLVM:** `LLVM-22.1.8-Linux-X64.tar.xz`, SHA-256 `df0e1ecf…0006384`, checked
+  by the workflow; `llvm-config --version` 22.1.8.
+- **Lean:** `lean-4.19.0-linux.tar.zst` from the v4.19.0 release, installed
+  root-owned. The workflow verifies no digest of this archive; that is a
+  limitation of the record.
+- **Keel and BitNet:** pinned at `10fad33` and `ab9e8e8`.
+
+**Compiler identity verification.**
+
+- **Linux:** the release archive ships `libclang-cpp.so.22.1` and no shared
+  `libLLVM`, so `crust` links LLVM's component archives. The build records
+  `static`. At run time the loaded LLVM must be the executable's own copy or
+  the digested `libclang-cpp`, compared by module load address. The receipt
+  records `libllvm: static, in libclang-cpp`.
+- **macOS:** Homebrew's shared `libLLVM` is digest-checked, as before.
+- **Both platforms:** the identity controls patch the recorded `libclang-cpp`
+  digest and the recorded LLVM identity, and each patched copy is refused as
+  `infrastructure`, naming the component. Locally on Linux, a modified builtin
+  header is refused as `builtin-headers`.
+
+**Defects found by the hosted runs and fixed.** None changes verification
+semantics.
+
+| Run | Commit | Result | Cause | Fix |
+|---|---|---|---|---|
+| 47761860460 | `21ea4ef` | formal: 59 passed, 4 failed, 1 blocked | Every native run refused: the build recorded no LLVM digest where LLVM is static (Linux release archives). N1's native-composition measurement parsed BSD `time -l` output. | `d98e1af`: static-LLVM identity, components named on mismatch; portable `wait4` measurement; isolation scans the correspondence sources |
+| 47772630515 | `d98e1af` | formal: 62 passed, 1 failed, 1 blocked | The identity control re-signed with `codesign` (macOS-only) | `d523688`: re-signing macOS-only; controls for both identity components |
+| 47779476367 | `d523688` | formal: 63 passed, 0 failed, 1 blocked; job failed on the blocked check | The Darwin-only interfaces check was selected in the Linux formal job | `c0785e4`: moved to the platform tier |
+
+The fixes were verified locally before each push:
+
+- on arm64 macOS: native route (76 checks), native composition, isolation;
+- in an x86-64 Ubuntu 24.04 container: native verify, the identity controls,
+  and isolation as an unprivileged user.
+
+The check inventory stays at 79; one check moved to the platform tier. The 64
+receipts come from the qualified route, which these commits do not change. A
+full local release regression at the final commit is part of N4.
+
 ## N2 native configured route (2026-12-06, local, uncommitted)
 
 `crust verify` and `crust compose` cover allocator-instance providers,
