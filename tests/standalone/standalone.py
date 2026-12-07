@@ -293,7 +293,12 @@ LIMIT="$2"
   for d in /usr/lib/python3 /usr/local/lib/python3 /usr/lib/python3.12 /opt/lean /root/.elan; do
     if [ -e "$d" ]; then echo "present-dir $d"; else echo "absent-dir $d"; fi
   done
-  if [ -d "{ROOT}" ]; then echo "present-repository {ROOT}"; else echo "absent-repository"; fi
+  # The package places the executable at its configured path, which may lie under the
+  # checkout directory; the repository's contents must be absent.
+  for m in .git ci src tests formal docs CMakeLists.txt; do
+    if [ -e "{ROOT}/$m" ]; then echo "present-repository {ROOT}/$m"; else echo "absent-repository {ROOT}/$m"; fi
+  done
+  if [ -e "{ROOT / 'build' / 'CMakeCache.txt'}" ]; then echo "present-build-tree"; else echo "absent-build-tree"; fi
 }} > "$W/out/environment.txt"
 while read -r id; do
   set --

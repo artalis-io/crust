@@ -391,9 +391,17 @@ std::optional<Refusal> compilerIdentity(llvm::json::Object &identity) {
     return Refusal{"the linked Clang is not the pinned 22.1.8: " + version, "infrastructure"};
   if (clangCpp.empty() || llvmLib.empty() || !resource)
     return Refusal{"the linked compiler libraries or its builtin headers cannot be located", "infrastructure"};
-  const std::string expectClang = expectedClangCpp + std::strlen("crust-expected-clang-cpp:");
-  const std::string expectLLVM = expectedLLVM + std::strlen("crust-expected-llvm:");
-  const std::string expectBuiltins = expectedBuiltins + std::strlen("crust-expected-builtins:");
+  // The recorded identity is read from the executable's data at run time, never
+  // folded into the code by an optimizing build: a record that differs from the
+  // one written at build time must be observed (and refused).
+  auto recorded = [](const char *record, size_t prefix) {
+    std::string out;
+    for (const volatile char *p = record + prefix; *p; ++p) out.push_back(*p);
+    return out;
+  };
+  const std::string expectClang = recorded(expectedClangCpp, std::strlen("crust-expected-clang-cpp:"));
+  const std::string expectLLVM = recorded(expectedLLVM, std::strlen("crust-expected-llvm:"));
+  const std::string expectBuiltins = recorded(expectedBuiltins, std::strlen("crust-expected-builtins:"));
   // LLVM is a shared library (its digest was recorded at build time), or, where
   // the distribution ships only component archives (the LLVM release archives
   // for Linux), linked statically: then the build records "static", and the
