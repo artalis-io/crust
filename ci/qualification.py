@@ -164,9 +164,13 @@ def inventory():
              note="checked provider composition; hand-written producer/consumer pairs judged by Lean compose-run"),
         dict(id="contracts/native-route", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/native_route/differential.py --crust {crust} --driver {driver} --kernel {kernel} "
-                 "--lean {lean} --results {results}/native_route",
+                 "--lean {lean} --clang {clang} --audit {audit} --results {results}/native_route",
              note="N2 native configured route against the qualified route at every shared level; adversarial controls; "
                   "native_checked is not production evidence"),
+        dict(id="contracts/native-correspondence", tier="self-contained", group="contracts", needs=["build", "llvm"],
+             run="python3 tests/contracts/native_correspondence/differential.py --crust {crust} --clang {clang} "
+                 "--audit {audit} --results {results}/native_correspondence",
+             note="N3 independent native correspondence against the Python checker, obligation by obligation"),
         dict(id="contracts/native-correspondence-boundary", tier="self-contained", group="contracts", needs=["build"],
              run="python3 tests/contracts/native_correspondence/boundary.py "
                  "--library {build}/src/correspondence/libcrust_correspondence.a",
@@ -214,6 +218,14 @@ def inventory():
                               ("bitnet-aligned-free", "bitnet"), ("keel-buf-destroy", "keel"))
     ]
     checks += [
+        dict(id="external/native-correspondence-interfaces", tier="external", group="contracts",
+             needs=["build", "llvm", "keel", "bitnet"], platforms=["Darwin"],
+             run="python3 tests/contracts/native_correspondence/differential.py --crust {crust} --clang {clang} "
+                 "--audit {audit} --keel {keel} --bitnet {bitnet} --system {system} "
+                 "--results {results}/native_correspondence_interfaces",
+             note="N3 native/Python correspondence differential including the Keel and BitNet allocator-instance "
+                  "suites, Keel buf_destroy and the factory under its labelled hypothetical premise; "
+                  "qualification evidence, not production evidence"),
         dict(id="external/production-factory-keel-assessment", tier="external", group="production",
              evidence="production-refusal-assessment", needs=["lean", "build", "keel"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/factory_assessment.py --root {keel} --driver {driver} --lean {lean} "

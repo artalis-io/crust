@@ -23,6 +23,7 @@
 #define CRUST_CONFIGURED_LOWER 1
 #include "../admission/audit_consumer.hpp"
 #include "native_route.hpp"
+#include "../correspondence/correspondence.hpp"
 #include "clang/Basic/Version.h"
 #include "clang/Driver/Compilation.h"
 #include "clang/Driver/Driver.h"
@@ -160,12 +161,16 @@ bool integralNumbersOnly(llvm::StringRef text) {
       else if (c == '"') inString = false;
       continue;
     }
-    if (c == '"') inString = true;
-    else if (c == '.' || c == 'e' || c == 'E') {
-      // `e`/`E` occur outside strings only in `true`, `false`, `null` and exponents.
-      const bool literal = (i >= 3 && text.substr(i - 3, 4) == "true") || (i >= 3 && text.substr(i - 3, 5) == "false") ||
-                           (i >= 1 && text.substr(i - 1, 4) == "false");
-      if (c == '.' || !literal) return false;
+    if (c == '"') {
+      inString = true;
+    } else if (c == '-' || (c >= '0' && c <= '9')) {
+      // A number token: digits only (a fraction or an exponent is refused).
+      size_t j = i + 1;
+      while (j < text.size() && (std::isdigit(static_cast<unsigned char>(text[j])) || text[j] == '.' ||
+                                 text[j] == 'e' || text[j] == 'E' || text[j] == '+' || text[j] == '-'))
+        ++j;
+      if (text.substr(i, j - i).find_first_of(".eE") != llvm::StringRef::npos) return false;
+      i = j - 1;
     }
   }
   return true;
@@ -451,6 +456,13 @@ public:
     }
     return memory->openFileForRead(name);
   }
+  // The snapshot bytes of a file already read (never reopened from disk).
+  std::optional<std::string> bytes(const std::string &name) {
+    if (!digests.count(name)) return std::nullopt;
+    auto buffer = memory->getBufferForFile(name);
+    if (!buffer) return std::nullopt;
+    return (*buffer)->getBuffer().str();
+  }
   llvm::vfs::directory_iterator dir_begin(const llvm::Twine &, std::error_code &ec) override {
     ec = std::make_error_code(std::errc::permission_denied);
     return {};
@@ -512,9 +524,29 @@ private:
   std::string *triple;
 };
 
+// A separate parse of the same snapshot under the same arguments, handed to the
+// independent correspondence library.
+class CorrespondenceAction : public ASTFrontendAction {
+public:
+  explicit CorrespondenceAction(std::function<void(ASTContext &)> run) : run(std::move(run)) {}
+  std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &, llvm::StringRef) override {
+    struct Consumer : ASTConsumer {
+      std::function<void(ASTContext &)> &run;
+      explicit Consumer(std::function<void(ASTContext &)> &run) : run(run) {}
+      void HandleTranslationUnit(ASTContext &ctx) override { run(ctx); }
+    };
+    return std::make_unique<Consumer>(run);
+  }
+
+private:
+  std::function<void(ASTContext &)> run;
+};
+
 // ------------------------------------------------------------------ the route
 
 struct Options {
+  std::string tracePath;  // reporting only: the correspondence's per-obligation traces
+  std::string graphPath;  // `crust correspond` only: the graph to check (qualification)
   std::vector<std::string> functions;  // verify: one; compose: producer, consumer
   std::string contracts, source;
   std::vector<std::string> includes, defines, systems, cflags;
@@ -539,6 +571,8 @@ std::optional<Refusal> parseOptions(int argc, char **argv, bool compose, Options
     else if (a == "--system") { v = value(); if (v) o.systems.push_back(*v); }
     else if (a == "--cflag") { v = value(); if (v) o.cflags.push_back(*v); }
     else if (a == "--target" && !o.target) { v = value(); o.target = v; }
+    else if (a == "--correspondence-trace" && o.tracePath.empty()) { v = value(); if (v) o.tracePath = *v; }
+    else if (a == "--graph" && o.graphPath.empty()) { v = value(); if (v) o.graphPath = *v; }
     else if (i == argc - 1 && !a.empty() && a[0] != '-') { o.source = a; continue; }
     else return Refusal{"unrecognized or repeated argument: " + a, "configuration"};
     if (!v) return Refusal{"missing value for " + a, "configuration"};
@@ -579,6 +613,8 @@ void fixEnvironment() {
 struct Lowered {
   std::string ir, effect;
   llvm::json::Array trust;
+  llvm::json::Value correspondence = nullptr;
+  std::vector<std::string> premises;  // a consumed-record provider's rendered E1-E7 premises
   crust::Program program;
   crust::Result kernel;
 };
@@ -612,10 +648,17 @@ const char *ensuresFor(const std::string &effect, unsigned line) {
 int crust::frontend::runNativeRoute(int argc, char **argv) {
   const auto started = Clock::now();
   const bool composing = std::string(argv[1]) == "compose";
-  llvm::json::Object receipt{{"engine", "crust native configured route (N2): in-process Clang, shared audit and "
+  // `crust correspond`: the independent correspondence alone, on a supplied graph.
+  // A qualification instrument: it issues no verification status.
+  const bool correspondOnly = std::string(argv[1]) == "correspond";
+  llvm::json::Object receipt{{"engine", "crust native configured route (N2, N3): in-process Clang, shared audit and "
                                         "configured lowering, linked native kernel"},
-                             {"source_correspondence", "not independently checked (requires N3)"},
-                             {"lean_replay", "not performed"},
+                             // What actually ran: each entry is updated when its phase completes.
+                             {"assurance", llvm::json::Object{
+                                 {"source_correspondence", "not performed"},
+                                 {"kernel", "not performed"},
+                                 {"composition", composing ? "not performed" : "not applicable"},
+                                 {"lean_replay", "not performed"}}},
                              {"evidence_class", "native_checked: not production verification evidence; "
                                                 "not equivalent to verified_with_trust"}};
   llvm::json::Object timings;
@@ -742,6 +785,28 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     return unsupported({"cannot create a private scratch directory", "infrastructure"});
   llvm::scope_exit cleanup([&] { llvm::sys::fs::remove_directories(scratch); });
 
+  if (correspondOnly) {
+    auto fsOnly = llvm::makeIntrusiveRefCnt<SnapshotFileSystem>(*source, roots);
+    auto graph = readFile(o.graphPath, 64u * 1024u * 1024u);
+    if (o.graphPath.empty() || !graph) return unsupported({"correspond requires a readable --graph", "configuration"});
+    llvm::json::Object trace;
+    std::optional<crust::correspondence::Outcome> outcome;
+    auto syntax = args;
+    syntax.push_back("-fsyntax-only");
+    syntax.push_back(*source);
+    std::string sourceText;
+    auto parsed = compile(syntax, std::make_unique<CorrespondenceAction>([&](ASTContext &ctx) {
+      sourceText = fsOnly->bytes(*source).value_or("");
+      crust::correspondence::Session session(ctx, sourceText);
+      outcome = session.check(o.functions[0], *graph, normalized, sha(sourceText), &trace);
+    }), fsOnly);
+    if (!parsed.ok || !outcome) return unsupported({"Clang rejected the correspondence parse: " + parsed.diagnostics.substr(0, 1024), ""});
+    llvm::json::Object out{{"correspondence", "qualification instrument: no verification status"},
+                           {"trace", std::move(trace)}};
+    llvm::outs() << llvm::formatv("{0}\n", llvm::json::Value(std::move(out)));
+    return outcome->refusal ? 2 : 0;
+  }
+
   // Production-token digest: preprocessing with and without CRUST_ANALYSIS.
   phase = Clock::now();
   std::string digests[2];
@@ -832,17 +897,123 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     l.effect = effects[n];
     if (const auto *trust = module->getArray("trust")) l.trust = *trust;
     lowering += since(phase);
-    // The serialized graph, re-read and checked by the linked kernel.
-    phase = Clock::now();
-    std::istringstream in(l.ir);
-    auto parsedGraph = crust::parse(in, l.program);
-    if (parsedGraph.code.empty()) parsedGraph = crust::checkInstructionForms(l.program);
-    l.kernel = parsedGraph.code.empty() ? crust::verify(l.program) : parsedGraph;
-    kernel += since(phase);
     lowered.push_back(std::move(l));
   }
   if (auto *compiler = receipt.getObject("compiler")) (*compiler)["compiled_target"] = compiledTriple;
   timings["clang_audit_and_lowering"] = lowering;
+
+  // Independent source correspondence, before the kernel (the qualified route's
+  // order): a separately parsed AST of the same snapshot bytes and arguments.
+  phase = Clock::now();
+  const auto sourceBytes = fs->bytes(*source);
+  if (!sourceBytes) return unsupported({"the analysed source is not in the snapshot", "internal"});
+  auto rowsFor = [&](size_t n) {
+    llvm::json::Array rows;
+    for (const auto &row : normalized) {
+      const auto *r = row.getAsObject();
+      const auto f = r ? r->getString("function") : std::nullopt;
+      if (composing && r && f && *f == o.functions[1 - n]) continue;
+      rows.push_back(row);
+    }
+    return rows;
+  };
+  auto rowOf = [&](const std::string &function) -> llvm::json::Object {
+    for (const auto &row : normalized)
+      if (const auto *r = row.getAsObject(); r && r->getString("function") == llvm::StringRef(function)) return *r;
+    return {};
+  };
+  std::optional<Refusal> correspondenceRefusal;
+  bool parsedCorrespondence = false;  // the library ran on its own parse
+  llvm::json::Object traces, compositionBinding;
+  double correspondenceParse = 0, correspondenceCheck = 0;
+  const auto parseStarted = Clock::now();
+  {
+    auto syntax = args;
+    syntax.push_back("-fsyntax-only");
+    syntax.push_back(*source);
+    auto parsed = compile(syntax, std::make_unique<CorrespondenceAction>([&](ASTContext &ctx) {
+      correspondenceParse = since(parseStarted);
+      parsedCorrespondence = true;
+      const auto checkStarted = Clock::now();
+      crust::correspondence::Session session(ctx, *sourceBytes);
+      for (size_t n = 0; n < lowered.size() && !correspondenceRefusal; ++n) {
+        llvm::json::Object trace;
+        auto outcome = session.check(o.functions[n], lowered[n].ir, rowsFor(n), sha(*sourceBytes),
+                                     o.tracePath.empty() ? nullptr : &trace);
+        if (!o.tracePath.empty()) traces[o.functions[n]] = std::move(trace);
+        if (outcome.refusal) {
+          correspondenceRefusal = Refusal{outcome.refusal->structural
+                                              ? "source correspondence refused the input's structure"
+                                              : outcome.refusal->message, ""};
+          break;
+        }
+        lowered[n].correspondence = std::move(*outcome.result);
+        if (lowered[n].effect == "consumed_record") {
+          std::vector<std::string> trust;
+          for (const auto &t : lowered[n].trust)
+            if (auto s = t.getAsString()) trust.push_back(s->str());
+          std::sort(trust.begin(), trust.end());
+          const auto row = rowOf(o.functions[n]);
+          const auto *entry = row.getObject("parameter");
+          const auto *record = lowered[n].correspondence.getAsObject()->getObject("consumed_record");
+          const auto bytes = record ? record->getInteger("record_bytes") : std::nullopt;
+          auto premises = entry && bytes ? session.premises(o.functions[n], trust, *entry, *bytes)
+                                         : crust::correspondence::Premises{{}, std::string("structural")};
+          if (premises.refusal) {
+            correspondenceRefusal = Refusal{*premises.refusal, ""};
+            break;
+          }
+          lowered[n].premises = std::move(premises.lines);
+        }
+      }
+      if (composing && !correspondenceRefusal) {
+        auto binding = crust::correspondence::compositionBinding(session, rowOf(o.functions[0]), lowered[0].ir,
+                                                                 rowOf(o.functions[1]), lowered[1].ir, normalized);
+        if (binding.refusal) correspondenceRefusal = Refusal{binding.refusal->message, ""};
+        else compositionBinding = std::move(*binding.result->getAsObject());
+      }
+      correspondenceCheck = since(checkStarted);
+    }), fs);
+    if (!fs->refusal.empty()) return unsupported({fs->refusal, "infrastructure"});
+    if (!parsed.ok) return unsupported({"Clang rejected the correspondence parse: " + parsed.diagnostics.substr(0, 2048), ""});
+  }
+  // Fail closed: without a completed correspondence for every function (and the
+  // binding, when composing), no kernel verdict is sought.
+  if (!correspondenceRefusal) {
+    bool complete = parsedCorrespondence && (!composing || !compositionBinding.empty());
+    for (const auto &l : lowered) complete = complete && l.correspondence.getAsObject();
+    if (!complete) return unsupported({"source correspondence did not complete", "internal"});
+  }
+  if (!correspondenceRefusal && parsedCorrespondence)
+    (*receipt.getObject("assurance"))["source_correspondence"] =
+        "independent native source correspondence performed (crust_correspondence, separate parse of the same snapshot)";
+  else if (correspondenceRefusal)
+    (*receipt.getObject("assurance"))["source_correspondence"] =
+        "independent native source correspondence performed: refused";
+  timings["correspondence_parse"] = correspondenceParse;
+  timings["correspondence_check"] = correspondenceCheck;
+  if (!o.tracePath.empty()) {
+    std::ofstream out(o.tracePath, std::ios::binary);
+    out << llvm::formatv("{0}", llvm::json::Value(std::move(traces))).str();
+  }
+  if (correspondenceRefusal) {
+    // Admission refusal: no kernel verdict is sought, as in the qualified route.
+    llvm::json::Object dependencies;
+    for (const auto &[path, digest] : fs->digests) dependencies[path] = digest;
+    receipt["dependencies"] = std::move(dependencies);
+    return unsupported(*correspondenceRefusal);
+  }
+
+  // The serialized graphs, re-read and checked by the linked kernel.
+  phase = Clock::now();
+  for (auto &l : lowered) {
+    std::istringstream in(l.ir);
+    auto parsedGraph = crust::parse(in, l.program);
+    if (parsedGraph.code.empty()) parsedGraph = crust::checkInstructionForms(l.program);
+    l.kernel = parsedGraph.code.empty() ? crust::verify(l.program) : parsedGraph;
+  }
+  kernel = since(phase);
+  (*receipt.getObject("assurance"))["kernel"] = "native kernel verification performed";
   timings["kernel"] = kernel;
 
   // Receipt.
@@ -858,13 +1029,15 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     std::vector<std::string> trust;
     for (const auto &t : l.trust) if (auto s = t.getAsString()) trust.push_back(s->str());
     std::sort(trust.begin(), trust.end());
+    if (l.effect == "consumed_record") trust = l.premises;  // the validated E1-E7 premises, as the qualified route
     llvm::json::Array premises, ensures;
     for (const auto &t : trust) premises.push_back(t);
     premises.push_back("no external interference with tracked allocations");
     for (unsigned k = 0; ensuresFor(l.effect, k); ++k) ensures.push_back(ensuresFor(l.effect, k));
     llvm::json::Object row{{"function", o.functions[n]}, {"effect", l.effect},
                            {"lowering", llvm::json::Object{{"ir", l.ir}, {"trust", llvm::json::Array(l.trust)}}},
-                           {"graph_sha256", sha(l.ir)}, {"trusted_premises", std::move(premises)}};
+                           {"graph_sha256", sha(l.ir)}, {"trusted_premises", std::move(premises)},
+                           {"source_correspondence", l.correspondence}};
     if (l.kernel.code.empty() && l.program.scalarSignatureBits) {
       row["ownership"] = "native-invocation-checked";
       row["ensures"] = std::move(ensures);
@@ -878,6 +1051,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     auto row = std::move(*results[0].getAsObject());
     for (auto &kv : row) receipt[kv.first] = std::move(kv.second);
   } else receipt["providers"] = std::move(results);
+  if (composing) receipt["composition_binding"] = std::move(compositionBinding);
   timings["receipt"] = since(phase);
   if (failed) {
     const Refusal r{failed->code + " " + std::to_string(failed->line) + " " + failed->message, ""};
@@ -896,9 +1070,10 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       if (value) lines.push_back(std::move(*value));
       else llvm::consumeError(value.takeError());
     }
-    receipt["composition"] = llvm::json::Object{{"scope", "abstract native composition; not source-bound (requires N3)"},
+    receipt["composition"] = llvm::json::Object{{"scope", "native composition, source-bound to one configured translation unit by the independent composition binding"},
                                                 {"report", std::move(lines)}};
     timings["composition"] = since(phase);
+    (*receipt.getObject("assurance"))["composition"] = "native composition performed (source-bound)";
     if (!composed.code.empty()) {
       const Refusal r{composed.code + " " + std::to_string(composed.line) + " " + composed.message, ""};
       return composed.code.rfind("CR9", 0) == 0 ? unsupported(r) : finish("rejected", 1, &r);

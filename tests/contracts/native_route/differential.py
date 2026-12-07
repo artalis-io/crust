@@ -49,7 +49,10 @@ from pathlib import Path
 cli = argparse.ArgumentParser(description=__doc__)
 for flag in ("crust", "driver", "kernel", "lean", "results"):
     cli.add_argument("--" + flag, required=True, type=Path)
+cli.add_argument("--clang", required=True, type=Path)
+cli.add_argument("--audit", required=True, type=Path)
 opts = cli.parse_args()
+CLANG, AUDIT = opts.clang, opts.audit
 root = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(root / "src/contracts"), str(root / "src/admission"),
                 str(root / "tests/contracts/exported_records")]
@@ -225,8 +228,10 @@ def compare(native, python, rows):
             problems.append("kernel verdict differs")
         if python.get("ensures") != native.get("ensures"):
             problems.append("guarantees differ")
-        if native.get("effect") != "consumed_record" and python.get("requires") != native.get("trusted_premises"):
+        if python.get("requires") != native.get("trusted_premises"):
             problems.append("trusted premises differ")
+        if python.get("source_correspondence") != native.get("source_correspondence"):
+            problems.append("source correspondence results differ")
     if python.get("status") == "rejected" and native.get("status") == "rejected":
         if python.get("reason", "").split()[:2] != native.get("reason", "").split()[:2]:
             problems.append(f"rejection Python '{python.get('reason', '')[:60]}' / native '{native.get('reason', '')[:60]}'")
@@ -237,8 +242,43 @@ def compare(native, python, rows):
 # correspondence (N3): the qualified route's correspondence refuses these sources
 # (no declared descriptor query dominates the acquisition), while the graph both
 # routes lower is the same. Enumerated explicitly; any other difference fails.
-CORRESPONDENCE_ONLY = {"factory no_validity_check": ("unsupported", "native_checked"),
-                       "factory validity_voided": ("unsupported", "rejected")}
+# N3: empty. `no_validity_check` and `validity_voided` remain permanent controls and
+# must now receive the qualified correspondence refusal natively (below).
+CORRESPONDENCE_ONLY = {}
+PERMANENT_CONTROLS = {"factory no_validity_check": "acquisition not preceded by the declared descriptor query",
+                      "factory validity_voided": "acquisition not preceded by the declared descriptor query"}
+def python_binding(work, source, producer, consumer, interface, out_spec, in_spec):
+    """The qualified composition binding (composition_correspondence.check) of a same-unit pair."""
+    from translation import Translation
+    from record_members import container_layout
+    from composition_correspondence import check as bind, _container
+    sides = []
+    try:
+        for name, rows, flatten in ((producer, factory_rows(producer, interface, out_spec), True),
+                                    (consumer, provider_rows(consumer, interface, in_spec), False)):
+            contract = [normalize(r) for r in rows]
+            tx = Translation(CLANG, [source],
+                             [str(i) for i in RECORD_INC], [], [], scoped_admission=True)
+            ast, _ = tx.parse(source, AUDIT, [name], function_contracts=json.dumps(contract).encode(),
+                              literal_array_bounds=True, layout_operands=True, resource_operands=True)
+            row, = [r for r in contract if r["function"] == name]
+            record_, type_name = _container(ast, row["parameter"]["container"])
+            acquire = [r for r in contract if r.get("effect") == "allocator_acquire"][0]
+            decl = [d for d in ast["inner"] if d.get("kind") == "FunctionDecl" and d.get("name") == acquire["function"]][0]
+            params = [c for c in decl.get("inner", []) if c["kind"] == "ParmVarDecl"]
+            pointer = params[acquire["parameter"]["descriptor"]]["type"]["qualType"]
+            by_name = {f["name"]: f for f in record_.get("inner", []) if f.get("kind") == "FieldDecl"}
+            layout = container_layout(tx, source, record_, type_name, (pointer,), {by_name[row["parameter"]["owned"]]["id"]},
+                                      ast if flatten else None)
+            sides.append(dict(tx=tx, source=source, ast=ast, row=row, graph=tx.lowered[name]["ir"], layout=layout))
+        return bind(*sides)
+    except (ValueError, KeyError, IndexError, TypeError) as error:
+        return "refused: " + str(error)
+    finally:
+        for side in sides:
+            side["tx"].close()
+
+
 results, failures = [], []
 
 
@@ -266,10 +306,18 @@ with tempfile.TemporaryDirectory() as work:
                                              + python.get("reason", "")[:90], "problems": problems})
                 continue
             problems.append("expected correspondence-only difference not observed as enumerated")
-        if native.get("status") == "native_checked" and (native.get("source_correspondence") !=
-                                                         "not independently checked (requires N3)" or
-                                                         native.get("lean_replay") != "not performed"):
+        assurance = native.get("assurance", {})
+        if native.get("status") == "native_checked" and (
+                not assurance.get("source_correspondence", "").startswith("independent native source correspondence performed")
+                or assurance.get("lean_replay") != "not performed" or
+                not assurance.get("kernel", "").startswith("native kernel verification performed")):
             problems.append("native receipt does not state its assurance level")
+        if label in PERMANENT_CONTROLS and not (python.get("status") == native.get("status") == "unsupported" and
+                                                PERMANENT_CONTROLS[label] in python.get("reason", "") and
+                                                PERMANENT_CONTROLS[label] in native.get("reason", "") and
+                                                assurance.get("source_correspondence", "").endswith(": refused") and
+                                                assurance.get("kernel") == "not performed"):
+            problems.append("permanent discrepancy control not refused by both correspondences")
         record(label, not problems, {"python": python.get("status"), "native": native.get("status"),
                                      "problems": problems})
 
@@ -283,7 +331,13 @@ with tempfile.TemporaryDirectory() as work:
         python_p, _ = python_verify(work, producer, factory_rows(producer, interface, out_spec), source, RECORD_INC)
         python_c, _ = python_verify(work, consumer, provider_rows(consumer, interface, in_spec), source, RECORD_INC)
         problems = []
-        if python_p.get("lowering") and python_c.get("lowering"):
+        binding = python_binding(work, source, producer, consumer, interface, out_spec, in_spec)
+        # A pair the composition binding refuses is refused before composition, in
+        # both routes' order of checks: there is no native composition report, and the
+        # binding refusal is compared below.
+        refused_before_composition = isinstance(binding, str) and native.get("status") == "unsupported" and \
+            "composition" not in native
+        if python_p.get("lowering") and python_c.get("lowering") and not refused_before_composition:
             a, b = work / "p.ir", work / "c.ir"
             a.write_text(python_p["lowering"]["ir"])
             b.write_text(python_c["lowering"]["ir"])
@@ -294,8 +348,11 @@ with tempfile.TemporaryDirectory() as work:
                 problems.append(problem)
         elif native.get("status") == "native_checked":
             problems.append("native composed what the qualified route did not lower")
-        if native.get("status") == "native_checked" and "not source-bound" not in native.get("composition", {}).get("scope", ""):
-            problems.append("composition scope not stated")
+        if isinstance(binding, str):
+            if not (native.get("status") == "unsupported" and native.get("reason") == binding[len("refused: "):]):
+                problems.append(f"composition binding refusal differs: Python {binding} native {native.get('reason')}")
+        elif native.get("status") == "native_checked" and binding != native.get("composition_binding"):
+            problems.append(f"composition binding differs: Python {binding} native {native.get('composition_binding')}")
         record(f"compose {label}", not problems, {"native": native.get("status"), "problems": problems})
 
     # Adversarial controls (native only): never native_checked.
@@ -311,6 +368,16 @@ with tempfile.TemporaryDirectory() as work:
         record("control " + label, ok, {"status": receipt.get("status"), "failure": receipt.get("failure"),
                                          "reason": str(receipt.get("reason", ""))[:100], "exit": code})
 
+    # Cross-unit composition (composition.py's cross-translation-unit and twin-container
+    # pairs): `crust compose` takes one configured translation unit, so the pair is
+    # refused; the qualified binding refuses it as cross-translation-unit.
+    for consumer in ("pool_dispose", "pool_twin"):
+        rows = factory_rows("pool_factory", "pool", POOL) + \
+            [r for r in provider_rows(consumer, "pool", POOL_IN) if r.get("function") == consumer]
+        cross = work / f"cross-{consumer}.json"
+        cross.write_text(json.dumps(rows))
+        control(f"cross-unit pair pool_factory -> {consumer}",
+                ["compose", "--producer", "pool_factory", "--consumer", consumer, "--contracts", cross, *inc, source])
     control("unknown argument", ["verify", "--function", "pool_factory", "--contracts", good, "--bogus", source], "configuration")
     control("missing --function", ["verify", "--contracts", good, *inc, source], "configuration")
     control("missing value", ["verify", "--function", "pool_factory", "--contracts"], "configuration")

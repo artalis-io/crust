@@ -374,6 +374,96 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## N3 independent native source correspondence (2026-12-07, local, uncommitted)
+
+The `crust_correspondence` library (`src/correspondence/`) checks, natively and
+independently of lowering, that the lowered graph is the source's graph. It
+runs before the kernel in `crust verify` and `crust compose`. See
+[native-correspondence.md](native-correspondence.md).
+
+- **Status.** Results remain `native_checked`: not production evidence, not
+  `native_verified` (N4). The receipt's `assurance` records what ran:
+  - native correspondence: performed, or performed and refused;
+  - native kernel and composition: performed, or not performed;
+  - Lean replay: not performed.
+- **Independence.** A separate in-process parse of the same snapshot bytes and
+  arguments, with its own graph reader. There is no lowering, audit or kernel
+  dependency, enforced on sources, the build target and the archive's symbols
+  (`contracts/native-correspondence-boundary`). Clang's parser and layout
+  engine remain shared trusted dependencies.
+- **Discrepancy controls.**
+  - `no_validity_check` and `validity_voided` are refused natively, before the
+    kernel, with the qualified message.
+  - `CORRESPONDENCE_ONLY` is empty; both remain permanent controls.
+  - Lowering and the kernel are unchanged.
+
+**Per-obligation differential** (`contracts/native-correspondence`; with Keel
+and BitNet, `external/native-correspondence-interfaces`). Both checkers emit
+complete traces: every obligation evaluation, every path's source and graph
+events, the binding, the result and the refusal. The traces must be equal on:
+
+- every configured fixture;
+- the coordinated corruptions, which both refuse;
+- generated graph and source mutations;
+- adversarial sources (unsupported constructs, exploration-limit exhaustion);
+- the composition pairs;
+- Keel `buf_destroy` and the factory;
+- the Keel and BitNet allocator-instance suites.
+
+| | Self-contained | With Keel and BitNet |
+|---|---|---|
+| Comparisons | 887 | 1,039 |
+| Disagreements | 0 | 0 |
+| Classified: non-ASCII graph text refused natively (an accepted conservative restriction); Python refuses 19, accepts 6 | 25 | 25 |
+| Obligation messages exercised | 156 of 156 | 156 of 156 |
+
+**Frozen reference** (`contracts/native-correspondence-frozen-reference`). The
+Python checker gained a reporting-only trace. Across 472 comparisons it
+decides identically to its stored revision `ea1a812`, with and without the
+trace.
+
+**Discrepancies found during development, none whitelisted.**
+
+- Fixed in the library:
+  - an empty-line `IndexError`;
+  - negative ordinals;
+  - integers beyond 64 bits;
+  - Python's ASCII line-break and whitespace rules.
+- One harness path defect, fixed.
+- One classified class: non-ASCII graph text, refused natively. It is
+  accepted as a conservative restriction, with the admitted ASCII encoding
+  documented, and is checked mechanically: the native trace must be an exact
+  prefix of the Python trace before the refusal.
+  - Fixed encoding controls: 9 per host fixture, on 3 fixtures. Four ASCII
+    variants must give identical traces; five non-ASCII variants must be
+    refused natively.
+  - The five classified graphs of the first qualifying run are frozen.
+
+**Performance** (sanitizer builds; medians of 5 runs). The increment over N2
+is +0.03–0.07 s on synthetic fixtures and +0.15 s on Keel `buf_destroy`:
+
+- correspondence parse 5–10 ms;
+- correspondence check 25–131 ms, dominated by the JSON serialization of the
+  unit;
+- peak memory +18–25 MB, and +74 MB with Keel's system headers.
+
+**Isolation, preliminary** (`contracts/native-route-isolation`). It passes
+with correspondence in the path: no Python, Lean or external compiler, and no
+process creation.
+
+**Release tier on arm64 macOS:** 79 passed, 0 failed, 0 blocked, in 6,069 s.
+This is the final run, with the fail-closed correspondence guard and the
+encoding controls.
+
+- The snapshot equals the working tree, apart from this record's final figures.
+- All 64 receipts are identical to N2's qualification, as is N2's native-route
+  report.
+- Production evidence is unchanged.
+- A first run failed 2 checks, both fixed before the qualifying run:
+  - `frontend/separation`'s copy list lacked `src/correspondence`;
+  - `contracts/native-route` compared a composition report for a pair that
+    the composition binding now refuses before composition.
+
 ## N2 native configured route (2026-12-06, local, uncommitted)
 
 `crust verify` and `crust compose` cover allocator-instance providers,

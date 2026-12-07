@@ -37,7 +37,7 @@ target_include_directories(crust SYSTEM PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INC
 target_include_directories(crust PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 include(${PROJECT_SOURCE_DIR}/cmake/LLVMRuntime.cmake)
 target_compile_options(crust PRIVATE ${crust_llvm_compile_options})
-target_link_libraries(crust PRIVATE crust_kernel clang-cpp ${crust_llvm_runtime})
+target_link_libraries(crust PRIVATE crust_kernel crust_correspondence clang-cpp ${crust_llvm_runtime})
 if(BUILD_TESTING)
   add_subdirectory(../../tests/database ${CMAKE_CURRENT_BINARY_DIR}/database-tests)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
