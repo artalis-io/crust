@@ -218,7 +218,9 @@ def inventory():
                               ("bitnet-aligned-free", "bitnet"), ("keel-buf-destroy", "keel"))
     ]
     checks += [
-        dict(id="external/native-correspondence-interfaces", tier="external", group="contracts",
+        # Platform tier: the Keel cases are recorded against the macOS SDK's system
+        # headers, so the check is qualified on Darwin only (blocked elsewhere).
+        dict(id="platform/native-correspondence-interfaces", tier="platform", group="contracts",
              needs=["build", "llvm", "keel", "bitnet"], platforms=["Darwin"],
              run="python3 tests/contracts/native_correspondence/differential.py --crust {crust} --clang {clang} "
                  "--audit {audit} --keel {keel} --bitnet {bitnet} --system {system} "

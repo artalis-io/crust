@@ -398,7 +398,7 @@ runs before the kernel in `crust verify` and `crust compose`. See
   - Lowering and the kernel are unchanged.
 
 **Per-obligation differential** (`contracts/native-correspondence`; with Keel
-and BitNet, `external/native-correspondence-interfaces`). Both checkers emit
+and BitNet, `platform/native-correspondence-interfaces`). Both checkers emit
 complete traces: every obligation evaluation, every path's source and graph
 events, the binding, the result and the refusal. The traces must be equal on:
 

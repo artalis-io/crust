@@ -254,7 +254,7 @@ checked against their own graphs, with mutations.
 
 **Results** (release regression, arm64 macOS, 79 of 79 checks in 6,069 s):
 
-| | `contracts/native-correspondence` | `external/native-correspondence-interfaces` |
+| | `contracts/native-correspondence` | `platform/native-correspondence-interfaces` |
 |---|---|---|
 | Inputs | configured suites, composition, adversarial | the same, plus the Keel and BitNet allocator-instance suites, Keel `buf_destroy` and the factory |
 | Complete-trace comparisons | 887 | 1,039 |
