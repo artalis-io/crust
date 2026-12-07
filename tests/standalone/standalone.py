@@ -448,6 +448,13 @@ else:
     image = "crust-standalone:n4"
     build = subprocess.run([opts.engine, "build", "-t", image, str(context)], capture_output=True, text=True)
     check("standalone image built (build-time network only)", build.returncode == 0, build.stderr[-300:] if build.returncode else None)
+
+    def inspect(ref, fmt):
+        return subprocess.run([opts.engine, "image", "inspect", "--format", fmt, ref], capture_output=True,
+                              text=True).stdout.strip()
+    image_identity = {"image_id": inspect(image, "{{.Id}}"), "base": opts.base_image,
+                      "base_repo_digests": inspect(opts.base_image, "{{json .RepoDigests}}"),
+                      "base_image_id": inspect(opts.base_image, "{{.Id}}")}
     base = [opts.engine, "run", "--rm", "--network", "none", "--cap-drop", "ALL", "--read-only", "--tmpfs", "/tmp",
             "--user", "10001:10001", "-v", f"{W}:{W}"]
     limit = "prlimit --nproc=0:0"
@@ -566,6 +573,9 @@ for inv in INVOCATIONS:
             timings.setdefault(key, []).append(value)
 summary = {"environment": opts.environment, "platform": platform.system(), "machine": platform.machine(),
            "executable_sha256": hashlib.sha256(data).hexdigest(), "package": package,
+           "compiler_identity": {k: compiler.get(k) for k in ("clang_version", "libclang_cpp", "libllvm",
+                                                              "builtin_headers_sha256", "resource_dir")},
+           "image": globals().get("image_identity"),
            "invocations": len(INVOCATIONS), "statuses": counts, "environment_probe": environment,
            "peak_resident_mb": {k: {"median": round(sorted(v)[len(v) // 2] / 1e6, 1), "max": round(max(v) / 1e6, 1)}
                                 for k, v in PEAKS.items() if v},
@@ -574,7 +584,7 @@ summary = {"environment": opts.environment, "platform": platform.system(), "mach
            "failures": failures}
 opts.results.mkdir(parents=True, exist_ok=True)
 (opts.results / "standalone.json").write_text(json.dumps({**summary, "checks": rows_out}, indent=1))
-print(json.dumps({k: v for k, v in summary.items() if k not in ("package",)}, indent=1)[:3000])
+print(json.dumps({k: v for k, v in summary.items() if k not in ("package",)}, indent=1)[:6000])
 for copy in [c for _, c in patched] + cleanup:
     copy.unlink(missing_ok=True)
 if failures:
