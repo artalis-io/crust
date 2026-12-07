@@ -38,6 +38,7 @@ and infrastructure failures. Not production evidence.
 """
 import argparse
 import json
+import platform
 import os
 import shutil
 import stat
@@ -402,22 +403,31 @@ with tempfile.TemporaryDirectory() as work:
         "result": {"member_of": 0, "member": "len", "on_null": 0}}]))
     control("contract outside the native route (inspection)", ["verify", "--function", "pool_factory", "--contracts",
                                                                 inspection, *inc, source], "configuration")
-    # Compiler identity mismatch: a copy whose build-time identity record differs.
-    patched = work / "crust-patched"
-    data = opts.crust.read_bytes()
-    marker = b"crust-expected-clang-cpp:"
-    at = data.index(marker) + len(marker)
-    patched.write_bytes(data[:at] + b"0" * 64 + data[at + 64:])
-    patched.chmod(0o755)
+    # Compiler identity mismatch: a copy whose build-time identity record differs,
+    # for libclang-cpp (a digest) and for LLVM (a digest, or "static" where LLVM is
+    # linked statically, as with the Linux release archives).
     for header in ("crust.h",):
         if (opts.crust.parent / header).exists():
             shutil.copy(opts.crust.parent / header, work / header)
-    subprocess.run(["codesign", "-f", "-s", "-", str(patched)], capture_output=True)
-    run = subprocess.run([str(patched), "verify", "--function", "pool_factory", "--contracts", str(good),
-                          *map(str, inc), str(source)], capture_output=True, text=True, timeout=600)
-    receipt = json.loads(run.stdout) if run.stdout.strip().startswith("{") else {"status": "<none>"}
-    record("control compiler identity mismatch", receipt.get("status") != "native_checked" and receipt.get("failure") == "infrastructure"
-           and "identity" in receipt.get("reason", ""), {"status": receipt.get("status"), "reason": receipt.get("reason", "")[:100]})
+    for component, marker, edit in (("libclang-cpp", b"crust-expected-clang-cpp:", lambda v: b"0" * 64),
+                                    ("libllvm", b"crust-expected-llvm:", lambda v: bytes([v[0] ^ 0x01]) + v[1:])):
+        patched = work / f"crust-patched-{component}"
+        data = opts.crust.read_bytes()
+        at = data.index(marker) + len(marker)
+        end = data.index(b"\0", at)
+        value = data[at:end]
+        replacement = edit(value)[:len(value)].ljust(len(value), b"0")
+        patched.write_bytes(data[:at] + replacement + data[end:])
+        patched.chmod(0o755)
+        if platform.system() == "Darwin":  # an edited Mach-O must be re-signed to run
+            subprocess.run(["codesign", "-f", "-s", "-", str(patched)], capture_output=True)
+        run = subprocess.run([str(patched), "verify", "--function", "pool_factory", "--contracts", str(good),
+                              *map(str, inc), str(source)], capture_output=True, text=True, timeout=600)
+        receipt = json.loads(run.stdout) if run.stdout.strip().startswith("{") else {"status": "<none>"}
+        record(f"control compiler identity mismatch ({component})",
+               receipt.get("status") != "native_checked" and receipt.get("failure") == "infrastructure" and
+               "identity" in receipt.get("reason", "") and component in receipt.get("reason", ""),
+               {"status": receipt.get("status"), "reason": receipt.get("reason", "")[:120]})
     # Dependency changes: a modified header changes the recorded identity; a header
     # outside the configured roots, or a non-header include, is refused.
     copy = work / "copy"
