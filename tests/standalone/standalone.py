@@ -68,7 +68,11 @@ cli.add_argument("--work", required=True, type=Path, help="bundle location (abso
 cli.add_argument("--environment", choices=("container", "sandbox"),
                  default="sandbox" if platform.system() == "Darwin" else "container")
 cli.add_argument("--engine", default="docker", help="container engine (docker-compatible CLI)")
-cli.add_argument("--base-image", default="ubuntu:24.04")
+# Pinned by digest (the multi-architecture index). Established independently: the
+# registry's Docker-Content-Digest for ubuntu:24.04 and the index pulled on
+# 2026-12-03 by a different client agree.
+cli.add_argument("--base-image",
+                 default="ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391")
 cli.add_argument("--python-reference", choices=("run", "skip"), default="run")
 opts = cli.parse_args()
 ROOT = Path(__file__).resolve().parents[2]
@@ -453,6 +457,7 @@ else:
         return subprocess.run([opts.engine, "image", "inspect", "--format", fmt, ref], capture_output=True,
                               text=True).stdout.strip()
     image_identity = {"image_id": inspect(image, "{{.Id}}"), "base": opts.base_image,
+                      "base_pinned_by_digest": "@sha256:" in opts.base_image,
                       "base_repo_digests": inspect(opts.base_image, "{{json .RepoDigests}}"),
                       "base_image_id": inspect(opts.base_image, "{{.Id}}")}
     base = [opts.engine, "run", "--rm", "--network", "none", "--cap-drop", "ALL", "--read-only", "--tmpfs", "/tmp",
