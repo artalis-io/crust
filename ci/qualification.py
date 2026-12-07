@@ -167,6 +167,10 @@ def inventory():
                  "--lean {lean} --results {results}/native_route",
              note="N2 native configured route against the qualified route at every shared level; adversarial controls; "
                   "native_checked is not production evidence"),
+        dict(id="contracts/native-correspondence-frozen-reference", tier="self-contained", group="contracts",
+             needs=["build", "llvm"],
+             run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit}",
+             note="the Python checker's reporting-only trace decides exactly as the frozen reference revision"),
         dict(id="contracts/native-route-isolation", tier="self-contained", group="contracts", needs=["build"],
              run="python3 tests/contracts/native_route/isolation.py --crust {crust}",
              note="N2 preliminary dependency isolation: no Python or Lean linked, no process creation"),

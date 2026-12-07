@@ -1,0 +1,1176 @@
+"""Compare a closed caller over declared allocator descriptors with its CFG.
+
+This validator reads Clang's JSON AST and the textual graph only. It does not
+share code with the C++ lowerer. For every combination of acquisition outcomes
+it derives the ordered source events (descriptor copies and writes, sized
+acquisitions, null tests, sized releases with their base displacement, and the
+returned literal) and interprets the graph along the same outcomes. A single
+bijection must relate source descriptors and pointers to graph slots.
+
+It establishes no ownership, instance or extent judgment. Those are made by the
+kernel and Lean on the compared graph. In particular the instance named by an
+acquisition is not computed here: both engines check it against the evaluated
+descriptor designation on every path.
+
+Typed records (D3a). When a pointer acquired through the declared interface is
+used as a complete struct, the record's layout row is derived independently
+(`record_members.record_layout`) and compared with the graph header; every
+member store, load and `!= NULL` test is an event on the same path traversal;
+and each `allocator_alignment` premise must name an acquiring instance and equal
+the alignment the acquisition contract declares. The premise is a declared
+guarantee of the interface, recorded in the trust inventory, not a property
+proved about the allocator's implementation.
+
+Owned members (D3c). A data-pointer member that the function assigns an
+acquisition result or a local object pointer is an owned member, classified
+here by an independent syntactic scan of the body. Its graph representation is
+a child owner slot declared by `owned_field` under the record's
+`aggregate_storage` root. Acquisitions into it (with their field destination),
+installation of a local owner, extraction into a local, null assignment, null
+tests and releases through it are events on the same path traversal, and the
+child slot is bound to the source member in the same bijection. Ownership is
+judged only by the engines.
+
+Consumed-record providers (P1-P6). For a `consumed_record` contract the single
+formal must be the container's first member, used only by the downcast
+`T *r = (T *)formal;`. The container (named by typedef or tag), its first member
+at offset 0, and its descriptor, owned and extent members are resolved from the
+AST, with offsets, size and alignment from separate probe compilations. The
+graph's entry declarations (`aggregate_drop`, `entry_record`, `entry_descriptor`,
+`entry_child`, `owned_field`) must name exactly those members, the record's
+size and the contract's alignment and nullability. A nullable owned child is a
+path choice on both sides. Entry premises are recorded in the trust inventory;
+correspondence establishes only that the graph represents this provider.
+"""
+import re
+
+from schema import need
+from translation import sha
+
+
+def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None, containers=None):
+    need(sha(data) == files_sha, "source changed during allocator correspondence")
+    decls = {d["id"]: d for d in ast["inner"] if "id" in d}
+    confirmed = {}
+
+    def line(n):
+        pos = n["range"]["begin"]
+        need("offset" in pos and "spellingLoc" not in pos and "expansionLoc" not in pos,
+             "unsupported macro evaluation site")
+        return data.count(b"\n", 0, pos["offset"]) + 1
+
+    def child(n):
+        value, = n["inner"]
+        return value
+
+    def qual(n):
+        return n["type"]["qualType"]
+
+    def strip(n, *kinds):
+        while n["kind"] == "ParenExpr" or n.get("castKind") in kinds:
+            n = child(n)
+        return n
+
+    def ref(n):
+        n = strip(n, "LValueToRValue", "FunctionToPointerDecay")
+        need(n["kind"] == "DeclRefExpr", "expected direct binding")
+        return n["referencedDecl"]["id"]
+
+    # ---- declared interface ----
+    rows = {d["function"]: d for d in declarations}
+    acquire, = [r for r in declarations if r.get("effect") == "allocator_acquire"]
+    release, = [r for r in declarations if r.get("effect") == "allocator_release"]
+    caller = rows[name]
+    provider = caller.get("effect") == "consumed_record"
+    factory = caller.get("effect") == "exported_record"
+    need(provider or factory or (caller.get("effect") == "scalar_function" and isinstance(caller.get("parameter"), list) and
+                                 caller["parameter"]), "expected a closed descriptor caller or consumed-record provider")
+    need(caller.get("evidence") == "definition", "expected a checked definition")
+    copy_preserves = acquire["parameter"]["copy"] == "same_instance"
+
+    def interface(row, result, arity):
+        named = [d for d in decls.values() if d["kind"] == "FunctionDecl" and d.get("name") == row["function"]]
+        need(named and all(not any(c["kind"] == "CompoundStmt" for c in d.get("inner", [])) for d in named),
+             "assumed allocator primitive has a definition in this translation unit")
+        types = set()
+        for d in named:
+            params = [c for c in d.get("inner", []) if c["kind"] == "ParmVarDecl"]
+            # Documentation comments carry no semantics; any attribute is refused.
+            others = [c for c in d.get("inner", []) if c["kind"] not in ("ParmVarDecl", "FullComment")]
+            need(len(params) == arity and not others and
+                 d.get("storageClass") not in ("static", "extern") and not d.get("variadic") and
+                 qual(d).startswith(result + "("), "allocator primitive declaration mismatch")
+            types.add(tuple(qual(p) for p in params))
+        need(len(types) == 1, "inconsistent allocator primitive redeclarations")
+        return named, types.pop()
+
+    acq_decls, acq_types = interface(acquire, "void *", 2)
+    rel_decls, rel_types = interface(release, "void ", 3)
+    a, r = acquire["parameter"], release["parameter"]
+    descriptor_pointer = acq_types[a["descriptor"]]
+    need(descriptor_pointer.endswith(" *") and rel_types[r["descriptor"]] == descriptor_pointer and
+         acq_types[a["size"]] == "size_t" and rel_types[r["size"]] == "size_t" and rel_types[r["base"]] == "void *",
+         "allocator interface formals differ from contract")
+    descriptor_type = descriptor_pointer[:-2]
+    acq_ids = {d["id"] for d in acq_decls}
+    rel_ids = {d["id"] for d in rel_decls}
+
+    # ---- caller declaration ----
+    fn, = [f for f in ast["inner"] if f["kind"] == "FunctionDecl" and f.get("name") == name and
+           any(c["kind"] == "CompoundStmt" for c in f.get("inner", []))]
+    params = [c for c in fn["inner"] if c["kind"] == "ParmVarDecl"]
+    body, = [c for c in fn["inner"] if c["kind"] == "CompoundStmt"]
+    # Site numbers count newlines in the main file. The definition must lie in
+    # that file and contain no directive that could splice text from elsewhere.
+    begin, end = fn["range"]["begin"], fn["range"]["end"]
+    need(all(k not in pos for pos in (begin, end, fn["loc"]) for k in ("includedFrom", "spellingLoc", "expansionLoc"))
+         and "offset" in begin and "offset" in end and data[fn["loc"]["offset"]:].startswith(name.encode()),
+         "caller definition is not located in the analysed source file")
+    need(not re.search(rb"^[ \t]*#", data[begin["offset"]:end["offset"]], re.M),
+         "preprocessor directive inside the caller definition")
+    entry = None
+    if provider:
+        spec = caller["parameter"]
+        need(containers is not None and sizes is not None and
+             set(spec) == {"receiver", "container", "first_member", "alignment", "descriptor", "owned", "nullable",
+                           "extent"} and spec["receiver"] == 0 and len(params) == 1 and qual(fn).startswith("void ("),
+             "provider declaration differs from its consumed-record contract")
+        # The container: one complete struct named by its tag or by a typedef of it.
+        named = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == spec["container"]]
+        tagged = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
+                  d.get("name") == spec["container"] and d.get("completeDefinition")]
+        need(len(named) + len(tagged) == 1, "consumed container is not uniquely declared")
+        if named:
+            target, = [c for c in named[0].get("inner", []) if c["kind"] == "RecordType"]
+            record_id, type_name = target["decl"]["id"], spec["container"]
+        else:
+            record_id, type_name = tagged[0]["id"], "struct " + spec["container"]
+        record, = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("id") == record_id and
+                   d.get("completeDefinition") and d.get("tagUsed") == "struct"]
+        by_name = {f["name"]: f for f in record.get("inner", []) if f.get("kind") == "FieldDecl"}
+        need(all(spec[k] in by_name for k in ("first_member", "descriptor", "owned", "extent")),
+             "consumed-record member is not declared")
+        row, members, modeled, every = containers(record, type_name, (descriptor_pointer,),
+                                                  {by_name[spec["owned"]]["id"]})
+        first = every[0]
+        need(first[1] == spec["first_member"] and first[2] == 0 and
+             qual(params[0]) == by_name[spec["first_member"]]["type"]["qualType"] + " *",
+             "formal is not the container's first member at offset 0")
+        index = {fid: i for i, fid in enumerate(modeled)}
+        need(all(by_name[spec[k]]["id"] in index for k in ("descriptor", "owned", "extent")),
+             "consumed-record member is not modeled")
+        need(members[index[by_name[spec["descriptor"]]["id"]]][0] == "desc" and
+             qual(by_name[spec["extent"]]) == "size_t", "consumed-record member kinds differ from contract")
+        receiver = params[0]["id"]
+
+        def receiver_uses(n):
+            here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == receiver
+            return int(here) + sum(receiver_uses(c) for c in n.get("inner", []))
+        need(receiver_uses(body) == 1, "receiver formal used other than by its downcast")
+        entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
+                     descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
+                     extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name))
+        formals = []
+    elif factory:
+        # Exported-record construction: one descriptor formal, discarded formals, one
+        # converted input, and the container whose first member the result designates.
+        spec = caller["parameter"]
+        need(containers is not None and sizes is not None and
+             set(spec) == {"allocator", "discarded", "input", "container", "first_member", "alignment", "descriptor",
+                           "owned", "extent"} and
+             sorted([spec["allocator"], *spec["discarded"], *([spec["input"]] if spec["input"] >= 0 else [])]) ==
+             list(range(len(params))) and qual(params[spec["allocator"]]) == descriptor_pointer,
+             "factory declaration differs from its exported-record contract")
+        named = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == spec["container"]]
+        tagged = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
+                  d.get("name") == spec["container"] and d.get("completeDefinition")]
+        need(len(named) + len(tagged) == 1, "exported container is not uniquely declared")
+        if named:
+            target, = [c for c in named[0].get("inner", []) if c["kind"] == "RecordType"]
+            record_id, type_name = target["decl"]["id"], spec["container"]
+        else:
+            record_id, type_name = tagged[0]["id"], "struct " + spec["container"]
+        record, = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("id") == record_id and
+                   d.get("completeDefinition") and d.get("tagUsed") == "struct"]
+        by_name = {f["name"]: f for f in record.get("inner", []) if f.get("kind") == "FieldDecl"}
+        need(all(spec[k] in by_name for k in ("first_member", "descriptor", "owned", "extent")),
+             "exported-record member is not declared")
+        row, members, modeled, every = containers(record, type_name, (descriptor_pointer,),
+                                                  {by_name[spec["owned"]]["id"]}, ast)
+        first = every[0]
+        need(first[1] == spec["first_member"] and first[2] == 0 and
+             qual(fn).startswith(by_name[spec["first_member"]]["type"]["qualType"] + " *("),
+             "result is not the container's first member at offset 0")
+        index = {fid: i for i, fid in enumerate(modeled)}
+        need(all(by_name[spec[k]]["id"] in index for k in ("descriptor", "owned", "extent")),
+             "exported-record member is not modeled")
+        need(members[index[by_name[spec["descriptor"]]["id"]]][0] == "desc" and
+             qual(by_name[spec["extent"]]) == "size_t", "exported-record member kinds differ from contract")
+
+        def uses(n, decl):
+            here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == decl
+            return int(here) + sum(uses(c, decl) for c in n.get("inner", []))
+        for d in spec["discarded"]:
+            need(uses(body, params[d]["id"]) == 1, "discarded formal used other than by its discard")
+        if spec["input"] >= 0:
+            need(uses(body, params[spec["input"]]["id"]) == 1 and qual(params[spec["input"]]).endswith("*"),
+                 "converted input used other than by its one conversion")
+        # The descriptor queries: pure int predicates over their descriptor formal.
+        queries = {}
+        for qrow in (r for r in declarations if r.get("effect") == "descriptor_query"):
+            qdefs = [d for d in ast["inner"] if d.get("kind") == "FunctionDecl" and d.get("name") == qrow["function"] and
+                     any(c["kind"] == "CompoundStmt" for c in d.get("inner", []))]
+            need(len(qdefs) == 1 and qrow["parameter"] == {"descriptor": 0}, "descriptor query is not defined once")
+            qfn = qdefs[0]
+            qparams = [c for c in qfn["inner"] if c["kind"] == "ParmVarDecl"]
+            qbody, = [c for c in qfn["inner"] if c["kind"] == "CompoundStmt"]
+            need(len(qparams) == 1 and qual(qfn).startswith("int (") and
+                 qual(qparams[0]).replace("const ", "") == descriptor_pointer and
+                 len(qbody.get("inner", [])) == 1 and qbody["inner"][0]["kind"] == "ReturnStmt",
+                 "descriptor query is not a single returned predicate")
+
+            def pure(n):
+                k = n["kind"]
+                if k == "DeclRefExpr":
+                    return n["referencedDecl"]["id"] == qparams[0]["id"]
+                if k == "MemberExpr":
+                    return n.get("isArrow") and pure(child(n))
+                if k == "BinaryOperator":
+                    return n["opcode"] in ("&&", "||") and all(pure(c) for c in n["inner"])
+                if k == "UnaryOperator":
+                    return n["opcode"] == "!" and pure(child(n))
+                if k in ("ImplicitCastExpr", "ParenExpr"):
+                    return n.get("castKind") in (None, "LValueToRValue", "PointerToBoolean", "NoOp",
+                                                 "IntegralToBoolean", "IntegralCast", "FunctionToPointerDecay") and \
+                        pure(child(n))
+                return False
+            need(pure(child(qbody["inner"][0])), "descriptor query is not a pure predicate of its formal")
+            queries[qfn["id"]] = qrow["function"]
+            for d in ast["inner"]:
+                if d.get("kind") == "FunctionDecl" and d.get("name") == qrow["function"]:
+                    queries[d["id"]] = qrow["function"]
+        entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
+                     descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
+                     extent=index[by_name[spec["extent"]]["id"]], size=sizes(type_name), first=first[0],
+                     input=params[spec["input"]]["id"] if spec["input"] >= 0 else None,
+                     discarded={params[d]["id"] for d in spec["discarded"]}, queries=queries)
+        formals = [params[spec["allocator"]]["id"]]
+    else:
+        ordinals = [p["allocator"] for p in caller["parameter"]]
+        need(sorted(ordinals) == list(range(len(params))) and
+             all(qual(p) == descriptor_pointer for p in params) and qual(fn).startswith("int ("),
+             "caller formals are not exactly the declared descriptors")
+        formals = [params[i]["id"] for i in ordinals]
+
+    class MoreChoices(Exception):
+        pass
+
+    def literal_size(n):
+        n = strip(n, "IntegralCast")
+        if n["kind"] == "UnaryExprOrTypeTraitExpr":
+            # sizeof(T): the value comes from a separate compilation (sizes), never the lowerer.
+            need(n.get("name") == "sizeof" and "argType" in n and "inner" not in n and sizes is not None,
+                 "expected sizeof with a type operand")
+            value = sizes(n["argType"]["qualType"])
+            need(0 < value < 2**31, "expected positive literal size")
+            confirmed[n["argType"]["qualType"]] = value
+            return value
+        need(n["kind"] == "IntegerLiteral" and 0 < int(n["value"]) < 2**31, "expected positive literal size")
+        return int(n["value"])
+
+    def call_target(n):
+        need(n["kind"] == "CallExpr", "expected direct call")
+        return ref(n["inner"][0])
+
+    typed_tags = set()  # struct types accessed through acquired pointers
+    downcasts = set()   # the provider's record variable, on every path
+
+    # Owned members: assigned an acquisition result or a local object pointer.
+    body_locals = set()
+    owned_fields = set()
+
+    def scan(n):
+        if n.get("kind") == "VarDecl":
+            body_locals.add(n["id"])
+        if n.get("kind") == "BinaryOperator" and n.get("opcode") == "=":
+            dst, rhs = n["inner"]
+            dst = strip(dst)
+            if dst["kind"] == "MemberExpr" and dst.get("isArrow") and qual(dst).endswith("*") and \
+                    "(" not in qual(dst) and qual(dst) != descriptor_pointer:
+                value = strip(rhs, "BitCast", "LValueToRValue", "NoOp")
+                if (value["kind"] == "CallExpr" and value["inner"] and
+                        strip(value["inner"][0], "FunctionToPointerDecay").get("referencedDecl", {}).get("id") in acq_ids):
+                    owned_fields.add(dst["referencedMemberDecl"])
+                elif value["kind"] == "DeclRefExpr" and value["referencedDecl"].get("kind") == "VarDecl":
+                    owned_fields.add(("local?", dst["referencedMemberDecl"], value["referencedDecl"]["id"]))
+        for c in n.get("inner", []):
+            scan(c)
+    if provider or factory:
+        owned_fields = {entry["modeled"][entry["owned"]]}
+    else:
+        scan(body)
+        owned_fields = {f[1] if isinstance(f, tuple) else f for f in owned_fields
+                        if not isinstance(f, tuple) or f[2] in body_locals}
+
+    def layout(tag):
+        if (provider or factory) and tag == entry["type_name"]:
+            return entry["row"], entry["members"], None, entry["modeled"]
+        row, members, record_id, fields = records(tag, (descriptor_pointer,))
+        if any(f in owned_fields for f in fields):
+            members = [("own", *m[1:]) if fields[i] in owned_fields and m[0] == "ptr" else m
+                       for i, m in enumerate(members)]
+            need(row[0] == "typed_record" and all(m[0] == "own" for i, m in enumerate(members)
+                                                  if fields[i] in owned_fields), "unsupported owned member type")
+            row = row[:5] + [f"{k}:{b}:{o}:{al}" for k, b, o, al in members]
+        return row, members, record_id, fields
+
+    def source_path(choices):
+        descriptors = set(formals)  # declaration ids naming descriptor storage
+        owners = set()
+        live = {}
+        events = []
+        tags = {}      # owner declaration -> struct type of the pointee
+        locals_ = {}   # int local -> event index of its defining load or test
+        pointer_aliases = {}  # local descriptor pointer -> the descriptor operand it copies
+        entry_child = []      # the provider's premised child state, once its record is named
+
+        def descriptor_ref(n):
+            # A descriptor operand: a formal or &local, a local alias of one, or a
+            # descriptor member read. A member read is an event whose token is bound
+            # to the storage the graph's load claims (the engines check the claim).
+            m = strip(n, "LValueToRValue", "NoOp")
+            if m["kind"] == "MemberExpr" and m.get("isArrow"):
+                owner, idx, members = member_of(m)
+                need(members[idx][0] == "desc", "descriptor operand is not a descriptor member")
+                events.append(("dload", owner, idx, line(m)))
+                return ("field", len(events) - 1)
+            if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in pointer_aliases:
+                return pointer_aliases[m["referencedDecl"]["id"]]
+            return descriptor_operand(n)
+
+        def member_of(n):
+            n = strip(n)
+            need(n["kind"] == "MemberExpr" and n.get("isArrow"), "unsupported member place")
+            owner = ref(child(n))
+            need(owner in owners and owner in tags, "member access through an untracked pointer")
+            row, members, record_id, fields = layout(tags[owner])
+            typed_tags.add(tags[owner])
+            need(n["referencedMemberDecl"] in fields, "member of another record")
+            return owner, fields.index(n["referencedMemberDecl"]), members
+
+        def null_constant(n):
+            n = strip(n, "NullToPointer", "BitCast", "NoOp")
+            if n["kind"] == "CStyleCastExpr" and n.get("castKind") == "NullToPointer" and qual(n) == "void *":
+                n = strip(child(n))
+            return n["kind"] == "IntegerLiteral" and int(n["value"]) == 0
+
+        def pointer_constant(n):
+            # A null constant, a string literal or a file-scope object; never a tracked pointer.
+            if null_constant(n):
+                return False
+            n = strip(n, "BitCast", "NoOp")
+            if n.get("castKind") == "ArrayToPointerDecay":
+                array = strip(child(n))
+                if array["kind"] == "StringLiteral":
+                    return True
+                target = decls.get(ref(array))
+            else:
+                need(n["kind"] == "UnaryOperator" and n["opcode"] == "&", "unsupported pointer member operand")
+                target = decls.get(ref(child(n)))
+            need(target is not None and target["kind"] == "VarDecl", "pointer operand is not a file-scope object")
+            return True
+
+        def scalar(n):
+            # An int local's defining expression: a member load or a member != NULL test.
+            need(qual(n) == "int", "unsupported scalar type")
+            n = strip(n)
+            if n["kind"] == "BinaryOperator" and n["opcode"] == "!=":
+                for load, other in (n["inner"], n["inner"][::-1]):
+                    if load.get("castKind") == "LValueToRValue" and null_constant(other):
+                        owner, idx, members = member_of(child(load))
+                        need(members[idx][0] == "ptr", "pointer test of a non-pointer member")
+                        events.append(("ptest", owner, idx, line(n)))
+                        return len(events) - 1
+                raise ValueError("unsupported comparison")
+            need(n.get("castKind") == "LValueToRValue", "unsupported scalar initializer")
+            owner, idx, members = member_of(child(n))
+            need(members[idx][0] != "ptr", "integer load of a pointer member")
+            events.append(("load", owner, idx, line(child(n))))
+            return len(events) - 1
+
+        def descriptor_operand(n):
+            n = strip(n, "LValueToRValue")
+            if n["kind"] == "UnaryOperator" and n["opcode"] == "&":
+                d = ref(child(n))
+                need(d in descriptors and d not in formals and qual(child(n)) == descriptor_type,
+                     "descriptor operand is not a local descriptor")
+                return d
+            d = ref(n)
+            need(d in formals, "descriptor operand is not a declared formal")
+            return d
+
+        def descriptor_value(n):
+            n = strip(n, "LValueToRValue")
+            if n["kind"] == "UnaryOperator" and n["opcode"] == "*":
+                d = ref(child(n))
+                return d if d in formals else None
+            if n["kind"] == "DeclRefExpr" and n["referencedDecl"]["id"] in descriptors - set(formals):
+                return n["referencedDecl"]["id"]
+            return None
+
+        def inert(n):
+            # Descriptor writes may not evaluate calls, assignments or tracked pointers.
+            need(n["kind"] not in ("CallExpr", "BinaryOperator", "CompoundAssignOperator") or
+                 (n["kind"] == "BinaryOperator" and n["opcode"] not in ("=",)),
+                 "effectful descriptor operand")
+            need(n["kind"] != "UnaryOperator" or n["opcode"] not in ("++", "--"), "effectful descriptor operand")
+            if n["kind"] == "DeclRefExpr":
+                need(n["referencedDecl"]["id"] not in owners, "descriptor write exposes a tracked pointer")
+            for c in n.get("inner", []):
+                inert(c)
+
+        def aliases(d, site):
+            # Distinct formals may name the same descriptor object.
+            if d in formals:
+                events.extend(("invalidate", other, site) for other in formals if other != d)
+                validated.difference_update(formals)  # a write through one formal may change any aliased one
+
+        def owned(n):
+            # The child token of an owned member read or place, or None.
+            m = strip(n, "LValueToRValue", "NoOp", "BitCast")
+            if m["kind"] != "MemberExpr" or not m.get("isArrow"):
+                return None
+            owner, idx, members = member_of(m)
+            if members[idx][0] != "own":
+                return None
+            token = ("child", owner, idx)
+            owners.add(token)
+            return token
+
+        values = set()  # factory: size_t scalar locals
+        validated = set()  # factory: descriptors whose declared query returned nonzero on this path
+
+        def value_of(n):
+            # A size_t operand: a scalar local or a nonnegative integer constant.
+            need(qual(n) == "size_t", "scalar operand is not size_t")
+            m = strip(n, "LValueToRValue")
+            if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in values:
+                return ("v", m["referencedDecl"]["id"])
+            m = strip(n, "IntegralCast")
+            need(m["kind"] == "IntegerLiteral" and int(m["value"]) >= 0, "unsupported scalar operand")
+            return ("c", int(m["value"]))
+
+        comparisons = {">": "gt", ">=": "ge", "<": "lt", "<=": "le", "==": "eq", "!=": "ne"}
+
+        def condition(t):
+            # Factory conditions: a descriptor query, a size_t comparison, or a conjunction
+            # of those. Each query or comparison outcome is one path choice. None: not one.
+            t0 = strip(t)
+            neg = t0["kind"] == "UnaryOperator" and t0["opcode"] == "!"
+            inner = strip(child(t0)) if neg else t0
+            if inner["kind"] == "CallExpr":
+                callee = strip(inner["inner"][0], "FunctionToPointerDecay")
+                if callee.get("referencedDecl", {}).get("id") not in entry["queries"]:
+                    return None
+                need(len(inner["inner"]) == 2, "descriptor query arity")
+                d = descriptor_operand(strip(inner["inner"][1], "NoOp"))
+                ok = next(choices, None)
+                if ok is None:
+                    raise MoreChoices()
+                events.append(("query", d, line(inner)))
+                if ok:
+                    validated.add(d)
+                return ok != neg
+            if inner["kind"] == "BinaryOperator" and inner["opcode"] == "&&" and not neg:
+                left = condition(inner["inner"][0])
+                need(left is not None, "unsupported conjunction operand")
+                if not left:
+                    return False
+                right = condition(inner["inner"][1])
+                need(right is not None, "unsupported conjunction operand")
+                return right
+            if inner["kind"] == "BinaryOperator" and inner["opcode"] in comparisons:
+                lhs, rhs = (value_of(x) for x in inner["inner"])
+                ok = next(choices, None)
+                if ok is None:
+                    raise MoreChoices()
+                events.append(("compare", comparisons[inner["opcode"]], lhs, rhs, line(inner)))
+                return ok != neg
+            return None
+
+        def acquisition(var, call, dest=None):
+            need(call_target(call) in acq_ids and len(call["inner"]) == 3, "expected declared acquisition")
+            args = call["inner"][1:]
+            d = descriptor_ref(args[a["descriptor"]])
+            # F1 (partial): with a declared descriptor query, every acquisition follows a
+            # nonzero outcome of that query on the same descriptor on this path.
+            need(not factory or not entry["queries"] or d in validated,
+                 "acquisition not preceded by the declared descriptor query")
+            sized = strip(args[a["size"]], "LValueToRValue")
+            if factory and sized["kind"] == "DeclRefExpr" and sized["referencedDecl"]["id"] in values:
+                size = ("v", sized["referencedDecl"]["id"])
+            else:
+                size = literal_size(args[a["size"]])
+            owners.add(var)
+            ok = next(choices, None)
+            if ok is None:
+                raise MoreChoices()
+            live[var] = ok
+            # A reacquired record starts without children.
+            for token in [t for t in live if isinstance(t, tuple) and t[1] == var]:
+                live[token] = False
+            events.append(("acquire", var, d, size, line(call), dest))
+
+        def visit(n):
+            k = n["kind"]
+            if k == "CompoundStmt":
+                return any(visit(c) for c in n.get("inner", []))
+            if factory and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
+                need(ref(child(n)) in entry["discarded"], "discard of an undeclared formal")
+                return False
+            if factory and k == "IfStmt":
+                test, yes, *no = n["inner"]
+                outcome = condition(test)
+                if outcome is not None:
+                    return any(visit(c) for c in ([yes] if outcome else no))
+            if factory and k == "ReturnStmt":
+                value = child(n)
+                if null_constant(value):
+                    events.append(("export_null", line(n)))
+                    return True
+                address = strip(value)
+                need(address["kind"] == "UnaryOperator" and address["opcode"] == "&", "unsupported factory result")
+                m = strip(child(address))
+                need(m["kind"] == "MemberExpr" and m.get("isArrow") and m["referencedMemberDecl"] == entry["first"],
+                     "result is not the container's first member")
+                owner = ref(child(m))
+                need(owner in owners and tags.get(owner) == entry["type_name"], "result is not the constructed record")
+                events.append(("export", owner, line(n)))
+                return True
+            if k == "DeclStmt":
+                v = child(n)
+                need(v["kind"] == "VarDecl" and not v.get("storageClass") and "init" in v,
+                     "unsupported automatic declaration")
+                init = child(v)
+                if factory and qual(v) == "size_t":
+                    cast = strip(init)
+                    values.add(v["id"])
+                    if cast["kind"] == "CStyleCastExpr" and cast.get("castKind") == "PointerToIntegral":
+                        need(qual(cast) == "size_t" and ref(child(cast)) == entry["input"], "unsupported converted input")
+                        events.append(("input", v["id"], line(v)))
+                    else:
+                        values.discard(v["id"])
+                        operand_ = value_of(init)
+                        values.add(v["id"])
+                        events.append(("vset", v["id"], operand_, line(v)))
+                    return False
+                if factory and qual(v) == entry["type_name"] + " *":
+                    tags[v["id"]] = entry["type_name"]
+                if qual(v) == descriptor_type:
+                    descriptors.add(v["id"])
+                    src = descriptor_value(init)
+                    if src is not None and copy_preserves:
+                        events.append(("copy", src, v["id"], line(v)))
+                    else:
+                        inert(init)
+                        events.append(("invalidate", v["id"], line(v)))
+                    return False
+                if qual(v) == "int":
+                    locals_[v["id"]] = scalar(init)
+                    return False
+                if qual(v) == descriptor_pointer:
+                    pointer_aliases[v["id"]] = descriptor_ref(init)
+                    return False
+                cast = strip(init)
+                if provider and cast["kind"] == "CStyleCastExpr":
+                    # P2: the downcast names the premised entry record; it creates no resource.
+                    need(not tags and cast.get("castKind") == "BitCast" and
+                         qual(v) == entry["type_name"] + " *" and qual(cast) == qual(v) and
+                         ref(child(cast)) == entry["receiver"], "unsupported consumed receiver downcast")
+                    owners.add(v["id"])
+                    tags[v["id"]] = entry["type_name"]
+                    live[v["id"]] = True
+                    token = ("child", v["id"], entry["owned"])
+                    owners.add(token)
+                    if entry["spec"]["nullable"]:
+                        ok = next(choices, None)
+                        if ok is None:
+                            raise MoreChoices()
+                    else:
+                        ok = True
+                    live[token] = ok
+                    entry_child.append(v["id"])
+                    downcasts.add(v["id"])
+                    return False
+                token = owned(init)
+                if token is not None:
+                    # Extraction: the local becomes the owner; the member is vacated.
+                    need(qual(v).endswith("*") and not qual(v).startswith("const"), "unsupported extraction")
+                    owners.add(v["id"])
+                    live[v["id"]] = live.get(token, False)
+                    live[token] = False
+                    events.append(("move", token, v["id"], line(v)))
+                    return False
+                call = strip(init, "BitCast")
+                need(qual(v).endswith("*") and not qual(v).startswith("const") and call["kind"] == "CallExpr",
+                     "unsupported local declaration")
+                if re.fullmatch(r"struct [A-Za-z_]\w* \*", qual(v)):
+                    tags[v["id"]] = qual(v)[:-2]
+                acquisition(v["id"], call)
+                return False
+            if k == "BinaryOperator":
+                need(n["opcode"] == "=", "unsupported assignment")
+                dst, rhs = n["inner"]
+                dst = strip(dst)
+                if factory and dst["kind"] == "DeclRefExpr" and dst["referencedDecl"]["id"] in values:
+                    events.append(("vset", dst["referencedDecl"]["id"], value_of(rhs), line(dst)))
+                    return False
+                if factory and dst["kind"] == "MemberExpr" and not dst.get("isArrow"):
+                    # `r->m.f = function;`: a designator into a flattened function member.
+                    outer = strip(child(dst))
+                    need(outer["kind"] == "MemberExpr" and outer.get("isArrow"), "unsupported nested member place")
+                    owner = ref(child(outer))
+                    need(owner in owners and owner in tags, "member access through an untracked pointer")
+                    _, members_, _, fields_ = layout(tags[owner])
+                    typed_tags.add(tags[owner])
+                    key = (outer["referencedMemberDecl"], dst["referencedMemberDecl"])
+                    need(key in fields_ and members_[fields_.index(key)][0] == "fn", "unsupported nested member")
+                    target = strip(rhs, "FunctionToPointerDecay")
+                    need(target["kind"] == "DeclRefExpr" and target["referencedDecl"].get("kind") == "FunctionDecl" and
+                         qual(strip(rhs)) == qual(dst), "function member store of another operand")
+                    events.append(("fstore", owner, fields_.index(key), target["referencedDecl"]["name"], line(dst)))
+                    return False
+                if dst["kind"] == "DeclRefExpr" and dst["referencedDecl"]["id"] in owners:
+                    acquisition(dst["referencedDecl"]["id"], strip(rhs, "BitCast"))
+                    return False
+                if dst["kind"] == "MemberExpr" and dst.get("isArrow") and ref(child(dst)) in owners:
+                    owner, idx, members = member_of(dst)
+                    kind = members[idx][0]
+                    if kind == "own":
+                        token = owned(dst)
+                        value = strip(rhs, "BitCast")
+                        if value["kind"] == "CallExpr":
+                            acquisition(token, value, (owner, idx))
+                        elif null_constant(rhs):
+                            live[token] = False
+                            events.append(("setnull", token, line(dst)))
+                        else:
+                            local = ref(rhs)
+                            need(local in owners and local in live and local not in tags,
+                                 "unsupported owned member operand")
+                            live[token] = live[local]
+                            live[local] = False
+                            events.append(("move", local, token, line(dst)))
+                        return False
+                    if kind == "desc":
+                        events.append(("dstore", owner, idx, descriptor_ref(rhs), line(dst)))
+                        return False
+                    if kind == "ptr":
+                        events.append(("pstore", owner, idx, pointer_constant(rhs), line(dst)))
+                        return False
+                    if factory and kind in ("uint", "ulong", "ullong"):
+                        m = strip(rhs, "LValueToRValue")
+                        if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in values:
+                            need(qual(rhs) == "size_t", "value store of another type")
+                            events.append(("vstore", owner, idx, m["referencedDecl"]["id"], line(dst)))
+                            return False
+                    value = strip(rhs, "IntegralCast") if kind != "int" else strip(rhs)
+                    need(value["kind"] == "IntegerLiteral" and qual(value) == "int",
+                         "unsupported member store operand")
+                    events.append(("store", owner, idx, int(value["value"]), line(dst)))
+                    return False
+                if dst["kind"] == "MemberExpr":
+                    base = strip(child(dst), "LValueToRValue")
+                    d = ref(base)
+                    need((dst["isArrow"] and d in formals) or (not dst["isArrow"] and d in descriptors - set(formals)),
+                         "unsupported descriptor member place")
+                    inert(rhs)
+                    events.append(("invalidate", d, line(dst)))
+                    validated.discard(d)  # a descriptor write voids its earlier validity check
+                    aliases(d, line(dst))
+                    return False
+                if dst["kind"] == "UnaryOperator" and dst["opcode"] == "*":
+                    d = ref(child(dst))
+                    need(d in formals, "unsupported descriptor place")
+                else:
+                    d = ref(dst)
+                    need(d in descriptors - set(formals), "unsupported assignment destination")
+                src = descriptor_value(rhs)
+                if src is not None and src != d and copy_preserves:
+                    events.append(("copy", src, d, line(dst)))
+                else:
+                    inert(rhs)
+                    events.append(("invalidate", d, line(dst)))
+                    validated.discard(d)  # a descriptor write voids its earlier validity check
+                aliases(d, line(dst))
+                return False
+            if k == "CallExpr":
+                need(call_target(n) in rel_ids and len(n["inner"]) == 4, "unaccounted call")
+                args = n["inner"][1:]
+                d = descriptor_ref(args[r["descriptor"]])
+                size_arg = strip(args[r["size"]], "LValueToRValue")
+                if provider and size_arg["kind"] == "MemberExpr":
+                    # P4: the size is the premised extent member of the entry record.
+                    # Any size_t member of the entry record, bound exactly; whether it is the
+                    # premised extent member is judged by the engines (E6).
+                    owner, idx, members_ = member_of(size_arg)
+                    need(owner in entry_child and qual(size_arg) == "size_t" and members_[idx][0] in ("ulong", "ullong", "uint"),
+                         "release size is not a size member of the entry record")
+                    size = ("member", idx)
+                else:
+                    size = literal_size(args[r["size"]])
+                ptr = strip(args[r["base"]], "BitCast")
+                offset = 0
+                if ptr["kind"] == "BinaryOperator":
+                    need(ptr["opcode"] == "+", "unsupported released pointer")
+                    lhs, rhs = ptr["inner"]
+                    lhs = strip(lhs)
+                    rhs = strip(rhs)
+                    need(lhs["kind"] == "CStyleCastExpr" and lhs.get("castKind") == "BitCast" and
+                         qual(lhs) in ("char *", "unsigned char *") and rhs["kind"] == "IntegerLiteral",
+                         "unsupported released pointer displacement")
+                    offset = int(rhs["value"])
+                    ptr = child(lhs)
+                base = owned(ptr) or ref(ptr)
+                need(base in owners, "release operand is not a tracked pointer")
+                events.append(("release", base, d, size, offset, line(n)))
+                return False
+            if k == "IfStmt":
+                test, yes, *no = n["inner"]
+                neg = test["kind"] == "UnaryOperator" and test["opcode"] == "!"
+                operand_ = child(test) if neg else test
+                var = owned(operand_) or ref(operand_)
+                need(var in owners, "branch does not test an acquired pointer")
+                events.append(("test", var, line(test)))
+                return any(visit(c) for c in ([yes] if live.get(var, False) != neg else no))
+            if k == "ReturnStmt" and provider:
+                need("inner" not in n, "void provider returns a value")
+                events.append(("return", None))
+                return True
+            if k == "ReturnStmt":
+                value = child(n)
+                if value["kind"] == "IntegerLiteral":
+                    events.append(("return", int(value["value"])))
+                else:
+                    local = ref(value)
+                    need(local in locals_, "returned local is not a typed member result")
+                    events.append(("return", ("event", locals_[local])))
+                return True
+            raise ValueError("unaccounted executable source operation " + k)
+
+        if not visit(body):
+            need(provider and not factory, "incomplete closed function path")
+            events.append(("return", None))
+        return events
+
+    paths = []
+
+    def explore(choices):
+        try:
+            events = source_path(iter(choices))
+        except MoreChoices:
+            need(len(choices) < 12, "too many acquisition outcomes")
+            for flag in (True, False):
+                explore(choices + (flag,))
+        else:
+            paths.append((choices, events))
+    explore(())
+
+    # ---- graph ----
+    blocks, headers = [], []
+    for raw in graph.splitlines():
+        words = raw.split()
+        if words == ["block", str(len(blocks))]:
+            blocks.append([])
+        elif blocks:
+            blocks[-1].append(words)
+        else:
+            headers.append(words)
+    kinds = {h[1]: h[2] for h in headers if h[:1] == ["slot"]}
+    extents = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
+    instances = [h[1] for h in headers if h[:1] == ["allocator_instance"]]
+    record_rows = [h for h in headers if h[0] in ("typed_record", "integer_record")]
+    alignments = {h[1]: int(h[2]) for h in headers if h[:1] == ["allocator_alignment"]}
+    storage = [h for h in headers if h[:1] == ["aggregate_storage"] or (provider and h[:1] == ["aggregate_drop"]) or
+               (factory and h[:1] == ["aggregate_result"])]
+    owned_rows = {h[1]: (h[2], int(h[3])) for h in headers if h[:1] == ["owned_field"]}
+    children = storage[0][3:] if storage else []
+    need(len(storage) <= 1 and (not storage or ((storage[0][2] == "default" or provider or factory) and
+                                                sorted(children) == sorted(owned_rows))) and
+         len(owned_rows) == len([h for h in headers if h[:1] == ["owned_field"]]),
+         "owned members differ from the record's children")
+    if typed_tags:
+        need(len(typed_tags) == 1 and records is not None, "one configured record per invocation")
+        row, members, _, _ = layout(next(iter(typed_tags)))
+        need(record_rows == [row], "configured record layout differs from the source declaration")
+        # The premise must be the declared guarantee of the acquisition contract.
+        # Without a declared guarantee there must be no premise, and both engines
+        # then refuse every typed access for lack of alignment evidence.
+        declared = a.get("alignment")
+        need(all(v == declared and i in instances for i, v in alignments.items()),
+             "alignment premise differs from the declared acquisition contract")
+    else:
+        need(not record_rows and not alignments, "typed record premise without typed source access")
+        members = []
+    need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "void" if provider else "pointer" if factory else "int",
+                                             headers[1][2]]] and
+         all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot",
+                      "typed_record", "integer_record", "allocator_alignment", "aggregate_storage", "owned_field") or
+             (provider and h[0] in ("aggregate_drop", "entry_record", "entry_descriptor", "entry_child")) or
+             (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
+                                   "token", "designator"))
+             for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
+         all(kinds.get(i) == "allocator" for i in instances) and
+         all(kinds.get(k) == "symbol" for k in extents) and
+         [h[1] for h in headers if h[0] == "slot"] == [str(n) for n in range(len(kinds))],
+         "unexpected graph prerequisites")
+
+    def member_ops(w, kind_check):
+        # Member operands must equal the independently derived declaration.
+        idx = int(w[3])
+        need(w[2] == "0" and idx < len(members), "member outside the configured record")
+        kind, bits, offset, _ = members[idx]
+        kind_check(kind, bits, offset, w)
+        return idx
+
+    def graph_path(choices):
+        events, defs, live, loans = [], {}, {}, {}
+        produced.clear()  # each input token is produced at most once on each path
+        pc = 0
+        if provider:
+            # The premised child state: the same path choice as on the source side.
+            child_slot = next(iter(owned_rows), None)
+            ok = next(choices, None) if entry["spec"]["nullable"] else True
+            need(child_slot is not None and ok is not None, "graph entry child differs from the contract")
+            live[child_slot] = ok
+        while True:
+            ops = blocks[pc]
+            for j, w in enumerate(ops):
+                op = w[0]
+                if op in ("try_alloc_sized", "present", "edges", "query", "compare_branch"):
+                    need(j == len(ops) - 1, "misplaced control transfer")
+                    if op == "edges":
+                        _, target = w
+                    elif op in ("query", "compare_branch") and factory:
+                        ok = next(choices, None)
+                        need(ok is not None, "graph branches differ from source")
+                        if op == "query":
+                            _, slot, loc, yes, no = w
+                            events.append(("query", slot, int(loc[1:])))
+                        else:
+                            _, cop, lhs, rhs, loc, yes, no = w
+
+                            def gop(x):
+                                k_, v_ = x.split(":")
+                                return ("v", v_) if k_ == "v" else ("c", int(v_))
+                            events.append(("compare", cop, gop(lhs), gop(rhs), int(loc[1:])))
+                        target = yes if ok else no
+                    elif op == "present":
+                        _, slot, loc, yes, no = w
+                        events.append(("test", slot, int(loc[1:])))
+                        target = yes if live.get(slot, False) else no
+                    else:
+                        dest = None
+                        if len(w) == 11:
+                            need(w[4] == "field", "malformed acquisition destination")
+                            dest = (w[5], w[6], int(w[7]))
+                            w = w[:4] + w[8:]
+                        _, slot, inst, key, loc, yes, no = w
+                        need(j >= 1 and ops[j-1][0] == "allocator_require" and ops[j-1][2] == inst and
+                             ops[j-1][3] == loc and kinds.get(slot) == "owner" and yes == no,
+                             "acquisition lacks its descriptor check")
+                        ok = next(choices, None)
+                        need(ok is not None, "graph acquisitions differ from source")
+                        live[slot] = ok
+                        if storage and slot == storage[0][1]:
+                            for c in children:
+                                live[c] = False
+                        size = ("v", key) if factory and kinds.get(key) == "extent" else extents[key]
+                        events.append(("acquire", slot, ops[j-1][1], size, int(loc[1:]), dest))
+                        target = yes
+                    need(pc < int(target) < len(blocks), "unsupported control edge")
+                    pc = int(target)
+                    break
+                if op == "return_value":
+                    need(j == len(ops) - 1 and len(w) == 3, "malformed return")
+                    events.append(("return", defs[(w[1], w[2])]))
+                    return events
+                if op == "return_int":
+                    need(j == len(ops) - 1 and len(w) == 2, "malformed return")
+                    events.append(("return", int(w[1])))
+                    return events
+                if op == "return":
+                    need((provider or factory) and j == len(ops) - 1 and len(w) == 1, "malformed return")
+                    if factory:
+                        need(events and events[-1][0] in ("export_null", "export"), "factory return without its result")
+                    else:
+                        events.append(("return", None))
+                    return events
+                loc = int(w[-1][1:])
+                if op == "define_int":
+                    defs[(str(pc), str(j))] = int(w[1])
+                elif op == "allocator_require":
+                    need(j == len(ops) - 2, "descriptor check outside an acquisition")
+                elif op == "set_null":
+                    need(len(w) == 3, "malformed null assignment")
+                    live[w[1]] = False
+                    events.append(("setnull", w[1], loc))
+                elif op == "move":
+                    need(len(w) == 4, "malformed move")
+                    live[w[2]] = live.get(w[1], False)
+                    live[w[1]] = False
+                    events.append(("move", w[1], w[2], loc))
+                elif op == "allocator_copy":
+                    events.append(("copy", w[1], w[2], loc))
+                elif factory and op == "value_input":
+                    need(len(w) == 4 and kinds.get(w[2]) == "symbol" and w[2] in tokens_declared and
+                         w[2] not in produced, "input token produced more than once")
+                    produced.add(w[2])
+                    events.append(("input", w[1], loc))
+                elif factory and op == "value_set":
+                    need(len(w) == 4, "malformed value assignment")
+                    source_ = ("c", extents[w[2]]) if kinds.get(w[2]) == "symbol" and w[2] in extents else ("v", w[2])
+                    events.append(("vset", w[1], source_, loc))
+                elif factory and op == "store_function":
+                    def designator(kind, bits, offset, w):
+                        need(kind == "fn" and len(w) == 7 and w[4] == str(offset * 8), "function store differs from its declaration")
+                    idx = member_ops(w, designator)
+                    events.append(("fstore", w[1], idx, w[5], loc))
+                elif factory and op == "store_value":
+                    def valued(kind, bits, offset, w):
+                        need(kind in ("uint", "ulong", "ullong") and len(w) == 7 and w[4] == str(offset * 8),
+                             "value store differs from its declaration")
+                    idx = member_ops(w, valued)
+                    events.append(("vstore", w[1], idx, w[5], loc))
+                elif factory and op == "export_null":
+                    need(j == len(ops) - 2, "misplaced null result")
+                    events.append(("export_null", loc))
+                elif factory and op == "export_record":
+                    need(j == len(ops) - 2, "misplaced record export")
+                    events.append(("export", w[1], loc))
+                elif op == "allocator_invalidate":
+                    events.append(("invalidate", w[1], loc))
+                elif op == "release_sized" and provider and len(w) == 12 and w[3] == "member":
+                    _, slot, d, _, rec, idx, ty, bits, bitoff, ob, oi, _ = w
+                    kind, width, offset, _ = members[int(idx)]
+                    need(rec == "0" and ty == kind and bits == str(width) and bitoff == str(offset * 8),
+                         "release size member differs from its declaration")
+                    events.append(("release", slot, d, ("member", int(idx)), defs[(ob, oi)], loc))
+                elif op == "release_sized":
+                    _, slot, d, sb, si, ob, oi, _ = w
+                    events.append(("release", slot, d, defs[(sb, si)], defs[(ob, oi)], loc))
+                elif op == "store_member":
+                    def integer(kind, bits, offset, w):
+                        need(kind != "ptr" and w[4:7] == [kind, str(bits), str(offset * 8)] and len(w) == 10,
+                             "member store differs from its declaration")
+                    idx = member_ops(w, integer)
+                    value = defs.get((w[7], w[8]))
+                    need(isinstance(value, int), "member store operand is not an executed literal")
+                    events.append(("store", w[1], idx, value, loc))
+                elif op == "store_pointer":
+                    def pointer(kind, bits, offset, w):
+                        need(kind == "ptr" and len(w) == 7 and w[4] == str(offset * 8) and w[5] in ("null", "nonnull"),
+                             "pointer store differs from its declaration")
+                    idx = member_ops(w, pointer)
+                    events.append(("pstore", w[1], idx, w[5] == "nonnull", loc))
+                elif op == "store_descriptor":
+                    def stored(kind, bits, offset, w):
+                        need(kind == "desc" and len(w) == 7 and w[4] == str(offset * 8),
+                             "descriptor store differs from its declaration")
+                    idx = member_ops(w, stored)
+                    events.append(("dstore", w[1], idx, w[5], loc))
+                elif op == "load_descriptor":
+                    def loaded(kind, bits, offset, w):
+                        need(kind == "desc" and len(w) == 7 and w[4] == str(offset * 8),
+                             "descriptor load differs from its declaration")
+                    idx = member_ops(w, loaded)
+                    events.append(("dload", loans[w[1]], idx, w[5], loc))
+                elif op == "shared":
+                    _, backing, loan, _ = w
+                    need(j + 2 < len(ops) and ops[j+1][0] in ("load_member", "test_pointer", "load_descriptor") and
+                         ops[j+1][1] == loan and ops[j+2] == ["end", loan, w[-1]] and ops[j+1][-1] == w[-1],
+                         "loan does not bracket exactly one member read")
+                    loans[loan] = backing
+                elif op in ("load_member", "test_pointer"):
+                    def read(kind, bits, offset, w):
+                        need((kind == "ptr" and op == "test_pointer" and len(w) == 6 and w[4] == str(offset * 8)) or
+                             (kind != "ptr" and op == "load_member" and len(w) == 8 and
+                              w[4:7] == [kind, str(bits), str(offset * 8)]), "member read differs from its declaration")
+                    idx = member_ops(w, read)
+                    defs[(str(pc), str(j))] = ("event", len(events))
+                    events.append(("load" if op == "load_member" else "ptest", loans[w[1]], idx, loc))
+                elif op == "end":
+                    need(w[1] in loans, "end of an unknown loan")
+                    del loans[w[1]]
+                else:
+                    raise ValueError("unaccounted allocator invocation operation " + op)
+            else:
+                raise ValueError("missing control transfer")
+
+    # One bijection relates source declarations to graph slots on every path.
+    binding = {formal: instance for formal, instance in zip(formals, instances)}
+    if provider:
+        # Entry declarations name exactly the contract's record, members, size,
+        # alignment and nullability; the premised storage is the declared instance.
+        drop, = storage
+        decl = {h[0]: h[1:] for h in headers if h[0] in ("entry_record", "entry_descriptor", "entry_child")}
+        literal = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
+        need(set(decl) == {"entry_record", "entry_descriptor", "entry_child"} and instances == [drop[2]] and
+             decl["entry_record"][0] == drop[1] and decl["entry_record"][1] == drop[2] and
+             literal.get(decl["entry_record"][2]) == entry["size"] and
+             decl["entry_record"][3] == str(entry["spec"]["alignment"]) and
+             decl["entry_descriptor"] == [str(entry["descriptor"]), drop[2]] and
+             decl["entry_child"] == [drop[3], str(entry["extent"]),
+                                     "nullable" if entry["spec"]["nullable"] else "live"] and
+             drop[3:] == [decl["entry_child"][0]] and owned_rows.get(drop[3]) == ("0", entry["owned"]),
+             "entry declarations differ from the consumed-record contract")
+        binding[("entry", "storage")] = drop[2]
+    tokens_declared = {h[1] for h in headers if h[:1] == ["token"]}
+    produced = set()
+    designators = {}  # source function name -> graph designator id
+    designator_names = {h[1]: h[2] for h in headers if h[:1] == ["designator"]}
+    need(len(designator_names) == len([h for h in headers if h[:1] == ["designator"]]) and
+         len(set(designator_names.values())) == len(designator_names), "duplicate function designator")
+    if factory:
+        res, = storage
+        decl = {h[0]: h[1:] for h in headers if h[0] in ("exit_record", "exit_descriptor", "exit_child")}
+        literal = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
+        bits = [h[1] for h in headers if h[:1] == ["size_bits"]]
+        need(set(decl) == {"exit_record", "exit_descriptor", "exit_child"} and instances == [res[2]] and
+             decl["exit_record"][0] == res[1] and decl["exit_record"][1] == res[2] and
+             literal.get(decl["exit_record"][2]) == entry["size"] and
+             decl["exit_record"][3] == str(entry["spec"]["alignment"]) and
+             decl["exit_descriptor"] == [str(entry["descriptor"]), res[2]] and
+             decl["exit_child"] == [res[3], str(entry["extent"])] and res[3:] == [decl["exit_child"][0]] and
+             owned_rows.get(res[3]) == ("0", entry["owned"]) and
+             [h[1:] for h in headers if h[:1] == ["owned_extent"]] == [[res[3], "0", str(entry["extent"])]] and
+             all(kinds.get(t) == "symbol" and t not in literal for t in tokens_declared) and
+             all(h[2] == bits[0] for h in headers if h[:1] == ["token"]) and
+             len(tokens_declared) == int(entry["input"] is not None),
+             "exit declarations differ from the exported-record contract")
+
+    def bind(src, slot, kind):
+        need(kinds.get(slot) == kind, "graph slot kind differs from source operand")
+        if src in binding:
+            need(binding[src] == slot, "source operand is bound to different graph slots")
+        else:
+            need(slot not in binding.values(), "distinct source operands share a graph slot")
+            binding[src] = slot
+        return slot
+
+    def operand(src, slot):
+        # A member-read token stands for the storage its graph load claims.
+        if isinstance(src, tuple) and src[0] == "field":
+            need(tokens.get(src[1]) == slot, "descriptor operand differs from the member read it uses")
+            return slot
+        return bind(src, slot, "allocator")
+
+    for choices, expected in paths:
+        tokens = {}
+        actual = graph_path(iter(choices))
+        need(len(actual) == len(expected), "source and CFG execution sites differ")
+        for position, (s, g) in enumerate(zip(expected, actual)):
+            need(s[0] == g[0], "source and CFG event kinds differ")
+            if s[0] == "acquire":
+                if isinstance(s[3], tuple):
+                    need(isinstance(g[3], tuple) and bind(s[3][1], g[3][1], "extent"), "acquisition size local differs")
+                else:
+                    need(s[3] == g[3], "acquisition operand, extent or site differs")
+                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[4] == g[4],
+                     "acquisition operand, extent or site differs")
+                need((s[5] is None) == (g[5] is None), "acquisition destination differs")
+                if s[5] is not None:
+                    need(bind(s[5][0], g[5][0], "owner") and g[5][1] == row[1] and s[5][1] == g[5][2] and
+                         owned_rows.get(g[1]) == (row[1], s[5][1]), "acquisition destination differs")
+            elif s[0] == "setnull":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2], "owned member null assignment differs")
+            elif s[0] == "move":
+                need(bind(s[1], g[1], "owner") and bind(s[2], g[2], "owner") and s[3] == g[3],
+                     "owned member installation or extraction differs")
+            elif s[0] == "release":
+                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and s[3:] == g[3:],
+                     "release operand, size, base displacement or site differs")
+            elif s[0] == "dstore":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and operand(s[3], g[3]) and s[4] == g[4],
+                     "descriptor member store differs")
+            elif s[0] == "dload":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and s[3] == g[4],
+                     "descriptor member read differs")
+                tokens[position] = g[3]
+            elif s[0] == "copy":
+                need(bind(s[1], g[1], "allocator") and bind(s[2], g[2], "allocator") and s[3] == g[3],
+                     "descriptor copy differs")
+            elif s[0] == "invalidate":
+                need(bind(s[1], g[1], "allocator") and s[2] == g[2], "descriptor write differs")
+            elif s[0] == "test":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2], "null test differs")
+            elif s[0] == "query":
+                need(operand(s[1], g[1]) and s[2] == g[2], "descriptor query differs")
+            elif s[0] == "compare":
+                for x, y in ((s[2], g[2]), (s[3], g[3])):
+                    need(x[0] == y[0] and (bind(x[1], y[1], "extent") if x[0] == "v" else x == y),
+                         "comparison operand differs")
+                need(s[1] == g[1] and s[4] == g[4], "comparison operator or site differs")
+            elif s[0] == "input":
+                need(bind(s[1], g[1], "extent") and s[2] == g[2], "converted input differs")
+            elif s[0] == "vset":
+                need(bind(s[1], g[1], "extent") and s[2][0] == g[2][0] and
+                     (bind(s[2][1], g[2][1], "extent") if s[2][0] == "v" else s[2] == g[2]) and s[3] == g[3],
+                     "scalar local assignment differs")
+            elif s[0] == "fstore":
+                # The graph names the stored function itself; it must be the source's.
+                need(designator_names.get(g[3]) == s[3], "function designator differs")
+                designators[s[3]] = g[3]
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and s[4] == g[4], "function member store differs")
+            elif s[0] == "vstore":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
+                     "value member store differs")
+            elif s[0] == "export":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and g[1] == storage[0][1], "exported record differs")
+            elif s[0] in ("store", "pstore", "load", "ptest"):
+                need(bind(s[1], g[1], "owner") and s[2:] == g[2:], "typed member access differs")
+            else:
+                need(s == g, "returned result differs")
+    used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
+            ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
+             "store_member", "store_pointer", "store_descriptor", "shared", "set_null", "query", "value_input",
+             "value_set", "store_value", "store_function", "export_record") else
+            w[1:3] if w and w[0] == "move" else [])}
+    need(used <= set(binding.values()), "graph uses a slot with no source operand")
+    # Every child slot is the bound representation of exactly its source member,
+    # and the shape's root is the record owner that holds them.
+    if provider:
+        # The record and its child are bound by the contract and the entry
+        # declarations, whether or not the body names them.
+        need(len(downcasts) == 1, "provider does not name its entry record")
+        record_var = next(iter(downcasts))
+        need(bind(record_var, storage[0][1], "owner") and
+             bind(("child", record_var, entry["owned"]), storage[0][3], "owner"),
+             "downcast record is not the entry record")
+    for slot, (rec, idx) in owned_rows.items():
+        tokens_ = [s for s, g in binding.items() if g == slot]
+        need(len(tokens_) == 1 and isinstance(tokens_[0], tuple) and tokens_[0][0] == "child" and
+             tokens_[0][2] == idx and rec == row[1] and binding.get(tokens_[0][1]) == storage[0][1],
+             "owned member declaration differs from the source member")
+    return {"source_sha256": sha(data), "graph_sha256": sha(graph.encode()),
+            "feasible_source_paths": len(paths), "descriptor_formals": len(formals),
+            **({"consumed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
+                                    "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
+                                    "nullable_child": entry["spec"]["nullable"]}} if provider else {}),
+            **({"exported_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
+                                    "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
+                                    "designators": dict(sorted(designators.items())),
+                                    "queries": sorted(set(entry["queries"].values()))}} if factory else {}),
+            "checked": ("downcast to the container's first member, entry declarations against the contract and "
+                        "layout, " if provider else "") +
+                       ("first-member result, exit declarations against the contract and layout, discarded formals, "
+                        "the converted input, descriptor query purity and outcomes, size_t locals, comparisons and "
+                        "their outcomes, value-sized acquisitions, value and function member stores, " if factory else "") +
+                       "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, "
+                       "released base displacement, null tests and literal results" +
+                       (", typed record layout, declared alignment premise, member stores, loads and pointer tests, "
+                        "descriptor member stores and reads, and the allocator operands that use them"
+                        if typed_tags else "") +
+                       (", owned members: acquisition destinations, installation, extraction, null assignment, "
+                        "null tests and releases through the member" if owned_rows else ""),
+            **({"sizeof_extents": dict(sorted(confirmed.items()))} if confirmed else {})}

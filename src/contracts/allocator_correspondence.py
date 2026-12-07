@@ -44,11 +44,88 @@ correspondence establishes only that the graph represents this provider.
 """
 import re
 
-from schema import need
+from schema import need as _need
 from translation import sha
 
 
-def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None, containers=None):
+def canonical_ids(ast):
+    """Stable names for AST node ids (which are process-local addresses): kind, name, offset."""
+    names = {}
+
+    def walk(n):
+        if isinstance(n, dict):
+            if "id" in n and "kind" in n:
+                pos = n.get("loc") or n.get("range", {}).get("begin") or {}
+                names.setdefault(n["id"], f'{n["kind"]}:{n.get("name", "")}:{pos.get("offset", "")}')
+            for v in n.values():
+                if isinstance(v, (dict, list)):
+                    walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+    walk(ast)
+    return names
+
+
+def canonical(value, names):
+    """A trace value with AST ids replaced by their stable names (reporting only)."""
+    if isinstance(value, (tuple, list)):
+        return [canonical(v, names) for v in value]
+    if isinstance(value, dict):
+        return {str(canonical(k, names)): canonical(v, names) for k, v in value.items()}
+    if isinstance(value, str):
+        return names.get(value, value)
+    if isinstance(value, int) and not isinstance(value, bool) and not -2**63 <= value < 2**63:
+        return f"int:{value}"  # beyond JSON's portable integers: spelled exactly, as the native trace does
+    return value
+
+
+def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None, containers=None,
+          trace=None):
+    """`trace`, when a dict, receives a reporting-only record of the decision procedure:
+    every `need` evaluation in order (obligation, outcome, path context), each path's
+    source and graph events, the final binding, and the result or refusal. It changes
+    no evaluation, order or verdict."""
+    if trace is None:
+        return _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, None)
+    names = canonical_ids(ast)
+    trace.update(needs=[], paths=[], binding=[], result=None, refused=None)
+    try:
+        result = _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers,
+                        trace)
+    except Exception as error:
+        explicit = type(error).__name__ in ("Unsupported", "Violation") or (
+            type(error) is ValueError and str(error) in EXPLICIT_REFUSALS or
+            any(str(error).startswith(p) for p in EXPLICIT_PREFIXES))
+        trace["refused"] = str(error) if explicit else "structural"
+        _canonical_trace(trace, names)
+        raise
+    trace["result"] = result
+    _canonical_trace(trace, names)
+    return result
+
+
+# Refusals raised directly (not through `need`); every other exception is structural.
+EXPLICIT_REFUSALS = {"unsupported comparison", "missing control transfer", "unsupported sizeof operand",
+                     "sizeof operand not established by the configured compiler", "unsupported offsetof operand",
+                     "configured record layout dump unavailable", "unsupported nested member of an exported record"}
+EXPLICIT_PREFIXES = ("unaccounted executable source operation ", "unaccounted allocator invocation operation ")
+
+
+def _canonical_trace(trace, names):
+    trace["paths"] = [canonical(p, names) for p in trace["paths"]]
+    trace["binding"] = canonical(trace["binding"], names)
+    if trace.get("result") is not None:
+        trace["result"] = canonical(trace["result"], names)
+
+
+def _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, trace):
+    context = ["setup"]
+
+    def need(test, message):
+        if trace is not None:
+            trace["needs"].append([message, bool(test), context[0]])
+        _need(test, message)
     need(sha(data) == files_sha, "source changed during allocator correspondence")
     decls = {d["id"]: d for d in ast["inner"] if "id" in d}
     confirmed = {}
@@ -766,6 +843,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
     paths = []
 
     def explore(choices):
+        context[0] = "source:" + "".join("T" if c else "F" for c in choices)
         try:
             events = source_path(iter(choices))
         except MoreChoices:
@@ -1067,7 +1145,11 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
 
     for choices, expected in paths:
         tokens = {}
+        context[0] = "graph:" + "".join("T" if c else "F" for c in choices)
         actual = graph_path(iter(choices))
+        if trace is not None:
+            trace["paths"].append({"choices": context[0][6:], "source": expected, "graph": actual})
+        context[0] = "compare:" + context[0][6:]
         need(len(actual) == len(expected), "source and CFG execution sites differ")
         for position, (s, g) in enumerate(zip(expected, actual)):
             need(s[0] == g[0], "source and CFG event kinds differ")
@@ -1131,6 +1213,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
                 need(bind(s[1], g[1], "owner") and s[2:] == g[2:], "typed member access differs")
             else:
                 need(s == g, "returned result differs")
+    context[0] = "final"
     used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
             ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
              "store_member", "store_pointer", "store_descriptor", "shared", "set_null", "query", "value_input",
@@ -1147,6 +1230,8 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
         need(bind(record_var, storage[0][1], "owner") and
              bind(("child", record_var, entry["owned"]), storage[0][3], "owner"),
              "downcast record is not the entry record")
+    if trace is not None:
+        trace["binding"] = [[s, g] for s, g in binding.items()]
     for slot, (rec, idx) in owned_rows.items():
         tokens_ = [s for s, g in binding.items() if g == slot]
         need(len(tokens_) == 1 and isinstance(tokens_[0], tuple) and tokens_[0][0] == "child" and
