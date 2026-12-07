@@ -34,7 +34,7 @@ byte for byte apart from timings.
   Python, Lean, the repository and Homebrew's other contents are unreadable,
   not merely unused.
 
-**Controls.** Each must not yield `native_checked`:
+**Controls.** Each must not yield `native_verified`:
 
 - a corrupted copy of `libclang-cpp`;
 - a missing `libclang-cpp`;
@@ -46,7 +46,8 @@ byte for byte apart from timings.
 - the coordinated correspondence corruptions, run through
   `crust correspond`, which must be refused as outside.
 
-Qualification evidence, not production evidence. Receipts stay `native_checked`.
+Qualification evidence. A successful result is `native_verified` (activated after N4),
+which never implies a per-invocation Lean replay.
 """
 import argparse
 import hashlib
@@ -136,7 +137,7 @@ for n, (label, source, producer, consumer, interface, out_spec, in_spec) in enum
     invocation(f"c{n:03d}", ["compose", "--producer", producer, "--consumer", consumer, "--contracts",
                              contract_file(f"c{n:03d}", rows), *incs, inputs(source)], "compose", label=f"compose {label}")
 
-# Infrastructure and configuration controls (must not yield native_checked).
+# Infrastructure and configuration controls (must not yield native_verified).
 good = INVOCATIONS[[i["label"] for i in INVOCATIONS].index("factory pool_factory")]
 gsrc, gargs = good["argv"][-1], good["argv"][:-1]
 unreadable = W / "inputs" / "unreadable.c"
@@ -539,8 +540,8 @@ def stable(r):
     return {k: v for k, v in (r or {}).items() if k not in VOLATILE}
 
 
-STATUS = {"verified_with_trust": "native_checked", "rejected": "rejected", "unsupported": "unsupported"}
-counts = {"native_checked": 0, "rejected": 0, "unsupported": 0}
+STATUS = {"verified_with_trust": "native_verified", "rejected": "rejected", "unsupported": "unsupported"}
+counts = {"native_verified": 0, "rejected": 0, "unsupported": 0}
 for inv in INVOCATIONS:
     s, ref = standalone.get(inv["id"]), reference.get(inv["id"])
     status = (s or {}).get("status")
@@ -553,7 +554,7 @@ for inv in INVOCATIONS:
     ok = s is not None and stable(s) == stable(ref)
     detail = {"standalone": status, "reference": (ref or {}).get("status")}
     if inv["kind"] == "control":
-        ok = ok and status != "native_checked"
+        ok = ok and status != "native_verified"
     if inv["kind"] == "verify" and python:
         p = python.get(inv["id"], {})
         agree = STATUS.get(p.get("status")) == status or (
@@ -566,14 +567,14 @@ for inv in INVOCATIONS:
     check(f"{inv['label']}", ok, detail)
 for label, (r, code, err) in dependency_controls.items():
     status = (r or {}).get("status")
-    check(f"dependency control: {label}", status != "native_checked",
+    check(f"dependency control: {label}", status != "native_verified",
           {"status": status, "failure": (r or {}).get("failure"), "reason": ((r or {}).get("reason") or err)[:160],
            "exit": code})
 
 timings = {}
 for inv in INVOCATIONS:
     t = (standalone.get(inv["id"]) or {}).get("timings_ms")
-    if t and inv["kind"] in ("verify", "compose") and standalone[inv["id"]].get("status") == "native_checked":
+    if t and inv["kind"] in ("verify", "compose") and standalone[inv["id"]].get("status") == "native_verified":
         for key, value in t.items():
             timings.setdefault(key, []).append(value)
 summary = {"environment": opts.environment, "platform": platform.system(), "machine": platform.machine(),
@@ -584,7 +585,7 @@ summary = {"environment": opts.environment, "platform": platform.system(), "mach
            "invocations": len(INVOCATIONS), "statuses": counts, "environment_probe": environment,
            "peak_resident_mb": {k: {"median": round(sorted(v)[len(v) // 2] / 1e6, 1), "max": round(max(v) / 1e6, 1)}
                                 for k, v in PEAKS.items() if v},
-           "native_checked_timings_ms": {k: {"min": round(min(v), 2), "median": round(sorted(v)[len(v) // 2], 2),
+           "native_verified_timings_ms": {k: {"min": round(min(v), 2), "median": round(sorted(v)[len(v) // 2], 2),
                                              "max": round(max(v), 2)} for k, v in timings.items()},
            "failures": failures}
 opts.results.mkdir(parents=True, exist_ok=True)

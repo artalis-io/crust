@@ -10,7 +10,7 @@ Python and Lean remain installed. The check has four parts:
   creation of any new process denied: a process limit of zero (`RLIMIT_NPROC`)
   and, on macOS, a sandbox profile denying `process-fork`. A control shows that
   a program that does start a process fails under the same restriction. The
-  native route must still produce its normal `native_checked` receipt.
+  native route must still produce its normal `native_verified` receipt.
 - **Environment.** The native route runs with `PATH` emptied, so no
   interpreter or compiler could be found even if one were sought.
 """
@@ -95,12 +95,12 @@ with tempfile.TemporaryDirectory() as work:
     for name, command in commands.items():
         run = subprocess.run(command, capture_output=True, text=True, preexec_fn=no_processes, env={"PATH": ""}, timeout=600)
         status = json.loads(run.stdout).get("status") if run.stdout.strip().startswith("{") else run.stderr[-200:]
-        check(f"crust {name} with process creation denied (RLIMIT_NPROC=0, empty PATH)", status == "native_checked", str(status))
+        check(f"crust {name} with process creation denied (RLIMIT_NPROC=0, empty PATH)", status == "native_verified", str(status))
         if platform.system() == "Darwin":
             sandboxed = subprocess.run(["sandbox-exec", "-p", "(version 1)(allow default)(deny process-fork)", *command],
                                        capture_output=True, text=True, timeout=600)
             status = json.loads(sandboxed.stdout).get("status") if sandboxed.stdout.strip().startswith("{") else sandboxed.stderr[-200:]
-            check(f"crust {name} under a sandbox denying process-fork", status == "native_checked", str(status))
+            check(f"crust {name} under a sandbox denying process-fork", status == "native_verified", str(status))
 
 if failures:
     raise SystemExit(f"{len(failures)} isolation checks failed: " + ", ".join(failures))

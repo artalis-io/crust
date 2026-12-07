@@ -17,9 +17,10 @@
 //   * the lowered graph is re-read from its serialized form and checked by the
 //     linked kernel, as the qualified route checks it with crust-ir.
 //
-// Independent source correspondence (N3) and Lean replay are not performed. A
-// successful result is `native_checked`, which is not production verification
-// evidence and is not equivalent to `verified_with_trust`.
+// Independent native source correspondence (N3) runs before the kernel. Lean replay
+// is not performed. A successful result is `native_verified` (activated after N4):
+// issued only when every required verification phase is recorded as completed in
+// the receipt's phase ledger, and never implying a per-invocation Lean replay.
 #define CRUST_CONFIGURED_LOWER 1
 #include "../admission/audit_consumer.hpp"
 #include "native_route.hpp"
@@ -700,11 +701,26 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                                  {"kernel", "not performed"},
                                  {"composition", composing ? "not performed" : "not applicable"},
                                  {"lean_replay", "not performed"}}},
-                             {"evidence_class", "native_checked: not production verification evidence; "
-                                                "not equivalent to verified_with_trust"}};
+                             {"evidence_class", "none: no verification result"}};
   llvm::json::Object timings;
+  // The phase ledger: a phase is recorded only when it has completed successfully.
+  // native_verified requires every required phase; the ledger is in every receipt.
+  llvm::json::Object phases;
+#ifdef CRUST_FAULT_INJECTION
+  // Qualification build only (crust-fault): omit recording one named phase, so the
+  // controls can show that native_verified is then not issued.
+  const char *omitEnv = std::getenv("CRUST_FAULT_OMIT_PHASE");
+  const std::string omitPhase = omitEnv ? omitEnv : "";
+#endif
+  auto completed = [&](const char *name) {
+#ifdef CRUST_FAULT_INJECTION
+    if (omitPhase == name) return;
+#endif
+    phases[name] = "completed";
+  };
   auto finish = [&](const char *status, int code, const Refusal *refusal = nullptr) {
     receipt["status"] = status;
+    receipt["phases"] = llvm::json::Object(phases);
     if (refusal) {
       receipt["reason"] = refusal->message;
       if (!refusal->failure.empty()) receipt["failure"] = refusal->failure;
@@ -766,6 +782,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   if (composing && (effects[0] != "exported_record" || effects[1] != "consumed_record"))
     return unsupported({"composition requires an exported-record producer and a consumed-record consumer", "configuration"});
   timings["configuration_and_contracts"] = since(phase);
+  completed("configuration");
 
   // Compiler identity and effective configuration.
   phase = Clock::now();
@@ -818,6 +835,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                                           {"system_dirs", std::move(systemList)}, {"target", *native},
                                           {"environment", "fixed native C11"}};
   timings["compiler_identity"] = since(phase);
+  completed("compiler_identity");
 
   auto fs = llvm::makeIntrusiveRefCnt<SnapshotFileSystem>(*source, roots);
   // Private scratch for the preprocessor output and the audit receipt.
@@ -867,6 +885,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     return unsupported({"analysis preprocessing changes tokens; use the restricted inline route", ""});
   receipt["production_analysis_tokens_sha256"] = digests[0];
   timings["token_digest"] = since(phase);
+  completed("source_snapshot");  // the frozen snapshot and its production-token digest
 
   // Admission and configured lowering: the audit plugin's consumer, per function.
   // `verify` binds the normalized file as the qualified route does. `compose` binds
@@ -942,6 +961,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   }
   if (auto *compiler = receipt.getObject("compiler")) (*compiler)["compiled_target"] = compiledTriple;
   timings["clang_audit_and_lowering"] = lowering;
+  completed("admission_and_lowering");
 
   // Independent source correspondence, before the kernel (the qualified route's
   // order): a separately parsed AST of the same snapshot bytes and arguments.
@@ -1024,6 +1044,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     bool complete = parsedCorrespondence && (!composing || !compositionBinding.empty());
     for (const auto &l : lowered) complete = complete && l.correspondence.getAsObject();
     if (!complete) return unsupported({"source correspondence did not complete", "internal"});
+    completed("source_correspondence");
+    if (composing) completed("composition_binding");
   }
   if (!correspondenceRefusal && parsedCorrespondence)
     (*receipt.getObject("assurance"))["source_correspondence"] =
@@ -1098,6 +1120,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     const Refusal r{failed->code + " " + std::to_string(failed->line) + " " + failed->message, ""};
     return failed->code.rfind("CR9", 0) == 0 ? unsupported(r) : finish("rejected", 1, &r);
   }
+  completed("kernel");
   if (composing) {
     // Abstract composition of the two lowered graphs (N1). Not source-bound: the
     // independent composition binding is part of N3.
@@ -1119,6 +1142,39 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       const Refusal r{composed.code + " " + std::to_string(composed.line) + " " + composed.message, ""};
       return composed.code.rfind("CR9", 0) == 0 ? unsupported(r) : finish("rejected", 1, &r);
     }
+    completed("composition");
   }
-  return finish("native_checked", 0);
+
+  // The gate: native_verified only when every required phase completed.
+  std::vector<const char *> required{"configuration", "compiler_identity", "source_snapshot", "admission_and_lowering",
+                                     "source_correspondence", "kernel"};
+  if (composing) {
+    required.push_back("composition_binding");
+    required.push_back("composition");
+  }
+  std::string missing;
+  for (const char *name : required)
+    if (phases.getString(name) != llvm::StringRef("completed")) missing += std::string(" ") + name;
+  if (!missing.empty())
+    return unsupported({"a required verification phase did not complete:" + missing, "internal"});
+  const auto self = loadedPath(reinterpret_cast<const void *>(&compilerIdentity));
+  const auto selfDigest = self.empty() ? std::nullopt : fileDigest(self);
+  if (!selfDigest) return unsupported({"the executable's own identity cannot be read", "infrastructure"});
+  receipt["evidence_class"] =
+      "native_verified: verified by the N4-qualified configured native route (in-process Clang, configured lowering, "
+      "independent native source correspondence, native kernel). No per-invocation Lean replay: soundness rests on the "
+      "route's qualification against the Python/Lean reference, not on a Lean proof of this invocation or of the native "
+      "implementation. The trusted premises are explicit. Eligible for production evidence only under the production "
+      "evidence policy (source and contract provenance, scope classification, production qualification).";
+  receipt["lean_replay"] = llvm::json::Object{{"performed", false}};
+  receipt["engine_qualification"] =
+      llvm::json::Object{{"route", "configured native route, qualified under N4 (standalone, macOS and Linux)"},
+                         {"executable_sha256", *selfDigest},
+                         {"note", "the receipt identifies the executable; its qualification is recorded in the "
+                                  "qualification log, not established by this receipt"}};
+  receipt["verdict"] = llvm::json::Object{
+      {"kind", composing ? "source-bound abstract provider composition" : "individual provider verification"},
+      {"not_established", llvm::json::Array{"verified direct C call sequence", "verified indirect dispatch",
+                                            "complete production lifecycle"}}};
+  return finish("native_verified", 0);
 }

@@ -1,5 +1,7 @@
 # N3: independent native source correspondence
 
+> **Since the activation after N4:** a successful result is `native_verified`, not `native_checked`, issued only when every required phase completed. See [native-verified.md](native-verified.md). This document records the milestone as qualified.
+
 Status: **implemented for review; not committed.** The evidence class stays
 `native_checked`. This is not production verification evidence and not
 `native_verified` (that requires N4).

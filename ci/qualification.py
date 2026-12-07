@@ -166,7 +166,7 @@ def inventory():
              run="python3 tests/contracts/native_route/differential.py --crust {crust} --driver {driver} --kernel {kernel} "
                  "--lean {lean} --clang {clang} --audit {audit} --results {results}/native_route",
              note="N2 native configured route against the qualified route at every shared level; adversarial controls; "
-                  "native_checked is not production evidence"),
+                  "no control yields native_verified"),
         dict(id="contracts/native-correspondence", tier="self-contained", group="contracts", needs=["build", "llvm"],
              run="python3 tests/contracts/native_correspondence/differential.py --crust {crust} --clang {clang} "
                  "--audit {audit} --results {results}/native_correspondence",
@@ -179,6 +179,11 @@ def inventory():
              needs=["build", "llvm"],
              run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit}",
              note="the Python checker's reporting-only trace decides exactly as the frozen reference revision"),
+        dict(id="contracts/native-verified-activation", tier="self-contained", group="contracts", needs=["build"],
+             run="python3 tests/contracts/native_route/activation.py --crust {crust} "
+                 "--crust-fault {build}/src/frontend/crust-fault",
+             note="native_verified only when every required phase completed: identity failure, unsupported "
+                  "constructs, failed correspondence, rejection, failed binding, infrastructure and omitted-phase controls"),
         dict(id="contracts/native-route-isolation", tier="self-contained", group="contracts", needs=["build"],
              run="python3 tests/contracts/native_route/isolation.py --crust {crust}",
              note="N2 preliminary dependency isolation: no Python or Lean linked, no process creation"),
@@ -227,7 +232,7 @@ def inventory():
              run="python3 tests/standalone/standalone.py --crust {crust} --driver {driver} --lean {lean} "
                  "--work {work}/standalone-bundle --results {results}/standalone",
              note="N4 standalone qualification of the native configured route: no Python, Lean, external compiler, "
-                  "repository, network or process creation; qualification evidence, native_checked"),
+                  "repository, network or process creation; no control yields native_verified"),
         # Platform tier: the Keel cases are recorded against the macOS SDK's system
         # headers, so the check is qualified on Darwin only (blocked elsewhere).
         dict(id="platform/native-correspondence-interfaces", tier="platform", group="contracts",

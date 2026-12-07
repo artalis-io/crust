@@ -1,5 +1,7 @@
 # N4: standalone qualification of the native configured route
 
+> **Since the activation after N4:** a successful result is `native_verified`, not `native_checked`, issued only when every required phase completed. See [native-verified.md](native-verified.md). This document records the milestone as qualified.
+
 Status: **qualified, for review.**
 
 - macOS arm64: qualified locally, release tier and standalone check.
@@ -7,7 +9,7 @@ Status: **qualified, for review.**
   82). The hosted record is in [qualification.md](qualification.md).
 
 - Results stay `native_checked`.
-- `native_verified` is proposed, not active ([native-verified-proposal.md](native-verified-proposal.md)).
+- `native_verified` is proposed, not active ([native-verified.md](native-verified.md)).
 - No production inventory rule changes.
 
 N4 adds no semantic capability. It demonstrates that the existing native route

@@ -374,13 +374,73 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## `native_verified` activation (2026-12-07, local, uncommitted)
+
+See [native-verified.md](native-verified.md).
+
+- **What changed:** the configured native route issues `native_verified` only
+  when its phase ledger records every required phase as completed:
+  - configuration;
+  - compiler identity;
+  - source snapshot;
+  - admission and lowering;
+  - source correspondence;
+  - kernel;
+  - for `compose`, also the composition binding and the composition.
+- **Every receipt** carries the ledger. A `native_verified` receipt states
+  `lean_replay: {performed: false}`, the verdict's scope and what it does not
+  establish, the executable's digest, and the explicit trusted premises.
+- **Unchanged:** `rejected` and `unsupported`, lowering, the kernel, the
+  correspondence and all resource semantics. `native_checked` is no longer
+  issued.
+
+**`contracts/native-verified-activation`: 49 checks, all passed.**
+
+| Group | Checks |
+|---|---|
+| Positive: `crust` and `crust-fault`, `verify` and `compose`, issue `native_verified` with the complete ledger | 4 |
+| Compiler identity failure (`libclang-cpp`, LLVM records) | 2 |
+| Unsupported source constructs (loop, `switch`, `goto`) | 3 |
+| Failed source correspondence (`no_validity_check`, `validity_voided`), and the kernel not performed | 4 |
+| Semantic rejection | 2 |
+| Failed composition binding, and neither kernel nor composition performed | 2 |
+| Infrastructure failure (missing, malformed contracts) | 2 |
+| Each required phase omitted by `crust-fault` (6 `verify`, 8 `compose`), and the refusal naming it | 28 |
+| The production executable ignores, and does not contain, the fault hook | 2 |
+
+Every receipt's assurance statements agree with its ledger. Missing and
+corrupted compiler dependencies are controlled in
+`platform/standalone-native-route` (84/84 here). Its 21 successful
+invocations are now `native_verified`.
+
+**Release tier on arm64 macOS:** 81 passed, 0 failed, 0 blocked, in 6,735 s.
+
+- All 64 receipts and N2's native-route report are unchanged.
+- The snapshot equals the working tree, apart from documentation.
+- The receipt's executable digest adds about 60 ms end to end in the
+  sanitizer build: 749 ms against 686 ms. It is not optimized.
+
+**Hosted standalone rerun: pending.** It requires pushing the activation
+commit and the two reproducibility commits below.
+
+**Reproducibility corrections:** two separate signed commits, local and not
+pushed.
+
+- `bc47e03`: the standalone base image pinned to `ubuntu:24.04@sha256:168a88cc…c7c391`.
+  The registry's digest and a 2026-12-03 pull by another client agree.
+- `72ea886`: the hosted Lean archive checked against SHA-256
+  `6fe3ce97…ba813fe`, taken from the 2026-12-03 download for the local Linux
+  qualification. Its size equals the GitHub metadata. Lean publishes no
+  checksum or attestation for v4.19.0, so this is a digest fixed at first
+  observation, not a publisher-signed pin.
+
 ## N4 standalone qualification of the native route (2026-12-07)
 
 `platform/standalone-native-route` runs the native configured route where
 neither Python nor Lean is installed and compares it with two references run
 outside: the same executable, and the Python/Lean route. See
 [native-standalone.md](native-standalone.md). The proposed `native_verified`
-class is in [native-verified-proposal.md](native-verified-proposal.md); it is
+class is in [native-verified.md](native-verified.md); it is
 not active.
 
 **Coverage.**

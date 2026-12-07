@@ -1,5 +1,7 @@
 # N2: native configured verification route
 
+> **Since the activation after N4:** a successful result is `native_verified`, not `native_checked`, issued only when every required phase completed. See [native-verified.md](native-verified.md). This document records the milestone as qualified.
+
 Status: **implemented and qualified locally (2026-12-06); not committed.**
 Assessment: [native-configured-route-assessment.md](native-configured-route-assessment.md).
 

@@ -11,7 +11,7 @@ crust-ir, Lean replay). The two are compared on every shared level:
 - source and dependency identities, and the production-token digest;
 - the generated graph and its trust lines;
 - the kernel verdict, and the error classification
-  (`verified_with_trust` ↔ `native_checked`, `rejected` ↔ `rejected`,
+  (`verified_with_trust` ↔ `native_verified`, `rejected` ↔ `rejected`,
   `unsupported` ↔ `unsupported`);
 - the trusted premises and guarantees;
 - composition reports (native `crust compose` versus `crust-ir --compose` on
@@ -20,8 +20,10 @@ crust-ir, Lean replay). The two are compared on every shared level:
 Differences that come from the intentionally different assurance level are
 explicit and narrow:
 
-- The native route performs no independent source correspondence and no Lean
-  replay. Its status is `native_checked` and its receipt says so.
+- The native route performs no Lean replay; its source correspondence is the
+  independent native one (N3). Its status is `native_verified`, issued only when
+  every required phase completed, and its receipt states that Lean replay was not
+  performed.
 - A consumed-record provider's `requires` is rendered as E1–E7 text by the
   qualified route, after its independent `entry_premises` check. The native
   route records the raw lowering premises, which are compared with the
@@ -31,7 +33,7 @@ explicit and narrow:
 - An out-of-scope contract (typed memory, inspection, standalone) is refused
   natively before compilation.
 
-Adversarial controls, native only, must never yield `native_checked`:
+Adversarial controls, native only, must never yield `native_verified`:
 malformed configuration, prohibited flags, missing or malformed contracts,
 incorrect function selection, compiler identity mismatch, dependency changes,
 and infrastructure failures. Not production evidence.
@@ -94,7 +96,7 @@ def python_verify(work, function, rows, source, includes):
         return {"status": "<no receipt>", "stderr": run.stderr[-400:]}, run.returncode
 
 
-STATUS = {"verified_with_trust": "native_checked", "rejected": "rejected", "unsupported": "unsupported"}
+STATUS = {"verified_with_trust": "native_verified", "rejected": "rejected", "unsupported": "unsupported"}
 
 
 def compare(native, python, rows):
@@ -133,7 +135,7 @@ def compare(native, python, rows):
             problems.append("graphs differ")
         if sorted(python["lowering"]["trust"]) != sorted(native["lowering"]["trust"]):
             problems.append("lowering trust lines differ")
-    if python.get("status") == "verified_with_trust" and native.get("status") == "native_checked":
+    if python.get("status") == "verified_with_trust" and native.get("status") == "native_verified":
         if python.get("ownership") != native.get("ownership"):
             problems.append("kernel verdict differs")
         if python.get("ensures") != native.get("ensures"):
@@ -217,11 +219,17 @@ with tempfile.TemporaryDirectory() as work:
                 continue
             problems.append("expected correspondence-only difference not observed as enumerated")
         assurance = native.get("assurance", {})
-        if native.get("status") == "native_checked" and (
+        if native.get("status") == "native_verified" and (
                 not assurance.get("source_correspondence", "").startswith("independent native source correspondence performed")
                 or assurance.get("lean_replay") != "not performed" or
                 not assurance.get("kernel", "").startswith("native kernel verification performed")):
             problems.append("native receipt does not state its assurance level")
+        required = {"configuration", "compiler_identity", "source_snapshot", "admission_and_lowering",
+                    "source_correspondence", "kernel"}
+        if native.get("status") == "native_verified" and (
+                {k for k, v in native.get("phases", {}).items() if v == "completed"} != required
+                or native.get("lean_replay") != {"performed": False}):
+            problems.append("native_verified without the complete phase ledger, or without lean_replay performed: false")
         if label in PERMANENT_CONTROLS and not (python.get("status") == native.get("status") == "unsupported" and
                                                 PERMANENT_CONTROLS[label] in python.get("reason", "") and
                                                 PERMANENT_CONTROLS[label] in native.get("reason", "") and
@@ -256,16 +264,16 @@ with tempfile.TemporaryDirectory() as work:
             problem = compare_exits(lines, reference)
             if problem:
                 problems.append(problem)
-        elif native.get("status") == "native_checked":
+        elif native.get("status") == "native_verified":
             problems.append("native composed what the qualified route did not lower")
         if isinstance(binding, str):
             if not (native.get("status") == "unsupported" and native.get("reason") == binding[len("refused: "):]):
                 problems.append(f"composition binding refusal differs: Python {binding} native {native.get('reason')}")
-        elif native.get("status") == "native_checked" and binding != native.get("composition_binding"):
+        elif native.get("status") == "native_verified" and binding != native.get("composition_binding"):
             problems.append(f"composition binding differs: Python {binding} native {native.get('composition_binding')}")
         record(f"compose {label}", not problems, {"native": native.get("status"), "problems": problems})
 
-    # Adversarial controls (native only): never native_checked.
+    # Adversarial controls (native only): never native_verified.
     good_rows = factory_rows("pool_factory", "pool", POOL)
     good = work / "good.json"
     good.write_text(json.dumps(good_rows))
@@ -274,7 +282,7 @@ with tempfile.TemporaryDirectory() as work:
 
     def control(label, args, failure=None, env=None):
         receipt, code = run_native(args, env)
-        ok = receipt.get("status") != "native_checked" and code != 0 and (failure is None or receipt.get("failure") == failure)
+        ok = receipt.get("status") != "native_verified" and code != 0 and (failure is None or receipt.get("failure") == failure)
         record("control " + label, ok, {"status": receipt.get("status"), "failure": receipt.get("failure"),
                                          "reason": str(receipt.get("reason", ""))[:100], "exit": code})
 
@@ -334,7 +342,7 @@ with tempfile.TemporaryDirectory() as work:
                               *map(str, inc), str(source)], capture_output=True, text=True, timeout=600)
         receipt = json.loads(run.stdout) if run.stdout.strip().startswith("{") else {"status": "<none>"}
         record(f"control compiler identity mismatch ({component})",
-               receipt.get("status") != "native_checked" and receipt.get("failure") == "infrastructure" and
+               receipt.get("status") != "native_verified" and receipt.get("failure") == "infrastructure" and
                "identity" in receipt.get("reason", "") and component in receipt.get("reason", ""),
                {"status": receipt.get("status"), "reason": receipt.get("reason", "")[:120]})
     # Dependency changes: a modified header changes the recorded identity; a header
@@ -348,7 +356,7 @@ with tempfile.TemporaryDirectory() as work:
         f.write("\n/* changed */\n")
     second, _ = native_verify(work, "pool_factory", good_rows, copy / "pool_factory.c", [copy / "include", copy / "typed"])
     changed = [k for k in first.get("dependencies", {}) if first["dependencies"][k] != second.get("dependencies", {}).get(k)]
-    record("control dependency change recorded", first.get("status") == "native_checked" and len(changed) == 1 and
+    record("control dependency change recorded", first.get("status") == "native_verified" and len(changed) == 1 and
            changed[0].endswith("pool.h"), {"changed": changed})
     (copy / "outside.h").write_text("int outside_value;\n")
     (copy / "pool_factory_outside.c").write_text('#include "' + str(copy / "outside.h") + '"\n' + (copy / "pool_factory.c").read_text())
@@ -368,7 +376,7 @@ with tempfile.TemporaryDirectory() as work:
     env = dict(os.environ, CPATH=str(copy / "include"), C_INCLUDE_PATH=str(copy), SDKROOT="/nonexistent")
     injected, _ = run_native(["verify", "--function", "pool_factory", "--contracts", good, *inc, source], env)
     plain, _ = run_native(["verify", "--function", "pool_factory", "--contracts", good, *inc, source])
-    record("control injected compiler environment ignored", injected.get("status") == "native_checked" and
+    record("control injected compiler environment ignored", injected.get("status") == "native_verified" and
            injected.get("lowering") == plain.get("lowering") and injected.get("dependencies") == plain.get("dependencies"), {})
 
 opts.results.mkdir(parents=True, exist_ok=True)
@@ -376,4 +384,4 @@ opts.results.mkdir(parents=True, exist_ok=True)
 if failures:
     raise SystemExit(f"{len(failures)} native configured route checks failed: " + ", ".join(failures))
 print(f"{len(results)} native configured route checks: the native route agrees with the qualified route "
-      "at every shared level, and no control yields native_checked")
+      "at every shared level, and no control yields native_verified")
