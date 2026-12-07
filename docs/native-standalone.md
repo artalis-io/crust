@@ -1,7 +1,10 @@
 # N4: standalone qualification of the native configured route
 
-Status: **in progress, for review.** macOS (arm64) is qualified locally.
-Linux runs as a hosted job (`standalone`) once these changes are pushed.
+Status: **qualified, for review.**
+
+- macOS arm64: qualified locally, release tier and standalone check.
+- Linux x86-64: qualified in hosted run 47855451598 (job `standalone`, 82 of
+  82). The hosted record is in [qualification.md](qualification.md).
 
 - Results stay `native_checked`.
 - `native_verified` is proposed, not active ([native-verified-proposal.md](native-verified-proposal.md)).
@@ -87,7 +90,7 @@ route: `verified_with_trust` ↔ `native_checked`, `rejected` ↔ `rejected`,
 | Infrastructure controls | missing contracts, malformed contracts, unreadable source, absent source, unknown function |
 | Dependency controls | see below |
 
-**How the checks add up (macOS run: 80).**
+**How the checks add up (macOS: 84, since the isolation controls were added at `eda6f19`).**
 
 | Group | Checks |
 |---|---|
@@ -98,26 +101,23 @@ route: `verified_with_trust` ↔ `native_checked`, `rejected` ↔ `rejected`,
 | **Invocations (subtotal)** | **67** |
 | Environment probe: Python, Lean, the repository and the driver unreadable | 4 |
 | Positive control for the probe | 1 |
+| Isolation controls: process creation, network and writes denied; a fork succeeding outside | 4 |
 | Control setup: relinked copies load the corrupted library (re-signed and unsigned) | 2 |
 | Dependency controls (below) | 6 |
-| **Total** | **80** |
+| **Total** | **84** |
 
-On Linux the environment checks differ:
+**On Linux the total is 82:**
 
-- the in-image probe: no interpreter, compiler, Python library or repository;
-- no toolchain package installed;
+- the same 67 invocations;
 - the image build;
-- the runner's completion.
-
-On Linux there are five dependency controls:
-
-- a corrupted `libclang-cpp`;
-- a missing `libclang-cpp`;
-- a modified builtin header;
-- a missing builtin header;
-- the two patched identity records.
-
-The hosted record states its own total.
+- five isolation controls: a fork denied under the limit and succeeding
+  without it, loopback only, a read-only root, uid 10001 with no
+  capabilities;
+- the runner's completion;
+- two environment checks: the in-image probe and the installed packages;
+- six dependency controls: corrupted `libclang-cpp`, missing
+  `libclang-cpp`, a modified builtin header, a missing builtin header, and
+  both patched identity records.
 
 **Dependency controls.** None may yield `native_checked`.
 

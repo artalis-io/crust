@@ -374,7 +374,7 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
-## N4 standalone qualification of the native route (2026-12-07, local, uncommitted)
+## N4 standalone qualification of the native route (2026-12-07)
 
 `platform/standalone-native-route` runs the native configured route where
 neither Python nor Lean is installed and compares it with two references run
@@ -412,11 +412,12 @@ unreadable, and process creation and the network are denied.
   - Lowering: 4.2 ms; kernel: 0.1 ms.
   - Peak memory: 69 MB.
 
-**Linux:** a hosted job, `standalone`, runs the same check in an
-`ubuntu:24.04` image with only the C library headers added. The image has no
-network, all capabilities dropped, a read-only root and an unprivileged user,
-and process creation is denied. **Not yet run:** it requires pushing these
-changes.
+**Linux:** qualified in the hosted job `standalone`. See the hosted record
+below (run 47855451598: 82 of 82).
+
+**Isolation controls (added at `eda6f19`).** The macOS check now has 84
+checks: four controls show that process creation, the network and writes
+outside scratch are blocked in the sandbox, with a positive control outside.
 
 **Release tier on arm64 macOS:** 80 passed, 0 failed, 0 blocked, in 6,174 s.
 
@@ -425,7 +426,121 @@ changes.
   qualification.
 - Production evidence is unchanged.
 
-## N3 independent native source correspondence (2026-12-07, local, uncommitted)
+### N4 hosted Linux standalone qualification (2026-12-07)
+
+**Qualifying run:** GitHub Actions run **47855451598**: `ubuntu-24.04` x86-64
+runner, unprivileged `runner` user. All five jobs passed.
+
+- Commit `8d280b3`, tree `114f6599d1d6f69e9bbb6acf5749e4accdb76676`.
+
+| Job | Result |
+|---|---|
+| static | 2 passed |
+| kernel | CTest 17/17; 1 passed |
+| frontend | separation 70/70; CTest 78/78 and 12/12; 4 passed. Platform tier: 2 Apple-only checks blocked |
+| formal and contracts | 63 passed; platform security 1 passed |
+| **standalone** | `platform/standalone-native-route` passed: **82 of 82 checks** |
+
+**The 82 Linux checks.**
+
+| Group | Checks |
+|---|---|
+| `verify` invocations, each equal to the outside receipt and agreeing with the Python/Lean route | 49 |
+| `compose` invocations: 2 bound, 1 refused by the composition binding | 3 |
+| Correspondence corruptions (`crust correspond`), refused identically inside and outside | 10 |
+| Infrastructure controls: missing contracts, malformed contracts, unreadable source, absent source, unknown function | 5 |
+| **Invocations (subtotal)** | **67** |
+| Image build | 1 |
+| Isolation controls (below) | 5 |
+| Runner completion | 1 |
+| Environment: in-image probe; installed packages | 2 |
+| Dependency controls (below) | 6 |
+| **Total** | **82** |
+
+Statuses over `verify` and `compose`: 21 `native_checked`, 22 `rejected`,
+14 `unsupported`, the same as macOS.
+
+**Environment, asserted inside the image.**
+
+- Absent:
+  - `python3`, `python`, `python2`;
+  - `lean`, `lake`;
+  - `clang`, `clang-22`, `gcc`, `cc`, `c99`, `tcc`;
+  - `/usr/lib/python3*`, `/usr/local/lib/python3`, `/opt/lean`, `~/.elan`;
+  - the repository's contents (`.git`, `ci`, `src`, `tests`, `formal`,
+    `docs`, `CMakeLists.txt`) and the build tree.
+- No Python, Lean, Clang, GCC, C preprocessor or LLVM package is installed.
+
+**Isolation controls**, each in the same container configuration:
+
+| Control | Result |
+|---|---|
+| A fork under the verification limit (`prlimit --nproc=0`) | `/bin/sh: Cannot fork` |
+| The same command without the limit | succeeds (positive) |
+| Network interfaces | `lo` only (`--network none`) |
+| Writing to the root filesystem | `Read-only file system` |
+| User and capabilities | uid 10001; `CapEff` 0 |
+
+**Dependency controls.** None yields `native_checked`.
+
+| Control | Result |
+|---|---|
+| Corrupted `libclang-cpp`, bind-mounted over the package's | `unsupported`, infrastructure: identity differs, `libclang-cpp` |
+| Missing `libclang-cpp` | the loader refuses (exit 127); no receipt |
+| Modified builtin header | `unsupported`, infrastructure: identity differs, `builtin-headers` |
+| Missing builtin header | `unsupported`, infrastructure: identity differs, `builtin-headers` |
+| Identity record patched: `libclang-cpp` | `unsupported`, infrastructure: identity differs, `libclang-cpp` |
+| Identity record patched: LLVM (`static`) | `unsupported`, infrastructure: identity differs, `libllvm` |
+
+**Identities recorded by the run.**
+
+- **Executable** (Release build): SHA-256
+  `26e386a1685214dd2b1fb170d80c6a78fb38a5974c9c782ca363103203742204`.
+- **Compiler:** clang 22.1.8 (`llvm-project` `ca7933e4`):
+  - `libclang-cpp.so.22.1`: SHA-256 `a99d309f3cadea7fd7203ebec873bc165fc0c9ee0694ba4015c9902a5debf3a3`;
+  - LLVM: `static, in libclang-cpp`;
+  - builtin headers: SHA-256 `a93e84cdc04e4e0a565de1d75c4fe48d2ee44cca9aa5ba4e71807f00f6b0c9a1`.
+- **LLVM archive:** `LLVM-22.1.8-Linux-X64.tar.xz`, SHA-256 `df0e1ecf…0006384`,
+  checked by the workflow.
+- **Image:** ID `sha256:bb6c41f4a27b85ee402d8c7c1e4f13ca1eaa56cdfe4b009de9dbe9cb884b8497`,
+  built from `ubuntu:24.04` with `libc6-dev`.
+  **Limitation:** the base is referenced by tag. BuildKit resolves it without
+  storing it locally, so its digest was not recorded. The image is not
+  reproducible by digest until the base is pinned as `ubuntu:24.04@sha256:…`.
+- **Lean:** `lean-4.19.0-linux.tar.zst` from the v4.19.0 release.
+  **Limitation:** the workflow verifies no digest of this archive, so it is not
+  cryptographically pinned. Lean is used only by the references outside the
+  image.
+
+**Performance on the hosted runner** (Release build; medians over the 21
+`native_checked` invocations inside the image):
+
+| Phase | Time |
+|---|---|
+| End to end | 886 ms |
+| Compiler identity: hashing the 22.1.8 `libclang-cpp`, which contains all of LLVM, and the builtin headers (not optimized) | 868 ms |
+| Clang audit and lowering | 3.0 ms |
+| Correspondence | 1.8 ms parse + 5.3 ms check |
+| Kernel | 0.11 ms |
+
+Peak memory of the same invocations outside the image: 60.7 MB median, 64.7 MB
+maximum; inside the image it is not measured. Compiler identity varies with
+the runner: it took 584 ms in run 47847632538.
+
+**Defects found by the hosted standalone job and fixed.**
+
+| Run | Commit | Finding | Fix |
+|---|---|---|---|
+| 47812131253 | `e660a80` | A patched LLVM identity record was **accepted** by the Linux Release build: the record `static` was folded into the code at compile time and never read | `cd9cc42`: each record is read through a `volatile` pointer at run time. Verified on the Linux and macOS Release builds, and by the macOS release tier (80/80). |
+| 47812131253 | `e660a80` | The image probe reported the checkout directory, where the package places the executable, as the repository | `cd9cc42`: the probe checks for the repository's contents and the build tree |
+| 47837499915 | `cd9cc42` | Passed, but did not yet verify the isolation controls themselves | `eda6f19`: isolation controls on both platforms (run 47847632538 passed) |
+| 47847632538 | `eda6f19` | Passed, but the image and compiler identities were not in the log | `8d280b3`: recorded in the summary (this run) |
+
+**The 64 receipts** are unchanged. They are compared at each local release
+tier (80/80 at `cd9cc42`'s tree), and the later commits change only the
+standalone harness.
+
+## N3 independent native source correspondence (2026-12-07)
 
 The `crust_correspondence` library (`src/correspondence/`) checks, natively and
 independently of lowering, that the lowered graph is the source's graph. It
