@@ -1,0 +1,4 @@
+{
+ "source": "release-tier receipt at 8f11583",
+ "ir": "crust-ir 1\nscalar_function void 32\ntyped_record 0 48 8 64 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8\naggregate_borrow 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nreceiver exclusive\nallocator_instance 0\nsize_bits 64\nextent_literal 2 48\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 loan\nblock 0\n  present 3 @8 1 2\nblock 1\n  shared 1 4 @9\n  load_descriptor 4 0 0 128 0 @9\n  end 4 @9\n  define_int 0 @9\n  release_sized 3 0 member 0 3 ulong 64 320 1 3 @9\n  set_null 3 @10\n  edges 3\nblock 2\n  edges 3\nblock 3\n  return\n"
+}

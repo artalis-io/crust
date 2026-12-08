@@ -101,11 +101,13 @@ def native_route(function, contract):
         return {"status": "<none>", "reason": run.stderr[-300:]}
 
 
-def contract(work, function, permissions, effects, result=None):
-    path = Path(work) / f"{function}.{permissions[0]['permission']}.json"
-    path.write_text(json.dumps(INTERFACE + [dict(function=function, linkage="internal", evidence="definition",
-                                                 permissions=permissions, effects=effects,
-                                                 result=result or {"void": True}, entry=ENTRY)]))
+def contract(work, function, permissions, effects, result=None, inputs=None):
+    path = Path(work) / f"{function}.{permissions[0]['permission']}{'.inputs' if inputs else ''}.json"
+    row = dict(function=function, linkage="internal", evidence="definition", permissions=permissions,
+               effects=effects, result=result or {"void": True}, entry=ENTRY)
+    if inputs:
+        row["inputs"] = inputs
+    path.write_text(json.dumps(INTERFACE + [row]))
     return path
 
 
@@ -195,14 +197,23 @@ with tempfile.TemporaryDirectory() as work:
 
     # 4. buf_on_data under the borrowed-receiver effect: the precise refusal.
     assessment = {}
-    for label, result in (("declared void result", {"void": True}), ("declared int result", {"int": 32})):
-        path = contract(work, "buf_on_data", [{"parameter": 0, "permission": "exclusive"}], [], result)
+    # The M2a provider signature admits buf_on_data's declaration (receiver, byte source, size, int);
+    # its body is then refused at the first use of a declared formal. Signature admission is not
+    # production verification and discharges no obligation.
+    SIGNATURE = [{"parameter": 1, "kind": "byte_source"}, {"parameter": 2, "kind": "size"}]
+    for label, result, inputs in (("one-formal contract, void result", {"void": True}, None),
+                                  ("one-formal contract, int result", {"scalar": True}, None),
+                                  ("provider signature (M2a): byte source, size, int result", {"scalar": True},
+                                   SIGNATURE)):
+        path = contract(work, "buf_on_data", [{"parameter": 0, "permission": "exclusive"}], [], result, inputs)
         p5, n5 = python_route("buf_on_data", path), native_route("buf_on_data", path)
         assessment[label] = {"python": p5.get("status"), "native": n5.get("status"),
                              "reason": first_diagnostic(p5.get("reason")), "native_reason": first_diagnostic(n5.get("reason"))}
         check(f"assessment: buf_on_data ({label}) is refused by both routes, identically",
               p5.get("status") == n5.get("status") == "unsupported" and
-              assessment[label]["reason"] == assessment[label]["native_reason"], assessment[label])
+              assessment[label]["reason"] == assessment[label]["native_reason"] and
+              (not inputs or "provider formal len outside its admitted use (line 11)" in assessment[label]["reason"]),
+              assessment[label])
 
 STABLE = ("status", "requires", "trusted_premises", "lowering", "contracts_sha256", "ownership", "ensures",
           "source_correspondence", "verdict", "lean_replay", "source_sha256", "effect", "evidence_class")

@@ -153,6 +153,10 @@ def inventory():
              run="python3 tests/contracts/borrowed_receivers/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="borrowed-receiver providers: hand-written graphs; kernel and Lean verdicts agree, and their return "
                   "states agree (one pinned representational difference after a move)"),
+        dict(id="contracts/provider-signatures-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/provider_signatures/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="record-provider signatures (M2a): further formals and int literal results; kernel and Lean verdicts "
+                  "and borrowed return states agree"),
         dict(id="contracts/exported-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/exported_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="exported-record construction (factory route); hand-written graphs, kernel and Lean must agree"),
@@ -222,6 +226,12 @@ def inventory():
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
                  "--results {results}/borrowed_receivers",
              note="borrowed-receiver provider synthetic fixtures, both routes, native execution, contract and graph "
+                  "corruptions refused by both correspondence checkers with identical traces; not production evidence"),
+        dict(id="contracts/provider-signatures", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/provider_signatures/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
+                 "--results {results}/provider_signatures",
+             note="record-provider signature fixtures (M2a), both routes, native execution, contract-form refusals, "
                   "corruptions refused by both correspondence checkers with identical traces; not production evidence"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
              evidence="production-interface-caller",
