@@ -13,13 +13,21 @@ def normalize(row):
         # receiver, plus the entry premises E1-E7 that describe the record it owns.
         entry = row["entry"]
         names = ("container", "first_member", "descriptor", "owned", "extent")
-        need(isinstance(entry, dict) and set(entry) == {*names, "alignment", "nullable"} and
-             all(isinstance(entry[k], str) and entry[k] for k in names) and
-             len({entry[k] for k in names[1:]}) == 4 and
-             type(entry["alignment"]) is int and 0 < entry["alignment"] <= 4096 and
-             entry["alignment"] & (entry["alignment"] - 1) == 0 and type(entry["nullable"]) is bool and
-             premises == [{"parameter": 0, "permission": "owned"}] and effects == [{"consume": 0}] and
-             result == {"void": True} and row["evidence"] == "definition",
+        valid_entry = (isinstance(entry, dict) and set(entry) == {*names, "alignment", "nullable"} and
+                       all(isinstance(entry[k], str) and entry[k] for k in names) and
+                       len({entry[k] for k in names[1:]}) == 4 and
+                       type(entry["alignment"]) is int and 0 < entry["alignment"] <= 4096 and
+                       entry["alignment"] & (entry["alignment"] - 1) == 0 and type(entry["nullable"]) is bool and
+                       result == {"void": True} and row["evidence"] == "definition")
+        # A borrowed receiver: the caller keeps ownership and lends the record, shared
+        # (reads only) or exclusive; no effect on the receiver is consumed or produced.
+        if isinstance(premises, list) and len(premises) == 1 and isinstance(premises[0], dict) and \
+                premises[0].get("permission") in ("shared", "exclusive"):
+            need(valid_entry and premises == [{"parameter": 0, "permission": premises[0]["permission"]}] and
+                 effects == [], "unsupported borrowed-receiver entry contract")
+            return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
+                effect="borrowed_record", parameter={"receiver": 0, "mode": premises[0]["permission"], **entry})
+        need(valid_entry and premises == [{"parameter": 0, "permission": "owned"}] and effects == [{"consume": 0}],
              "unsupported consumed-record entry contract")
         return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
             effect="consumed_record", parameter={"receiver": 0, **entry})

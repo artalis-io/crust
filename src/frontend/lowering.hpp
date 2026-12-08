@@ -247,6 +247,8 @@ struct ConsumedRecord {
   bool nullable;
   unsigned alignment;
   std::string name; // the contract's spelling of the container type
+  // A borrowed receiver ("shared" or "exclusive"): the caller keeps ownership; none: consumed.
+  std::optional<std::string> borrow = {};
 };
 // A factory that exports one record from a declared allocator instance through its
 // first member (the exported-record route). The exit premises mirror a consumed-
@@ -447,9 +449,14 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
       continue;
     }
-    if (*effect == "consumed_record") {
-      // {receiver, container, first_member, alignment, descriptor, owned, nullable, extent}
+    if (*effect == "consumed_record" || *effect == "borrowed_record") {
+      // {receiver, container, first_member, alignment, descriptor, owned, nullable, extent}, and for a
+      // borrowed receiver its mode: the caller keeps ownership of the record.
+      const bool borrowing = *effect == "borrowed_record";
       const auto *clause = o->getObject("parameter");
+      const auto mode = borrowing && clause ? clause->getString("mode") : std::nullopt;
+      if (borrowing && (!mode || (*mode != "shared" && *mode != "exclusive")))
+        return refuseDecl(fn, "malformed borrowed-receiver contract");
       const auto receiver = clause ? clause->getInteger("receiver") : std::nullopt;
       const auto alignment = clause ? clause->getInteger("alignment") : std::nullopt;
       const auto nullable = clause ? clause->getBoolean("nullable") : std::nullopt;
@@ -458,7 +465,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const auto descriptor = clause ? clause->getString("descriptor") : std::nullopt;
       const auto owned = clause ? clause->getString("owned") : std::nullopt;
       const auto extent = clause ? clause->getString("extent") : std::nullopt;
-      if (!checked || selected.empty() || *name != selected || !clause || clause->size() != 8 || !receiver ||
+      if (!checked || selected.empty() || *name != selected || !clause || clause->size() != (borrowing ? 9u : 8u) || !receiver ||
           *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 || (*alignment & (*alignment - 1)) ||
           !nullable || !container || !first || !descriptor || !owned || !extent || fn->getNumParams() != 1 ||
           !fn->getReturnType()->isVoidType())
@@ -509,6 +516,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         return refuseDecl(fn, "consumed-record members differ from contract");
       if (*alignment % ctx.getTypeAlignInChars(object).getQuantity())
         return refuseDecl(fn, "entry alignment below the container's alignment");
+      if (borrowing) entry.borrow = mode->str();
       parameters.consumedRecord = entry;
       parameters.closedScalar = true;
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
@@ -1121,6 +1129,10 @@ struct Lower {
     shape.mode = PackageMode::Consume;
     program.aggregate = shape;
     program.voidResult = true;
+    if (e.borrow) {  // the receiver is lent: every return gives it back (aggregate_borrow)
+      program.borrowShape = true;
+      program.receiver = *e.borrow == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
+    }
     EntryRecord entry{consumedRoot,storage,key,e.alignment};
     entry.descriptor = std::make_pair(memberOrdinal(e.descriptor),storage);
     entry.child = EntryChild{child,memberOrdinal(e.extent),e.nullable};
@@ -1132,7 +1144,7 @@ struct Lower {
     trust.insert(prefix + "E1 record=" + type + " extent=" + std::to_string(bytes) +
                  " alignment=" + std::to_string(e.alignment));
     trust.insert(prefix + "E2 first_member=" + e.firstMember->getNameAsString());
-    trust.insert(prefix + "E3 transfer");
+    trust.insert(prefix + (e.borrow ? "E3 loan mode=" + *e.borrow : std::string("E3 transfer")));
     trust.insert(prefix + "E4 descriptor=" + e.descriptor->getNameAsString());
     trust.insert(prefix + "E5 owned=" + e.owned->getNameAsString() + " nullable=" + (e.nullable ? "1" : "0"));
     trust.insert(prefix + "E6 owned=" + e.owned->getNameAsString() + " extent=" + e.extent->getNameAsString());
@@ -2530,12 +2542,16 @@ struct Lower {
   bool stmt(const Stmt *s, bool outer = false) {
     auto loc = s->getBeginLoc();
     if (closedScalar() && !isa<CompoundStmt,DeclStmt,BinaryOperator,CallExpr,IfStmt,ReturnStmt,GenericSelectionExpr>(s) &&
-        !(exportEntry && isa<CStyleCastExpr>(s)))
+        !((exportEntry || (consumedEntry && consumedEntry->borrow)) && isa<CStyleCastExpr>(s)))
       return fail(loc,"unsupported executable statement in closed invocation");
     if (auto *cast = dyn_cast<CStyleCastExpr>(s); cast && cast->getCastKind() == CK_ToVoid) {
       auto *p = dyn_cast_or_null<ParmVarDecl>(binding(cast->getSubExpr()));
       if (exportEntry && p && exportEntry->discarded.count(p->getFunctionScopeIndex()) &&
           p->getType()->isPointerType() && !p->getType().hasQualifiers())
+        return true;
+      // A borrowed receiver discarded by a void cast: no operation on the lent record.
+      if (consumedEntry && consumedEntry->borrow && p && p->getFunctionScopeIndex() == consumedEntry->receiver &&
+          !p->getType().hasQualifiers())
         return true;
       if (!p || p->hasAttrs() || p->getType().hasQualifiers() ||
           !(p->getType()->isIntegerType() || basePointer(p->getType())))

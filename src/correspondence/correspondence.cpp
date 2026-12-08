@@ -836,7 +836,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     const auto &release = *releases[0];
     if (!rows.count(name)) structural();
     const auto &caller = *rows[name];
-    const bool provider = is(caller, "effect", "consumed_record");
+    const bool borrowing = is(caller, "effect", "borrowed_record");  // the receiver is lent: the caller keeps ownership
+    const bool provider = is(caller, "effect", "consumed_record") || borrowing;
     const bool factory = is(caller, "effect", "exported_record");
     {
       const auto *param = G(caller, "parameter");
@@ -948,6 +949,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       V row, members, modeled;
       int64_t descriptor = 0, owned = 0, extent = 0, size = 0;
       std::string receiver, first;
+      bool unnamed = false;  // a borrowed receiver the body never downcasts
       std::optional<std::string> input;
       VSet discarded;
       std::vector<std::pair<std::string, std::string>> queries;  // id -> function (insertion order)
@@ -1013,9 +1015,11 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     };
     if (provider) {
       const auto &spec = K(caller, "parameter");
-      need(specKeys(spec) == std::set<std::string>{"receiver", "container", "first_member", "alignment", "descriptor",
-                                                    "owned", "nullable", "extent"} &&
-               O(spec).getInteger("receiver") == 0 && params.size() == 1 &&
+      auto wantedKeys = std::set<std::string>{"receiver", "container", "first_member", "alignment", "descriptor",
+                                              "owned", "nullable", "extent"};
+      if (borrowing) wantedKeys.insert("mode");
+      need(specKeys(spec) == wantedKeys && O(spec).getInteger("receiver") == 0 &&
+               (!borrowing || is(spec, "mode", "shared") || is(spec, "mode", "exclusive")) && params.size() == 1 &&
                llvm::StringRef(qual(fn)).starts_with("void ("),
            "provider declaration differs from its consumed-record contract");
       auto [record, typeName] = resolveContainer(spec, "consumed");
@@ -1037,7 +1041,18 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       need(c.members[static_cast<size_t>(*di)][0] == V("desc") && qual(*byName[KS(spec, "extent")]) == "size_t",
            "consumed-record member kinds differ from contract");
       const auto receiver = KS(*params[0], "id");
-      need(countUses(body, receiver) == 1, "receiver formal used other than by its downcast");
+      // A borrowed receiver may also be left unused, or only discarded by a void cast.
+      need(countUses(body, receiver) == 1 || (borrowing && countUses(body, receiver) == 0),
+           "receiver formal used other than by its downcast");
+      // An unnamed borrowed receiver: the body never downcasts it, so the premised child
+      // state is chosen at entry (as the graph side does), not at the downcast.
+      std::function<int64_t(const Value &)> discardedUses = [&](const Value &x) -> int64_t {
+        if (is(x, "kind", "CStyleCastExpr") && is(x, "castKind", "ToVoid")) return countUses(x, receiver);
+        int64_t n = 0;
+        for (const auto &c : innerOr(x)) n += discardedUses(c);
+        return n;
+      };
+      entry.unnamed = borrowing && countUses(body, receiver) == discardedUses(body);
       entry.spec = &spec;
       entry.typeName = typeName;
       entry.row = c.row;
@@ -1211,6 +1226,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     };
 
     std::vector<std::string> typedTags;  // insertion-ordered set
+    // The lent record is bound by the contract whether or not the body names it: its
+    // configured layout is checked against the container's declaration in every case.
+    if (borrowing) typedTags.push_back(entry.typeName);
     VSet downcasts;
     VSet ownedFields;
     if (provider || factory) {
@@ -1301,6 +1319,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       VMap pointerAliases;
       std::vector<std::string> entryChild;
       VSet values, validated;
+      if (provider && entry.unnamed && truthyKey(*entry.spec, "nullable") && !next())
+        throw MoreChoices{};  // the premised child state of an unnamed borrowed receiver
 
       std::function<std::tuple<V, int64_t, V>(const Value &)> memberOf;
       std::function<V(const Value &)> descriptorRef;
@@ -1511,6 +1531,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             if (visit(c)) return true;
           return false;
         }
+        if (borrowing && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid") && ref(child(n)) == entry.receiver)
+          return false;  // a discarded borrowed receiver: no operation
         if (factory && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid")) {
           need(entry.discarded.contains(V(ref(child(n)))), "discard of an undeclared formal");
           return false;
@@ -1863,7 +1885,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       if (headerIs(h, "allocator_instance")) instances.push_back(hw(h, 1));
       if (h[0] == "typed_record" || h[0] == "integer_record") recordRows.push_back(h);
       if (headerIs(h, "allocator_alignment")) alignments.set(V(hw(h, 1)), pyintV(hw(h, 2)));
-      if (headerIs(h, "aggregate_storage") || (provider && headerIs(h, "aggregate_drop")) ||
+      if (headerIs(h, "aggregate_storage") || (provider && headerIs(h, borrowing ? "aggregate_borrow" : "aggregate_drop")) ||
           (factory && headerIs(h, "aggregate_result")))
         storage.push_back(h);
       if (headerIs(h, "owned_field")) {
@@ -1912,11 +1934,14 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       static const std::set<std::string> common{"crust-ir", "scalar_function", "allocator_instance", "size_bits",
                                                 "extent_literal", "slot", "typed_record", "integer_record",
                                                 "allocator_alignment", "aggregate_storage", "owned_field"};
-      static const std::set<std::string> forProvider{"aggregate_drop", "entry_record", "entry_descriptor", "entry_child"};
+      const std::set<std::string> forProvider{borrowing ? "aggregate_borrow" : "aggregate_drop", "entry_record",
+                                              "entry_descriptor", "entry_child"};
+      const auto mode = borrowing ? KS(K(caller, "parameter"), "mode") : std::string();
       static const std::set<std::string> forFactory{"aggregate_result", "exit_record", "exit_descriptor", "exit_child",
                                                     "owned_extent", "token", "designator"};
       for (const auto &h : headers)
-        ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])));
+        ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])) ||
+                    (borrowing && h == std::vector<std::string>{"receiver", mode}));
       std::set<std::string> distinct(instances.begin(), instances.end());
       ok = ok && instances.size() == distinct.size() && instances.size() == formals.size() + (provider ? 1 : 0);
       for (const auto &i : instances) ok = ok && kinds.contains(V(i)) && kinds.at(V(i)) == V("allocator");
@@ -2388,15 +2413,28 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       need(ok, "graph uses a slot with no source operand");
     }
     if (provider) {
-      need(downcasts.size() == 1, "provider does not name its entry record");
-      const V recordVar = downcasts.items[0];
-      need(bind(recordVar, V(hw(storage.at(0), 1)), "owner").truthy() &&
-               bind(V{V("child"), recordVar, V(entry.owned)}, V(hw(storage.at(0), 3)), "owner").truthy(),
-           "downcast record is not the entry record");
+      need(downcasts.size() == 1 || (borrowing && downcasts.size() == 0), "provider does not name its entry record");
+      if (borrowing) {
+        size_t receivers = 0;
+        bool matches = true;
+        for (const auto &h : headers)
+          if (!h.empty() && h[0] == "receiver") {
+            ++receivers;
+            matches = matches && h == std::vector<std::string>{"receiver", KS(K(caller, "parameter"), "mode")};
+          }
+        need(receivers == 1 && matches, "receiver mode differs from the borrowed-receiver contract");
+      }
+      if (downcasts.size()) {
+        const V recordVar = downcasts.items[0];
+        need(bind(recordVar, V(hw(storage.at(0), 1)), "owner").truthy() &&
+                 bind(V{V("child"), recordVar, V(entry.owned)}, V(hw(storage.at(0), 3)), "owner").truthy(),
+             "downcast record is not the entry record");
+      }
     }
     if (trace)
       for (const auto &kv : binding.items) bindingTrace.push_back(kv);
     for (const auto &[slot, recIdx] : ownedRows.items) {
+      if (borrowing && downcasts.size() == 0) break;  // an unnamed borrowed receiver touches neither record nor child
       std::vector<V> tokens_;
       for (const auto &kv : binding.items)
         if (kv.second == slot) tokens_.push_back(kv.first);
@@ -2412,10 +2450,15 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     Object result{{"source_sha256", sha(data)}, {"graph_sha256", sha(graph)},
                   {"feasible_source_paths", static_cast<int64_t>(paths.size())},
                   {"descriptor_formals", static_cast<int64_t>(formals.size())}};
-    if (provider)
+    if (provider && !borrowing)
       result["consumed_record"] = Object{{"container", entry.typeName}, {"first_member", KS(*entry.spec, "first_member")},
                                          {"record_bytes", entry.size}, {"alignment", *K(*entry.spec, "alignment").getAsInteger()},
                                          {"nullable_child", truthyKey(*entry.spec, "nullable")}};
+    if (borrowing)
+      result["borrowed_record"] = Object{{"container", entry.typeName}, {"first_member", KS(*entry.spec, "first_member")},
+                                         {"record_bytes", entry.size}, {"alignment", *K(*entry.spec, "alignment").getAsInteger()},
+                                         {"nullable_child", truthyKey(*entry.spec, "nullable")},
+                                         {"mode", KS(*entry.spec, "mode")}};
     if (factory) {
       std::vector<std::pair<std::string, V>> sortedDesignators;
       for (const auto &kv : designators.items) sortedDesignators.push_back({kv.first.s, kv.second});
@@ -2431,7 +2474,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                                          {"designators", std::move(d)}, {"queries", std::move(queries)}};
     }
     std::string checked;
-    if (provider) checked += "downcast to the container's first member, entry declarations against the contract and layout, ";
+    if (provider)
+      checked += std::string(downcasts.size() ? "downcast to the container's first member, "
+                                              : "the receiver formal only discarded or unused, ") +
+                 "entry declarations against the contract and layout, ";
     if (factory)
       checked += "first-member result, exit declarations against the contract and layout, discarded formals, "
                  "the converted input, descriptor query purity and outcomes, size_t locals, comparisons and "
@@ -2681,7 +2727,9 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
   const std::string head = function + "." + formal + "=" + prefix;
   std::set<std::string> expected{
       head + "E1 record=" + s("container") + " extent=" + std::to_string(recordBytes) + " alignment=" + alignment,
-      head + "E2 first_member=" + s("first_member"), head + "E3 transfer", head + "E4 descriptor=" + s("descriptor"),
+      head + "E2 first_member=" + s("first_member"),
+      head + (s("mode").empty() ? std::string("E3 transfer") : "E3 loan mode=" + s("mode")),
+      head + "E4 descriptor=" + s("descriptor"),
       head + "E5 owned=" + s("owned") + " nullable=" + (nullable ? "1" : "0"),
       head + "E6 owned=" + s("owned") + " extent=" + s("extent"), head + "E7 loans=none"};
   std::set<std::string> reported;
@@ -2714,8 +2762,20 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
           "checked against the source); the object at " + f + " is that member of the live R of E1 (premised; "
           "offset 0 alone does not establish it); " + f + " and the downcast pointer designate one resource R "
           "with one owner",
-      head + "E3 ownership: the caller transfers R and every child R owns to the call, and all are discharged "
-             "at every normal exit; no other place owns R or its child, and none holds an outstanding loan of either",
+      head + (s("mode").empty()
+                  ? std::string("E3 ownership: the caller transfers R and every child R owns to the call, and all are "
+                                "discharged at every normal exit; no other place owns R or its child, and none holds an "
+                                "outstanding loan of either")
+                  : "E3 loan (" + s("mode") + "): the caller lends R and every child R owns for the call and keeps their "
+                    "ownership; " +
+                        (s("mode") == "shared"
+                             ? std::string("the call may read R and its child, and writes, releases, moves or replaces "
+                                           "none of them (every cell of R is unchanged at every return)")
+                             : std::string("the call may write R's members and its child within the admitted record "
+                                           "operations")) +
+                        "; at every normal return R is given back in its entry lifetime with E1 and E4-E6 "
+                        "re-established, checked at every return on the actual exit state; no other place owns R or "
+                        "its child, and none holds an outstanding loan of either"),
       head + "E4 descriptor: " + r + s("descriptor") + " is initialized and references descriptor storage D that "
           "stays valid, live and unmodified by other agents during the call and designates allocator "
           "instance I; R and its child were captured from I; their captured provenance is fixed by this "
@@ -2761,6 +2821,12 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
     std::vector<std::string> gaps;
     for (const auto &[premise, elements] : required) {
       auto wanted = elements;
+      if (premise == "E3" && !s("mode").empty()) {
+        wanted = {"lends R and every child", "keeps their ownership", "given back in its entry lifetime",
+                  "re-established", "checked at every return", "no other place owns", "outstanding loan"};
+        if (s("mode") == "shared")
+          wanted.insert(wanted.end(), {"writes, releases, moves or replaces none", "every cell of R is unchanged"});
+      }
       if (premise == "E5" && nullable) wanted.insert(wanted.end(), {"either null, owning nothing", "both states verified"});
       for (const auto &w : wanted)
         if (byPremise[premise].find(format(w)) == std::string::npos) gaps.push_back(premise + ": " + format(w));

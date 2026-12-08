@@ -422,7 +422,7 @@ def main():
                                   bound_inspection={k:v for k,v in inspection.items() if not k.endswith("_decl")},
                                   lowering="cfg_constructed", source_correspondence=correspondence,
                                   production_analysis_tokens_sha256=token_digest, contracts_sha256=sha(supplied_contract))
-                elif configured and any(r["function"] == args.admit_function and (r["effect"] in ("consumed_record", "exported_record") or (
+                elif configured and any(r["function"] == args.admit_function and (r["effect"] in ("consumed_record", "borrowed_record", "exported_record") or (
                                         r["effect"] == "scalar_function" and
                                         isinstance(r["parameter"],list) and r["parameter"]))
                                         for r in json.loads(contract_bytes)):
@@ -451,7 +451,7 @@ def main():
                     need(checked.returncode == 0 and checked.stdout == "native-invocation-checked\n",
                          "native invocation refused: " + checked.stderr[:500])
                     trust_lines = sorted(lowered["trust"])
-                    if provider_row["effect"] == "consumed_record":
+                    if provider_row["effect"] in ("consumed_record", "borrowed_record"):
                         # The entry premises are derived from the contract's entry object; lowering
                         # must report exactly the premises that object determines (no omission).
                         import entry_premises
@@ -460,7 +460,7 @@ def main():
                                        i.get("kind") == "CompoundStmt" for i in d.get("inner", []))
                                    for p in d.get("inner", []) if p.get("kind") == "ParmVarDecl"]
                         need(len(formals) == 1, "consumed-record provider needs exactly one named formal")
-                        record_bytes = correspondence["consumed_record"]["record_bytes"]
+                        record_bytes = (correspondence.get("consumed_record") or correspondence["borrowed_record"])["record_bytes"]
                         entry = {k: v for k, v in provider_row["parameter"].items() if k != "receiver"}
                         try:
                             trust_lines = entry_premises.validate(trust_lines, args.admit_function, formals[0], entry,
@@ -490,11 +490,24 @@ def main():
                                             "no member of the record is read after the record is released",
                                             "the entry premises are not established here; callers must establish them"]
                                            if provider_row["effect"] == "consumed_record" else
+                                           ["at every normal return the lent record is given back in its entry "
+                                            "lifetime, with its entry evidence, its descriptor member designating "
+                                            "the instance and its owned child installed and related (or, where the "
+                                            "entry admits it, null): checked on the actual exit state",
+                                            "nothing else is live and no loan is outstanding at return",
+                                            *(["every cell of the record is unchanged (shared receiver)"]
+                                              if provider_row["parameter"].get("mode") == "shared" else []),
+                                            "the entry premises are not established here; callers must establish them"]
+                                           if provider_row["effect"] == "borrowed_record" else
                                            ["every acquired allocation is released on every feasible exit",
                                             "each release names the live base, the captured extent and the acquiring instance"]),
                                   **({"evidence_class": "production-function provider under explicit entry premises; "
                                                         "not lifecycle evidence"}
                                      if provider_row["effect"] == "consumed_record" else
+                                     {"evidence_class": "production-function provider of a borrowed receiver under "
+                                                        "explicit entry premises; not a call sequence, dispatch or "
+                                                        "lifecycle"}
+                                     if provider_row["effect"] == "borrowed_record" else
                                      {"evidence_class": "production-function factory under explicit formal premises; "
                                                         "successful exit established, not lifecycle evidence"}
                                      if provider_row["effect"] == "exported_record" else {}),

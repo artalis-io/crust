@@ -25,7 +25,7 @@ def keys(function, formal, entry, record_bytes):
     return {
         head + f"E1 record={e['container']} extent={record_bytes} alignment={e['alignment']}",
         head + f"E2 first_member={e['first_member']}",
-        head + "E3 transfer",
+        head + (f"E3 loan mode={e['mode']}" if e.get("mode") else "E3 transfer"),
         head + f"E4 descriptor={e['descriptor']}",
         head + f"E5 owned={e['owned']} nullable={int(bool(e['nullable']))}",
         head + f"E6 owned={e['owned']} extent={e['extent']}",
@@ -53,9 +53,10 @@ def render(function, formal, entry, record_bytes):
                f"checked against the source); the object at {f} is that member of the live R of E1 (premised; "
                f"offset 0 alone does not establish it); {f} and the downcast pointer designate one resource R "
                f"with one owner",
-        head + "E3 ownership: the caller transfers R and every child R owns to the call, and all are discharged "
-               "at every normal exit; no other place owns R or its child, and none holds an outstanding loan of "
-               "either",
+        head + (e3_loan(e["mode"]) if e.get("mode") else
+                "E3 ownership: the caller transfers R and every child R owns to the call, and all are discharged "
+                "at every normal exit; no other place owns R or its child, and none holds an outstanding loan of "
+                "either"),
         head + f"E4 descriptor: {r}{e['descriptor']} is initialized and references descriptor storage D that "
                f"stays valid, live and unmodified by other agents during the call and designates allocator "
                f"instance I; R and its child were captured from I; their captured provenance is fixed by this "
@@ -67,6 +68,17 @@ def render(function, formal, entry, record_bytes):
                f"typed cell",
         head + "E7 permissions: no outstanding loan or view of R or its child at entry",
     ]
+
+
+def e3_loan(mode):
+    """E3 of a borrowed receiver: the caller lends R and keeps its ownership."""
+    permission = ("the call may read R and its child, and writes, releases, moves or replaces none of them "
+                  "(every cell of R is unchanged at every return)" if mode == "shared" else
+                  "the call may write R's members and its child within the admitted record operations")
+    return (f"E3 loan ({mode}): the caller lends R and every child R owns for the call and keeps their ownership; "
+            f"{permission}; at every normal return R is given back in its entry lifetime with E1 and E4-E6 "
+            f"re-established, checked at every return on the actual exit state; no other place owns R or its "
+            f"child, and none holds an outstanding loan of either")
 
 
 # Elements of the frozen contract each premise must state (case-sensitive
@@ -87,6 +99,10 @@ REQUIRED = {
     "E7": ["no outstanding loan or view of R or its child at entry"],
 }
 NULLABLE_REQUIRED = ["either null, owning nothing", "both states verified"]
+# E3 of a borrowed receiver, in place of REQUIRED["E3"].
+LOAN_REQUIRED = ["lends R and every child", "keeps their ownership", "given back in its entry lifetime",
+                 "re-established", "checked at every return", "no other place owns", "outstanding loan"]
+SHARED_REQUIRED = ["writes, releases, moves or replaces none", "every cell of R is unchanged"]
 
 
 def missing(lines, entry, record_bytes):
@@ -101,6 +117,8 @@ def missing(lines, entry, record_bytes):
     gaps = []
     for premise, elements in REQUIRED.items():
         text = " ".join(by_premise.get(premise, []))
+        if premise == "E3" and entry.get("mode"):
+            elements = LOAN_REQUIRED + (SHARED_REQUIRED if entry["mode"] == "shared" else [])
         wanted = elements + (NULLABLE_REQUIRED if premise == "E5" and entry["nullable"] else [])
         gaps += [(premise, w.format(**fill)) for w in wanted if w.format(**fill) not in text]
     return gaps

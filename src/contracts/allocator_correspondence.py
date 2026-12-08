@@ -207,7 +207,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     acquire, = [r for r in declarations if r.get("effect") == "allocator_acquire"]
     release, = [r for r in declarations if r.get("effect") == "allocator_release"]
     caller = rows[name]
-    provider = caller.get("effect") == "consumed_record"
+    provider = caller.get("effect") in ("consumed_record", "borrowed_record")
+    borrowing = caller.get("effect") == "borrowed_record"  # the receiver is lent: the caller keeps ownership
     factory = caller.get("effect") == "exported_record"
     need(provider or factory or (caller.get("effect") == "scalar_function" and isinstance(caller.get("parameter"), list) and
                                  caller["parameter"]), "expected a closed descriptor caller or consumed-record provider")
@@ -259,7 +260,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
              set(spec) == {"receiver", "container", "first_member", "alignment", "descriptor", "owned", "nullable",
-                           "extent"} and spec["receiver"] == 0 and len(params) == 1 and qual(fn).startswith("void ("),
+                           "extent", *(("mode",) if borrowing else ())} and spec["receiver"] == 0 and
+             (not borrowing or spec["mode"] in ("shared", "exclusive")) and
+             len(params) == 1 and qual(fn).startswith("void ("),
              "provider declaration differs from its consumed-record contract")
         # The container: one complete struct named by its tag or by a typedef of it.
         named = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == spec["container"]]
@@ -292,10 +295,21 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         def receiver_uses(n):
             here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == receiver
             return int(here) + sum(receiver_uses(c) for c in n.get("inner", []))
-        need(receiver_uses(body) == 1, "receiver formal used other than by its downcast")
+        # A borrowed receiver may also be left unused, or only discarded by a void cast.
+        need(receiver_uses(body) == 1 or (borrowing and receiver_uses(body) == 0),
+             "receiver formal used other than by its downcast")
+
+        def discarded_uses(n):
+            if n.get("kind") == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
+                return receiver_uses(n)
+            return sum(discarded_uses(c) for c in n.get("inner", []))
+        # An unnamed borrowed receiver: the body never downcasts it, so the premised child
+        # state is chosen at entry (as the graph side does), not at the downcast.
+        unnamed = borrowing and receiver_uses(body) == discarded_uses(body)
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
-                     extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name))
+                     extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name),
+                     unnamed=unnamed)
         formals = []
     elif factory:
         # Exported-record construction: one descriptor formal, discarded formals, one
@@ -409,6 +423,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         return ref(n["inner"][0])
 
     typed_tags = set()  # struct types accessed through acquired pointers
+    if borrowing:
+        # The lent record is bound by the contract whether or not the body names it: its
+        # configured layout is checked against the container's declaration in every case.
+        typed_tags.add(entry["type_name"])
     downcasts = set()   # the provider's record variable, on every path
 
     # Owned members: assigned an acquisition result or a local object pointer.
@@ -459,6 +477,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         locals_ = {}   # int local -> event index of its defining load or test
         pointer_aliases = {}  # local descriptor pointer -> the descriptor operand it copies
         entry_child = []      # the provider's premised child state, once its record is named
+        if provider and entry["unnamed"] and entry["spec"]["nullable"] and next(choices, None) is None:
+            raise MoreChoices()  # the premised child state of an unnamed borrowed receiver
 
         def descriptor_ref(n):
             # A descriptor operand: a formal or &local, a local alias of one, or a
@@ -651,6 +671,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             k = n["kind"]
             if k == "CompoundStmt":
                 return any(visit(c) for c in n.get("inner", []))
+            if borrowing and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid" and \
+                    ref(child(n)) == entry["receiver"]:
+                return False  # a discarded borrowed receiver: no operation
             if factory and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
                 need(ref(child(n)) in entry["discarded"], "discard of an undeclared formal")
                 return False
@@ -918,7 +941,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     instances = [h[1] for h in headers if h[:1] == ["allocator_instance"]]
     record_rows = [h for h in headers if h[0] in ("typed_record", "integer_record")]
     alignments = {h[1]: int(h[2]) for h in headers if h[:1] == ["allocator_alignment"]}
-    storage = [h for h in headers if h[:1] == ["aggregate_storage"] or (provider and h[:1] == ["aggregate_drop"]) or
+    storage = [h for h in headers if h[:1] == ["aggregate_storage"] or
+               (provider and h[:1] == (["aggregate_borrow"] if borrowing else ["aggregate_drop"])) or
                (factory and h[:1] == ["aggregate_result"])]
     owned_rows = {h[1]: (h[2], int(h[3])) for h in headers if h[:1] == ["owned_field"]}
     children = storage[0][3:] if storage else []
@@ -943,7 +967,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                                              headers[1][2]]] and
          all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot",
                       "typed_record", "integer_record", "allocator_alignment", "aggregate_storage", "owned_field") or
-             (provider and h[0] in ("aggregate_drop", "entry_record", "entry_descriptor", "entry_child")) or
+             (provider and h[0] in ("aggregate_borrow" if borrowing else "aggregate_drop", "entry_record",
+                                    "entry_descriptor", "entry_child")) or
+             (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
              (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
                                    "token", "designator"))
              for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
@@ -1274,14 +1300,20 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     if provider:
         # The record and its child are bound by the contract and the entry
         # declarations, whether or not the body names them.
-        need(len(downcasts) == 1, "provider does not name its entry record")
-        record_var = next(iter(downcasts))
-        need(bind(record_var, storage[0][1], "owner") and
-             bind(("child", record_var, entry["owned"]), storage[0][3], "owner"),
-             "downcast record is not the entry record")
+        need(len(downcasts) == 1 or (borrowing and not downcasts), "provider does not name its entry record")
+        if borrowing:  # evaluated only for a borrowed receiver, as in the native checker (identical traces)
+            need([h for h in headers if h[:1] == ["receiver"]] == [["receiver", caller["parameter"]["mode"]]],
+                 "receiver mode differs from the borrowed-receiver contract")
+        if downcasts:
+            record_var = next(iter(downcasts))
+            need(bind(record_var, storage[0][1], "owner") and
+                 bind(("child", record_var, entry["owned"]), storage[0][3], "owner"),
+                 "downcast record is not the entry record")
     if trace is not None:
         trace["binding"] = [[s, g] for s, g in binding.items()]
     for slot, (rec, idx) in owned_rows.items():
+        if borrowing and not downcasts:
+            break  # an unnamed borrowed receiver: the graph touches neither the record nor its child
         tokens_ = [s for s, g in binding.items() if g == slot]
         need(len(tokens_) == 1 and isinstance(tokens_[0], tuple) and tokens_[0][0] == "child" and
              tokens_[0][2] == idx and rec == row[1] and binding.get(tokens_[0][1]) == storage[0][1],
@@ -1290,13 +1322,18 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             "feasible_source_paths": len(paths), "descriptor_formals": len(formals),
             **({"consumed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
-                                    "nullable_child": entry["spec"]["nullable"]}} if provider else {}),
+                                    "nullable_child": entry["spec"]["nullable"]}} if provider and not borrowing else {}),
+            **({"borrowed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
+                                    "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
+                                    "nullable_child": entry["spec"]["nullable"],
+                                    "mode": entry["spec"]["mode"]}} if borrowing else {}),
             **({"exported_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
                                     "designators": dict(sorted(designators.items())),
                                     "queries": sorted(set(entry["queries"].values()))}} if factory else {}),
-            "checked": ("downcast to the container's first member, entry declarations against the contract and "
-                        "layout, " if provider else "") +
+            "checked": (("downcast to the container's first member, " if downcasts else
+                         "the receiver formal only discarded or unused, ") +
+                        "entry declarations against the contract and layout, " if provider else "") +
                        ("first-member result, exit declarations against the contract and layout, discarded formals, "
                         "the converted input, descriptor query purity and outcomes, size_t locals, comparisons and "
                         "their outcomes, value-sized acquisitions, value and function member stores, " if factory else "") +

@@ -219,15 +219,29 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     const auto alignment = ok ? entry->getInteger("alignment") : std::nullopt;
     ok = ok && distinct.size() == 4 && isInt(entry->get("alignment")) && alignment && *alignment > 0 &&
          *alignment <= 4096 && (*alignment & (*alignment - 1)) == 0 && entry->getBoolean("nullable").has_value();
-    const llvm::json::Value expectPremises = llvm::json::Array{llvm::json::Object{{"parameter", 0}, {"permission", "owned"}}};
-    const llvm::json::Value expectEffects = llvm::json::Array{llvm::json::Object{{"consume", 0}}};
     const llvm::json::Value expectResult = llvm::json::Object{{"void", true}};
-    ok = ok && premises && *premises == expectPremises && effects && *effects == expectEffects && result &&
-         *result == expectResult && evidenceDefinition;
-    if (!ok) return fail("unsupported consumed-record entry contract");
+    ok = ok && result && *result == expectResult && evidenceDefinition;
+    // A borrowed receiver: the caller keeps ownership and lends the record, shared (reads
+    // only) or exclusive; no effect on the receiver is consumed or produced.
+    std::optional<std::string> lent;
+    if (const auto *P = premises ? premises->getAsArray() : nullptr; P && P->size() == 1)
+      if (const auto *q = (*P)[0].getAsObject())
+        if (auto m = q->getString("permission"); m && (*m == "shared" || *m == "exclusive")) lent = m->str();
+    if (lent) {
+      const llvm::json::Value expectLoan = llvm::json::Array{llvm::json::Object{{"parameter", 0}, {"permission", *lent}}};
+      const llvm::json::Value none = llvm::json::Array{};
+      if (!ok || *premises != expectLoan || !effects || *effects != none)
+        return fail("unsupported borrowed-receiver entry contract");
+    } else {
+      const llvm::json::Value expectPremises = llvm::json::Array{llvm::json::Object{{"parameter", 0}, {"permission", "owned"}}};
+      const llvm::json::Value expectEffects = llvm::json::Array{llvm::json::Object{{"consume", 0}}};
+      ok = ok && premises && *premises == expectPremises && effects && *effects == expectEffects;
+      if (!ok) return fail("unsupported consumed-record entry contract");
+    }
     llvm::json::Object parameter{{"receiver", 0}};
+    if (lent) parameter["mode"] = *lent;
     for (const auto &kv : *entry) parameter[kv.first] = kv.second;
-    base["effect"] = "consumed_record";
+    base["effect"] = lent ? "borrowed_record" : "consumed_record";
     base["parameter"] = std::move(parameter);
     out = std::move(base);
     return std::nullopt;
@@ -787,7 +801,7 @@ struct Lowered {
   crust::Result kernel;
 };
 
-const char *ensuresFor(const std::string &effect, unsigned line) {
+const char *ensuresFor(const std::string &effect, unsigned line, bool shared = false) {
   static const char *factory[] = {
       "every path returns NULL with nothing live, or the address of the constructed record's first member, "
       "carrying the ownership of the record and its owned child",
@@ -808,6 +822,17 @@ const char *ensuresFor(const std::string &effect, unsigned line) {
                                    "each release names the live base, the captured extent and the acquiring instance"};
   if (effect == "exported_record") return line < 3 ? factory[line] : nullptr;
   if (effect == "consumed_record") return line < 4 ? provider[line] : nullptr;
+  static const char *borrowed[] = {
+      "at every normal return the lent record is given back in its entry lifetime, with its entry evidence, its "
+      "descriptor member designating the instance and its owned child installed and related (or, where the entry "
+      "admits it, null): checked on the actual exit state",
+      "nothing else is live and no loan is outstanding at return",
+      "every cell of the record is unchanged (shared receiver)",
+      "the entry premises are not established here; callers must establish them"};
+  if (effect == "borrowed_record") {
+    if (!shared && line >= 2) ++line;  // the unchanged-cells line belongs to a shared receiver only
+    return line < 4 ? borrowed[line] : nullptr;
+  }
   return line < 2 ? instance[line] : nullptr;
 }
 
@@ -898,7 +923,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       if (!r || r->getString("function") != llvm::StringRef(f)) continue;
       const auto e = r->getString("effect");
       const auto *list = r->getArray("parameter");
-      if (e && (*e == "consumed_record" || *e == "exported_record" || (*e == "scalar_function" && list && !list->empty())))
+      if (e && (*e == "consumed_record" || *e == "borrowed_record" || *e == "exported_record" ||
+                (*e == "scalar_function" && list && !list->empty())))
         effect = e->str();
     }
     if (effect.empty())
@@ -1250,14 +1276,14 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
           break;
         }
         lowered[n].correspondence = std::move(*outcome.result);
-        if (lowered[n].effect == "consumed_record") {
+        if (lowered[n].effect == "consumed_record" || lowered[n].effect == "borrowed_record") {
           std::vector<std::string> trust;
           for (const auto &t : lowered[n].trust)
             if (auto s = t.getAsString()) trust.push_back(s->str());
           std::sort(trust.begin(), trust.end());
           const auto row = rowOf(o.functions[n]);
           const auto *entry = row.getObject("parameter");
-          const auto *record = lowered[n].correspondence.getAsObject()->getObject("consumed_record");
+          const auto *record = lowered[n].correspondence.getAsObject()->getObject(lowered[n].effect);
           const auto bytes = record ? record->getInteger("record_bytes") : std::nullopt;
           auto premises = entry && bytes ? session.premises(o.functions[n], trust, *entry, *bytes)
                                          : crust::correspondence::Premises{{}, std::string("structural")};
@@ -1333,12 +1359,14 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     std::vector<std::string> trust;
     for (const auto &t : l.trust) if (auto s = t.getAsString()) trust.push_back(s->str());
     std::sort(trust.begin(), trust.end());
-    if (l.effect == "consumed_record") trust = l.premises;  // the validated E1-E7 premises, as the qualified route
+    if (l.effect == "consumed_record" || l.effect == "borrowed_record")
+      trust = l.premises;  // the validated E1-E7 premises, as the qualified route
     llvm::json::Array premises, ensures;
     for (const auto &t : trust) premises.push_back(t);
     for (const auto &p : bindingPremises) premises.push_back(p);
     premises.push_back("no external interference with tracked allocations");
-    for (unsigned k = 0; ensuresFor(l.effect, k); ++k) ensures.push_back(ensuresFor(l.effect, k));
+    const bool sharedReceiver = l.program.receiver == crust::ReceiverMode::Shared;
+    for (unsigned k = 0; ensuresFor(l.effect, k, sharedReceiver); ++k) ensures.push_back(ensuresFor(l.effect, k, sharedReceiver));
     llvm::json::Object row{{"function", o.functions[n]}, {"effect", l.effect},
                            {"lowering", llvm::json::Object{{"ir", l.ir}, {"trust", llvm::json::Array(l.trust)}}},
                            {"graph_sha256", sha(l.ir)}, {"trusted_premises", std::move(premises)},
