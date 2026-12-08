@@ -60,6 +60,10 @@ from record_members import record_layout, container_layout  # noqa: E402
 failures = []
 STATUS = {"verified_with_trust": "native_verified", "rejected": "rejected", "unsupported": "unsupported"}
 TARGET = subprocess.check_output([str(opts.clang), "--no-default-config", "-print-effective-triple"], text=True).strip()
+# A target that differs from the configured one on every platform (the control must not
+# name the host's own triple).
+OTHER_TARGET = "aarch64-unknown-linux-gnu" if TARGET.startswith("x86_64") else "x86_64-unknown-linux-gnu"
+assert OTHER_TARGET != TARGET
 PROVENANCE = {"library": "synthetic", "revision": "fixture", "qualification": "tests/contracts/derived_alignment"}
 CONFIG = {8: "#define LIB_ALLOC_ALIGNMENT_CONFIGURED 8\n"}
 
@@ -172,7 +176,7 @@ with tempfile.TemporaryDirectory() as work:
          "not an integer constant expression"),
         ("mechanisms disagree (the unit redefines the constant)", "redefined.c", "redefined", valid, None, {},
          "extraction mechanisms disagree"),
-        ("incorrect target", "bound.c", "bound", valid, None, {"target": "x86_64-unknown-linux-gnu"},
+        ("incorrect target", "bound.c", "bound", valid, None, {"target": OTHER_TARGET},
          "configured for another target"),
     ]
     for label, fixture, function, text, substitute, changes, reason in cases:
