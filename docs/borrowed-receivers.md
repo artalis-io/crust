@@ -1,6 +1,6 @@
 # Borrowed-receiver providers
 
-Status: **M1. Implemented; local release qualification 86/86; review items of the M1 closure resolved (2026-12-08).** This is the first of the five increments proposed in
+Status: **M1. Accepted.** Local release qualification 86/86; hosted run 48096856698 at `8f11583` passed; production inventory admitted ([qualification.md](qualification.md)). The M2 assessment is [production/buf-on-data-m2-assessment.md](production/buf-on-data-m2-assessment.md). This is the first of the five increments proposed in
 [production/buffer-reader-lifecycle-assessment.md](production/buffer-reader-lifecycle-assessment.md) §4.
 It is generic: nothing in the effect, the kernel, the Lean model or the
 correspondence names Keel.

@@ -59,11 +59,12 @@ That is evidence of feasibility, not general capability.
 `buf_on_complete` and `buf_on_error` (`(void)self;`) need only the
 exclusive-receiver frame of increment 1 below.
 
-**Increment 1 (borrowed-receiver providers)** is implemented and qualified
-locally, for review: [../borrowed-receivers.md](../borrowed-receivers.md).
-Both functions verify there as shared borrowed receivers (both routes), and
-`buf_on_data`'s refusals under the new effect are recorded in its §8. The
-inventory is unchanged until admitted.
+**Increment 1 (borrowed-receiver providers, M1)** is accepted
+([../borrowed-receivers.md](../borrowed-receivers.md)): both functions verify
+as shared borrowed receivers by both routes and are in the admitted inventory.
+`buf_on_data`'s refusals under the new effect are in its §8. The next
+increment is assessed in [buf-on-data-m2-assessment.md](buf-on-data-m2-assessment.md).
+Line citations in this document are at `99b0e1f`.
 
 ## 3. The composition admitted now, precisely
 

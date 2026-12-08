@@ -458,20 +458,53 @@ because their receipts are recorded against the macOS SDK and configuration:
 `platform/native-correspondence-interfaces`. Hosted Linux qualifies the
 verification machinery, **not** the Darwin production receipts.
 
-### Production evidence inventory: admitted (2026-12-08)
+### M1 borrowed-receiver providers: hosted qualification (2026-12-08)
 
-Authorized after the hosted qualification above. Existing receipts keep
-their historical provenance, and none is reclassified.
+`8f11583` (signed commits `b2724cf`, `07029b9`, `8f11583` on `99b0e1f`; tree
+identical to the locally qualified snapshot: local release tier **86 passed,
+0 failed, 0 blocked**). Hosted run **48096856698: success.**
 
-| Kind | Count | Receipts, with platform scope |
+| Job | Result |
+|---|---|
+| static | 2 passed, including `static/arithmetic-inventory` (99 wire directives) |
+| kernel | CTest 17/17; 1 passed |
+| frontend | separation 70/70; CTest 78/78 and 12/12; 4 passed. Platform tier: the same 2 Apple-only checks blocked, by design |
+| formal and contracts | **67 passed, 0 failed, 0 blocked**, including `contracts/borrowed-receivers-graphs` and `contracts/borrowed-receivers` (new); platform security 1 passed |
+| standalone | `platform/standalone-native-route`: **82/82**, 21 `native_verified` receipts, image `sha256:fdee5fe4e3ef…` from `ubuntu:24.04@sha256:168a88cc…c7c391`; executable `d4d38d13…` |
+
+`platform/production-keel-borrowed` is Darwin-only, like the other production
+checks, and passed in the local release tier (macOS arm64).
+
+### Production evidence inventory: admitted (2026-12-08, after M1)
+
+Authorized after the hosted qualification above. Existing receipts keep their
+historical provenance, and none is reclassified.
+
+**Platform scope.** Every production-function receipt below is **macOS
+arm64** (Clang 22.1.8, SDK headers), recorded and re-checked only by the
+Darwin production checks. Hosted Linux qualifies the **verification
+machinery** (engines, lowering, correspondence, Lean model, synthetic
+qualification and the standalone native route), **not** these receipts.
+
+| Kind | Count | Receipts |
 |---|---|---|
-| Production-function receipts | **5** | Keel `stdlib_free`, Keel `buf_destroy`, bitnet.c `bn_platform_aligned_free` and OTTO `trace_destructor`, at their recorded pins (Keel `10fad33`), all **macOS arm64** (Clang 22.1.8, SDK headers). Keel `kl_http_body_reader_buffer` at Keel `e987b54d` under the published alignment contract, **macOS arm64**, `darwin-libsystem` configuration (`KL_ALLOC_ALIGNMENT` = 8), `verified_with_trust` (Lean replay accepted) and `native_verified` |
-| Verified buffer-reader providers | **2** | `buf_destroy` (re-verified at `e987b54d`; graph identical to its `10fad33` receipt) and the factory |
-| Buffer-reader obligations discharged | **8 of 19** | X1–X3 and F2–F6. F1 and F7 are partial and uncounted. The composition adds none. |
-| Source-bound production compositions | **1** | Factory to `buf_destroy`, under explicit trusted premises; macOS arm64 |
+| Production-function receipts | **7** | Keel `stdlib_free`, Keel `buf_destroy`, bitnet.c `bn_platform_aligned_free` and OTTO `trace_destructor` at their recorded pins (Keel `10fad33`); Keel `kl_http_body_reader_buffer` at `e987b54d` under the published alignment contract (`darwin-libsystem`, `KL_ALLOC_ALIGNMENT` = 8); Keel **`buf_on_complete`** and **`buf_on_error`** at `e987b54d` as **shared borrowed-receiver providers**, `verified_with_trust` (Lean replay accepted) and `native_verified`. The exclusive-contract variants are controls, not counted. |
+| Verified buffer-reader providers | **4** | `buf_destroy`, the factory, `buf_on_complete`, `buf_on_error` |
+| Buffer-reader obligations discharged | **8 of 19** | X1–X3 and F2–F6. F1 and F7 are partial and uncounted. The borrowed providers and the composition add none. |
+| Source-bound production compositions | **1** | Factory to `buf_destroy`, under explicit trusted premises. `buf_on_complete` and `buf_on_error` are **not** composed with the factory. |
 | Verified direct C call sequences | 0 | |
 | Verified indirect dispatch | 0 | |
 | Complete production lifecycles | 0 | |
+
+The two borrowed-receiver receipts rest on explicit premises: the entry
+alignment 8 (E1, an entry precondition, not an allocator guarantee), receiver
+identity (E2, that `self` is the base of a live `KlHttpBufReader`, assumed),
+the shared loan (E3), E4–E7, the allocator interface rows, and no external
+interference with tracked allocations
+([borrowed-receivers.md](borrowed-receivers.md) §7).
+
+Previous inventory (admitted after `99b0e1f`): 5 receipts, 2 providers,
+8 of 19, 1 composition, 0, 0, 0.
 
 What the composition establishes, and what stays assumed, is set out in
 [production/buffer-reader-lifecycle-assessment.md](production/buffer-reader-lifecycle-assessment.md) §3.
