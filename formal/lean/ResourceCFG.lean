@@ -488,6 +488,9 @@ structure Program where
   -- Borrowed-receiver provider: the shape is `aggregate_borrow` and the mode is declared.
   borrowShape : Bool := false
   receiver : Option ReceiverMode := none
+  -- Further provider formals after the receiver (M2a), in signature order: ordinal and kind
+  -- (`size` or `byte_source`). Declared only: no slot, value or region is bound to them.
+  providerInputs : List (Nat × String) := []
   -- Exported-record construction: a pointer result (NULL or the export), input
   -- tokens with their conversion width, owned-field extent members and the exit.
   pointerResult : Bool := false
@@ -3701,7 +3704,7 @@ def ownedFieldsCompose (p : Program) : Bool :=
 -- size-width integer. The provider acquires nothing.
 def entryComposes (p : Program) : Bool :=
   match p.entryRecord, p.shape, p.integerRecord with
-  | none, _, _ => !p.voidResult
+  | none, _, _ => !p.voidResult && p.providerInputs.isEmpty
   | some e, some g, some layout =>
     p.intent == .drop && g.parent == e.root && g.allocator == some e.inst &&
     p.allocatorInstances.contains e.inst && p.slots[e.root]? == some .owner &&
@@ -3723,8 +3726,13 @@ def entryComposes (p : Program) : Bool :=
     -- shared receiver admits loans, loads and pointer tests only: no write, release,
     -- move or descriptor write is within a shared borrow.
     p.borrowShape == p.receiver.isSome &&
+    -- An int-result provider (M2a) returns integer literals only.
+    p.blocks.all (fun b => match b.term with
+      | .ret (.scalar (.literal ..)) => !p.voidResult
+      | .ret (.scalar _) => false
+      | _ => true) &&
     (p.receiver != some .shared || p.blocks.all fun b =>
-      (match b.term with | .present .. | .edges _ | .ret .plain => true | _ => false) &&
+      (match b.term with | .present .. | .edges _ | .ret .plain | .ret (.scalar (.literal ..)) => true | _ => false) &&
       b.ops.all fun op => match op with
         | .borrow .shared .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _ => true
         | _ => false) &&
@@ -4387,6 +4395,11 @@ private def headerEntry (p : Program) (line : List String) : Option Program := d
     guard (p.borrowShape && p.receiver.isNone && p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty &&
            (mode == "shared" || mode == "exclusive"))
     return {p with receiver := some (if mode == "shared" then .shared else .exclusive)}
+  | ["provider_input", ordinal, kind] => do
+    guard (p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty && (kind == "size" || kind == "byte_source"))
+    let n ← natural ordinal
+    guard (n == p.providerInputs.length + 1)
+    return {p with providerInputs := p.providerInputs ++ [(n, kind)]}
   | _ => none
 
 private def headerLists (p : Program) (line : List String) : Option Program := do
@@ -4466,7 +4479,7 @@ private def decodeHeader (functionBoundary : Bool) (s : DecodeState) (line : Lis
     let p' ← if head == some "scalar_function" || head == some "nullable_shared" ||
                  head == some "allocator_instance" || head == some "size_bits" then headerScalar functionBoundary p line
       else if head == some "entry_record" || head == some "entry_descriptor" || head == some "entry_child" ||
-              head == some "receiver" then
+              head == some "receiver" || head == some "provider_input" then
         headerEntry p line
       else if head == some "first_member" || head == some "initialized_through" || head == some "resize_size" ||
               head == some "view_index" || head == some "metadata_result" || head == some "prefix_result" ||
@@ -8688,6 +8701,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       entryRecord := p.entryRecord
       borrowShape := p.borrowShape
       receiver := p.receiver
+      providerInputs := p.providerInputs
       pointerResult := p.pointerResult
       tokens := p.tokens
       ownedExtents := p.ownedExtents
@@ -9280,6 +9294,23 @@ def borrowHolds (p : Program) (f : BlockValues) : Bool :=
 
 -- A borrowed provider is checked from every premised entry state with this return.
 def borrowedProviderInvocation (p : Program) := checkOutcomes .void p [] (fun f _ => borrowHolds p f)
+
+-- An int-result borrowed provider (M2a): the same exit predicate at every return,
+-- independent of the returned value.
+def borrowedScalarProviderInvocation (p : Program) :=
+  checkOutcomes .scalar p [] (fun f _ => borrowHolds p f)
+
+theorem borrowedScalarProviderInvocation_sound {p fuel q}
+    (ok : borrowedScalarProviderInvocation p fuel q = true) :
+    OutcomePath .scalar p [] (fun _ => True) (fun f _ => borrowHolds p f = true) q :=
+  checkOutcomes_sound ok
+
+-- An int-result consumed-record provider (M2a): every return discharges everything.
+def safeScalarProviderInvocation (p : Program) := checkOutcomes .scalar p [] (fun f _ => f.store.all vacant)
+
+theorem safeScalarProviderInvocation_sound {p fuel q} (ok : safeScalarProviderInvocation p fuel q = true) :
+    OutcomePath .scalar p [] (fun _ => True) (fun f _ => f.store.all vacant = true) q :=
+  checkOutcomes_sound ok
 
 -- Soundness: every path of a checked borrowed provider ends in a normal return whose
 -- actual exit store and history satisfy `borrowHolds`.
@@ -10805,7 +10836,8 @@ def borrowOutcomes (p : Program) : Nat → ExecutionPoint → Option (List Block
 def borrowExitsReport (p : Program) : List String :=
   let fuel := p.blocks.length + 1
   let starts := entryStarts p
-  let verdict := if !starts.isEmpty && starts.all (borrowedProviderInvocation p fuel) then "accepted" else "rejected"
+  let run := if p.voidResult then borrowedProviderInvocation p fuel else borrowedScalarProviderInvocation p fuel
+  let verdict := if !starts.isEmpty && starts.all run then "accepted" else "rejected"
   let lines := starts.flatMap fun s => match borrowOutcomes p fuel s with
     | none => ["{\"state\":\"unreached\"}"]
     | some fs => fs.map fun f =>
@@ -10849,7 +10881,9 @@ def main (args : List String) : IO UInt32 := do
     let store := initialStore p
     let starts := if p.entryRecord.isSome then entryStarts p
       else [ExecutionPoint.mk 0 0 store (AllocationHistory.entry store (fun _ => none)) [] 0]
-    let run := if p.receiver.isSome then borrowedProviderInvocation p
+    let run := if p.receiver.isSome then
+        (if p.voidResult then borrowedProviderInvocation p else borrowedScalarProviderInvocation p)
+      else if p.entryRecord.isSome && !p.voidResult && !p.pointerResult then safeScalarProviderInvocation p
       else if p.voidResult then safeProviderInvocation p
       else if p.pointerResult then checkFactory p
       else if p.localEntries.isEmpty then safeInvocation p else checkLocalBlocks p none

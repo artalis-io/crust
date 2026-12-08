@@ -120,6 +120,13 @@ Result parse(std::istream &stream, Program &output) {
       if (!parsed.borrowShape || parsed.receiver || !parsed.entryRecord || !parsed.slots.empty() ||
           !parsed.blocks.empty() || w.size() != 2 || (w[1] != "shared" && w[1] != "exclusive")) return bad();
       parsed.receiver = w[1] == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
+    } else if (w[0] == "provider_input") {
+      // provider_input ORDINAL size|byte_source: a further provider formal, in signature order
+      unsigned ordinal;
+      if (!parsed.entryRecord || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1],ordinal) || ordinal != parsed.providerInputs.size() + 1 ||
+          (w[2] != "size" && w[2] != "byte_source")) return bad();
+      parsed.providerInputs.emplace_back(ordinal, w[2]);
     } else if (w[0] == "local_entry" || w[0] == "formal_entry") {
       if (!parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
           w.size() < 2 || !number(w[1],index) || (index == 0) != (w[0] == "formal_entry") || parsed.localEntries.count(index)) return bad();

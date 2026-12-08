@@ -1394,6 +1394,18 @@ Result checkInstructionForms(const Program& p) {
                            i.op == Op::StoreFunction || i.op == Op::ExportRecord; }); }))
         return {"CR900","scalar locals, inputs, function members and record export require an exported-record construction"};
     if (p.voidResult && !entryComposition) return {"CR900","void result outside a consumed-record provider"};
+    if (!p.providerInputs.empty() && !entryComposition) return {"CR900","provider formals outside a record provider"};
+    // A record provider with an int result (M2a) returns integer literals only.
+    if (entryComposition && !p.voidResult)
+        for (const auto& b : p.blocks) {
+            if (std::holds_alternative<DefinitionSite>(b.scalarReturn))
+                return {"CR900","record provider result other than an integer literal",b.line};
+            const auto* v = std::get_if<std::int64_t>(&b.scalarReturn);
+            if (v && p.scalarSignatureBits < 64 &&
+                (*v < -(std::int64_t{1} << (p.scalarSignatureBits - 1)) ||
+                 *v >= (std::int64_t{1} << (p.scalarSignatureBits - 1))))
+                return {"CR900","record provider result outside its int type",b.line};
+        }
     for (const auto& b : p.blocks)
         if (p.voidResult && b.scalarReturn.index() != 0) return {"CR900","scalar result from a void provider",b.line};
     if (ownedComposition) {
@@ -2820,6 +2832,7 @@ std::string dump(const Program& p) {
             if (e->child) out << "entry_child " << e->child->slot << ' ' << e->child->cap << ' '
                               << (e->child->nullable ? "nullable" : "live") << '\n';
             if (p.receiver) out << "receiver " << (*p.receiver == ReceiverMode::Shared ? "shared" : "exclusive") << '\n';
+            for (const auto& [ordinal, kind] : p.providerInputs) out << "provider_input " << ordinal << ' ' << kind << '\n';
         }
         if (const auto& e = p.exitRecord) {
             out << "exit_record " << e->root << ' ' << e->instance << ' ' << e->key << ' ' << e->alignment << '\n';

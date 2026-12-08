@@ -251,6 +251,9 @@ struct Program {
     std::optional<EntryRecord> entryRecord = {};
     bool borrowShape = false;                       // `aggregate_borrow`: the receiver is lent, not consumed
     std::optional<ReceiverMode> receiver = {};      // declared with `receiver shared|exclusive`
+    // Further provider formals after the receiver (M2a), in signature order: ordinal and kind
+    // (`size` or `byte_source`). Declared only: no slot, value or region is bound to them.
+    std::vector<std::pair<unsigned,std::string>> providerInputs = {};
     bool pointerResult = false;                       // the function returns a pointer: NULL or an export
     std::map<unsigned,unsigned> tokens = {};          // token symbol slot -> bits of its input conversion
     std::map<unsigned,std::pair<unsigned,unsigned>> ownedExtents = {}; // owned child -> (record, extent member)
