@@ -5,8 +5,8 @@ from schema import ident, need
 def normalize(row):
     if not isinstance(row, dict) or "permissions" not in row:
         return row
-    need(set(row) - {"entry"} == {"function","linkage","evidence","permissions","effects","result"},
-         "unsupported standalone contract clause")
+    need(set(row) - {"entry", "inputs"} == {"function","linkage","evidence","permissions","effects","result"} and
+         ("inputs" not in row or "entry" in row), "unsupported standalone contract clause")
     premises, effects, result = row["permissions"], row["effects"], row["result"]
     if "entry" in row:
         # A consumed-record provider: the standalone consume clause for one owned
@@ -18,7 +18,20 @@ def normalize(row):
                        len({entry[k] for k in names[1:]}) == 4 and
                        type(entry["alignment"]) is int and 0 < entry["alignment"] <= 4096 and
                        entry["alignment"] & (entry["alignment"] - 1) == 0 and type(entry["nullable"]) is bool and
-                       result == {"void": True} and row["evidence"] == "definition")
+                       result in ({"void": True}, {"scalar": True}) and next(iter(result.values())) is True and
+                       row["evidence"] == "definition")
+        # Provider signature (M2a): further formals, in signature order after the receiver,
+        # each a `size` (a size_t value) or a `byte_source` (a pointer value). Neither implies
+        # ownership, initialization, an accessible extent, non-aliasing or a length; a scalar
+        # result is an `int`. Only non-default parts are recorded, so the normalized form of a
+        # one-formal void provider is unchanged.
+        inputs = row.get("inputs", [])
+        valid_entry = valid_entry and isinstance(inputs, list) and all(
+            isinstance(x, dict) and set(x) == {"parameter", "kind"} and type(x["parameter"]) is int and
+            x["kind"] in ("size", "byte_source") for x in inputs) and \
+            [x["parameter"] for x in inputs] == list(range(1, len(inputs) + 1)) and ("inputs" not in row or inputs)
+        signature = {**({"inputs": [{"parameter": x["parameter"], "kind": x["kind"]} for x in inputs]} if inputs else {}),
+                     **({"result": "scalar"} if result == {"scalar": True} else {})}
         # A borrowed receiver: the caller keeps ownership and lends the record, shared
         # (reads only) or exclusive; no effect on the receiver is consumed or produced.
         if isinstance(premises, list) and len(premises) == 1 and isinstance(premises[0], dict) and \
@@ -26,11 +39,12 @@ def normalize(row):
             need(valid_entry and premises == [{"parameter": 0, "permission": premises[0]["permission"]}] and
                  effects == [], "unsupported borrowed-receiver entry contract")
             return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
-                effect="borrowed_record", parameter={"receiver": 0, "mode": premises[0]["permission"], **entry})
+                effect="borrowed_record", parameter={"receiver": 0, "mode": premises[0]["permission"], **entry,
+                                                     **signature})
         need(valid_entry and premises == [{"parameter": 0, "permission": "owned"}] and effects == [{"consume": 0}],
              "unsupported consumed-record entry contract")
         return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
-            effect="consumed_record", parameter={"receiver": 0, **entry})
+            effect="consumed_record", parameter={"receiver": 0, **entry, **signature})
     need(isinstance(premises,list) and isinstance(effects,list) and isinstance(result,dict),
          "malformed standalone contract")
     modes = {}

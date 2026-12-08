@@ -200,7 +200,9 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
   if (!o || !o->get("permissions")) { out = row; return std::nullopt; }
   auto keys = keysOf(*o);
   keys.erase("entry");
-  if (keys != std::set<std::string>{"function", "linkage", "evidence", "permissions", "effects", "result"})
+  keys.erase("inputs");
+  if (keys != std::set<std::string>{"function", "linkage", "evidence", "permissions", "effects", "result"} ||
+      (o->get("inputs") && !o->get("entry")))
     return fail("unsupported standalone contract clause");
   const auto *premises = o->get("permissions"), *effects = o->get("effects"), *result = o->get("result");
   llvm::json::Object base{{"function", *o->get("function")}, {"linkage", *o->get("linkage")}, {"evidence", *o->get("evidence")}};
@@ -219,8 +221,24 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     const auto alignment = ok ? entry->getInteger("alignment") : std::nullopt;
     ok = ok && distinct.size() == 4 && isInt(entry->get("alignment")) && alignment && *alignment > 0 &&
          *alignment <= 4096 && (*alignment & (*alignment - 1)) == 0 && entry->getBoolean("nullable").has_value();
-    const llvm::json::Value expectResult = llvm::json::Object{{"void", true}};
-    ok = ok && result && *result == expectResult && evidenceDefinition;
+    const llvm::json::Value voidResult = llvm::json::Object{{"void", true}};
+    const llvm::json::Value scalarResult = llvm::json::Object{{"scalar", true}};
+    ok = ok && result && (*result == voidResult || *result == scalarResult) && evidenceDefinition;
+    // Provider signature (M2a): further formals, in signature order after the receiver, each a
+    // `size` or a `byte_source`; only non-default parts are recorded (function_effects.py).
+    llvm::json::Array inputs;
+    if (const auto *in = o->get("inputs")) {
+      const auto *list = in->getAsArray();
+      ok = ok && list && !list->empty();
+      for (size_t k = 0; ok && k < list->size(); ++k) {
+        const auto *x = (*list)[k].getAsObject();
+        const auto kind = x ? x->getString("kind") : std::nullopt;
+        ok = x && keysOf(*x) == std::set<std::string>{"parameter", "kind"} && isInt(x->get("parameter")) &&
+             x->getInteger("parameter") == static_cast<int64_t>(k + 1) && kind &&
+             (*kind == "size" || *kind == "byte_source");
+        if (ok) inputs.push_back(llvm::json::Object{{"parameter", static_cast<int64_t>(k + 1)}, {"kind", *kind}});
+      }
+    }
     // A borrowed receiver: the caller keeps ownership and lends the record, shared (reads
     // only) or exclusive; no effect on the receiver is consumed or produced.
     std::optional<std::string> lent;
@@ -241,6 +259,8 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     llvm::json::Object parameter{{"receiver", 0}};
     if (lent) parameter["mode"] = *lent;
     for (const auto &kv : *entry) parameter[kv.first] = kv.second;
+    if (!inputs.empty()) parameter["inputs"] = std::move(inputs);
+    if (*result == scalarResult) parameter["result"] = "scalar";
     base["effect"] = lent ? "borrowed_record" : "consumed_record";
     base["parameter"] = std::move(parameter);
     out = std::move(base);

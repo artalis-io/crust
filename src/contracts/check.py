@@ -459,7 +459,8 @@ def main():
                                    and d.get("name") == args.admit_function and any(
                                        i.get("kind") == "CompoundStmt" for i in d.get("inner", []))
                                    for p in d.get("inner", []) if p.get("kind") == "ParmVarDecl"]
-                        need(len(formals) == 1, "consumed-record provider needs exactly one named formal")
+                        need(len(formals) == 1 + len(provider_row["parameter"].get("inputs", [])),
+                             "consumed-record provider needs exactly one named formal")
                         record_bytes = (correspondence.get("consumed_record") or correspondence["borrowed_record"])["record_bytes"]
                         entry = {k: v for k, v in provider_row["parameter"].items() if k != "receiver"}
                         try:

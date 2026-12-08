@@ -249,6 +249,11 @@ struct ConsumedRecord {
   std::string name; // the contract's spelling of the container type
   // A borrowed receiver ("shared" or "exclusive"): the caller keeps ownership; none: consumed.
   std::optional<std::string> borrow = {};
+  // Provider signature (M2a): further formals in signature order (ordinal, `size` or
+  // `byte_source`), and an int result. The formals are declared only: they bind no slot,
+  // value or region, and may only be discarded by a void cast.
+  std::vector<std::pair<unsigned,std::string>> inputs = {};
+  bool scalar = false;
 };
 // A factory that exports one record from a declared allocator instance through its
 // first member (the exported-record route). The exit premises mirror a consumed-
@@ -465,15 +470,72 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const auto descriptor = clause ? clause->getString("descriptor") : std::nullopt;
       const auto owned = clause ? clause->getString("owned") : std::nullopt;
       const auto extent = clause ? clause->getString("extent") : std::nullopt;
-      if (!checked || selected.empty() || *name != selected || !clause || clause->size() != (borrowing ? 9u : 8u) || !receiver ||
-          *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 || (*alignment & (*alignment - 1)) ||
-          !nullable || !container || !first || !descriptor || !owned || !extent || fn->getNumParams() != 1 ||
-          !fn->getReturnType()->isVoidType())
+      // Provider signature (M2a): further formals and an int result.
+      std::vector<std::pair<unsigned,std::string>> inputs;
+      bool signatureOk = true;
+      if (const auto *list = clause ? clause->getArray("inputs") : nullptr) {
+        signatureOk = !list->empty();
+        for (size_t k = 0; signatureOk && k < list->size(); ++k) {
+          const auto *x = (*list)[k].getAsObject();
+          const auto ordinal = x ? x->getInteger("parameter") : std::nullopt;
+          const auto kind = x ? x->getString("kind") : std::nullopt;
+          signatureOk = x && x->size() == 2 && ordinal && *ordinal == static_cast<int64_t>(k + 1) && kind &&
+                        (*kind == "size" || *kind == "byte_source");
+          if (signatureOk) inputs.emplace_back(static_cast<unsigned>(*ordinal), kind->str());
+        }
+      } else if (clause && clause->get("inputs")) signatureOk = false;
+      const auto resultKind = clause ? clause->getString("result") : std::nullopt;
+      const bool scalarResult = resultKind && *resultKind == "scalar";
+      if (clause && clause->get("result") && !scalarResult) signatureOk = false;
+      const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u);
+      if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
+          !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
+          (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
         return refuseDecl(fn, "malformed consumed-record contract");
+      // The declaration's signature: the receiver, then exactly the declared formals in order,
+      // and a void or int result as declared.
+      if (fn->getNumParams() != 1 + inputs.size() ||
+          !(scalarResult ? ctx.hasSameType(fn->getReturnType(), ctx.IntTy) : fn->getReturnType()->isVoidType()))
+        return refuseDecl(fn, "provider signature differs from its contract");
       const auto *formal = fn->getParamDecl(0);
       const auto *base = handle(formal->getOriginalType()) ? formal->getType()->getPointeeType()->getAsRecordDecl() : nullptr;
       if (!base || formal->getType()->getPointeeType().hasQualifiers())
         return refuseDecl(formal, "consumed receiver is not an unqualified record pointer");
+      for (const auto &[ordinal, kind] : inputs) {
+        const auto *param = fn->getParamDecl(ordinal);
+        const QualType type = param->getType();
+        bool ok = !param->hasAttrs() && !type.hasQualifiers();
+        if (kind == "size") ok = ok && ctx.hasSameType(type, ctx.getSizeType());
+        else {
+          // A byte source: a pointer to const (signed, unsigned or plain) char or const void.
+          const auto pointee = type->isPointerType() ? type->getPointeeType() : QualType();
+          ok = ok && !pointee.isNull() && pointee.isConstQualified() && !pointee.isVolatileQualified() &&
+               !pointee.isRestrictQualified() &&
+               (pointee->isCharType() || pointee->isVoidType());
+        }
+        if (!ok) return refuseDecl(param, "provider formal type differs from its contract");
+      }
+      // A declared formal may only be discarded: no other use is lowered.
+      if (const Stmt *bodyStmt = fn->getBody()) {
+        std::function<const DeclRefExpr *(const Stmt *)> stray = [&](const Stmt *n) -> const DeclRefExpr * {
+          if (!n) return nullptr;
+          if (const auto *cast = dyn_cast<CStyleCastExpr>(n); cast && cast->getCastKind() == CK_ToVoid)
+            if (const auto *d = dyn_cast<DeclRefExpr>(cast->getSubExpr()->IgnoreParenImpCasts()))
+              if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0)
+                return nullptr;
+          if (const auto *d = dyn_cast<DeclRefExpr>(n))
+            if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0)
+              return d;
+          for (const auto *c : n->children())
+            if (const auto *found = stray(c)) return found;
+          return nullptr;
+        };
+        if (const auto *use = stray(bodyStmt)) {
+          const auto line = ctx.getSourceManager().getPresumedLoc(use->getExprLoc()).getLine();
+          return refuseDecl(fn, ("provider formal " + use->getDecl()->getNameAsString() +
+                                 " outside its admitted use (line " + std::to_string(line) + ")").c_str());
+        }
+      }
       // The container is named by its typedef or struct tag; exactly one complete definition.
       const RecordDecl *record = nullptr;
       QualType object;
@@ -517,6 +579,8 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       if (*alignment % ctx.getTypeAlignInChars(object).getQuantity())
         return refuseDecl(fn, "entry alignment below the container's alignment");
       if (borrowing) entry.borrow = mode->str();
+      entry.inputs = inputs;
+      entry.scalar = scalarResult;
       parameters.consumedRecord = entry;
       parameters.closedScalar = true;
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
@@ -1128,7 +1192,14 @@ struct Lower {
     shape.fields = {child};
     shape.mode = PackageMode::Consume;
     program.aggregate = shape;
-    program.voidResult = true;
+    program.voidResult = !e.scalar;
+    program.providerInputs = e.inputs;
+    for (const auto &[ordinal, kind] : e.inputs)
+      trust.insert(fn->getNameAsString() + "." + fn->getParamDecl(ordinal)->getNameAsString() + "=crust.provider." +
+                   (kind == "size" ? "size: any size_t value; no bound is assumed"
+                                   : "byte_source: any pointer value; no ownership, initialization, accessible "
+                                     "extent, non-aliasing or length is assumed") +
+                   "; not used, except discarded");
     if (e.borrow) {  // the receiver is lent: every return gives it back (aggregate_borrow)
       program.borrowShape = true;
       program.receiver = *e.borrow == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
@@ -1815,6 +1886,23 @@ struct Lower {
   }
   bool scalarExit(const Expr *value, SourceLocation loc) {
     value = value->IgnoreParens();
+    if (consumedEntry) {
+      // A record provider's int result (M2a): an integer literal, possibly negated.
+      bool negative = false;
+      const Expr *operand = value;
+      if (const auto *unary = dyn_cast<UnaryOperator>(operand); unary && unary->getOpcode() == UO_Minus) {
+        negative = true;
+        operand = unary->getSubExpr()->IgnoreParens();
+      }
+      const auto *literal = dyn_cast<IntegerLiteral>(operand);
+      if (!consumedEntry->scalar || !literal || !ctx.hasSameType(value->getType(), ctx.IntTy) ||
+          literal->getValue().getActiveBits() > 31)
+        return fail(loc, "record provider returns only integer literals");
+      const auto magnitude = static_cast<std::int64_t>(literal->getValue().getZExtValue());
+      program.blocks[current].scalarReturn = negative ? -magnitude : magnitude;
+      current = fresh();
+      return true;
+    }
     if (const auto *select = dyn_cast<ConditionalOperator>(value)) {
       const auto yes = fresh(), no = fresh();
       if (!branchOn(select->getCond(),yes,no)) return false;
@@ -2542,7 +2630,8 @@ struct Lower {
   bool stmt(const Stmt *s, bool outer = false) {
     auto loc = s->getBeginLoc();
     if (closedScalar() && !isa<CompoundStmt,DeclStmt,BinaryOperator,CallExpr,IfStmt,ReturnStmt,GenericSelectionExpr>(s) &&
-        !((exportEntry || (consumedEntry && consumedEntry->borrow)) && isa<CStyleCastExpr>(s)))
+        !((exportEntry || (consumedEntry && (consumedEntry->borrow || !consumedEntry->inputs.empty()))) &&
+          isa<CStyleCastExpr>(s)))
       return fail(loc,"unsupported executable statement in closed invocation");
     if (auto *cast = dyn_cast<CStyleCastExpr>(s); cast && cast->getCastKind() == CK_ToVoid) {
       auto *p = dyn_cast_or_null<ParmVarDecl>(binding(cast->getSubExpr()));
@@ -2553,6 +2642,11 @@ struct Lower {
       if (consumedEntry && consumedEntry->borrow && p && p->getFunctionScopeIndex() == consumedEntry->receiver &&
           !p->getType().hasQualifiers())
         return true;
+      // A declared provider formal (M2a), discarded: no operation.
+      if (consumedEntry && p && std::any_of(consumedEntry->inputs.begin(), consumedEntry->inputs.end(),
+                                            [&](const auto &in) { return in.first == p->getFunctionScopeIndex(); }))
+        return true;
+      if (consumedEntry) return fail(loc, "discard of a provider formal outside its admitted use");
       if (!p || p->hasAttrs() || p->getType().hasQualifiers() ||
           !(p->getType()->isIntegerType() || basePointer(p->getType())))
         return fail(loc, "discard requires an ordinary nonvolatile parameter");

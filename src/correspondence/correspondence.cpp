@@ -950,6 +950,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       int64_t descriptor = 0, owned = 0, extent = 0, size = 0;
       std::string receiver, first;
       bool unnamed = false;  // a borrowed receiver the body never downcasts
+      bool scalar = false;   // an int-result provider (M2a)
+      std::set<std::string> inputs;  // declared provider formals (M2a), by declaration id
       std::optional<std::string> input;
       VSet discarded;
       std::vector<std::pair<std::string, std::string>> queries;  // id -> function (insertion order)
@@ -1018,10 +1020,30 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       auto wantedKeys = std::set<std::string>{"receiver", "container", "first_member", "alignment", "descriptor",
                                               "owned", "nullable", "extent"};
       if (borrowing) wantedKeys.insert("mode");
-      need(specKeys(spec) == wantedKeys && O(spec).getInteger("receiver") == 0 &&
-               (!borrowing || is(spec, "mode", "shared") || is(spec, "mode", "exclusive")) && params.size() == 1 &&
-               llvm::StringRef(qual(fn)).starts_with("void ("),
+      auto presentKeys = specKeys(spec);
+      presentKeys.erase("inputs");
+      presentKeys.erase("result");
+      const auto *inputList = O(spec).getArray("inputs");
+      const bool scalarResult = is(spec, "result", "scalar");
+      need(presentKeys == wantedKeys && O(spec).getInteger("receiver") == 0 &&
+               (!borrowing || is(spec, "mode", "shared") || is(spec, "mode", "exclusive")) &&
+               params.size() == 1 + (inputList ? inputList->size() : 0) &&
+               llvm::StringRef(qual(fn)).starts_with(scalarResult ? "int (" : "void ("),
            "provider declaration differs from its consumed-record contract");
+      // Provider signature (M2a): each further formal has its declared kind, in order.
+      if (inputList && !inputList->empty()) {
+        static const std::set<std::string> byteSource{"const char *", "const unsigned char *", "const signed char *",
+                                                      "const void *"};
+        bool typed = true;
+        for (const auto &x : *inputList) {
+          const auto ordinal = static_cast<size_t>(*K(x, "parameter").getAsInteger());
+          const auto type = qual(*params[ordinal]);
+          typed = typed && (is(x, "kind", "size") ? type == "size_t" : byteSource.count(type) != 0);
+          entry.inputs.insert(KS(*params[ordinal], "id"));
+        }
+        need(typed, "provider formal type differs from its contract");
+      }
+      entry.scalar = scalarResult;
       auto [record, typeName] = resolveContainer(spec, "consumed");
       auto byName = fieldsByName(*record);
       need(byName.count(KS(spec, "first_member")) && byName.count(KS(spec, "descriptor")) &&
@@ -1053,6 +1075,20 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         return n;
       };
       entry.unnamed = borrowing && countUses(body, receiver) == discardedUses(body);
+      if (!entry.inputs.empty()) {
+        // A declared formal may only be discarded by a void cast.
+        bool discardedOnly = true;
+        for (const auto &decl : entry.inputs) {
+          std::function<int64_t(const Value &)> discards = [&](const Value &x) -> int64_t {
+            if (is(x, "kind", "CStyleCastExpr") && is(x, "castKind", "ToVoid")) return countUses(x, decl);
+            int64_t n = 0;
+            for (const auto &c : innerOr(x)) n += discards(c);
+            return n;
+          };
+          discardedOnly = discardedOnly && countUses(body, decl) == discards(body);
+        }
+        need(discardedOnly, "provider formal outside its admitted use");
+      }
       entry.spec = &spec;
       entry.typeName = typeName;
       entry.row = c.row;
@@ -1533,6 +1569,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         }
         if (borrowing && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid") && ref(child(n)) == entry.receiver)
           return false;  // a discarded borrowed receiver: no operation
+        if (provider && !entry.inputs.empty() && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid") &&
+            entry.inputs.count(ref(child(n))))
+          return false;  // a discarded provider formal: no operation
         if (factory && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid")) {
           need(entry.discarded.contains(V(ref(child(n)))), "discard of an undeclared formal");
           return false;
@@ -1809,6 +1848,20 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             if (visit(in[j])) return true;
           return false;
         }
+        if (k == "ReturnStmt" && provider && entry.scalar) {
+          // An int result: an integer literal, possibly negated.
+          need(G(n, "inner") != nullptr, "record provider returns only integer literals");
+          const auto &value = child(n);
+          const bool negative = is(value, "kind", "UnaryOperator") && is(value, "opcode", "-");
+          const auto &literal = strip(negative ? child(value) : value);
+          need(is(literal, "kind", "IntegerLiteral"), "record provider returns only integer literals");
+          const auto &raw = K(literal, "value");
+          std::string digits = raw.getAsInteger() ? std::to_string(*raw.getAsInteger())
+                                                  : raw.getAsString() ? raw.getAsString()->str() : std::string();
+          if (digits.empty()) structural();
+          events.push_back(V{V("return"), pyintV(negative ? "-" + digits : digits)});
+          return true;
+        }
         if (k == "ReturnStmt" && provider) {
           need(!G(n, "inner"), "void provider returns a value");
           events.push_back(V{V("return"), V()});
@@ -1929,7 +1982,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     {
       bool ok = headers.size() >= 2 && headers[0] == std::vector<std::string>{"crust-ir", "1"} &&
                 headers[1].size() == 3 && headers[1][0] == "scalar_function" &&
-                headers[1][1] == (provider ? "void" : factory ? "pointer" : "int");
+                headers[1][1] == (provider ? (entry.scalar ? "int" : "void") : factory ? "pointer" : "int");
       // The reference evaluates headers[1][2] unconditionally: fewer than two header lines, or a
       // short second one, is structural there (an index error), and so here.
       if (headers.size() < 2 || headers[1].size() < 3) structural();
@@ -1943,7 +1996,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                                                     "owned_extent", "token", "designator"};
       for (const auto &h : headers)
         ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])) ||
-                    (borrowing && h == std::vector<std::string>{"receiver", mode}));
+                    (borrowing && h == std::vector<std::string>{"receiver", mode}) ||
+                    (provider && h[0] == "provider_input"));
       std::set<std::string> distinct(instances.begin(), instances.end());
       ok = ok && instances.size() == distinct.size() && instances.size() == formals.size() + (provider ? 1 : 0);
       for (const auto &i : instances) ok = ok && kinds.contains(V(i)) && kinds.at(V(i)) == V("allocator");
@@ -1954,6 +2008,15 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       for (size_t k = 0; ok && k < std::max(slotIds.size(), kinds.size()); ++k)
         ok = k < slotIds.size() && k < kinds.size() && slotIds[k] == std::to_string(k);
       ok = ok && slotIds.size() == kinds.size();
+      if (provider) {  // the provider_input headers are exactly the contract's formals, in order
+        std::vector<std::vector<std::string>> declared, expected;
+        for (const auto &h : headers)
+          if (h[0] == "provider_input") declared.push_back(h);
+        if (const auto *list = O(K(caller, "parameter")).getArray("inputs"))
+          for (const auto &x : *list)
+            expected.push_back({"provider_input", std::to_string(*K(x, "parameter").getAsInteger()), KS(x, "kind")});
+        ok = ok && declared == expected;
+      }
       need(ok, "unexpected graph prerequisites");
     }
     auto memberOps = [&](const std::vector<std::string> &w,
@@ -2697,7 +2760,9 @@ Premises Session::premises(const std::string &function, const std::vector<std::s
   } catch (const Structural &) {
     return Premises{{}, std::string("structural")};
   }
-  if (formals.size() != 1) return Premises{{}, std::string("consumed-record provider needs exactly one named formal")};
+  const auto *declaredInputs = entry.getArray("inputs");
+  if (formals.size() != 1 + (declaredInputs ? declaredInputs->size() : 0))
+    return Premises{{}, std::string("consumed-record provider needs exactly one named formal")};
   Object e = entry;
   e.erase("receiver");
   return entryPremises(trust, function, formals[0], e, recordBytes);

@@ -47,6 +47,9 @@ import re
 from schema import need as _need
 from translation import sha
 
+# The admitted spellings of a byte-source provider formal (M2a): a pointer to const bytes.
+BYTE_SOURCE_TYPES = ("const char *", "const unsigned char *", "const signed char *", "const void *")
+
 
 def canonical_ids(ast):
     """Stable names for AST node ids (which are process-local addresses): kind, name, offset."""
@@ -259,11 +262,18 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     if provider:
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
-             set(spec) == {"receiver", "container", "first_member", "alignment", "descriptor", "owned", "nullable",
-                           "extent", *(("mode",) if borrowing else ())} and spec["receiver"] == 0 and
-             (not borrowing or spec["mode"] in ("shared", "exclusive")) and
-             len(params) == 1 and qual(fn).startswith("void ("),
+             set(spec) - {"inputs", "result"} == {"receiver", "container", "first_member", "alignment", "descriptor",
+                                                  "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
+             spec["receiver"] == 0 and (not borrowing or spec["mode"] in ("shared", "exclusive")) and
+             len(params) == 1 + len(spec.get("inputs", [])) and
+             qual(fn).startswith("int (" if spec.get("result") == "scalar" else "void ("),
              "provider declaration differs from its consumed-record contract")
+        # Provider signature (M2a): each further formal has its declared kind, in order.
+        provider_inputs = {params[x["parameter"]]["id"]: x["kind"] for x in spec.get("inputs", [])}
+        if provider_inputs:
+            need(all(qual(params[x["parameter"]]) == "size_t" if x["kind"] == "size" else
+                     qual(params[x["parameter"]]) in BYTE_SOURCE_TYPES for x in spec["inputs"]),
+                 "provider formal type differs from its contract")
         # The container: one complete struct named by its tag or by a typedef of it.
         named = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == spec["container"]]
         tagged = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
@@ -306,10 +316,22 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         # An unnamed borrowed receiver: the body never downcasts it, so the premised child
         # state is chosen at entry (as the graph side does), not at the downcast.
         unnamed = borrowing and receiver_uses(body) == discarded_uses(body)
+        if provider_inputs:
+            # A declared formal may only be discarded by a void cast.
+            def uses_of(n, decl):
+                here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == decl
+                return int(here) + sum(uses_of(c, decl) for c in n.get("inner", []))
+
+            def discards_of(n, decl):
+                if n.get("kind") == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
+                    return uses_of(n, decl)
+                return sum(discards_of(c, decl) for c in n.get("inner", []))
+            need(all(uses_of(body, d) == discards_of(body, d) for d in provider_inputs),
+                 "provider formal outside its admitted use")
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
                      extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name),
-                     unnamed=unnamed)
+                     unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar")
         formals = []
     elif factory:
         # Exported-record construction: one descriptor formal, discarded formals, one
@@ -674,6 +696,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             if borrowing and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid" and \
                     ref(child(n)) == entry["receiver"]:
                 return False  # a discarded borrowed receiver: no operation
+            if provider and entry["inputs"] and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid" and \
+                    ref(child(n)) in entry["inputs"]:
+                return False  # a discarded provider formal: no operation
             if factory and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
                 need(ref(child(n)) in entry["discarded"], "discard of an undeclared formal")
                 return False
@@ -892,6 +917,15 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(var in owners, "branch does not test an acquired pointer")
                 events.append(("test", var, line(test)))
                 return any(visit(c) for c in ([yes] if live.get(var, False) != neg else no))
+            if k == "ReturnStmt" and provider and entry["scalar"]:
+                # An int result: an integer literal, possibly negated.
+                need("inner" in n, "record provider returns only integer literals")
+                value = child(n)
+                negative = value.get("kind") == "UnaryOperator" and value.get("opcode") == "-"
+                literal = strip(child(value) if negative else value)
+                need(literal.get("kind") == "IntegerLiteral", "record provider returns only integer literals")
+                events.append(("return", -int(literal["value"]) if negative else int(literal["value"])))
+                return True
             if k == "ReturnStmt" and provider:
                 need("inner" not in n, "void provider returns a value")
                 events.append(("return", None))
@@ -963,19 +997,23 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     else:
         need(not record_rows and not alignments, "typed record premise without typed source access")
         members = []
-    need(headers[:2] == [["crust-ir", "1"], ["scalar_function", "void" if provider else "pointer" if factory else "int",
+    need(headers[:2] == [["crust-ir", "1"], ["scalar_function", ("int" if entry["scalar"] else "void") if provider else
+                                             "pointer" if factory else "int",
                                              headers[1][2]]] and
          all(h[0] in ("crust-ir", "scalar_function", "allocator_instance", "size_bits", "extent_literal", "slot",
                       "typed_record", "integer_record", "allocator_alignment", "aggregate_storage", "owned_field") or
              (provider and h[0] in ("aggregate_borrow" if borrowing else "aggregate_drop", "entry_record",
                                     "entry_descriptor", "entry_child")) or
              (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
+             (provider and h[0] == "provider_input") or
              (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
                                    "token", "designator"))
              for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
          all(kinds.get(i) == "allocator" for i in instances) and
          all(kinds.get(k) == "symbol" for k in extents) and
-         [h[1] for h in headers if h[0] == "slot"] == [str(n) for n in range(len(kinds))],
+         [h[1] for h in headers if h[0] == "slot"] == [str(n) for n in range(len(kinds))] and
+         (not provider or [h for h in headers if h[:1] == ["provider_input"]] ==
+          [["provider_input", str(x["parameter"]), x["kind"]] for x in caller["parameter"].get("inputs", [])]),
          "unexpected graph prerequisites")
 
     def member_ops(w, kind_check):
