@@ -1,0 +1,131 @@
+{
+ "native": {
+  "contracts_sha256": "cec29b760df9003e5a0c1654c68855c131fa48fe77ddccb32d3bd810ef39ea21",
+  "ensures": [
+   "every entry resource (the consumed record and any child it owns) is released on every feasible exit, under the stated entry premises",
+   "each release names the live base, the instance designated by the record's descriptor member and the captured extent (for the child, the premised extent member)",
+   "no member of the record is read after the record is released",
+   "the entry premises are not established here; callers must establish them"
+  ],
+  "lean_replay": {
+   "performed": false
+  },
+  "lowering": {
+   "ir": "crust-ir 1\nscalar_function void 32\ntyped_record 0 72 8 64 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\naggregate_drop 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 loan\nslot 5 loan\nblock 0\n  present 3 @47 1 2\nblock 1\n  shared 1 4 @48\n  load_descriptor 4 0 0 256 0 @48\n  end 4 @48\n  define_int 0 @48\n  release_sized 3 0 member 0 3 ulong 64 448 1 3 @48\n  edges 3\nblock 2\n  edges 3\nblock 3\n  shared 1 5 @49\n  load_descriptor 5 0 0 256 0 @49\n  end 5 @49\n  define_int 72 @49\n  define_int 0 @49\n  release_sized 1 0 3 3 3 4 @49\n  return\n",
+   "trust": [
+    "buf_destroy.self=crust.entry.E1 record=KlHttpBufReader extent=72 alignment=8",
+    "buf_destroy.self=crust.entry.E2 first_member=base",
+    "buf_destroy.self=crust.entry.E3 transfer",
+    "buf_destroy.self=crust.entry.E4 descriptor=alloc",
+    "buf_destroy.self=crust.entry.E5 owned=data nullable=1",
+    "buf_destroy.self=crust.entry.E6 owned=data extent=cap",
+    "buf_destroy.self=crust.entry.E7 loans=none",
+    "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target"
+   ]
+  },
+  "ownership": "native-invocation-checked",
+  "source_correspondence": {
+   "checked": "downcast to the container's first member, entry declarations against the contract and layout, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+   "consumed_record": {
+    "alignment": 8,
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "nullable_child": true,
+    "record_bytes": 72
+   },
+   "descriptor_formals": 0,
+   "feasible_source_paths": 2,
+   "graph_sha256": "28b93fd5597b133557a11d5a28ea78bb92a749e216f9726ac143fc13d12861c4",
+   "sizeof_extents": {
+    "KlHttpBufReader": 72
+   },
+   "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb"
+  },
+  "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb",
+  "status": "native_verified",
+  "trusted_premises": [
+   "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target",
+   "buf_destroy.self=crust.entry.E1 record KlHttpBufReader: R is a live allocation holding exactly one complete KlHttpBufReader object; the record is the whole allocation, with captured extent 72 bytes (sizeof(KlHttpBufReader)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+   "buf_destroy.self=crust.entry.E2 receiver: self is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at self is that member of the live R of E1 (premised; offset 0 alone does not establish it); self and the downcast pointer designate one resource R with one owner",
+   "buf_destroy.self=crust.entry.E3 ownership: the caller transfers R and every child R owns to the call, and all are discharged at every normal exit; no other place owns R or its child, and none holds an outstanding loan of either",
+   "buf_destroy.self=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+   "buf_destroy.self=crust.entry.E5 owned child: R->data is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)",
+   "buf_destroy.self=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+   "buf_destroy.self=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+   "no external interference with tracked allocations"
+  ],
+  "verdict": {
+   "kind": "individual provider verification",
+   "not_established": [
+    "verified direct C call sequence",
+    "verified indirect dispatch",
+    "complete production lifecycle"
+   ]
+  }
+ },
+ "python": {
+  "contracts_sha256": "cec29b760df9003e5a0c1654c68855c131fa48fe77ddccb32d3bd810ef39ea21",
+  "ensures": [
+   "every entry resource (the consumed record and any child it owns) is released on every feasible exit, under the stated entry premises",
+   "each release names the live base, the instance designated by the record's descriptor member and the captured extent (for the child, the premised extent member)",
+   "no member of the record is read after the record is released",
+   "the entry premises are not established here; callers must establish them"
+  ],
+  "lowering": {
+   "ir": "crust-ir 1\nscalar_function void 32\ntyped_record 0 72 8 64 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\naggregate_drop 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 loan\nslot 5 loan\nblock 0\n  present 3 @47 1 2\nblock 1\n  shared 1 4 @48\n  load_descriptor 4 0 0 256 0 @48\n  end 4 @48\n  define_int 0 @48\n  release_sized 3 0 member 0 3 ulong 64 448 1 3 @48\n  edges 3\nblock 2\n  edges 3\nblock 3\n  shared 1 5 @49\n  load_descriptor 5 0 0 256 0 @49\n  end 5 @49\n  define_int 72 @49\n  define_int 0 @49\n  release_sized 1 0 3 3 3 4 @49\n  return\n",
+   "trust": [
+    "buf_destroy.self=crust.entry.E1 record=KlHttpBufReader extent=72 alignment=8",
+    "buf_destroy.self=crust.entry.E2 first_member=base",
+    "buf_destroy.self=crust.entry.E3 transfer",
+    "buf_destroy.self=crust.entry.E4 descriptor=alloc",
+    "buf_destroy.self=crust.entry.E5 owned=data nullable=1",
+    "buf_destroy.self=crust.entry.E6 owned=data extent=cap",
+    "buf_destroy.self=crust.entry.E7 loans=none",
+    "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target"
+   ]
+  },
+  "ownership": "native-invocation-checked",
+  "requires": [
+   "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target",
+   "buf_destroy.self=crust.entry.E1 record KlHttpBufReader: R is a live allocation holding exactly one complete KlHttpBufReader object; the record is the whole allocation, with captured extent 72 bytes (sizeof(KlHttpBufReader)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+   "buf_destroy.self=crust.entry.E2 receiver: self is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at self is that member of the live R of E1 (premised; offset 0 alone does not establish it); self and the downcast pointer designate one resource R with one owner",
+   "buf_destroy.self=crust.entry.E3 ownership: the caller transfers R and every child R owns to the call, and all are discharged at every normal exit; no other place owns R or its child, and none holds an outstanding loan of either",
+   "buf_destroy.self=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+   "buf_destroy.self=crust.entry.E5 owned child: R->data is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)",
+   "buf_destroy.self=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+   "buf_destroy.self=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+   "no external interference with tracked allocations"
+  ],
+  "source_correspondence": {
+   "checked": "downcast to the container's first member, entry declarations against the contract and layout, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+   "consumed_record": {
+    "alignment": 8,
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "nullable_child": true,
+    "record_bytes": 72
+   },
+   "descriptor_formals": 0,
+   "feasible_source_paths": 2,
+   "graph_sha256": "28b93fd5597b133557a11d5a28ea78bb92a749e216f9726ac143fc13d12861c4",
+   "sizeof_extents": {
+    "KlHttpBufReader": 72
+   },
+   "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+   "engine": "Lean ResourceCFG.safeProviderInvocation",
+   "graph_sha256": "28b93fd5597b133557a11d5a28ea78bb92a749e216f9726ac143fc13d12861c4",
+   "verdict": "accepted"
+  }
+ }
+}

@@ -374,6 +374,55 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
+## Derived alignment and Keel production integration (2026-12-08, local, uncommitted)
+
+These are two separately reviewable changes.
+
+**1. The schema extension** ([derived-alignment.md](derived-alignment.md)).
+An `allocator_acquire` alignment may be derived from a public compile-time
+configuration constant.
+
+- **Binding:** in both routes, before lowering, from the configured snapshot,
+  by two mechanisms that must agree. The unit's own macro table is one; a
+  constant-expression probe compiled over the same snapshot is the other.
+- **Validation:** the target, the configuration header's identity as an
+  actual dependency, and validity.
+- **Receipt:** the provenance is recorded. Refusal never falls back to a
+  number.
+- **Correspondence:** both checkers independently check the binding against
+  the unit.
+- **`contracts/derived-alignment`:** 22 checks, all passed. Both routes agree
+  on every control. The coordinated corruptions give identical
+  correspondence traces.
+
+**2. Keel production integration** ([production/keel-alignment-binding.md](production/keel-alignment-binding.md) §9).
+
+- **`platform/production-keel-alignment`:** 21 checks, all passed. It runs
+  at the new pin `keel-alignment` = `e987b54d`; the general Keel pin is
+  unchanged.
+- **Both functions, both routes:** `buf_destroy` and the factory each verify
+  as `verified_with_trust` with Lean replay accepted, and as
+  `native_verified`, under the published contract. The factory's alignment is
+  bound from `KL_ALLOC_ALIGNMENT` = 8 in Keel's configured header.
+- **Composition:** Lean `compose-run` accepts, and the native composition
+  agrees at every exit. The source-bound composition is `native_verified`,
+  with a binding equal to the reference's.
+- **Hypothetical removed:** the hypothetical alignment premise is removed
+  from the factory assessment, which now checks only that the factory is
+  refused at the general pin.
+
+**Release tier on arm64 macOS:** 83 passed, 0 failed, 0 blocked, in 7,226 s.
+
+- The snapshot equals the working tree.
+- All 64 receipts' compared fields are unchanged. The factory assessment's
+  result no longer has its hypothetical `conditional` section.
+
+**Hosted qualification of the activation commit `ce20f0f`: not obtained.**
+GitHub Actions had a major outage. Both runs for `ce20f0f` (47901032094 and
+47929802695) failed to start or stayed queued; a startup failure has no jobs
+and cannot be rerun. The run for `72ea886`, the reproducibility commits,
+passed every job. The activation's hosted qualification needs a new push.
+
 ## `native_verified` activation (2026-12-07, local, uncommitted)
 
 See [native-verified.md](native-verified.md).

@@ -1,0 +1,201 @@
+{
+ "native": {
+  "alignment_binding": [
+   {
+    "configuration_header": {
+     "path": "<keel>/build/alloc_config/8/keel/alloc_config.h",
+     "sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+    },
+    "configuration_sha256": "db303293a6ebd638ad420732e0bfa52ee12b963cc0fb4bcfb5307505e85ef8de",
+    "constant": "KL_ALLOC_ALIGNMENT",
+    "function": "kl_malloc",
+    "include": "keel/allocator.h",
+    "mechanisms": {
+     "constant_expression": 8,
+     "preprocessor": 8
+    },
+    "provenance": {
+     "library": "keel (github.com/artalis-io/keel)",
+     "qualification": "Keel CI run 47679504782 at that revision; contract merged in PR #583",
+     "revision": "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
+    },
+    "target": "arm64-apple-darwin25.6.0",
+    "value": 8
+   }
+  ],
+  "contracts_sha256": "a7d86e8e29a0b49dc2e50d3429a0c411a75b2c837dffad19ea390aee85dfc2d5",
+  "ensures": [
+   "every path returns NULL with nothing live, or the address of the constructed record's first member, carrying the ownership of the record and its owned child",
+   "a successful exit satisfies every exit premise: the record is the whole allocation from the premised instance with its premised alignment; its descriptor member references the instance's storage; its owned child is installed, captured from the instance with a positive extent, and related to the extent member, which holds exactly that extent",
+   "these exit premises are E1-E7 of the consumed-record provider entry contract except that alignment holds only through the declared allocator guarantee; no production call sequence or lifecycle is established"
+  ],
+  "lean_replay": {
+   "performed": false
+  },
+  "lowering": {
+   "ir": "crust-ir 1\nscalar_function pointer 32\ntyped_record 0 72 8 64 fn:64:0:8 fn:64:8:8 fn:64:16:8 fn:64:24:8 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\naggregate_result 1 0 7\nowned_field 7 0 5\nexit_record 1 0 2 8\nexit_descriptor 4 0\nexit_child 7 7\nowned_extent 7 0 7\ntoken 4 64\ndesignator 0 buf_on_data\ndesignator 1 buf_on_complete\ndesignator 2 buf_on_error\ndesignator 3 buf_destroy\nallocator_alignment 0 8\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nextent_literal 6 1024\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 extent\nslot 4 symbol\nslot 5 extent\nslot 6 symbol\nslot 7 owner\nblock 0\n  query 0 @56 2 1\nblock 1\n  export_null @56\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  allocator_require 0 0 @59\n  try_alloc_sized 1 0 2 @59 5 5\nblock 5\n  present 1 @60 7 6\nblock 6\n  export_null @60\n  return\nblock 7\n  edges 9\nblock 8\n  edges 9\nblock 9\n  value_input 3 4 @62\n  value_set 5 6 @63\n  compare_branch gt v:3 c:0 @64 10 12\nblock 10\n  compare_branch gt v:5 v:3 @64 11 12\nblock 11\n  value_set 5 3 @65\n  edges 13\nblock 12\n  edges 13\nblock 13\n  store_function 1 0 0 0 0 @67\n  store_function 1 0 1 64 1 @68\n  store_function 1 0 2 128 2 @69\n  store_function 1 0 3 192 3 @70\n  store_descriptor 1 0 4 256 0 @71\n  allocator_require 0 0 @72\n  try_alloc_sized 7 0 5 field 1 0 5 @72 14 14\nblock 14\n  present 7 @73 16 15\nblock 15\n  define_int 72 @74\n  define_int 0 @74\n  release_sized 1 0 15 0 15 1 @74\n  export_null @75\n  return\nblock 16\n  edges 18\nblock 17\n  edges 18\nblock 18\n  define_int 0 @77\n  store_member 1 0 6 ulong 64 384 18 0 @77\n  store_value 1 0 7 448 5 @78\n  store_value 1 0 8 512 3 @79\n  export_record 1 @81\n  return\nblock 19\n  return\n",
+   "trust": [
+    "allocator contract kl_malloc: declared alignment guarantee of 8 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+    "designator 0=buf_on_data: the stored address of this function; that later dispatch reaches it is not established",
+    "designator 1=buf_on_complete: the stored address of this function; that later dispatch reaches it is not established",
+    "designator 2=buf_on_error: the stored address of this function; that later dispatch reaches it is not established",
+    "designator 3=buf_destroy: the stored address of this function; that later dispatch reaches it is not established",
+    "kl_allocator_ops_valid=crust.query: a pure int query of the descriptor formal (checked against its inline definition); its result is not interpreted: both outcomes are explored, and neither establishes designation, validity or behavioural compliance of the allocator",
+    "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "kl_http_body_reader_buffer.alloc=crust.allocator.instance KlAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+    "kl_http_body_reader_buffer.req=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+    "kl_http_body_reader_buffer.user_data=crust.factory.converted-input: the conversion of this pointer to size_t is implementation-defined (C11 6.3.2.3p6); on the configured target it yields a 64-bit value, every value of which is treated as possible; no validity, dereference authority, ownership or provenance is derived from it",
+    "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target"
+   ]
+  },
+  "ownership": "native-invocation-checked",
+  "source_correspondence": {
+   "checked": "first-member result, exit declarations against the contract and layout, discarded formals, the converted input, descriptor query purity and outcomes, size_t locals, comparisons and their outcomes, value-sized acquisitions, value and function member stores, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+   "descriptor_formals": 1,
+   "exported_record": {
+    "alignment": 8,
+    "container": "KlHttpBufReader",
+    "designators": {
+     "buf_destroy": "3",
+     "buf_on_complete": "1",
+     "buf_on_data": "0",
+     "buf_on_error": "2"
+    },
+    "first_member": "base",
+    "queries": [
+     "kl_allocator_ops_valid"
+    ],
+    "record_bytes": 72
+   },
+   "feasible_source_paths": 8,
+   "graph_sha256": "f2ad3b3f6f4730821fca4acbca3a895ea4f2161440f5584838b94d34995b3d4c",
+   "sizeof_extents": {
+    "KlHttpBufReader": 72
+   },
+   "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb"
+  },
+  "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb",
+  "status": "native_verified",
+  "trusted_premises": [
+   "allocator contract kl_malloc: declared alignment guarantee of 8 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+   "designator 0=buf_on_data: the stored address of this function; that later dispatch reaches it is not established",
+   "designator 1=buf_on_complete: the stored address of this function; that later dispatch reaches it is not established",
+   "designator 2=buf_on_error: the stored address of this function; that later dispatch reaches it is not established",
+   "designator 3=buf_destroy: the stored address of this function; that later dispatch reaches it is not established",
+   "kl_allocator_ops_valid=crust.query: a pure int query of the descriptor formal (checked against its inline definition); its result is not interpreted: both outcomes are explored, and neither establishes designation, validity or behavioural compliance of the allocator",
+   "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "kl_http_body_reader_buffer.alloc=crust.allocator.instance KlAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+   "kl_http_body_reader_buffer.req=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+   "kl_http_body_reader_buffer.user_data=crust.factory.converted-input: the conversion of this pointer to size_t is implementation-defined (C11 6.3.2.3p6); on the configured target it yields a 64-bit value, every value of which is treated as possible; no validity, dereference authority, ownership or provenance is derived from it",
+   "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target",
+   "kl_malloc alignment 8 bytes is KL_ALLOC_ALIGNMENT, bound from <keel>/build/alloc_config/8/keel/alloc_config.h (sha256 1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04) of keel (github.com/artalis-io/keel) at e987b54dd1d05cc5d1a0ef4205b417a663a341c8 (Keel CI run 47679504782 at that revision; contract merged in PR #583), evaluated in the configured profile by preprocessing and by constant expression; the published guarantee is a trusted behavioural premise: that kl_malloc and any custom allocator honour it is not established",
+   "no external interference with tracked allocations"
+  ],
+  "verdict": {
+   "kind": "individual provider verification",
+   "not_established": [
+    "verified direct C call sequence",
+    "verified indirect dispatch",
+    "complete production lifecycle"
+   ]
+  }
+ },
+ "python": {
+  "alignment_binding": [
+   {
+    "configuration_header": {
+     "path": "<keel>/build/alloc_config/8/keel/alloc_config.h",
+     "sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+    },
+    "configuration_sha256": "db303293a6ebd638ad420732e0bfa52ee12b963cc0fb4bcfb5307505e85ef8de",
+    "constant": "KL_ALLOC_ALIGNMENT",
+    "function": "kl_malloc",
+    "include": "keel/allocator.h",
+    "mechanisms": {
+     "constant_expression": 8,
+     "preprocessor": 8
+    },
+    "provenance": {
+     "library": "keel (github.com/artalis-io/keel)",
+     "qualification": "Keel CI run 47679504782 at that revision; contract merged in PR #583",
+     "revision": "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
+    },
+    "target": "arm64-apple-darwin25.6.0",
+    "value": 8
+   }
+  ],
+  "contracts_sha256": "a7d86e8e29a0b49dc2e50d3429a0c411a75b2c837dffad19ea390aee85dfc2d5",
+  "ensures": [
+   "every path returns NULL with nothing live, or the address of the constructed record's first member, carrying the ownership of the record and its owned child",
+   "a successful exit satisfies every exit premise: the record is the whole allocation from the premised instance with its premised alignment; its descriptor member references the instance's storage; its owned child is installed, captured from the instance with a positive extent, and related to the extent member, which holds exactly that extent",
+   "these exit premises are E1-E7 of the consumed-record provider entry contract except that alignment holds only through the declared allocator guarantee; no production call sequence or lifecycle is established"
+  ],
+  "lowering": {
+   "ir": "crust-ir 1\nscalar_function pointer 32\ntyped_record 0 72 8 64 fn:64:0:8 fn:64:8:8 fn:64:16:8 fn:64:24:8 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\naggregate_result 1 0 7\nowned_field 7 0 5\nexit_record 1 0 2 8\nexit_descriptor 4 0\nexit_child 7 7\nowned_extent 7 0 7\ntoken 4 64\ndesignator 0 buf_on_data\ndesignator 1 buf_on_complete\ndesignator 2 buf_on_error\ndesignator 3 buf_destroy\nallocator_alignment 0 8\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nextent_literal 6 1024\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 extent\nslot 4 symbol\nslot 5 extent\nslot 6 symbol\nslot 7 owner\nblock 0\n  query 0 @56 2 1\nblock 1\n  export_null @56\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  allocator_require 0 0 @59\n  try_alloc_sized 1 0 2 @59 5 5\nblock 5\n  present 1 @60 7 6\nblock 6\n  export_null @60\n  return\nblock 7\n  edges 9\nblock 8\n  edges 9\nblock 9\n  value_input 3 4 @62\n  value_set 5 6 @63\n  compare_branch gt v:3 c:0 @64 10 12\nblock 10\n  compare_branch gt v:5 v:3 @64 11 12\nblock 11\n  value_set 5 3 @65\n  edges 13\nblock 12\n  edges 13\nblock 13\n  store_function 1 0 0 0 0 @67\n  store_function 1 0 1 64 1 @68\n  store_function 1 0 2 128 2 @69\n  store_function 1 0 3 192 3 @70\n  store_descriptor 1 0 4 256 0 @71\n  allocator_require 0 0 @72\n  try_alloc_sized 7 0 5 field 1 0 5 @72 14 14\nblock 14\n  present 7 @73 16 15\nblock 15\n  define_int 72 @74\n  define_int 0 @74\n  release_sized 1 0 15 0 15 1 @74\n  export_null @75\n  return\nblock 16\n  edges 18\nblock 17\n  edges 18\nblock 18\n  define_int 0 @77\n  store_member 1 0 6 ulong 64 384 18 0 @77\n  store_value 1 0 7 448 5 @78\n  store_value 1 0 8 512 3 @79\n  export_record 1 @81\n  return\nblock 19\n  return\n",
+   "trust": [
+    "allocator contract kl_malloc: declared alignment guarantee of 8 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+    "designator 0=buf_on_data: the stored address of this function; that later dispatch reaches it is not established",
+    "designator 1=buf_on_complete: the stored address of this function; that later dispatch reaches it is not established",
+    "designator 2=buf_on_error: the stored address of this function; that later dispatch reaches it is not established",
+    "designator 3=buf_destroy: the stored address of this function; that later dispatch reaches it is not established",
+    "kl_allocator_ops_valid=crust.query: a pure int query of the descriptor formal (checked against its inline definition); its result is not interpreted: both outcomes are explored, and neither establishes designation, validity or behavioural compliance of the allocator",
+    "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "kl_http_body_reader_buffer.alloc=crust.allocator.instance KlAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+    "kl_http_body_reader_buffer.req=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+    "kl_http_body_reader_buffer.user_data=crust.factory.converted-input: the conversion of this pointer to size_t is implementation-defined (C11 6.3.2.3p6); on the configured target it yields a 64-bit value, every value of which is treated as possible; no validity, dereference authority, ownership or provenance is derived from it",
+    "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target"
+   ]
+  },
+  "ownership": "native-invocation-checked",
+  "requires": [
+   "allocator contract kl_malloc: declared alignment guarantee of 8 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+   "designator 0=buf_on_data: the stored address of this function; that later dispatch reaches it is not established",
+   "designator 1=buf_on_complete: the stored address of this function; that later dispatch reaches it is not established",
+   "designator 2=buf_on_error: the stored address of this function; that later dispatch reaches it is not established",
+   "designator 3=buf_destroy: the stored address of this function; that later dispatch reaches it is not established",
+   "kl_allocator_ops_valid=crust.query: a pure int query of the descriptor formal (checked against its inline definition); its result is not interpreted: both outcomes are explored, and neither establishes designation, validity or behavioural compliance of the allocator",
+   "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "kl_http_body_reader_buffer.alloc=crust.allocator.instance KlAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+   "kl_http_body_reader_buffer.req=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+   "kl_http_body_reader_buffer.user_data=crust.factory.converted-input: the conversion of this pointer to size_t is implementation-defined (C11 6.3.2.3p6); on the configured target it yields a 64-bit value, every value of which is treated as possible; no validity, dereference authority, ownership or provenance is derived from it",
+   "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "sizeof(KlHttpBufReader)=72: Clang's layout of this complete type under the configured target",
+   "kl_malloc alignment 8 bytes is KL_ALLOC_ALIGNMENT, bound from <keel>/build/alloc_config/8/keel/alloc_config.h (sha256 1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04) of keel (github.com/artalis-io/keel) at e987b54dd1d05cc5d1a0ef4205b417a663a341c8 (Keel CI run 47679504782 at that revision; contract merged in PR #583), evaluated in the configured profile by preprocessing and by constant expression; the published guarantee is a trusted behavioural premise: that kl_malloc and any custom allocator honour it is not established",
+   "no external interference with tracked allocations"
+  ],
+  "source_correspondence": {
+   "checked": "first-member result, exit declarations against the contract and layout, discarded formals, the converted input, descriptor query purity and outcomes, size_t locals, comparisons and their outcomes, value-sized acquisitions, value and function member stores, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+   "descriptor_formals": 1,
+   "exported_record": {
+    "alignment": 8,
+    "container": "KlHttpBufReader",
+    "designators": {
+     "buf_destroy": "3",
+     "buf_on_complete": "1",
+     "buf_on_data": "0",
+     "buf_on_error": "2"
+    },
+    "first_member": "base",
+    "queries": [
+     "kl_allocator_ops_valid"
+    ],
+    "record_bytes": 72
+   },
+   "feasible_source_paths": 8,
+   "graph_sha256": "f2ad3b3f6f4730821fca4acbca3a895ea4f2161440f5584838b94d34995b3d4c",
+   "sizeof_extents": {
+    "KlHttpBufReader": 72
+   },
+   "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+   "engine": "Lean ResourceCFG.checkFactory",
+   "graph_sha256": "f2ad3b3f6f4730821fca4acbca3a895ea4f2161440f5584838b94d34995b3d4c",
+   "verdict": "accepted"
+  }
+ }
+}
