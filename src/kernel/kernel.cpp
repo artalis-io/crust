@@ -1194,6 +1194,52 @@ Result step(const Program& p, const Instruction& i, State& current,
     return {};
 }
 }
+// A borrowed-receiver return: the record in its entry lifetime (the entry incarnation),
+// from the premised instance with its entry evidence, unlent; its descriptor member
+// still referencing the storage that designates the instance; its owned child either
+// the entry's child, installed in that lifetime and related to its extent member,
+// unlent, or (when the entry admits it) a null member.
+Result borrowedReturn(const Program& p, const State& current, const Bindings& state) {
+    const auto& e = *p.entryRecord;
+    const auto entry = entryState(p);
+    const auto& initial = entry.allocations.at(e.root);
+    const auto root = current.allocations.find(e.root);
+    if (vacant(state[e.root]) || root == current.allocations.end() || root->second.incarnation != initial.incarnation)
+        return {"CR007", "borrowed receiver not returned in its entry lifetime"};
+    if (borrowed(state, e.root)) return {"CR003", "borrowed receiver returned with an outstanding loan"};
+    if (state[e.root] != allocatorTag(e.instance) || root->second.allocator != e.instance ||
+        root->second.token || root->second.extent != initial.extent || root->second.alignment != initial.alignment)
+        return {"CR006", "borrowed receiver's evidence differs from its entry"};
+    if (e.descriptor) {
+        const auto cell = root->second.descriptors.find(e.descriptor->first);
+        if (cell == root->second.descriptors.end() || cell->second != e.descriptor->second)
+            return {"CR006", "borrowed receiver's descriptor member does not reference the premised storage"};
+        if (designated(current, e.descriptor->second) != std::optional<unsigned>(e.instance))
+            return {"CR006", "borrowed receiver's descriptor storage no longer designates the instance"};
+    }
+    if (e.child) {
+        const auto& c = *e.child;
+        if (state[c.slot] == knownNull) {
+            if (!c.nullable) return {"CR008", "borrowed receiver's owned child is null, which its entry excludes"};
+        } else {
+            const auto child = current.allocations.find(c.slot);
+            const auto& field = p.ownedFields.at(c.slot);
+            const auto entryChild = entry.allocations.find(c.slot);
+            if (vacant(state[c.slot]) || child == current.allocations.end() || entryChild == entry.allocations.end() ||
+                child->second.incarnation != entryChild->second.incarnation)
+                return {"CR007", "borrowed receiver's owned child released or replaced without restoring the invariant"};
+            if (borrowed(state, c.slot)) return {"CR003", "borrowed receiver's child returned with an outstanding loan"};
+            if (state[c.slot] != allocatorTag(e.instance) || child->second.allocator != e.instance)
+                return {"CR006", "borrowed receiver's child is not from the premised instance"};
+            if (child->second.installed != std::make_tuple(initial.incarnation, field.first, field.second))
+                return {"CR008", "borrowed receiver's child is not installed in the record"};
+            if (child->second.related != std::make_optional(std::make_pair(initial.incarnation, c.cap)))
+                return {"CR008", "borrowed receiver's child extent is no longer related to its extent member"};
+        }
+    }
+    return {};
+}
+
 Result checkInstructionForms(const Program& p) {
     const bool localStorage = p.aggregate && !p.aggregate->mode;
     // A consumed-record provider: the consume-mode shape composed with a typed
@@ -1236,6 +1282,38 @@ Result checkInstructionForms(const Program& p) {
         for (const auto& b : p.blocks)
             if (b.guard != Guard::None && b.guard != Guard::Present)
                 return {"CR900","consumed-record provider admits no acquisition",b.line};
+        // A borrowed receiver is declared exactly with the `aggregate_borrow` shape. A shared
+        // receiver admits loans, loads and pointer tests only: no write, release, move or
+        // descriptor write is within a shared borrow.
+        if (p.borrowShape != p.receiver.has_value())
+            return {"CR900","borrowed-receiver shape and receiver mode differ"};
+        if (p.receiver == ReceiverMode::Shared)
+            for (const auto& b : p.blocks)
+                for (const auto& i : b.instructions)
+                    if (i.op != Op::Shared && i.op != Op::End && i.op != Op::LoadMember && i.op != Op::TestPointer &&
+                        i.op != Op::LoadDescriptor && i.op != Op::DefineInt)
+                        return {"CR900","operation outside a shared receiver's permission",i.line};
+        // An exclusive receiver's authority, also an operation list (never justified by the
+        // exit check alone): loans, loads, scalar literals and integer member stores; and over
+        // the owned child only release through its member, followed by nulling the member, and
+        // only when the entry admits a null child. The lent record itself is never released,
+        // moved, exported or re-pointed (no descriptor or pointer store).
+        if (p.receiver == ReceiverMode::Exclusive) {
+            const auto& child = p.entryRecord->child;
+            for (const auto& b : p.blocks)
+                for (const auto& i : b.instructions) {
+                    const bool general = i.op == Op::Shared || i.op == Op::Exclusive || i.op == Op::End ||
+                        i.op == Op::LoadMember || i.op == Op::TestPointer || i.op == Op::LoadDescriptor ||
+                        i.op == Op::DefineInt || i.op == Op::StoreMember;
+                    const bool childNull = i.op == Op::SetNull && child && i.a == child->slot;
+                    const bool childRelease = i.op == Op::ReleaseSized && i.projection && child && child->nullable &&
+                        i.a == child->slot;
+                    if (!general && !childNull && !childRelease)
+                        return {"CR900","operation outside an exclusive receiver's authority",i.line};
+                }
+        }
+    } else if (p.borrowShape || p.receiver) {
+        return {"CR900","borrowed receiver outside a record provider"};
     }
     const auto unsignedSize = [&](const RecordMember& m) {
         return m.bits == p.sizeBits && (m.type == "uint" || m.type == "ulong" || m.type == "ullong"); };
@@ -1441,10 +1519,10 @@ Result checkInstructionForms(const Program& p) {
         auto after = p.localEntries.upper_bound(pc);
         return after == p.localEntries.begin() ? 0u : std::prev(after)->first;
     };
-    const bool sizedInvocation = signature && std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
+    const bool sizedInvocation = signature && (p.receiver || std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
         return b.guard == Guard::TryAllocSized || std::any_of(b.instructions.begin(), b.instructions.end(),
             [](const Instruction& i) { return i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized; });
-    });
+    }));
     // Closed invocation over declared allocator descriptors: no aggregate,
     // shared input, local provider or typed scalar graph participates.
     // A configured typed record is compatible with the profile: its alignment
@@ -2016,6 +2094,18 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             if ((!p.interfaceLayout.empty() || (p.aggregate && p.aggregate->mode && p.aggregate->mode != PackageMode::Consume)) &&
                 (block.instructions.empty() || !exports(block.instructions.back().op)))
                 return explain({"CR007", "missing owning interface return"}, witness);
+            if (p.receiver) {
+                // A borrowed receiver is given back at every return: checked on the actual
+                // exit state, never assumed from the entry.
+                if (exits) exits->push_back({current, Op::End});  // the state reaching this return
+                auto returned = borrowedReturn(p, current, state);
+                if (!returned.code.empty()) { returned.line = block.line; return explain(std::move(returned), witness); }
+                auto rest = state;
+                rest[p.entryRecord->root] = empty;
+                if (p.entryRecord->child) rest[p.entryRecord->child->slot] = empty;
+                for (unsigned n = 0; n < rest.size(); ++n)
+                    if (!vacant(rest[n])) return explain({"CR004", p.slots[n].name + " remains live at return"},witness);
+            } else
             for (unsigned n = 0; n < state.size(); ++n)
                 if (!vacant(state[n])) return explain({"CR004", p.slots[n].name + " remains live at return"},witness);
         }
@@ -2576,6 +2666,29 @@ std::variant<State, std::string> transport(const Program& p, const Program& c, c
 }
 }
 
+// The actual state at every reached return of a borrowed-receiver provider, in the
+// representation shared with the Lean runner (`borrow-exits`), with whether the
+// borrowed-return check holds of it. Exploration stops at the first violation.
+Result borrowExits(const Program& p, std::string& report) {
+    std::ostringstream out;
+    if (!p.receiver) {
+        report = "{\"verdict\":\"unsupported\"}\n";
+        return {"CR900", "not a borrowed-receiver provider"};
+    }
+    std::vector<CapturedExit> exits;
+    const auto verdict = analyze(p, nullptr, {}, nullptr, &exits);
+    std::set<std::string> distinct;
+    for (const auto& x : exits) {
+        auto line = "{\"state\":" + canonical(p, x.state, static_cast<unsigned>(p.slots.size())) + ",\"holds\":" +
+                    (borrowedReturn(p, x.state, x.state.bindings).code.empty() ? "true" : "false") + "}";
+        if (distinct.insert(line).second) out << line << '\n';
+    }
+    out << "{\"verdict\":\"" << (verdict.code.empty() ? "accepted" : verdict.code.rfind("CR9", 0) == 0 ? "unsupported" : "rejected")
+        << "\"}\n";
+    report = out.str();
+    return verdict;
+}
+
 Result compose(const Program& p, const Program& c, std::string& report) {
     std::ostringstream out;
     if (!p.pointerResult || !consumerProfile(c) || !exitMatchesEntry(p, c)) {
@@ -2694,7 +2807,8 @@ std::string dump(const Program& p) {
         out << "interface_result " << p.interfaceLayout << ' ' << p.interfaceMember << ' ' << p.interfaceType << '\n';
     if (p.aggregate) {
         const auto& tree = *p.aggregate;
-        out << (!tree.mode ? "aggregate_storage " : tree.mode == PackageMode::Mutate ? "aggregate_mut " : tree.mode == PackageMode::Consume ? "aggregate_drop " : "aggregate_result ") << tree.root << ' '
+        out << (!tree.mode ? "aggregate_storage " : tree.mode == PackageMode::Mutate ? "aggregate_mut " :
+                p.borrowShape ? "aggregate_borrow " : tree.mode == PackageMode::Consume ? "aggregate_drop " : "aggregate_result ") << tree.root << ' '
             << (tree.allocator ? std::to_string(*tree.allocator) : "default");
         for (auto field : tree.fields) out << ' ' << field;
         out << '\n';
@@ -2705,6 +2819,7 @@ std::string dump(const Program& p) {
             if (e->descriptor) out << "entry_descriptor " << e->descriptor->first << ' ' << e->descriptor->second << '\n';
             if (e->child) out << "entry_child " << e->child->slot << ' ' << e->child->cap << ' '
                               << (e->child->nullable ? "nullable" : "live") << '\n';
+            if (p.receiver) out << "receiver " << (*p.receiver == ReceiverMode::Shared ? "shared" : "exclusive") << '\n';
         }
         if (const auto& e = p.exitRecord) {
             out << "exit_record " << e->root << ' ' << e->instance << ' ' << e->key << ' ' << e->alignment << '\n';

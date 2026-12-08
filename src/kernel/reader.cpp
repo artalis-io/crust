@@ -115,6 +115,11 @@ Result parse(std::istream &stream, Program &output) {
           w.size() != 4 || !number(w[1],c.slot) || !number(w[2],c.cap) || (w[3] != "live" && w[3] != "nullable")) return bad();
       c.nullable = w[3] == "nullable";
       parsed.entryRecord->child = c;
+    } else if (w[0] == "receiver") {
+      // receiver shared|exclusive (a borrowed-receiver provider)
+      if (!parsed.borrowShape || parsed.receiver || !parsed.entryRecord || !parsed.slots.empty() ||
+          !parsed.blocks.empty() || w.size() != 2 || (w[1] != "shared" && w[1] != "exclusive")) return bad();
+      parsed.receiver = w[1] == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
     } else if (w[0] == "local_entry" || w[0] == "formal_entry") {
       if (!parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
           w.size() < 2 || !number(w[1],index) || (index == 0) != (w[0] == "formal_entry") || parsed.localEntries.count(index)) return bad();
@@ -263,7 +268,8 @@ Result parse(std::istream &stream, Program &output) {
           !number(w[1], r.field) || !number(w[2], r.metadata) || !number(w[3], r.symbol) ||
           parsed.aggregate->extents.size() >= 128) return bad();
       parsed.aggregate->extents.push_back(r);
-    } else if (w[0] == "aggregate_storage" || w[0] == "aggregate_result" || w[0] == "aggregate_mut" || w[0] == "aggregate_drop") {
+    } else if (w[0] == "aggregate_storage" || w[0] == "aggregate_result" || w[0] == "aggregate_mut" || w[0] == "aggregate_drop" ||
+               w[0] == "aggregate_borrow") {
       AggregateResult result;
       if (w.size() < 4 || parsed.aggregate || !parsed.interfaceLayout.empty() ||
           !parsed.blocks.empty() || !parsed.slots.empty() || !number(w[1], result.root))
@@ -278,7 +284,8 @@ Result parse(std::istream &stream, Program &output) {
       }
       if (w[0] == "aggregate_storage") result.mode.reset();
       if (w[0] == "aggregate_mut") result.mode = PackageMode::Mutate;
-      if (w[0] == "aggregate_drop") result.mode = PackageMode::Consume;
+      if (w[0] == "aggregate_drop" || w[0] == "aggregate_borrow") result.mode = PackageMode::Consume;
+      parsed.borrowShape = w[0] == "aggregate_borrow";
       parsed.aggregate = std::move(result);
     } else if (w[0] == "first_member") {
       if (!parsed.aggregate || parsed.firstMember || !parsed.slots.empty() || !parsed.blocks.empty() ||

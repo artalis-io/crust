@@ -198,6 +198,11 @@ struct EntryChild {
     unsigned slot, cap; // owned child slot; member ordinal of its extent member
     bool nullable;      // both a null and a live child are explored
 };
+// A borrowed receiver: the caller keeps ownership and lends the record for the call.
+// Shared admits reads only; exclusive admits the record operations of the consumed
+// route. Every return must give the record back in its entry lifetime, with the
+// entry invariant re-established (and, for shared, every cell unchanged).
+enum class ReceiverMode { Shared, Exclusive };
 struct EntryRecord {
     unsigned root, instance, key, alignment;
     std::optional<std::pair<unsigned,unsigned>> descriptor = {}; // member ordinal, referenced storage
@@ -244,6 +249,8 @@ struct Program {
     // Consumed-record provider entry: the premised entry inventory of a provider
     // that receives ownership of one live typed record (entry contract E1-E7).
     std::optional<EntryRecord> entryRecord = {};
+    bool borrowShape = false;                       // `aggregate_borrow`: the receiver is lent, not consumed
+    std::optional<ReceiverMode> receiver = {};      // declared with `receiver shared|exclusive`
     bool pointerResult = false;                       // the function returns a pointer: NULL or an export
     std::map<unsigned,unsigned> tokens = {};          // token symbol slot -> bits of its input conversion
     std::map<unsigned,std::pair<unsigned,unsigned>> ownedExtents = {}; // owned child -> (record, extent member)
@@ -264,5 +271,8 @@ Result verifyWithWitness(const Program&, std::string& witness);
 // from the transport of every successful exit of the exported-record construction
 // `producer`. `report` receives one canonical JSON line per distinct exit and a verdict.
 Result compose(const Program& producer, const Program& consumer, std::string& report);
+// `borrow-exits`: the canonical state at every reached return of a borrowed-receiver
+// provider, each with whether the borrowed-return check holds, then a verdict.
+Result borrowExits(const Program& p, std::string& report);
 std::string dump(const Program&);
 }

@@ -24,6 +24,18 @@ int main(int argc, char** argv) {
     std::cerr << result.code << ' ' << result.line << ' ' << result.message << '\n';
     return result.code.substr(0, 3) == "CR9" ? 2 : 1;
   }
+  if (argc == 2 && std::string(argv[1]) == "--borrow-exits") {
+    crust::Program program;
+    auto parsed = crust::parse(std::cin, program);
+    if (!parsed.code.empty()) {
+      std::cout << "{\"verdict\":\"unsupported\"}\n";
+      return 2;
+    }
+    std::string report;
+    const auto result = crust::borrowExits(program, report);
+    std::cout << report;
+    return result.code.empty() ? 0 : result.code.substr(0, 3) == "CR9" ? 2 : 1;
+  }
   const bool emitWitness = argc == 2 && std::string(argv[1]) == "--witness";
   const bool ownershipOnly = argc == 2 && std::string(argv[1]) == "--ownership";
   const bool roundTrip = argc == 2 && std::string(argv[1]) == "--dump";

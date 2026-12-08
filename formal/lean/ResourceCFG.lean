@@ -422,6 +422,11 @@ structure EntryChild where
   cap : Nat
   nullable : Bool
   deriving DecidableEq, Repr
+-- A borrowed receiver: the caller keeps the record's ownership and lends it for the
+-- call. A shared receiver admits reads only; an exclusive receiver admits the record
+-- operations of the consumed-record route, and every return must give the record
+-- back in its entry lifetime with the entry invariant re-established.
+inductive ReceiverMode | shared | exclusive deriving DecidableEq, BEq, Repr
 structure EntryRecord where
   root : Slot
   inst : Slot
@@ -480,6 +485,9 @@ structure Program where
   scalarSignature : Option ScalarSignature := none
   voidResult : Bool := false
   entryRecord : Option EntryRecord := none
+  -- Borrowed-receiver provider: the shape is `aggregate_borrow` and the mode is declared.
+  borrowShape : Bool := false
+  receiver : Option ReceiverMode := none
   -- Exported-record construction: a pointer result (NULL or the export), input
   -- tokens with their conversion width, owned-field extent members and the exit.
   pointerResult : Bool := false
@@ -3710,7 +3718,28 @@ def entryComposes (p : Program) : Bool :=
            | _ => false)) &&
     p.blocks.all (fun b => match b.term with
       | .create .. | .createSized .. | .replace .. | .resize .. => false
-      | _ => true)
+      | _ => true) &&
+    -- A borrowed receiver is declared exactly when the shape is `aggregate_borrow`. A
+    -- shared receiver admits loans, loads and pointer tests only: no write, release,
+    -- move or descriptor write is within a shared borrow.
+    p.borrowShape == p.receiver.isSome &&
+    (p.receiver != some .shared || p.blocks.all fun b =>
+      (match b.term with | .present .. | .edges _ | .ret .plain => true | _ => false) &&
+      b.ops.all fun op => match op with
+        | .borrow .shared .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _ => true
+        | _ => false) &&
+    -- An exclusive receiver's authority is also an operation list, never justified by the
+    -- exit check alone: loans, loads, scalar literals and integer member stores; over the
+    -- owned child only release through its member and nulling the member, and only when the
+    -- entry admits a null child. The lent record is never released, moved, exported or
+    -- re-pointed.
+    (p.receiver != some .exclusive || p.blocks.all fun b =>
+      b.ops.all fun op => match op with
+        | .borrow .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
+        | .storeMember .. => true
+        | .setNull d => e.child.any (·.slot == d)
+        | .releaseMember src .. => e.child.any (fun c => c.slot == src && c.nullable)
+        | _ => false)
   | some _, _, _ => false
 
 -- An exported-record construction (factory route) composes the construct-mode
@@ -4354,6 +4383,10 @@ private def headerEntry (p : Program) (line : List String) : Option Program := d
     guard (e.child.isNone && p.slots.isEmpty && p.blocks.isEmpty && (mode == "live" || mode == "nullable"))
     let [c,k] ← [child,cap].mapM natural | none
     return {p with entryRecord := some {e with child := some ⟨c, k, mode == "nullable"⟩}}
+  | ["receiver", mode] => do
+    guard (p.borrowShape && p.receiver.isNone && p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty &&
+           (mode == "shared" || mode == "exclusive"))
+    return {p with receiver := some (if mode == "shared" then .shared else .exclusive)}
   | _ => none
 
 private def headerLists (p : Program) (line : List String) : Option Program := do
@@ -4400,10 +4433,12 @@ private def headerLists (p : Program) (line : List String) : Option Program := d
   | _ => none
 
 private def headerShape (p : Program) (op root via : String) (cs : List String) : Option Program := do
-  if op == "aggregate_storage" || op == "aggregate_result" || op == "aggregate_mut" || op == "aggregate_drop" then
+  if op == "aggregate_storage" || op == "aggregate_result" || op == "aggregate_mut" || op == "aggregate_drop" ||
+     op == "aggregate_borrow" then
     guard (p.shape.isNone && p.projection.isNone && p.slots.isEmpty && p.blocks.isEmpty && !cs.isEmpty)
     let intent := if op == "aggregate_result" || op == "aggregate_storage" then .construct else if op == "aggregate_mut" then .mutate else .drop
-    return {p with shape := some ⟨← natural root, ← family via, ← cs.mapM natural⟩, intent := intent, localStorage := op == "aggregate_storage"}
+    return {p with shape := some ⟨← natural root, ← family via, ← cs.mapM natural⟩, intent := intent,
+                   localStorage := op == "aggregate_storage", borrowShape := op == "aggregate_borrow"}
   else if op == "interface_result" then
     let [interface] := cs | none
     guard (p.shape.isNone && p.projection.isNone && p.slots.isEmpty && p.blocks.isEmpty &&
@@ -4430,7 +4465,8 @@ private def decodeHeader (functionBoundary : Bool) (s : DecodeState) (line : Lis
     let head := line.head?
     let p' ← if head == some "scalar_function" || head == some "nullable_shared" ||
                  head == some "allocator_instance" || head == some "size_bits" then headerScalar functionBoundary p line
-      else if head == some "entry_record" || head == some "entry_descriptor" || head == some "entry_child" then
+      else if head == some "entry_record" || head == some "entry_descriptor" || head == some "entry_child" ||
+              head == some "receiver" then
         headerEntry p line
       else if head == some "first_member" || head == some "initialized_through" || head == some "resize_size" ||
               head == some "view_index" || head == some "metadata_result" || head == some "prefix_result" ||
@@ -8635,7 +8671,8 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
   guard (p.sharedFormal.isSome || withinInvocationBudget p)
   let sized := p.blocks.any fun b =>
     (match b.term with | .createSized .. | .createValue .. => true | _ => false) ||
-    b.ops.any (fun e => match e with | .destroySized .. | .releaseSized .. | .releaseMember .. => true | _ => false)
+    b.ops.any (fun e => match e with | .destroySized .. | .releaseSized .. | .releaseMember .. => true | _ => false) ||
+    p.receiver.isSome
   let instances := !p.allocatorInstances.isEmpty
   guard (!instances || (sized && !parametric && instanceProfile p))
   guard (p.integerRecord.isNone || ((sized || parametric) && p.sharedFormal.isNone &&
@@ -8649,6 +8686,8 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       intent := if p.entryRecord.isSome then p.intent else .construct
       voidResult := p.voidResult
       entryRecord := p.entryRecord
+      borrowShape := p.borrowShape
+      receiver := p.receiver
       pointerResult := p.pointerResult
       tokens := p.tokens
       ownedExtents := p.ownedExtents
@@ -9184,6 +9223,122 @@ theorem entry_inventory {q : ExecutionPoint} (start : q ∈ entryStarts p) (i : 
         · rcases start with rfl | rfl <;> (rw [stays] at owned; exact absurd owned (by decide))
 
 end ConsumedRecord
+
+/-! ### Borrowed-receiver providers
+
+A borrowed receiver is lent by the caller, which keeps its ownership. The provider
+starts from the same premised entry inventory as a consumed-record provider (E1,
+E2, E4-E7), and every return must give the record back: the same record lifetime
+(`.incoming root`, so no other allocation can stand in for it), unlent, with its
+entry evidence, its declaration, its descriptor cell still designating the
+instance, and its owned child either installed in that lifetime and related to its
+extent member, or (when the entry admits it) null. Nothing else may be live. A
+shared receiver must also leave every cell exactly as it was at entry. This is a
+check on the actual exit store and history; it is not assumed from the entry. -/
+
+-- The owned child at a borrowed return: the entry's live child, still installed in
+-- the record's entry lifetime through its projection, related to the extent member,
+-- unlent and from the instance; or a null member when the entry admits one.
+def borrowChild (p : Program) (f : BlockValues) (e : EntryRecord) : Bool :=
+  match e.child with
+  | none => true
+  | some c =>
+    match f.store[c.slot]? with
+    | some .null => c.nullable
+    | some (.owner (some i)) =>
+      i == e.inst && permitted f.store c.slot false &&
+      (match f.history.live c.slot, p.ownedProjections.find? (·.2 == c.slot) with
+       | some child, some (proj,_) =>
+         decide (child.identity = .incoming c.slot) &&
+         decide (f.history.installed c.slot = some (.incoming e.root, proj, .incoming c.slot)) &&
+         decide (f.history.related c.slot = some (.incoming e.root, c.cap))
+       | _, _ => false)
+    | _ => false
+
+def borrowHolds (p : Program) (f : BlockValues) : Bool :=
+  match p.entryRecord, p.integerRecord, p.receiver with
+  | some e, some layout, some mode =>
+    let entry := entryRoot e layout
+    (match f.store[e.root]?, f.history.live e.root with
+     | some (.bytes (some a) k _), some live =>
+       a == e.inst && k == e.key && permitted f.store e.root false &&
+       decide (live.identity = entry.identity) && decide (live.evidence = entry.evidence) &&
+       (match live.fields, entry.fields with
+        | some object, some initial =>
+          object.declaration == layout.declaration &&
+          e.descriptor.all (fun (m,st) => decide (object.cells[m]? = some (some (.descriptor st))) &&
+            designated p f.store st == some e.inst) &&
+          (match mode with
+           | .shared => decide (object.cells = initial.cells)
+           | .exclusive => true)
+        | _, _ => false)
+     | _, _ => false) &&
+    borrowChild p f e &&
+    (let s := f.store.set e.root .empty
+     (match e.child with | some c => s.set c.slot .empty | none => s).all vacant)
+  | _, _, _ => false
+
+-- A borrowed provider is checked from every premised entry state with this return.
+def borrowedProviderInvocation (p : Program) := checkOutcomes .void p [] (fun f _ => borrowHolds p f)
+
+-- Soundness: every path of a checked borrowed provider ends in a normal return whose
+-- actual exit store and history satisfy `borrowHolds`.
+theorem borrowedProviderInvocation_sound {p fuel q} (ok : borrowedProviderInvocation p fuel q = true) :
+    OutcomePath .void p [] (fun _ => True) (fun f _ => borrowHolds p f = true) q :=
+  checkOutcomes_sound ok
+
+-- What a borrowed return gives back: the record in its entry lifetime and evidence,
+-- unlent, with its declaration and its descriptor designating the instance; the
+-- child as `borrowChild` states; and nothing else live.
+theorem borrowHolds_receiver {f : BlockValues} (ok : borrowHolds p f = true) :
+    ∃ e layout mode a k z live object, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
+      p.receiver = some mode ∧ f.store[e.root]? = some (.bytes (some a) k z) ∧ a = e.inst ∧ k = e.key ∧
+      f.history.live e.root = some live ∧ live.identity = .incoming e.root ∧
+      live.evidence = (entryRoot e layout).evidence ∧ live.fields = some object ∧
+      object.declaration = layout.declaration ∧ permitted f.store e.root false = true ∧
+      borrowChild p f e = true := by
+  unfold borrowHolds at ok
+  split at ok
+  · rename_i e layout mode he hl hm
+    simp only [Bool.and_eq_true] at ok
+    obtain ⟨⟨root, child⟩, _⟩ := ok
+    split at root
+    · rename_i a k z live hs hlive
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at root
+      obtain ⟨⟨⟨⟨⟨ha, hk⟩, hperm⟩, hid⟩, hev⟩, rest⟩ := root
+      split at rest
+      · rename_i object initial hf hi
+        simp only [Bool.and_eq_true, beq_iff_eq] at rest
+        exact ⟨e, layout, mode, a, k, z, live, object, he, hl, hm, hs, ha, hk, hlive,
+          by simpa [entryRoot] using hid, hev, hf, rest.1.1, hperm, child⟩
+      · simp at rest
+    · simp at root
+  · simp at ok
+
+-- A shared receiver is given back with every cell exactly as at entry.
+theorem borrowHolds_shared_unchanged {f : BlockValues} (ok : borrowHolds p f = true)
+    (shared : p.receiver = some .shared) :
+    ∃ e layout live object initial, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
+      f.history.live e.root = some live ∧ live.fields = some object ∧
+      (entryRoot e layout).fields = some initial ∧ object.cells = initial.cells := by
+  unfold borrowHolds at ok
+  split at ok
+  · rename_i e layout mode he hl hm
+    rw [shared] at hm
+    cases hm
+    simp only [Bool.and_eq_true] at ok
+    obtain ⟨⟨root, _⟩, _⟩ := ok
+    split at root
+    · rename_i a k z live hs hlive
+      simp only [Bool.and_eq_true] at root
+      obtain ⟨_, rest⟩ := root
+      split at rest
+      · rename_i object initial hf hi
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at rest
+        exact ⟨e, layout, live, object, initial, he, hl, hlive, hf, hi, rest.2⟩
+      · simp at rest
+    · simp at root
+  · simp at ok
 
 /-! ### Exported-record construction (factory route)
 
@@ -10634,6 +10789,30 @@ def canonState (p : Program) (count : Nat) (s : Store) (h : AllocationHistory) :
   "{\"slots\":[" ++ ",".intercalate slots ++ "],\"live\":[" ++ ",".intercalate lives ++ "]}"
 
 -- One line per distinct producer outcome, then `checkComposition`'s verdict.
+-- Every reached return state of a borrowed-receiver provider, from every premised entry.
+def borrowOutcomes (p : Program) : Nat → ExecutionPoint → Option (List BlockValues)
+  | 0, _ => none
+  | fuel+1, point =>
+    if atReturn p point then (factoryOutcome p point).map fun (f,_) => [f]
+    else do
+      let next ← allNextPoints p point
+      guard !next.isEmpty
+      let outcomes ← next.mapM (borrowOutcomes p fuel)
+      return outcomes.flatten
+
+-- The `borrow-exits` report: each reached return state, canonically, with whether
+-- `borrowHolds` holds of it; then the verdict of `borrowedProviderInvocation`.
+def borrowExitsReport (p : Program) : List String :=
+  let fuel := p.blocks.length + 1
+  let starts := entryStarts p
+  let verdict := if !starts.isEmpty && starts.all (borrowedProviderInvocation p fuel) then "accepted" else "rejected"
+  let lines := starts.flatMap fun s => match borrowOutcomes p fuel s with
+    | none => ["{\"state\":\"unreached\"}"]
+    | some fs => fs.map fun f =>
+      "{\"state\":" ++ canonState p p.slots.length f.store f.history ++ ",\"holds\":" ++
+        (if borrowHolds p f then "true" else "false") ++ "}"
+  lines.eraseDups ++ ["{\"verdict\":\"" ++ verdict ++ "\"}"]
+
 def composeExitsReport (f c : Program) : List String :=
   let start := ExecutionPoint.mk 0 0 (initialStore f) (AllocationHistory.entry (initialStore f) (fun _ => none)) [] 0
   let fuel := f.blocks.length + 1
@@ -10670,7 +10849,8 @@ def main (args : List String) : IO UInt32 := do
     let store := initialStore p
     let starts := if p.entryRecord.isSome then entryStarts p
       else [ExecutionPoint.mk 0 0 store (AllocationHistory.entry store (fun _ => none)) [] 0]
-    let run := if p.voidResult then safeProviderInvocation p
+    let run := if p.receiver.isSome then borrowedProviderInvocation p
+      else if p.voidResult then safeProviderInvocation p
       else if p.pointerResult then checkFactory p
       else if p.localEntries.isEmpty then safeInvocation p else checkLocalBlocks p none
     if !starts.isEmpty && starts.all (run (p.blocks.length+1)) then
@@ -10678,6 +10858,14 @@ def main (args : List String) : IO UInt32 := do
       return 0
     IO.println "rejected"
     return 1
+  | ["borrow-exits",path] => do
+    let some p := decodeFunctionGraph (← IO.FS.readFile path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    if p.receiver.isNone then
+      IO.println "{\"verdict\":\"unsupported\"}"
+      return 2
+    let lines := borrowExitsReport p
+    for line in lines do IO.println line
+    return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
   | ["compose-exits",producerFile,consumerFile] => do
     let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
     let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
