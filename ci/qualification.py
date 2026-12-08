@@ -149,6 +149,10 @@ def inventory():
         dict(id="contracts/consumed-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/consumed_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="consumed-record providers (entry premises E1-E7); hand-written graphs, kernel and Lean must agree"),
+        dict(id="contracts/borrowed-receivers-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/borrowed_receivers/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="borrowed-receiver providers: hand-written graphs; kernel and Lean verdicts agree, and their return "
+                  "states agree (one pinned representational difference after a move)"),
         dict(id="contracts/exported-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/exported_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="exported-record construction (factory route); hand-written graphs, kernel and Lean must agree"),
@@ -213,6 +217,12 @@ def inventory():
              run="python3 tests/contracts/consumed_records/qualification.py " + CONTRACT +
                  " --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} --results {results}/consumed_records",
              note="consumed-record provider synthetic fixtures over the D3a synthetic interfaces; not production evidence"),
+        dict(id="contracts/borrowed-receivers", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/borrowed_receivers/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
+                 "--results {results}/borrowed_receivers",
+             note="borrowed-receiver provider synthetic fixtures, both routes, native execution, contract and graph "
+                  "corruptions refused by both correspondence checkers with identical traces; not production evidence"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
              evidence="production-interface-caller",
              run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +
@@ -254,6 +264,12 @@ def inventory():
              note="N3 native/Python correspondence differential including the Keel and BitNet allocator-instance "
                   "suites, Keel buf_destroy and the factory under its labelled hypothetical premise; "
                   "qualification evidence, not production evidence"),
+        dict(id="platform/production-keel-borrowed", tier="platform", group="production",
+             evidence="production-function", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/keel_borrowed.py --root {keel_alignment} --driver {driver} "
+                 "--crust {crust} --kernel {kernel} --lean {lean} --system {system} --results {results}/keel_borrowed",
+             note="Keel buf_on_complete and buf_on_error as borrowed-receiver providers (keel-alignment pin), both "
+                  "routes, return states, production controls, buf_on_data refusal; macOS configuration"),
         dict(id="platform/production-keel-alignment", tier="platform", group="production",
              evidence="production-function", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/keel_alignment.py --root {keel_alignment} --driver {driver} "

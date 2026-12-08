@@ -1,0 +1,126 @@
+{
+ "native": {
+  "contracts_sha256": "b6bf4b71f1dafb024db459f44337d0fdcbbfc43548e627db4802e0bff367ea9f",
+  "effect": "borrowed_record",
+  "ensures": [
+   "at every normal return the lent record is given back in its entry lifetime, with its entry evidence, its descriptor member designating the instance and its owned child installed and related (or, where the entry admits it, null): checked on the actual exit state",
+   "nothing else is live and no loan is outstanding at return",
+   "every cell of the record is unchanged (shared receiver)",
+   "the entry premises are not established here; callers must establish them"
+  ],
+  "evidence_class": "native_verified: verified by the N4-qualified configured native route (in-process Clang, configured lowering, independent native source correspondence, native kernel). No per-invocation Lean replay: soundness rests on the route's qualification against the Python/Lean reference, not on a Lean proof of this invocation or of the native implementation. The trusted premises are explicit. Eligible for production evidence only under the production evidence policy (source and contract provenance, scope classification, production qualification).",
+  "lean_replay": {
+   "performed": false
+  },
+  "lowering": {
+   "ir": "crust-ir 1\nscalar_function void 32\ntyped_record 0 72 8 64 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\naggregate_borrow 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nreceiver shared\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nblock 0\n  return\n",
+   "trust": [
+    "buf_on_complete.self=crust.entry.E1 record=KlHttpBufReader extent=72 alignment=8",
+    "buf_on_complete.self=crust.entry.E2 first_member=base",
+    "buf_on_complete.self=crust.entry.E3 loan mode=shared",
+    "buf_on_complete.self=crust.entry.E4 descriptor=alloc",
+    "buf_on_complete.self=crust.entry.E5 owned=data nullable=1",
+    "buf_on_complete.self=crust.entry.E6 owned=data extent=cap",
+    "buf_on_complete.self=crust.entry.E7 loans=none",
+    "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance"
+   ]
+  },
+  "ownership": "native-invocation-checked",
+  "source_correspondence": {
+   "borrowed_record": {
+    "alignment": 8,
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "mode": "shared",
+    "nullable_child": true,
+    "record_bytes": 72
+   },
+   "checked": "the receiver formal only discarded or unused, entry declarations against the contract and layout, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+   "descriptor_formals": 0,
+   "feasible_source_paths": 2,
+   "graph_sha256": "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a",
+   "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb"
+  },
+  "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb",
+  "status": "native_verified",
+  "trusted_premises": [
+   "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "buf_on_complete.self=crust.entry.E1 record KlHttpBufReader: R is a live allocation holding exactly one complete KlHttpBufReader object; the record is the whole allocation, with captured extent 72 bytes (sizeof(KlHttpBufReader)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+   "buf_on_complete.self=crust.entry.E2 receiver: self is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at self is that member of the live R of E1 (premised; offset 0 alone does not establish it); self and the downcast pointer designate one resource R with one owner",
+   "buf_on_complete.self=crust.entry.E3 loan (shared): the caller lends R and every child R owns for the call and keeps their ownership; the call may read R and its child, and writes, releases, moves or replaces none of them (every cell of R is unchanged at every return); at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+   "buf_on_complete.self=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+   "buf_on_complete.self=crust.entry.E5 owned child: R->data is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)",
+   "buf_on_complete.self=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+   "buf_on_complete.self=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+   "no external interference with tracked allocations"
+  ],
+  "verdict": {
+   "kind": "individual provider verification",
+   "not_established": [
+    "verified direct C call sequence",
+    "verified indirect dispatch",
+    "complete production lifecycle"
+   ]
+  }
+ },
+ "python": {
+  "contracts_sha256": "b6bf4b71f1dafb024db459f44337d0fdcbbfc43548e627db4802e0bff367ea9f",
+  "ensures": [
+   "at every normal return the lent record is given back in its entry lifetime, with its entry evidence, its descriptor member designating the instance and its owned child installed and related (or, where the entry admits it, null): checked on the actual exit state",
+   "nothing else is live and no loan is outstanding at return",
+   "every cell of the record is unchanged (shared receiver)",
+   "the entry premises are not established here; callers must establish them"
+  ],
+  "evidence_class": "production-function provider of a borrowed receiver under explicit entry premises; not a call sequence, dispatch or lifecycle",
+  "lowering": {
+   "ir": "crust-ir 1\nscalar_function void 32\ntyped_record 0 72 8 64 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\naggregate_borrow 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nreceiver shared\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nblock 0\n  return\n",
+   "trust": [
+    "buf_on_complete.self=crust.entry.E1 record=KlHttpBufReader extent=72 alignment=8",
+    "buf_on_complete.self=crust.entry.E2 first_member=base",
+    "buf_on_complete.self=crust.entry.E3 loan mode=shared",
+    "buf_on_complete.self=crust.entry.E4 descriptor=alloc",
+    "buf_on_complete.self=crust.entry.E5 owned=data nullable=1",
+    "buf_on_complete.self=crust.entry.E6 owned=data extent=cap",
+    "buf_on_complete.self=crust.entry.E7 loans=none",
+    "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance"
+   ]
+  },
+  "ownership": "native-invocation-checked",
+  "requires": [
+   "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "buf_on_complete.self=crust.entry.E1 record KlHttpBufReader: R is a live allocation holding exactly one complete KlHttpBufReader object; the record is the whole allocation, with captured extent 72 bytes (sizeof(KlHttpBufReader)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+   "buf_on_complete.self=crust.entry.E2 receiver: self is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at self is that member of the live R of E1 (premised; offset 0 alone does not establish it); self and the downcast pointer designate one resource R with one owner",
+   "buf_on_complete.self=crust.entry.E3 loan (shared): the caller lends R and every child R owns for the call and keeps their ownership; the call may read R and its child, and writes, releases, moves or replaces none of them (every cell of R is unchanged at every return); at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+   "buf_on_complete.self=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+   "buf_on_complete.self=crust.entry.E5 owned child: R->data is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)",
+   "buf_on_complete.self=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+   "buf_on_complete.self=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+   "no external interference with tracked allocations"
+  ],
+  "source_correspondence": {
+   "borrowed_record": {
+    "alignment": 8,
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "mode": "shared",
+    "nullable_child": true,
+    "record_bytes": 72
+   },
+   "checked": "the receiver formal only discarded or unused, entry declarations against the contract and layout, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+   "descriptor_formals": 0,
+   "feasible_source_paths": 2,
+   "graph_sha256": "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a",
+   "source_sha256": "b36bc83466ee9b09daf6a9b7c6eba8a77ffe544fbbfb0469de115e7e2c7034bb"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+   "engine": "Lean ResourceCFG.safeProviderInvocation",
+   "graph_sha256": "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a",
+   "verdict": "accepted"
+  }
+ }
+}

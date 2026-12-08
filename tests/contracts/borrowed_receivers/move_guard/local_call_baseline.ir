@@ -1,0 +1,71 @@
+crust-ir 1
+scalar_function int 32
+local_entry 17 void params exclusive 8
+consume_child 17 0 0 0 9 0
+aggregate_storage 1 0 3 5
+allocator_alignment 0 8
+size_bits 64
+extent_literal 2 16
+extent_literal 4 4
+extent_literal 6 4
+slot 0 allocator
+slot 1 owner
+slot 2 symbol
+slot 3 owner
+slot 4 symbol
+slot 5 owner
+slot 6 symbol
+slot 7 loan
+slot 8 loan
+slot 9 owner
+block 0
+  try_alloc_sized 1 0 2 @19 1 1
+block 1
+  present 1 @20 3 2
+block 2
+  define_int 0 @21
+  return_value 2 0
+block 3
+  edges 5
+block 4
+  edges 5
+block 5
+  try_alloc_sized 3 0 4 field 1 0 0 @22 6 6
+block 6
+  present 3 @23 8 7
+block 7
+  destroy_with 1 0 @24
+  define_int 0 @25
+  return_value 7 1
+block 8
+  edges 10
+block 9
+  edges 10
+block 10
+  try_alloc_sized 5 0 6 field 1 0 1 @27 11 11
+block 11
+  present 5 @28 13 12
+block 12
+  destroy_with 3 0 @29
+  destroy_with 1 0 @30
+  define_int 0 @31
+  return_value 12 2
+block 13
+  edges 15
+block 14
+  edges 15
+block 15
+  destroy_with 5 0 @36
+  exclusive 1 7 @34
+  call_local 17 args place 7 @34
+  end 7 @34
+  destroy_with 1 0 @37
+  define_int 0 @38
+  return_value 15 5
+block 16
+  return
+block 17
+  destroy_with 9 0 @13
+  return
+block 18
+  return
