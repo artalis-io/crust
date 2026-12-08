@@ -446,6 +446,41 @@ class Translation:
             raise ValueError("sizeof operand not established by the configured compiler")
         return values
 
+    def unit_dependencies(self, source):
+        """The analysed unit's actual dependencies (Clang's -M rule), over the snapshot."""
+        source = Path(source).resolve(strict=True)
+        args = [*self.compile_args(), "-M", "-MT", "unit", str(source)]
+        run = subprocess.run(args, cwd=self.work, env=self.env, capture_output=True, timeout=60)
+        if run.returncode:
+            raise ValueError("frozen translation dependencies unavailable")
+        return dependency_paths(run.stdout.decode())
+
+    def unit_macros(self, source):
+        """The analysed unit's macro table at its end (`-dM -E`), over the snapshot."""
+        source = Path(source).resolve(strict=True)
+        args = [*self.compile_args(), "-E", "-dM", str(source)]
+        run = subprocess.run(args, cwd=self.work, env=self.env, capture_output=True, timeout=60)
+        if run.returncode:
+            raise ValueError("frozen translation macro table unavailable")
+        return run.stdout.decode()
+
+    def constant_layout(self, include, constant):
+        """The configured compiler's size of `char[constant]` in a probe unit that includes
+        `include`, over the snapshot; None when the constant is not an integer constant
+        expression there."""
+        if not re.fullmatch(r"[A-Za-z_]\w*", constant) or not re.fullmatch(r"[A-Za-z0-9_./-]+\.h", include) or \
+                ".." in include:
+            return None
+        probe = f"#include <{include}>\nstruct crust_alignment_probe {{ char bytes[({constant})]; }};\n"
+        args = [*self.compile_args(), "-Xclang", "-fdump-record-layouts-complete", "-Xclang", "-fdump-record-layouts-simple",
+                "-fsyntax-only", "-Werror=vla", "-"]
+        run = subprocess.run(args, cwd=self.work, env=self.env, input=probe.encode(), capture_output=True, timeout=60)
+        if run.returncode:
+            return None
+        match = re.search(r"Type: struct crust_alignment_probe\n\s*Layout: <ASTRecordLayout\s+Size:(\d+)",
+                          run.stdout.decode())
+        return int(match.group(1)) // 8 if match else None
+
     def checked_store_layouts(self, source, ast, selected):
         facts = self.layouts[str(Path(source).resolve())]
         validate_assignment_layouts(ast, facts, selected)

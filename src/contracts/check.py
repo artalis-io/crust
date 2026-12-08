@@ -315,6 +315,9 @@ def check(args):
     finally:
         tx.close()
 
+BINDINGS = []  # derived-alignment bindings of this invocation, for every receipt
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("source","clang","kernel"):
@@ -344,6 +347,8 @@ def main():
                              defines=args.define, target=args.target, flags=args.cflag, scoped_admission=True)
             try:
                 contract_bytes = None
+                bindings = []
+                import derived_alignment
                 if configured:
                     token_digest = tx.check_production_tokens(source)
                     with args.contracts.open("rb") as stream:
@@ -353,7 +358,21 @@ def main():
                     supplied_contract = contract_bytes
                     rows = json.loads(contract_bytes, object_pairs_hook=object_fields)
                     need(isinstance(rows,list), "expected standalone declarations")
-                    contract_bytes = json.dumps([normalize(row) for row in rows]).encode()
+                    normalized_rows = [normalize(row) for row in rows]
+                    # Alignment derived from a public configuration constant: bound from this
+                    # unit's configured snapshot before lowering, which receives the value.
+                    derived_rows = [r for r in normalized_rows if derived_alignment.derived(r) is not None]
+                    if derived_rows:
+                        unit_dependencies = tx.unit_dependencies(source)
+                        unit_macros = derived_alignment.parse_macros(tx.unit_macros(source))
+                        bindings = [derived_alignment.bind(r, target=tx.profile["target"], profile=tx.profile,
+                                                           dependencies=unit_dependencies, digests=tx.files,
+                                                           macros=unit_macros,
+                                                           constant_expression=tx.constant_layout)
+                                    for r in derived_rows]
+                        normalized_rows = derived_alignment.bound_rows(normalized_rows, bindings)
+                        BINDINGS[:] = bindings
+                    contract_bytes = json.dumps(normalized_rows).encode()
                 ast, dependencies = tx.parse(source, args.audit, [args.admit_function],
                                            function_contracts=contract_bytes,
                                            literal_array_bounds=True, layout_operands=True, resource_operands=True)
@@ -363,6 +382,8 @@ def main():
                           "dependencies": dependencies, "profile": tx.profile,
                           "audit_sha256": sha(args.audit.read_bytes()),
                           "operands": tx.operand_coverage[str(source)][args.admit_function]}
+                if bindings:
+                    result["alignment_binding"] = bindings
                 stores = [(site, fact) for site, fact in tx.layouts[str(source)][args.admit_function].items()
                           if fact.get("kind") == "member_assignment"]
                 if stores:
@@ -406,7 +427,7 @@ def main():
                                         isinstance(r["parameter"],list) and r["parameter"]))
                                         for r in json.loads(contract_bytes)):
                     # Closed caller over declaration-bound allocator descriptors.
-                    from allocator_correspondence import check as compare_allocators
+                    from allocator_correspondence import check as compare_allocators, macro_table
                     from witness import replay_invocation
                     need(args.expect_return is None, "descriptor callers carry no uniform result predicate")
                     lowered = tx.lowered[args.admit_function]
@@ -418,6 +439,9 @@ def main():
                                                         sizes=lambda t: tx.type_sizes(source, [t])[t],
                                                         records=cache(lambda tag, descriptors=(): record_layout(
                                                             tx, source, ast, tag, descriptors)),
+                                                        binding=bindings or None,
+                                                        macros=lambda: macro_table(tx.unit_macros(source)),
+                                                        dependencies={p: tx.files[p] for p in dependencies if p in tx.files},
                                                         containers=lambda record, name, descriptors, owned, ast_=None:
                                                             container_layout(tx, source, record, name, descriptors,
                                                                              owned, ast_))
@@ -446,7 +470,8 @@ def main():
                     proof = replay_invocation(args.lean.resolve(),lowered["ir"])
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
-                                  requires=trust_lines + ["no external interference with tracked allocations"],
+                                  requires=trust_lines + [derived_alignment.premise(b) for b in bindings] +
+                                           ["no external interference with tracked allocations"],
                                   ensures=(["every path returns NULL with nothing live, or the address of the constructed "
                                             "record's first member, carrying the ownership of the record and its owned child",
                                             "a successful exit satisfies every exit premise: the record is the whole "
@@ -596,7 +621,10 @@ def main():
             result = check(args)
     except (ValueError,TypeError,IndexError,KeyError,OSError,subprocess.SubprocessError,RecursionError) as error:
         status="rejected" if isinstance(error,Violation) else "unsupported"
-        print(json.dumps({"status":status,"reason":str(error)}))
+        refusal = {"status":status,"reason":str(error)}
+        if BINDINGS:
+            refusal["alignment_binding"] = BINDINGS  # the alignment bound before the refusal
+        print(json.dumps(refusal))
         return 1 if status=="rejected" else 2
     except ModelIdentityError as error:
         # The Lean model or toolchain identity could not be established: no

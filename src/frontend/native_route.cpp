@@ -29,6 +29,7 @@
 #include "clang/Driver/Compilation.h"
 #include "clang/Driver/Driver.h"
 #include "clang/Driver/ToolChain.h"
+#include "clang/AST/RecordLayout.h"
 #include "clang/Frontend/FrontendActions.h"
 #include "clang/Frontend/TextDiagnosticPrinter.h"
 #include "clang/Tooling/Tooling.h"
@@ -44,6 +45,7 @@
 #include <CommonCrypto/CommonDigest.h>
 #endif
 #include <regex>
+#include <set>
 #include <sstream>
 #include <unistd.h>
 
@@ -474,9 +476,16 @@ public:
   std::map<std::string, std::string> digests;
   std::string refusal;
 
+  // A probe unit (the derived-alignment constant probe): read from memory, never part of
+  // the dependency digests; the headers it includes come from this same snapshot.
+  void addProbe(const std::string &name, const std::string &text) {
+    probes.insert(name);
+    memory->addFile(name, 0, llvm::MemoryBuffer::getMemBufferCopy(text, name));
+  }
   llvm::ErrorOr<llvm::vfs::Status> status(const llvm::Twine &path) override {
     const auto name = path.str();
     if (digests.count(name)) return memory->status(name);
+    if (probes.count(name)) return ProxyFileSystem::status(path);  // the driver's existence check
     auto real = ProxyFileSystem::status(path);
     if (!real) return real;
     // Directories carry no content; only admitted files can be read.
@@ -485,6 +494,7 @@ public:
   }
   llvm::ErrorOr<std::unique_ptr<llvm::vfs::File>> openFileForRead(const llvm::Twine &path) override {
     const auto name = path.str();
+    if (probes.count(name)) return memory->openFileForRead(name);
     if (!digests.count(name)) {
       if (!admitted(name)) return std::errc::no_such_file_or_directory;
       auto bytes = readFile(name, 8u * 1024u * 1024u);
@@ -526,6 +536,7 @@ private:
   std::string source;
   std::vector<std::string> roots;
   IntrusiveRefCntPtr<llvm::vfs::InMemoryFileSystem> memory;
+  std::set<std::string> probes;
   size_t total = 0;
 };
 
@@ -566,22 +577,135 @@ private:
   std::string *triple;
 };
 
+// --------------------------------------------------------- derived alignment
+// Alignment derived from a public compile-time configuration constant: the native
+// port of src/contracts/derived_alignment.py, with the same order and messages.
+
+struct MacroDef {
+  bool functionLike = false;
+  std::vector<std::string> tokens;
+};
+using MacroTable = std::map<std::string, MacroDef>;
+
+// Preprocesses the unit and keeps its macro table as it stands at the end.
+class MacroTableAction : public PreprocessOnlyAction {
+public:
+  explicit MacroTableAction(MacroTable &out) : out(out) {}
+  void EndSourceFileAction() override {
+    auto &pp = getCompilerInstance().getPreprocessor();
+    for (const auto &m : pp.macros()) {
+      const auto *info = pp.getMacroInfo(m.first);
+      if (!info) continue;
+      MacroDef def;
+      def.functionLike = info->isFunctionLike();
+      for (const auto &t : info->tokens()) def.tokens.push_back(pp.getSpelling(t));
+      out[m.first->getName().str()] = std::move(def);
+    }
+    PreprocessOnlyAction::EndSourceFileAction();
+  }
+
+private:
+  MacroTable &out;
+};
+
+// The configured compiler's layout size of `struct crust_alignment_probe` in a probe unit.
+class ConstantProbeAction : public ASTFrontendAction {
+public:
+  explicit ConstantProbeAction(std::optional<int64_t> &out) : out(out) {}
+  std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &, llvm::StringRef) override {
+    struct Consumer : ASTConsumer {
+      std::optional<int64_t> &out;
+      explicit Consumer(std::optional<int64_t> &out) : out(out) {}
+      void HandleTranslationUnit(ASTContext &ctx) override {
+        for (const auto *d : ctx.getTranslationUnitDecl()->decls())
+          if (const auto *r = llvm::dyn_cast<RecordDecl>(d))
+            if (r->getName() == "crust_alignment_probe" && r->isCompleteDefinition() && !r->isInvalidDecl())
+              out = ctx.getASTRecordLayout(r).getSize().getQuantity();
+      }
+    };
+    return std::make_unique<Consumer>(out);
+  }
+
+private:
+  std::optional<int64_t> &out;
+};
+
+std::optional<int64_t> integerLiteral(const std::string &token) {
+  static const std::regex literal("(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)([uU]?[lL]{0,2}|[lL]{1,2}[uU])");
+  std::smatch m;
+  if (!std::regex_match(token, m, literal)) return std::nullopt;
+  const std::string digits = m[1];
+  const int base = digits.size() > 1 && (digits[1] == 'x' || digits[1] == 'X') ? 16 : digits.size() > 1 && digits[0] == '0' ? 8 : 10;
+  if (digits.size() > 18) return std::nullopt;
+  return static_cast<int64_t>(std::stoll(base == 16 ? digits.substr(2) : digits, nullptr, base));
+}
+
+bool balancedTokens(const std::vector<std::string> &t, size_t from, size_t to) {
+  int level = 0;
+  for (size_t k = from; k < to; ++k) {
+    level += t[k] == "(";
+    level -= t[k] == ")";
+    if (level < 0) return false;
+  }
+  return level == 0;
+}
+
+// An object-like macro chain, through parentheses, to one integer literal.
+std::optional<int64_t> evaluateMacro(const MacroTable &macros, const std::string &name, int depth = 0) {
+  const auto it = macros.find(name);
+  if (depth > 16 || it == macros.end() || it->second.functionLike) return std::nullopt;
+  std::vector<std::string> tokens = it->second.tokens;
+  while (tokens.size() >= 2 && tokens.front() == "(" && tokens.back() == ")" && balancedTokens(tokens, 1, tokens.size() - 1))
+    tokens = std::vector<std::string>(tokens.begin() + 1, tokens.end() - 1);
+  if (tokens.size() != 1) return std::nullopt;
+  static const std::regex identifier("[A-Za-z_][A-Za-z0-9_]*");
+  if (std::regex_match(tokens[0], identifier)) return evaluateMacro(macros, tokens[0], depth + 1);
+  return integerLiteral(tokens[0]);
+}
+
+// A derived specification ({"derived": {...}}), checked exactly as derived_alignment.validate.
+const llvm::json::Object *derivedSpec(const llvm::json::Value &alignment) {
+  const auto *outer = alignment.getAsObject();
+  if (!outer || outer->size() != 1 || !outer->getObject("derived")) return nullptr;
+  const auto *spec = outer->getObject("derived");
+  static const std::regex constant("[A-Za-z_][A-Za-z0-9_]*");
+  static const std::regex header("[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\\.h");
+  static const std::regex digest("[0-9a-f]{64}");
+  const std::set<std::string> keys{"constant", "include", "configuration_header", "configuration_sha256", "target",
+                                   "provenance"};
+  std::set<std::string> present;
+  for (const auto &kv : *spec) present.insert(kv.first.str());
+  if (present != keys) return nullptr;
+  auto str = [&](const char *k) { return spec->getString(k).value_or("").str(); };
+  bool ok = spec->getString("constant") && std::regex_match(str("constant"), constant);
+  for (const char *k : {"include", "configuration_header"})
+    ok = ok && spec->getString(k) && std::regex_match(str(k), header) && str(k).find("..") == std::string::npos;
+  ok = ok && spec->getString("configuration_sha256") && std::regex_match(str("configuration_sha256"), digest) &&
+       spec->getString("target") && !str("target").empty();
+  const auto *prov = spec->getObject("provenance");
+  ok = ok && prov && prov->size() == 3;
+  for (const char *k : {"library", "revision", "qualification"})
+    ok = ok && prov && prov->getString(k) && !prov->getString(k)->empty();
+  return ok ? spec : nullptr;
+}
+
 // A separate parse of the same snapshot under the same arguments, handed to the
 // independent correspondence library.
 class CorrespondenceAction : public ASTFrontendAction {
 public:
-  explicit CorrespondenceAction(std::function<void(ASTContext &)> run) : run(std::move(run)) {}
-  std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &, llvm::StringRef) override {
+  explicit CorrespondenceAction(std::function<void(ASTContext &, const Preprocessor &)> run) : run(std::move(run)) {}
+  std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &ci, llvm::StringRef) override {
     struct Consumer : ASTConsumer {
-      std::function<void(ASTContext &)> &run;
-      explicit Consumer(std::function<void(ASTContext &)> &run) : run(run) {}
-      void HandleTranslationUnit(ASTContext &ctx) override { run(ctx); }
+      std::function<void(ASTContext &, const Preprocessor &)> &run;
+      const Preprocessor &pp;
+      Consumer(std::function<void(ASTContext &, const Preprocessor &)> &run, const Preprocessor &pp) : run(run), pp(pp) {}
+      void HandleTranslationUnit(ASTContext &ctx) override { run(ctx, pp); }
     };
-    return std::make_unique<Consumer>(run);
+    return std::make_unique<Consumer>(run, ci.getPreprocessor());
   }
 
 private:
-  std::function<void(ASTContext &)> run;
+  std::function<void(ASTContext &, const Preprocessor &)> run;
 };
 
 // ------------------------------------------------------------------ the route
@@ -589,6 +713,7 @@ private:
 struct Options {
   std::string tracePath;  // reporting only: the correspondence's per-obligation traces
   std::string graphPath;  // `crust correspond` only: the graph to check (qualification)
+  std::string bindingPath;  // `crust correspond` only: alignment bindings to check (qualification)
   std::vector<std::string> functions;  // verify: one; compose: producer, consumer
   std::string contracts, source;
   std::vector<std::string> includes, defines, systems, cflags;
@@ -615,6 +740,7 @@ std::optional<Refusal> parseOptions(int argc, char **argv, bool compose, Options
     else if (a == "--target" && !o.target) { v = value(); o.target = v; }
     else if (a == "--correspondence-trace" && o.tracePath.empty()) { v = value(); if (v) o.tracePath = *v; }
     else if (a == "--graph" && o.graphPath.empty()) { v = value(); if (v) o.graphPath = *v; }
+    else if (a == "--alignment-binding" && o.bindingPath.empty()) { v = value(); if (v) o.bindingPath = *v; }
     else if (i == argc - 1 && !a.empty() && a[0] != '-') { o.source = a; continue; }
     else return Refusal{"unrecognized or repeated argument: " + a, "configuration"};
     if (!v) return Refusal{"missing value for " + a, "configuration"};
@@ -711,6 +837,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   // controls can show that native_verified is then not issued.
   const char *omitEnv = std::getenv("CRUST_FAULT_OMIT_PHASE");
   const std::string omitPhase = omitEnv ? omitEnv : "";
+  const bool skewBinding = std::getenv("CRUST_FAULT_BINDING_SKEW") != nullptr;  // read before the environment is fixed
 #endif
   auto completed = [&](const char *name) {
 #ifdef CRUST_FAULT_INJECTION
@@ -759,7 +886,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     if (auto r = normalize(row, out)) return unsupported(*r);
     normalized.push_back(std::move(out));
   }
-  const std::string normalizedText = llvm::formatv("{0}", llvm::json::Value(llvm::json::Array(normalized))).str();
+  std::string normalizedText = llvm::formatv("{0}", llvm::json::Value(llvm::json::Array(normalized))).str();
   receipt["contracts_sha256"] = sha(*supplied);
   receipt["normalized_contracts"] = llvm::json::Array(normalized);
   // Scope: the three configured routes of N2.
@@ -850,14 +977,25 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     if (o.graphPath.empty() || !graph) return unsupported({"correspond requires a readable --graph", "configuration"});
     llvm::json::Object trace;
     std::optional<crust::correspondence::Outcome> outcome;
+    std::optional<llvm::json::Value> correspondBinding;
+    if (!o.bindingPath.empty()) {
+      auto text = readFile(o.bindingPath, 1u << 20);
+      auto value = text ? llvm::json::parse(*text) : llvm::Expected<llvm::json::Value>(llvm::createStringError("missing"));
+      if (!value || !value->getAsArray()) {
+        if (!value) llvm::consumeError(value.takeError());
+        return unsupported({"correspond requires a readable --alignment-binding array", "configuration"});
+      }
+      correspondBinding = std::move(*value);
+    }
     auto syntax = args;
     syntax.push_back("-fsyntax-only");
     syntax.push_back(*source);
     std::string sourceText;
-    auto parsed = compile(syntax, std::make_unique<CorrespondenceAction>([&](ASTContext &ctx) {
+    auto parsed = compile(syntax, std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &pp) {
       sourceText = fsOnly->bytes(*source).value_or("");
-      crust::correspondence::Session session(ctx, sourceText);
-      outcome = session.check(o.functions[0], *graph, normalized, sha(sourceText), &trace);
+      crust::correspondence::Session session(ctx, sourceText, &pp);
+      outcome = session.check(o.functions[0], *graph, normalized, sha(sourceText), &trace,
+                              correspondBinding ? correspondBinding->getAsArray() : nullptr);
     }), fsOnly);
     if (!parsed.ok || !outcome) return unsupported({"Clang rejected the correspondence parse: " + parsed.diagnostics.substr(0, 1024), ""});
     llvm::json::Object out{{"correspondence", "qualification instrument: no verification status"},
@@ -886,6 +1024,109 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   receipt["production_analysis_tokens_sha256"] = digests[0];
   timings["token_digest"] = since(phase);
   completed("source_snapshot");  // the frozen snapshot and its production-token digest
+
+  // Alignment derived from a public configuration constant: bound from this unit's
+  // configured snapshot before lowering, which then receives the bound value.
+  llvm::json::Array bindings;
+  std::vector<std::string> bindingPremises;
+  bool anyDerived = false;
+  for (const auto &row : normalized) {
+    const auto *r = row.getAsObject();
+    const auto *param = r ? r->getObject("parameter") : nullptr;
+    if (r && r->getString("effect") == llvm::StringRef("allocator_acquire") && param && param->get("alignment") &&
+        param->get("alignment")->getAsObject())
+      anyDerived = true;
+  }
+  if (anyDerived) {
+    MacroTable macros;
+    {
+      auto pre = args;
+      pre.push_back("-E");
+      pre.push_back(*source);
+      const auto run = compile(pre, std::make_unique<MacroTableAction>(macros), fs);
+      if (!fs->refusal.empty()) return unsupported({fs->refusal, "infrastructure"});
+      if (!run.ok) return unsupported({"frozen translation macro table unavailable", ""});
+    }
+    const auto *profile = receipt.getObject("profile");
+    llvm::json::Object profileKeys;
+    for (const char *k : {"flags", "include_dirs", "absent_include_dirs", "system_dirs", "target"})
+      if (profile && profile->get(k)) profileKeys[k] = *profile->get(k);
+    const std::string configurationDigest = sha(llvm::formatv("{0}", llvm::json::Value(std::move(profileKeys))).str());
+    for (auto &row : normalized) {
+      auto *r = row.getAsObject();
+      auto *param = r ? r->getObject("parameter") : nullptr;
+      if (!r || r->getString("effect") != llvm::StringRef("allocator_acquire") || !param || !param->get("alignment") ||
+          !param->get("alignment")->getAsObject())
+        continue;
+      const auto *spec = derivedSpec(*param->get("alignment"));
+      if (!spec) return unsupported({"malformed derived alignment contract", ""});
+      auto str = [&](const char *k) { return spec->getString(k)->str(); };
+      if (*native != str("target")) return unsupported({"derived alignment configured for another target", ""});
+      const std::string suffix = "/" + str("configuration_header");
+      std::vector<std::string> matches;
+      for (const auto &[path, digest] : fs->digests)
+        if (llvm::StringRef(path).ends_with(suffix)) matches.push_back(path);
+      if (matches.empty())
+        return unsupported({"derived alignment configuration header is not a dependency of the analysed unit", ""});
+      if (matches.size() > 1)
+        return unsupported({"derived alignment configuration header is ambiguous in the analysed unit", ""});
+      if (fs->digests.at(matches[0]) != str("configuration_sha256"))
+        return unsupported({"derived alignment configuration header differs from its recorded identity", ""});
+      const auto constant = str("constant");
+      if (!macros.count(constant))
+        return unsupported({"derived alignment constant is not defined by the analysed unit", ""});
+      const auto preprocessor = evaluateMacro(macros, constant);
+      if (!preprocessor)
+        return unsupported({"derived alignment constant is not an object-like integer constant", ""});
+      std::optional<int64_t> compiled;
+      {
+        const std::string probe = (scratch + "/crust-alignment-probe.c").str();
+        const std::string text =
+            "#include <" + str("include") + ">\nstruct crust_alignment_probe { char bytes[(" + constant + ")]; };\n";
+        {
+          std::ofstream out(probe, std::ios::binary);  // in the private scratch directory
+          out << text;
+        }
+        fs->addProbe(probe, text);
+        auto syntax = args;
+        for (const auto &a : {std::string("-fsyntax-only"), std::string("-Werror=vla"), probe}) syntax.push_back(a);
+        const auto run = compile(syntax, std::make_unique<ConstantProbeAction>(compiled), fs);
+        if (!fs->refusal.empty()) return unsupported({fs->refusal, "infrastructure"});
+        if (!run.ok) compiled.reset();
+      }
+#ifdef CRUST_FAULT_INJECTION
+      // Qualification build only: skew one mechanism so the disagreement control is reachable.
+      if (compiled && skewBinding) *compiled += 1;
+#endif
+      if (!compiled)
+        return unsupported({"derived alignment constant is not an integer constant expression of the configured compiler",
+                            ""});
+      if (*compiled != *preprocessor) return unsupported({"derived alignment extraction mechanisms disagree", ""});
+      const int64_t value = *preprocessor;
+      if (!(value > 0 && value <= 4096 && (value & (value - 1)) == 0))
+        return unsupported({"derived alignment is not a power of two up to 4096", ""});
+      const auto *prov = spec->getObject("provenance");
+      const auto function = r->getString("function").value_or("").str();
+      llvm::json::Object binding{
+          {"function", function}, {"constant", constant}, {"value", value}, {"include", str("include")},
+          {"configuration_header", llvm::json::Object{{"path", matches[0]}, {"sha256", fs->digests.at(matches[0])}}},
+          {"target", *native}, {"configuration_sha256", configurationDigest},
+          {"mechanisms", llvm::json::Object{{"preprocessor", *preprocessor}, {"constant_expression", *compiled}}},
+          {"provenance", llvm::json::Object(*prov)}};
+      bindingPremises.push_back(
+          function + " alignment " + std::to_string(value) + " bytes is " + constant + ", bound from " + matches[0] +
+          " (sha256 " + fs->digests.at(matches[0]) + ") of " + prov->getString("library")->str() + " at " +
+          prov->getString("revision")->str() + " (" + prov->getString("qualification")->str() +
+          "), evaluated in the configured profile by preprocessing and by constant expression; the published "
+          "guarantee is a trusted behavioural premise: that " + function +
+          " and any custom allocator honour it is not established");
+      bindings.push_back(std::move(binding));
+      (*param)["alignment"] = value;  // lowering receives the bound value
+    }
+    normalizedText = llvm::formatv("{0}", llvm::json::Value(llvm::json::Array(normalized))).str();
+    receipt["alignment_binding"] = llvm::json::Array(bindings);
+    completed("alignment_binding");
+  }
 
   // Admission and configured lowering: the audit plugin's consumer, per function.
   // `verify` binds the normalized file as the qualified route does. `compose` binds
@@ -992,15 +1233,15 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     auto syntax = args;
     syntax.push_back("-fsyntax-only");
     syntax.push_back(*source);
-    auto parsed = compile(syntax, std::make_unique<CorrespondenceAction>([&](ASTContext &ctx) {
+    auto parsed = compile(syntax, std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &pp) {
       correspondenceParse = since(parseStarted);
       parsedCorrespondence = true;
       const auto checkStarted = Clock::now();
-      crust::correspondence::Session session(ctx, *sourceBytes);
+      crust::correspondence::Session session(ctx, *sourceBytes, &pp);
       for (size_t n = 0; n < lowered.size() && !correspondenceRefusal; ++n) {
         llvm::json::Object trace;
         auto outcome = session.check(o.functions[n], lowered[n].ir, rowsFor(n), sha(*sourceBytes),
-                                     o.tracePath.empty() ? nullptr : &trace);
+                                     o.tracePath.empty() ? nullptr : &trace, bindings.empty() ? nullptr : &bindings);
         if (!o.tracePath.empty()) traces[o.functions[n]] = std::move(trace);
         if (outcome.refusal) {
           correspondenceRefusal = Refusal{outcome.refusal->structural
@@ -1095,6 +1336,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     if (l.effect == "consumed_record") trust = l.premises;  // the validated E1-E7 premises, as the qualified route
     llvm::json::Array premises, ensures;
     for (const auto &t : trust) premises.push_back(t);
+    for (const auto &p : bindingPremises) premises.push_back(p);
     premises.push_back("no external interference with tracked allocations");
     for (unsigned k = 0; ensuresFor(l.effect, k); ++k) ensures.push_back(ensuresFor(l.effect, k));
     llvm::json::Object row{{"function", o.functions[n]}, {"effect", l.effect},
@@ -1152,6 +1394,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     required.push_back("composition_binding");
     required.push_back("composition");
   }
+  if (anyDerived) required.push_back("alignment_binding");
   std::string missing;
   for (const char *name : required)
     if (phases.getString(name) != llvm::StringRef("completed")) missing += std::string(" ") + name;

@@ -81,18 +81,19 @@ def canonical(value, names):
 
 
 def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None, containers=None,
-          trace=None):
+          trace=None, binding=None, macros=None, dependencies=None):
     """`trace`, when a dict, receives a reporting-only record of the decision procedure:
     every `need` evaluation in order (obligation, outcome, path context), each path's
     source and graph events, the final binding, and the result or refusal. It changes
     no evaluation, order or verdict."""
     if trace is None:
-        return _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, None)
+        return _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, None,
+                      binding, macros, dependencies)
     names = canonical_ids(ast)
     trace.update(needs=[], paths=[], binding=[], result=None, refused=None)
     try:
         result = _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers,
-                        trace)
+                        trace, binding, macros, dependencies)
     except Exception as error:
         explicit = type(error).__name__ in ("Unsupported", "Violation") or (
             type(error) is ValueError and str(error) in EXPLICIT_REFUSALS or
@@ -119,7 +120,42 @@ def _canonical_trace(trace, names):
         trace["result"] = canonical(trace["result"], names)
 
 
-def _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, trace):
+def macro_table(text):
+    """The correspondence's own reading of a `-dM -E` macro table: {name: (function_like, tokens)}."""
+    table = {}
+    token = re.compile(r"[A-Za-z_]\w*|0[xX][0-9a-fA-F]+[uUlL]*|\d+[uUlL]*|\S")
+    for line in text.splitlines():
+        match = re.match(r"#define ([A-Za-z_]\w*)(\([^)]*\))?(?: (.*))?$", line)
+        if match:
+            table[match.group(1)] = (match.group(2) is not None, token.findall(match.group(3) or ""))
+    return table
+
+
+def macro_constant(table, name, depth=0):
+    """The correspondence's own evaluation of an object-like macro chain to one integer literal
+    (independent of the alignment binding's): None when it is anything else."""
+    if depth > 16 or name not in table or table[name][0]:
+        return None
+    tokens = table[name][1]
+    while len(tokens) >= 2 and tokens[0] == "(" and tokens[-1] == ")":
+        inner, level = tokens[1:-1], 0
+        if any((level := level + (t == "(") - (t == ")")) < 0 for t in inner) or level:
+            break
+        tokens = inner
+    if len(tokens) != 1:
+        return None
+    if re.fullmatch(r"[A-Za-z_]\w*", tokens[0]):
+        return macro_constant(table, tokens[0], depth + 1)
+    match = re.fullmatch(r"(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)([uU]?[lL]{0,2}|[lL]{1,2}[uU])", tokens[0])
+    if not match:
+        return None
+    digits = match.group(1)
+    return int(digits, 16) if digits[:2].lower() == "0x" else int(digits, 8) if len(digits) > 1 and digits[0] == "0" \
+        else int(digits)
+
+
+def _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, trace,
+           binding=None, macros=None, dependencies=None):
     context = ["setup"]
 
     def need(test, message):
@@ -127,6 +163,19 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             trace["needs"].append([message, bool(test), context[0]])
         _need(test, message)
     need(sha(data) == files_sha, "source changed during allocator correspondence")
+    # A derived alignment's binding, checked against this unit independently of the binding
+    # step: the configuration header is the unit's, the constant evaluates (from the unit's own
+    # macro table) to the bound value, and the acquisition declares that value.
+    for bound in binding or ():
+        header = bound["configuration_header"]
+        need(dependencies is not None and dependencies.get(header["path"]) == header["sha256"],
+             "alignment binding configuration header is not the analysed unit's")
+        need(macros is not None and macro_constant(macros(), bound["constant"]) == bound["value"],
+             "alignment binding constant differs from the analysed unit's")
+        rows = [r for r in declarations if r.get("function") == bound["function"] and
+                r.get("effect") == "allocator_acquire"]
+        need(len(rows) == 1 and type((rows[0].get("parameter") or {}).get("alignment")) is int and
+             rows[0]["parameter"]["alignment"] == bound["value"], "declared acquisition alignment differs from its binding")
     decls = {d["id"]: d for d in ast["inner"] if "id" in d}
     confirmed = {}
 

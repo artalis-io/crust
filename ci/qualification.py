@@ -179,6 +179,12 @@ def inventory():
              needs=["build", "llvm"],
              run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit}",
              note="the Python checker's reporting-only trace decides exactly as the frozen reference revision"),
+        dict(id="contracts/derived-alignment", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/derived_alignment/qualification.py --crust {crust} "
+                 "--crust-fault {build}/src/frontend/crust-fault --driver {driver} --lean {lean} --clang {clang} "
+                 "--audit {audit}",
+             note="alignment derived from a public configuration constant: binding, provenance and adversarial "
+                  "controls, native and reference routes in agreement; synthetic, not evidence"),
         dict(id="contracts/native-verified-activation", tier="self-contained", group="contracts", needs=["build"],
              run="python3 tests/contracts/native_route/activation.py --crust {crust} "
                  "--crust-fault {build}/src/frontend/crust-fault",

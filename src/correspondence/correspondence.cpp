@@ -13,6 +13,9 @@
 #include "clang/AST/Expr.h"
 #include "clang/AST/RecordLayout.h"
 #include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/Basic/SourceManager.h"
+#include "clang/Lex/MacroInfo.h"
+#include "clang/Lex/Preprocessor.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/Support/SHA256.h"
 #include "llvm/Support/raw_ostream.h"
@@ -356,7 +359,18 @@ struct Session::Impl {
   NodeIndex index;
   std::map<std::string, std::string> names;  // AST id -> stable name (traces)
 
-  Impl(clang::ASTContext &ctx, std::string source) : ctx(ctx), data(std::move(source)) {
+  // The unit's macro table: name -> (function-like, replacement token spellings).
+  std::map<std::string, std::pair<bool, std::vector<std::string>>> macros;
+
+  Impl(clang::ASTContext &ctx, std::string source, const clang::Preprocessor *pp) : ctx(ctx), data(std::move(source)) {
+    if (pp)
+      for (const auto &m : pp->macros()) {
+        const auto *info = pp->getMacroInfo(m.first);
+        if (!info) continue;
+        std::vector<std::string> tokens;
+        for (const auto &t : info->tokens()) tokens.push_back(pp->getSpelling(t));
+        macros[m.first->getName().str()] = {info->isFunctionLike(), std::move(tokens)};
+      }
     std::string dump;
     llvm::raw_string_ostream out(dump);
     ctx.getTranslationUnitDecl()->dump(out, /*Deserialize=*/false, clang::ADOF_JSON);
@@ -709,7 +723,44 @@ struct Session::Impl {
   }
 
   Outcome check(const std::string &name, const std::string &graph, const Array &declarations,
-                const std::string &filesSha, Object *trace);
+                const std::string &filesSha, Object *trace, const Array *binding);
+  // The correspondence's own evaluation of an object-like macro chain to one integer literal.
+  std::optional<int64_t> macroConstant(const std::string &name, int depth = 0) const {
+    const auto it = macros.find(name);
+    if (depth > 16 || it == macros.end() || it->second.first) return std::nullopt;
+    auto tokens = it->second.second;
+    while (tokens.size() >= 2 && tokens.front() == "(" && tokens.back() == ")") {
+      int level = 0;
+      bool ok = true;
+      for (size_t k = 1; k + 1 < tokens.size(); ++k) {
+        level += tokens[k] == "(";
+        level -= tokens[k] == ")";
+        ok = ok && level >= 0;
+      }
+      if (!ok || level) break;
+      tokens = std::vector<std::string>(tokens.begin() + 1, tokens.end() - 1);
+    }
+    if (tokens.size() != 1) return std::nullopt;
+    static const std::regex identifier("[A-Za-z_][A-Za-z0-9_]*");
+    if (std::regex_match(tokens[0], identifier)) return macroConstant(tokens[0], depth + 1);
+    static const std::regex literal("(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)([uU]?[lL]{0,2}|[lL]{1,2}[uU])");
+    std::smatch m;
+    if (!std::regex_match(tokens[0], m, literal)) return std::nullopt;
+    const std::string digits = m[1];
+    if (digits.size() > 18) return std::nullopt;
+    const bool hexadecimal = digits.size() > 1 && (digits[1] == 'x' || digits[1] == 'X');
+    return static_cast<int64_t>(std::stoll(hexadecimal ? digits.substr(2) : digits, nullptr,
+                                           hexadecimal ? 16 : digits.size() > 1 && digits[0] == '0' ? 8 : 10));
+  }
+  // The snapshot digest of an included file of this unit, by its name as included.
+  std::optional<std::string> includedDigest(const std::string &path) const {
+    const auto &sm = ctx.getSourceManager();
+    for (auto it = sm.fileinfo_begin(); it != sm.fileinfo_end(); ++it) {
+      if (it->first.getName() != path) continue;
+      if (const auto buffer = it->second->getBufferIfLoaded()) return sha(buffer->getBuffer());
+    }
+    return std::nullopt;
+  }
   Outcome composition(const Object &pRow, const std::string &pGraph, const Object &cRow, const std::string &cGraph,
                       const Array &contracts);
 };
@@ -717,7 +768,7 @@ struct Session::Impl {
 // ------------------------------------------------------------------ check
 
 Outcome Session::Impl::check(const std::string &name, const std::string &graph, const Array &declarations,
-                             const std::string &filesSha, Object *trace) {
+                             const std::string &filesSha, Object *trace, const Array *binding) {
   Array needs, pathsTrace;
   std::vector<std::pair<V, V>> bindingTrace;
   std::string context = "setup";
@@ -731,6 +782,25 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
   try {
     if (ast.kind() == Value::Null) structural();
     need(sha(data) == filesSha, "source changed during allocator correspondence");
+    // A derived alignment's binding, checked against this unit independently of the binding
+    // step: the configuration header is the unit's, the constant evaluates (from this parse's
+    // own macro table) to the bound value, and the acquisition declares that value.
+    if (binding)
+      for (const auto &b : *binding) {
+        const auto &header = K(b, "configuration_header");
+        const auto digest = includedDigest(KS(header, "path"));
+        need(digest && *digest == KS(header, "sha256"), "alignment binding configuration header is not the analysed unit's");
+        const auto value = O(b).getInteger("value");
+        const auto constant = macroConstant(KS(b, "constant"));
+        need(value && constant && *constant == *value, "alignment binding constant differs from the analysed unit's");
+        std::vector<const Value *> acquires;
+        for (const auto &r : declarations)
+          if (GS(r, "function") == KS(b, "function") && is(r, "effect", "allocator_acquire")) acquires.push_back(&r);
+        const auto *param = acquires.size() == 1 ? G(*acquires[0], "parameter") : nullptr;
+        const auto *alignment = param ? G(*param, "alignment") : nullptr;
+        need(alignment && alignment->getAsInteger() && *alignment->getAsInteger() == *value,
+             "declared acquisition alignment differs from its binding");
+      }
     // decls = {d["id"]: d for d in ast["inner"] if "id" in d}
     std::map<std::string, const Value *> decls;
     for (const auto &d : inner(ast))
@@ -2592,11 +2662,12 @@ Outcome compositionBinding(Session &session, const Object &producerRow, const st
 
 // ------------------------------------------------------------ public API
 
-Session::Session(clang::ASTContext &ctx, std::string source) : impl(std::make_unique<Impl>(ctx, std::move(source))) {}
+Session::Session(clang::ASTContext &ctx, std::string source, const clang::Preprocessor *pp)
+    : impl(std::make_unique<Impl>(ctx, std::move(source), pp)) {}
 Session::~Session() = default;
 Outcome Session::check(const std::string &function, const std::string &graph, const Array &contracts,
-                       const std::string &sourceSha, Object *trace) {
-  return impl->check(function, graph, contracts, sourceSha, trace);
+                       const std::string &sourceSha, Object *trace, const Array *binding) {
+  return impl->check(function, graph, contracts, sourceSha, trace, binding);
 }
 
 // entry_premises.keys / render / missing / validate

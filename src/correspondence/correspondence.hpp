@@ -22,6 +22,7 @@
 
 namespace clang {
 class ASTContext;
+class Preprocessor;
 }
 
 namespace crust::correspondence {
@@ -42,13 +43,17 @@ struct Outcome {
 class Session {
 public:
   // `source` is the analysed file's exact snapshot bytes.
-  Session(clang::ASTContext &ctx, std::string source);
+  // With `pp`, the session also keeps the unit's macro table (for alignment bindings).
+  Session(clang::ASTContext &ctx, std::string source, const clang::Preprocessor *pp = nullptr);
   ~Session();
   // Allocator-instance providers, exported-record constructions and
   // consumed-record providers. `contracts` are the normalized rows. With a
   // non-null `trace`, the per-obligation record of the decision procedure.
+  // `binding`: derived-alignment bindings to check against this unit (its configuration
+  // header's identity, the constant from its own macro table, the declared alignment).
   Outcome check(const std::string &function, const std::string &graph, const llvm::json::Array &contracts,
-                const std::string &sourceSha, llvm::json::Object *trace = nullptr);
+                const std::string &sourceSha, llvm::json::Object *trace = nullptr,
+                const llvm::json::Array *binding = nullptr);
   // The consumed-record provider's E1-E7 premises (check.py with
   // entry_premises.validate): the formal is read from this session's AST.
   struct Premises premises(const std::string &function, const std::vector<std::string> &trust,
