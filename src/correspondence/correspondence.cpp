@@ -1930,7 +1930,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       bool ok = headers.size() >= 2 && headers[0] == std::vector<std::string>{"crust-ir", "1"} &&
                 headers[1].size() == 3 && headers[1][0] == "scalar_function" &&
                 headers[1][1] == (provider ? "void" : factory ? "pointer" : "int");
-      if (headers.size() >= 2 && headers[1].size() < 3) structural();  // headers[1][2]
+      // The reference evaluates headers[1][2] unconditionally: fewer than two header lines, or a
+      // short second one, is structural there (an index error), and so here.
+      if (headers.size() < 2 || headers[1].size() < 3) structural();
       static const std::set<std::string> common{"crust-ir", "scalar_function", "allocator_instance", "size_bits",
                                                 "extent_literal", "slot", "typed_record", "integer_record",
                                                 "allocator_alignment", "aggregate_storage", "owned_field"};
