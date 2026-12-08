@@ -605,3 +605,21 @@ The factory route is implemented ([../exported-records.md](../exported-records.m
   satisfying `MeetsEntry`.
 - `buf_on_data` (Keel D1–D6), the connection lifecycle (C1–C3) and dispatch
   identity (F7).
+
+## Factory under Keel's published alignment contract (2026-12-08; admitted)
+
+Keel `e987b54d`. The factory's `kl_malloc` alignment is bound from
+`KL_ALLOC_ALIGNMENT` = 8 in Keel's configured header. See
+[keel-alignment-binding.md](keel-alignment-binding.md) §9.
+
+| Measure | Result |
+|---|---|
+| Newly verified production functions | 1 (`kl_http_body_reader_buffer`): `verified_with_trust` with Lean replay, and `native_verified`; macOS arm64 |
+| Newly discharged obligations | F2–F6 (5). The total is **8 of 19**: X1–X3 and F2–F6. |
+| Partial, uncounted | F1 (the validity query is uninterpreted); F7 (designators recorded, dispatch not established) |
+| Composition | Factory to `buf_destroy`: source-bound abstract provider composition, adding no obligation count. See [buffer-reader-lifecycle-assessment.md](buffer-reader-lifecycle-assessment.md) §3. |
+| Trust changes | The published alignment guarantee replaces the hypothetical premise, as a trusted behavioural premise with provenance. Allocator compliance, including custom allocators', is not established. |
+
+The remaining obligations, and the next milestone, are assessed in
+[buffer-reader-lifecycle-assessment.md](buffer-reader-lifecycle-assessment.md).
+

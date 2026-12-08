@@ -338,7 +338,7 @@ dispatch.
    - The value depends on the platform configuration: 8 on arm64 macOS. Each
      production configuration is bound separately.
 
-## 9. Production integration under the published contract (2026-12-07; for review, not committed)
+## 9. Production integration under the published contract (2026-12-07; committed `6c9053b`; inventory admitted 2026-12-08)
 
 **Mechanism.** The generic schema extension of
 [../derived-alignment.md](../derived-alignment.md). It is implemented in both
@@ -419,11 +419,9 @@ run compares against these.
 - No external interference with tracked allocations.
 - **For `buf_destroy`:** the seven entry premises E1–E7, unchanged.
 
-### 9.4 Proposed production evidence inventory
+### 9.4 Production evidence inventory (admitted 2026-12-08, after hosted run 47999145040)
 
-Subject to your review. Nothing is admitted yet.
-
-| Kind | Before | Proposed |
+| Kind | Before | Admitted |
 |---|---|---|
 | Production-function receipts | 4: `stdlib_free`, `buf_destroy` (Keel `10fad33`); `bn_platform_aligned_free`; `trace_destructor` | **5**: the four, plus `kl_http_body_reader_buffer` (Keel `e987b54d`, published contract) |
 | Verified buffer-reader providers | 1 (`buf_destroy`) | **2**: `buf_destroy` (re-verified at `e987b54d`) and the factory |

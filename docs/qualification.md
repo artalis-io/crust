@@ -374,7 +374,7 @@ None for this milestone. Limitations that remain:
 - Same-account and compromised-host threats are detected only by
   reproduction elsewhere.
 
-## Derived alignment and Keel production integration (2026-12-08, local, uncommitted)
+## Derived alignment and Keel production integration (2026-12-08)
 
 These are two separately reviewable changes.
 
@@ -417,13 +417,66 @@ configuration constant.
 - All 64 receipts' compared fields are unchanged. The factory assessment's
   result no longer has its hypothetical `conditional` section.
 
-**Hosted qualification of the activation commit `ce20f0f`: not obtained.**
-GitHub Actions had a major outage. Both runs for `ce20f0f` (47901032094 and
-47929802695) failed to start or stayed queued; a startup failure has no jobs
-and cannot be rerun. The run for `72ea886`, the reproducibility commits,
-passed every job. The activation's hosted qualification needs a new push.
+Committed as `95ea30d` (set A, the schema extension) and `6c9053b` (set B,
+the Keel integration). Each matches the regressed snapshot. Set A was built
+and its check passed on its own.
 
-## `native_verified` activation (2026-12-07, local, uncommitted)
+### Hosted qualification (2026-12-08)
+
+**Qualifying run:** GitHub Actions run **47999145040**. All five jobs passed.
+
+- Commit `dd5c47c`, tree `3176486cbd851f02d074123a6a4524b047d86767`.
+- `dd5c47c` descends from the activation `ce20f0f`, set A `95ea30d` and set B
+  `6c9053b`.
+
+| Job | Result |
+|---|---|
+| static | 2 passed |
+| kernel | CTest 17/17; 1 passed |
+| frontend | separation 70/70; CTest 78/78 and 12/12; 4 passed. Platform tier: 2 Apple-only checks blocked |
+| formal and contracts | **65 passed, 0 failed, 0 blocked**, including `contracts/native-verified-activation` (49) and `contracts/derived-alignment` (22); platform security 1 passed |
+| standalone | `platform/standalone-native-route`: **82/82**. 21 `native_verified` receipts, in image `sha256:306216537a05…` built from `ubuntu:24.04@sha256:168a88cc…c7c391` (pinned by digest). Executable `6cf29fc9…`. |
+
+**Archive digests.** Both the LLVM and Lean archives were verified in each job
+that installs them. The Lean digest is fixed at first observation, not
+publisher-authenticated.
+
+**The activation commit `ce20f0f` itself has no hosted qualification.** Its
+two runs (47901032094, 47929802695) never started, because of the Actions
+outage. Its implementation was qualified as part of the descendant revision
+`dd5c47c` above.
+
+**One fix, test-only, before the qualifying run.** Run 47994570246 at
+`6c9053b` failed one derived-alignment control on Linux. The control's
+"incorrect" target was `x86_64-unknown-linux-gnu`, the runner's own triple.
+`dd5c47c` names a triple that differs on every platform. The binding is
+unchanged.
+
+**Not run on hosted Linux: the production checks.** They are Darwin-only,
+because their receipts are recorded against the macOS SDK and configuration:
+`platform/production-keel-alignment`, the production-function receipts and
+`platform/native-correspondence-interfaces`. Hosted Linux qualifies the
+verification machinery, **not** the Darwin production receipts.
+
+### Production evidence inventory: admitted (2026-12-08)
+
+Authorized after the hosted qualification above. Existing receipts keep
+their historical provenance, and none is reclassified.
+
+| Kind | Count | Receipts, with platform scope |
+|---|---|---|
+| Production-function receipts | **5** | Keel `stdlib_free`, Keel `buf_destroy`, bitnet.c `bn_platform_aligned_free` and OTTO `trace_destructor`, at their recorded pins (Keel `10fad33`), all **macOS arm64** (Clang 22.1.8, SDK headers). Keel `kl_http_body_reader_buffer` at Keel `e987b54d` under the published alignment contract, **macOS arm64**, `darwin-libsystem` configuration (`KL_ALLOC_ALIGNMENT` = 8), `verified_with_trust` (Lean replay accepted) and `native_verified` |
+| Verified buffer-reader providers | **2** | `buf_destroy` (re-verified at `e987b54d`; graph identical to its `10fad33` receipt) and the factory |
+| Buffer-reader obligations discharged | **8 of 19** | X1–X3 and F2–F6. F1 and F7 are partial and uncounted. The composition adds none. |
+| Source-bound production compositions | **1** | Factory to `buf_destroy`, under explicit trusted premises; macOS arm64 |
+| Verified direct C call sequences | 0 | |
+| Verified indirect dispatch | 0 | |
+| Complete production lifecycles | 0 | |
+
+What the composition establishes, and what stays assumed, is set out in
+[production/buffer-reader-lifecycle-assessment.md](production/buffer-reader-lifecycle-assessment.md) §3.
+
+## `native_verified` activation (2026-12-07)
 
 See [native-verified.md](native-verified.md).
 

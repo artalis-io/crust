@@ -391,8 +391,12 @@ qualified on macOS only.
 **Production coverage is narrow.** The canonical inventory reports three
 kinds of production evidence separately:
 
-- **Production function receipts.** Three unmodified release functions from
-  Keel, bitnet.c and OTTO.
+- **Production function receipts.** Five unmodified release functions from
+  Keel, bitnet.c and OTTO (macOS arm64 configurations), including the Keel
+  buffer-reader factory under Keel's published allocator alignment contract.
+- **Source-bound production compositions.** One: the Keel buffer-reader
+  factory to its destructor, under explicit trusted premises. This is not a
+  verified call sequence or a lifecycle.
 - **Production-interface callers.** The allocator-instance Stages A and B.
 - **Complete production lifecycles.** None yet.
 
@@ -402,7 +406,7 @@ In more detail:
   callers written against the real Keel and bitnet.c allocator interfaces,
   not those libraries' own code.
 - **Unmodified production functions.** The general pipeline has Lean-replayed
-  receipts for three single release functions from Keel, bitnet.c and OTTO.
+  receipts for five single release functions from Keel, bitnet.c and OTTO.
   They are checked by the canonical inventory under their recorded macOS
   configuration.
 - **Specialized engines.** Earlier milestones verified parts of Keel's buffer

@@ -1,7 +1,7 @@
 # Alignment derived from a public compile-time configuration constant
 
-Status: **implemented for review; not committed.** This is a contract-schema
-extension. It is generic: nothing in it names a library, a header or a
+Status: **accepted and qualified** (set A, `95ea30d`; hosted run 47999145040).
+This is a contract-schema extension. It is generic: nothing in it names a library, a header or a
 constant.
 
 ## 1. The contract form
@@ -87,6 +87,26 @@ allocator, honour it is not established*.
 
 The two mechanisms are independent evaluations, not independent compiler
 implementations: both use the pinned Clang.
+
+**Established facts and supplied references are separate.** In the receipt's
+`alignment_binding`, these were **established mechanically** by the binding
+in this invocation:
+
+- `value`;
+- `mechanisms` (both evaluations);
+- `configuration_header` (the path and digest observed in the snapshot);
+- `target`;
+- `configuration_sha256`.
+
+`provenance` (library, revision, qualification) is **supplied** by the
+contract and copied verbatim. It cites external qualification references,
+which the binding neither checks nor establishes. Only the header's digest
+ties the two together: the binding checks it equals the contract's pinned
+value.
+
+**A literal alignment** stays a legitimate contract. Its receipt has no
+`alignment_binding` and no binding premise, so it can never stand for a
+mechanically bound public library guarantee.
 
 ## 3. Correspondence
 
