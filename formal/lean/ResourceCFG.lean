@@ -3622,10 +3622,18 @@ private def parseEffect (p : Program) : List String → Option Effect
     | _ => none
   | _ => none
 
+-- A constant operand spans the full unsigned 64-bit range, as the native reader's (M2c): any nonempty
+-- run of decimal digits whose value is at most 2^64 − 1.
+private def wideConstant (w : String) : Option Nat := do
+  guard (!w.isEmpty && w.toList.all Char.isDigit)
+  let n ← w.toNat?
+  guard (n ≤ 18446744073709551615)
+  return n
+
 private def factoryOperand (s : String) : Option Operand :=
   match s.splitOn ":" with
   | ["v",n] => Operand.value <$> natural n
-  | ["c",n] => Operand.const <$> natural n
+  | ["c",n] => Operand.const <$> wideConstant n
   | _ => none
 
 private def factoryCmp : String → Option Cmp
