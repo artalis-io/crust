@@ -175,7 +175,7 @@ refusal. The verified cases also require:
 | A load after a write; `cap` rebound while the child is live | rejected `CR008` |
 | Shared value store | unsupported (authority) |
 | Load of an undeclared member | unsupported |
-| A comparison of entry values | unsupported (M2c) |
+| A comparison of entry values | unsupported in M2b; verified since M2c ([checked-arithmetic.md](checked-arithmetic.md)) |
 | Signed, 32-bit or missing member | unsupported: `entry scalar member differs from its contract` |
 | Owned member as a scalar; relation on an undeclared member; with itself; repeated; relations without scalars; another relation form | refused at the contract |
 
@@ -217,7 +217,7 @@ unchanged.
 
 ## 9. The M2b / M2c boundary
 
-| M2b (this increment) | M2c (not started) |
+| M2b (this increment) | M2c (since implemented: [checked-arithmetic.md](checked-arithmetic.md)) |
 |---|---|
 | Entry symbols for declared `size_t` members; type ranges | The `size_t` formal as a token symbol |
 | Declared relations, recorded as trusted entry premises (E9) | Their use: comparisons and path facts over symbols, with an exact decision procedure implemented natively and in Lean |

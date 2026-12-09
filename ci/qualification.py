@@ -161,6 +161,22 @@ def inventory():
              run="python3 tests/contracts/entry_scalars/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="symbolic scalar entry values and relations (M2b); kernel and Lean verdicts and borrowed return "
                   "states agree"),
+        dict(id="contracts/path-arithmetic-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/path_arithmetic/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="checked size_t arithmetic and comparisons in record providers (M2c): full-width boundary "
+                  "graphs and seeded small-domain cases checked against brute force; kernel and Lean verdicts and "
+                  "return states agree"),
+        dict(id="contracts/path-arithmetic-elimination", tier="self-contained", group="contracts",
+             needs=["lean", "build"],
+             run="python3 tests/contracts/path_arithmetic/elimination.py --kernel {kernel} --lean {lean} "
+                 "--modules {modules}",
+             note="the elimination's limits (M2c): __int128 boundaries, the conservative native/Lean difference, "
+                  "premise and pair limits, malformed rows, and a seeded differential against brute force"),
+        dict(id="contracts/graph-constants", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/path_arithmetic/constants.py --kernel {kernel} --lean {lean} "
+                 "--modules {modules}",
+             note="full-width constant operands (the Lean parser correction): factory and provider comparisons, "
+                  "checked arithmetic, the 32-bit rule and malformed constants decoded or refused identically"),
         dict(id="contracts/exported-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/exported_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="exported-record construction (factory route); hand-written graphs, kernel and Lean must agree"),
@@ -237,6 +253,13 @@ def inventory():
                  "--results {results}/provider_signatures",
              note="record-provider signature fixtures (M2a), both routes, native execution, contract-form refusals, "
                   "corruptions refused by both correspondence checkers with identical traces; not production evidence"),
+        dict(id="contracts/path-arithmetic", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/path_arithmetic/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
+                 "--results {results}/path_arithmetic",
+             note="checked arithmetic fixtures (M2c), both routes, concrete runs under the unsigned-overflow "
+                  "sanitizer, corruptions refused by both correspondence checkers with identical traces; not "
+                  "production evidence"),
         dict(id="contracts/entry-scalars", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/entry_scalars/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "

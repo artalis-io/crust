@@ -40,7 +40,10 @@ may add:
 - in particular, a byte source carries **no** ownership, initialization,
   accessible extent, non-aliasing or length.
 
-**A declared formal may only be discarded** (`(void)len;`). Any other use
+**A declared formal may only be discarded** (`(void)len;`). Since M2c a
+`size` formal may also be a `size_t` operand of comparisons and checked
+arithmetic ([checked-arithmetic.md](checked-arithmetic.md)); a byte source
+stays discard-only. Any other use
 (a comparison, a read through it, a release, an installation, an assignment)
 is refused at its first occurrence: `provider formal NAME outside its admitted
 use (line N)`. Guarantees about these formals would have to come from explicit
