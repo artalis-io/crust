@@ -32,6 +32,8 @@
 #include "clang/AST/RecordLayout.h"
 #include "clang/Frontend/FrontendActions.h"
 #include "clang/Frontend/TextDiagnosticPrinter.h"
+#include "clang/Frontend/Utils.h"
+#include "clang/Lex/PPCallbacks.h"
 #include "clang/Tooling/Tooling.h"
 #include "../kernel/reader.hpp"
 #include "llvm/ADT/ScopeExit.h"
@@ -685,6 +687,58 @@ private:
   MacroTable &out;
 };
 
+// The unit preprocessed without line markers (`-E -P`) and the files it enters (Clang's -M set):
+// the inputs of the location-independent configuration identity (derived_alignment.configuration_identity).
+class PreprocessedIdentityAction : public PreprocessorFrontendAction {
+public:
+  PreprocessedIdentityAction(std::string &text, std::set<std::string> &entered) : text(text), entered(entered) {}
+
+protected:
+  void ExecuteAction() override {
+    auto &ci = getCompilerInstance();
+    auto &pp = ci.getPreprocessor();
+    // Clang's own dependency collection, as -M uses it (system headers included): entered files, files
+    // skipped by include guards, and files probed by __has_include.
+    struct Collect : DependencyCollector {
+      bool needSystemDependencies() override { return true; }
+    };
+    auto collect = std::make_shared<Collect>();
+    collect->attachToPreprocessor(pp);
+    struct Gather : PPCallbacks {
+      Gather(std::shared_ptr<Collect> c, std::set<std::string> &out) : c(std::move(c)), out(out) {}
+      void EndOfMainFile() override {
+        for (const auto &d : c->getDependencies()) out.insert(d);
+      }
+      std::shared_ptr<Collect> c;
+      std::set<std::string> &out;
+    };
+    pp.addPPCallbacks(std::make_unique<Gather>(collect, entered));
+    llvm::raw_string_ostream os(text);
+    DoPrintPreprocessedInput(pp, &os, ci.getPreprocessorOutputOpts());
+  }
+
+private:
+  std::string &text;
+  std::set<std::string> &entered;
+};
+
+// derived_alignment.relative_path: `path` relative to the directory `base`, both absolute.
+std::string relativePath(const std::string &path, const std::string &base) {
+  auto parts = [](const std::string &x) {
+    std::vector<std::string> out;
+    for (auto piece : llvm::split(llvm::StringRef(x), '/'))
+      if (!piece.empty()) out.push_back(piece.str());
+    return out;
+  };
+  const auto p = parts(path), b = parts(base);
+  size_t k = 0;
+  while (k < p.size() && k < b.size() && p[k] == b[k]) ++k;
+  std::string out;
+  for (size_t i = k; i < b.size(); ++i) out += out.empty() ? ".." : "/..";
+  for (size_t i = k; i < p.size(); ++i) out += (out.empty() ? "" : "/") + p[i];
+  return out;
+}
+
 // The configured compiler's layout size of `struct crust_alignment_probe` in a probe unit.
 class ConstantProbeAction : public ASTFrontendAction {
 public:
@@ -1141,6 +1195,82 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     for (const char *k : {"flags", "include_dirs", "absent_include_dirs", "system_dirs", "target"})
       if (profile && profile->get(k)) profileKeys[k] = *profile->get(k);
     const std::string configurationDigest = sha(llvm::formatv("{0}", llvm::json::Value(std::move(profileKeys))).str());
+    // The location-independent semantic configuration identity (version 2) and its provenance.
+    std::string preprocessed;
+    std::set<std::string> entered;
+    {
+      auto pre = args;
+      for (const auto &a : {std::string("-E"), std::string("-P"), *source}) pre.push_back(a);
+      const auto run = compile(pre, std::make_unique<PreprocessedIdentityAction>(preprocessed, entered), fs);
+      if (!fs->refusal.empty()) return unsupported({fs->refusal, "infrastructure"});
+      if (!run.ok) return unsupported({"frozen translation preprocessed unit unavailable", ""});
+    }
+    auto strings = [&](const char *k) {
+      std::vector<std::string> out;
+      if (profile && profile->getArray(k))
+        for (const auto &v : *profile->getArray(k))
+          if (auto x = v.getAsString()) out.push_back(x->str());
+      return out;
+    };
+    const auto includeDirs = strings("include_dirs"), absentDirs = strings("absent_include_dirs"),
+               systemDirs = strings("system_dirs"), flags = strings("flags");
+    std::vector<std::string> rootPaths;
+    std::vector<bool> rootPresent;
+    llvm::json::Array roots;
+    for (const auto &d : includeDirs) {
+      const bool absentRoot = std::find(absentDirs.begin(), absentDirs.end(), d) != absentDirs.end();
+      roots.push_back(llvm::json::Object{{"role", "user"}, {"state", absentRoot ? "absent" : "present"}});
+      rootPaths.push_back(d);
+      rootPresent.push_back(!absentRoot);
+    }
+    for (const auto &d : systemDirs) {
+      roots.push_back(llvm::json::Object{{"role", "system"}, {"state", "present"}});
+      rootPaths.push_back(d);
+      rootPresent.push_back(true);
+    }
+    const std::string sourceReal = realPath(*source).value_or(*source);
+    const std::string sourceDir = llvm::sys::path::parent_path(sourceReal).str();
+    std::vector<std::tuple<int64_t, std::string, std::optional<std::string>>> entries;
+    for (const auto &dependency : entered) {
+      const std::string real = realPath(dependency).value_or(dependency);
+      std::optional<size_t> root;
+      for (size_t i = 0; i < rootPaths.size() && !root; ++i) {
+        if (!rootPresent[i]) continue;
+        std::string base = realPath(rootPaths[i]).value_or(rootPaths[i]);
+        while (base.size() > 1 && base.back() == '/') base.pop_back();
+        if (llvm::StringRef(real).starts_with(base + "/")) root = i;
+      }
+      const std::string base = root ? realPath(rootPaths[*root]).value_or(rootPaths[*root]) : sourceDir;
+      std::optional<std::string> digest;
+      if (fs->digests.count(dependency)) digest = fs->digests.at(dependency);
+      else if (fs->digests.count(real)) digest = fs->digests.at(real);
+      entries.emplace_back(root ? static_cast<int64_t>(*root) : -1, relativePath(real, base), digest);
+    }
+    std::sort(entries.begin(), entries.end(),
+              [](const auto &a, const auto &b) { return std::tie(std::get<0>(a), std::get<1>(a)) <
+                                                        std::tie(std::get<0>(b), std::get<1>(b)); });
+    llvm::json::Array dependencyRows;
+    for (const auto &[root, path, digest] : entries)
+      dependencyRows.push_back(llvm::json::Object{
+          {"root", root < 0 ? llvm::json::Value(nullptr) : llvm::json::Value(root)}, {"path", path},
+          {"sha256", digest ? llvm::json::Value(*digest) : llvm::json::Value(nullptr)}});
+    llvm::json::Array flagRows;
+    for (const auto &f : flags) flagRows.push_back(f);
+    llvm::json::Object components{
+        {"version", 2}, {"compiler", llvm::json::Object{{"llvm", "22.1.8"}, {"target", *native}}},
+        {"flags", std::move(flagRows)}, {"roots", std::move(roots)}, {"dependencies", std::move(dependencyRows)},
+        {"preprocessed_sha256", sha(preprocessed)}};
+    const std::string componentsText = llvm::formatv("{0}", llvm::json::Value(llvm::json::Object(components))).str();
+    llvm::json::Object configurationIdentity{{"version", 2}, {"sha256", sha(componentsText)},
+                                             {"components", std::move(components)}};
+    auto toArray = [](const std::vector<std::string> &v) {
+      llvm::json::Array out;
+      for (const auto &x : v) out.push_back(x);
+      return out;
+    };
+    llvm::json::Object configurationProvenance{{"source", sourceReal}, {"include_dirs", toArray(includeDirs)},
+                                               {"absent_include_dirs", toArray(absentDirs)},
+                                               {"system_dirs", toArray(systemDirs)}};
     for (auto &row : normalized) {
       auto *r = row.getAsObject();
       auto *param = r ? r->getObject("parameter") : nullptr;
@@ -1201,7 +1331,9 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
           {"configuration_header", llvm::json::Object{{"path", matches[0]}, {"sha256", fs->digests.at(matches[0])}}},
           {"target", *native}, {"configuration_sha256", configurationDigest},
           {"mechanisms", llvm::json::Object{{"preprocessor", *preprocessor}, {"constant_expression", *compiled}}},
-          {"provenance", llvm::json::Object(*prov)}};
+          {"provenance", llvm::json::Object(*prov)},
+          {"configuration_identity", llvm::json::Object(configurationIdentity)},
+          {"configuration_provenance", llvm::json::Object(configurationProvenance)}};
       bindingPremises.push_back(
           function + " alignment " + std::to_string(value) + " bytes is " + constant + ", bound from " + matches[0] +
           " (sha256 " + fs->digests.at(matches[0]) + ") of " + prov->getString("library")->str() + " at " +

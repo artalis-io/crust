@@ -24,8 +24,24 @@ passed at that revision.
 
 Steps 2 and 3 require both the Python/Lean route (`verified_with_trust`, Lean
 replay accepted) and the native route (`native_verified`), with identical
-binding records and trusted premises. With `--write`, the receipts are written
-as the committed ones; otherwise they are compared with them.
+binding records and trusted premises.
+
+**Receipts.** Two versions are kept (docs/receipt-reproducibility.md):
+
+- **Version 1 (historical, frozen):** `keel/alignment/*.receipt.json`, committed
+  with 6c9053b. Their `configuration_sha256` digests absolute include
+  directories, so they reproduce only from a checkout at the location they were
+  bound to (`HISTORICAL_LOCATION`). They are compared there, as the version-2
+  fields removed; elsewhere they are reported as location-bound, never failed
+  and never rewritten.
+- **Version 2:** `keel/alignment/v2/<revision>/*.receipt.json` carry the
+  location-independent `configuration_identity` instead (the location-bound
+  digest and the diagnostic provenance removed), and are compared at any
+  location. `migration.json` there ties the two: written only in a run at the
+  bound location in which every historical receipt compared equal.
+
+With `--write`, only the version-2 receipts (and, under that condition, the
+migration record) are written; otherwise they are compared.
 """
 import argparse
 import hashlib
@@ -38,12 +54,15 @@ import tempfile
 from pathlib import Path
 
 PIN = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
+HISTORICAL_REVISION = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"  # the version-1 receipts' revision
 CONFIGURED_SHA256 = "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
 SOURCE = "src/protocols/http/http_body_reader_buffer.c"
 FACTORY, DESTROY = "kl_http_body_reader_buffer", "buf_destroy"
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-COMMITTED = HERE / "keel/alignment"
+COMMITTED = HERE / "keel/alignment"            # version 1: historical, frozen
+HISTORICAL_LOCATION = "/private/tmp/crust-keel-alignment"  # where the version-1 receipts were bound
+VERSIONED = COMMITTED / "v2" / PIN[:12]          # version 2: location-independent
 
 cli = argparse.ArgumentParser(description=__doc__)
 for flag in ("root", "driver", "crust", "kernel", "lean", "clang", "audit", "system", "results"):
@@ -91,7 +110,8 @@ check("the configured header is the one the published contract pins", config_sha
 includes = [configured, root / "include", root / "src"]
 inc = sum((["-I", str(i)] for i in includes), [])
 source = root / SOURCE
-contracts = {"destroy": HERE / "keel/buf_destroy.json", "factory": HERE / "keel/buffer_factory.published.json",
+contracts = {"destroy": HERE / "keel/buf_destroy.json", "factory": HERE / ("keel/buffer_factory.published.json" if PIN == HISTORICAL_REVISION
+                                                  else f"keel/buffer_factory.published.{PIN[:8]}.json"),
              "factory-committed": HERE / "keel/buffer_factory.json"}
 
 
@@ -253,15 +273,105 @@ summary = {"keel_revision": PIN, "keel_configuration": keel_config,
                         for k, v in receipts.items()}}
 opts.results.mkdir(parents=True, exist_ok=True)
 (opts.results / "keel_alignment.json").write_text(json.dumps({**summary, "checks": checks}, indent=1))
-COMMITTED.mkdir(parents=True, exist_ok=True)
+
+
+def project(value, drop):
+    """The receipt with the given keys removed from every alignment binding record."""
+    if isinstance(value, dict):
+        binding = "mechanisms" in value and "constant" in value
+        return {k: project(v, drop) for k, v in value.items() if not (binding and k in drop)}
+    if isinstance(value, list):
+        return [project(v, drop) for v in value]
+    return value
+
+
+def text_of(content):
+    # The checkout's location is not part of a receipt.
+    return json.dumps(content, indent=1, sort_keys=True).replace(str(root), "<keel>") + "\n"
+
+
+def identities(value):
+    found = set()
+    if isinstance(value, dict):
+        if isinstance(value.get("configuration_identity"), dict):
+            found.add(value["configuration_identity"].get("sha256"))
+        for v in value.values():
+            found |= identities(v)
+    elif isinstance(value, list):
+        for v in value:
+            found |= identities(v)
+    return found
+
+
+# Version 1 (historical, frozen): compared only at the bound location; never written.
+at_bound_location = str(root) == HISTORICAL_LOCATION and PIN == HISTORICAL_REVISION
+historical_ok = at_bound_location
 for name, content in summary["receipts"].items():
     path = COMMITTED / f"{name}.receipt.json"
-    # The checkout's location is not part of the receipt.
-    text = json.dumps(content, indent=1, sort_keys=True).replace(str(root), "<keel>") + "\n"
-    if opts.write:
-        path.write_text(text)
+    if at_bound_location:
+        same = path.exists() and path.read_text() == text_of(project(content, {"configuration_identity",
+                                                                              "configuration_provenance"}))
+        historical_ok = historical_ok and same
+        check(f"historical receipt {name} (version 1) equals the committed receipt at its bound location", same)
     else:
-        check(f"receipt {name} equals the committed receipt", path.exists() and path.read_text() == text)
+        why = (f"location-bound (historical): bound to {HISTORICAL_LOCATION}, not compared at {root}"
+               if PIN == HISTORICAL_REVISION else f"historical: revision {HISTORICAL_REVISION[:8]}, kept, not compared "
+                                                  f"at the current pin {PIN[:8]}")
+        checks.append({"check": f"historical receipt {name} (version 1)", "ok": True, "detail": why})
+        print(f"note historical receipt {name} (version 1): {why}")
+
+# Version 2: location-independent, compared everywhere.
+identity = identities(summary["receipts"])
+check("one location-independent configuration identity across the receipts", len(identity) == 1, sorted(identity))
+# Receipts are written only from a run in which every other check passed.
+writable = opts.write and not failures
+if opts.write and failures:
+    check("receipts are written only from a run with no other failure", False, failures)
+if writable:
+    VERSIONED.mkdir(parents=True, exist_ok=True)
+written = {}
+for name, content in summary["receipts"].items():
+    path = VERSIONED / f"{name}.receipt.json"
+    text = text_of(project(content, {"configuration_sha256", "configuration_provenance"}))
+    written[name] = hashlib.sha256(text.encode()).hexdigest()
+    if writable:
+        path.write_text(text)
+    elif not opts.write:
+        check(f"receipt {name} (version 2) equals the committed receipt", path.exists() and path.read_text() == text)
+migration = VERSIONED / "migration.json"
+tree = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD^{tree}"], capture_output=True, text=True).stdout.strip()
+record = {"schema": "crust.receipt-migration/1", "keel_revision": PIN, "keel_tree": tree,
+          "historical": {"version": 1, "directory": "tests/ownership_adoption/keel/alignment",
+                         "bound_location": HISTORICAL_LOCATION,
+                         "receipts": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                      for p in sorted(COMMITTED.glob("*.receipt.json"))}},
+          "version_2": {"directory": str(VERSIONED.relative_to(ROOT)), "configuration_identity": sorted(identity),
+                        "receipts": {f"{k}.receipt.json": v for k, v in sorted(written.items())}},
+          "established_by": "one run at the bound location in which every historical receipt compared equal and "
+                            "the version-2 receipts were produced from the same configuration"}
+if PIN != HISTORICAL_REVISION:
+    # A revision first qualified with version-2 receipts: its provenance record (no migration).
+    configured = json.loads((ROOT / "tests/ownership_adoption/keel" / contracts["factory"].name).read_text())
+    record = {"schema": "crust.receipt-provenance/1", "keel_revision": PIN, "keel_tree": tree,
+              "configuration_identity": sorted(identity), "configured_header_sha256": CONFIGURED_SHA256,
+              "alignment_provenance": next(r["parameter"]["alignment"]["derived"]["provenance"] for r in configured
+                                           if r.get("effect") == "allocator_acquire"),
+              "receipts": {f"{k}.receipt.json": v for k, v in sorted(written.items())},
+              "previous": {"revision": HISTORICAL_REVISION,
+                           "files": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for p in sorted([*COMMITTED.glob("*.receipt.json"),
+                                                      *(COMMITTED / "v2" / HISTORICAL_REVISION[:12]).glob("*.json")])}}}
+    migration = VERSIONED / "provenance.json"
+if writable:
+    if historical_ok or PIN != HISTORICAL_REVISION:
+        migration.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+    else:
+        check("the migration record is written only at the bound location, with the historical receipts equal",
+              migration.exists(), str(root))
+elif not opts.write:
+    recorded = json.loads(migration.read_text()) if migration.exists() else None
+    check(f"the {migration.stem} record matches: historical receipts unchanged, the same identity and version-2 "
+          "receipts", recorded == record, {"recorded": bool(recorded)})
 if failures:
     raise SystemExit(f"{len(failures)} Keel alignment integration checks failed")
 print("Keel production integration under the published alignment contract: verified by both routes")

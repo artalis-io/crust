@@ -365,10 +365,14 @@ def main():
                     if derived_rows:
                         unit_dependencies = tx.unit_dependencies(source)
                         unit_macros = derived_alignment.parse_macros(tx.unit_macros(source))
+                        identity = derived_alignment.configuration_identity(
+                            tx.profile, str(source), unit_dependencies, tx.files,
+                            hashlib.sha256(tx.unit_preprocessed(source)).hexdigest())
                         bindings = [derived_alignment.bind(r, target=tx.profile["target"], profile=tx.profile,
                                                            dependencies=unit_dependencies, digests=tx.files,
                                                            macros=unit_macros,
-                                                           constant_expression=tx.constant_layout)
+                                                           constant_expression=tx.constant_layout,
+                                                           identity=identity)
                                     for r in derived_rows]
                         normalized_rows = derived_alignment.bound_rows(normalized_rows, bindings)
                         BINDINGS[:] = bindings

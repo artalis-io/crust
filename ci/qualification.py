@@ -216,6 +216,13 @@ def inventory():
              needs=["build", "llvm"],
              run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit}",
              note="the Python checker's reporting-only trace decides exactly as the frozen reference revision"),
+        dict(id="contracts/configuration-identity", tier="self-contained", group="contracts",
+             needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/derived_alignment/relocation.py --crust {crust} --driver {driver} "
+                 "--lean {lean} --clang {clang}",
+             note="location-independent configuration identity (version 2): one identity for a tree at three "
+                  "locations; reordered roots, substituted or relocated headers, roles, absent roots, definitions "
+                  "and path-sensitive preprocessing distinguished; both routes agree"),
         dict(id="contracts/derived-alignment", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/derived_alignment/qualification.py --crust {crust} "
                  "--crust-fault {build}/src/frontend/crust-fault --driver {driver} --lean {lean} --clang {clang} "

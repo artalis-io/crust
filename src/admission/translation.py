@@ -455,6 +455,16 @@ class Translation:
             raise ValueError("frozen translation dependencies unavailable")
         return dependency_paths(run.stdout.decode())
 
+    def unit_preprocessed(self, source):
+        """The analysed unit preprocessed without line markers (`-E -P`), over the snapshot: what the
+        compiler proper receives. Path-sensitive expansions (__FILE__, ...) stay in it."""
+        source = Path(source).resolve(strict=True)
+        args = [*self.compile_args(), "-E", "-P", str(source)]
+        run = subprocess.run(args, cwd=self.work, env=self.env, capture_output=True, timeout=60)
+        if run.returncode:
+            raise ValueError("frozen translation preprocessed unit unavailable")
+        return run.stdout
+
     def unit_macros(self, source):
         """The analysed unit's macro table at its end (`-dM -E`), over the snapshot."""
         source = Path(source).resolve(strict=True)

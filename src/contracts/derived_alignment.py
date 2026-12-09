@@ -36,6 +36,7 @@ not prove that an allocator honours it.
 """
 import hashlib
 import json
+import os
 import re
 
 from schema import Unsupported
@@ -74,6 +75,54 @@ def validate(alignment):
     if not ok:
         refuse("malformed derived alignment contract")
     return spec
+
+
+def relative_path(path, base):
+    """`path` relative to the directory `base`, both absolute and normalized: the common leading
+    components removed, `..` for each remaining component of `base` (the native route computes the
+    same). A path under `base` has no `..`."""
+    p = [c for c in path.split("/") if c]
+    b = [c for c in base.split("/") if c]
+    k = 0
+    while k < len(p) and k < len(b) and p[k] == b[k]:
+        k += 1
+    return "/".join([".."] * (len(b) - k) + p[k:])
+
+
+def configuration_identity(profile, source, dependencies, digests, preprocessed_sha256):
+    """The location-independent semantic configuration identity (version 2) and its diagnostic
+    provenance. See docs/receipt-reproducibility.md.
+
+    The identity keeps what decides the unit's C semantics: the compiler and effective target, the
+    flags verbatim, the search roots in order with their role and presence, every actual dependency
+    by the first present root (in search order) containing it with its path relative to that root
+    (relative to the source's directory when no root contains it) and its contents, and the digest
+    of the unit preprocessed without line markers, which records every preprocessing decision and
+    keeps path-sensitive expansions (so a unit using them stays location-bound). Absolute paths go
+    only into the provenance, which is not hashed."""
+    absent = set(profile["absent_include_dirs"])
+    roots = [{"role": "user", "state": "absent" if d in absent else "present"} for d in profile["include_dirs"]] + \
+            [{"role": "system", "state": "present"} for _ in profile["system_dirs"]]
+    paths = list(profile["include_dirs"]) + list(profile["system_dirs"])
+    source = os.path.realpath(source)
+    entries = []
+    for dependency in dependencies:
+        real = os.path.realpath(dependency)
+        root = next((i for i, d in enumerate(paths) if roots[i]["state"] == "present" and
+                     real.startswith(os.path.realpath(d).rstrip("/") + "/")), None)
+        base = os.path.realpath(paths[root]) if root is not None else os.path.dirname(source)
+        entries.append({"root": root, "path": relative_path(real, base),
+                        "sha256": digests.get(dependency) or digests.get(real)})
+    entries.sort(key=lambda e: (-1 if e["root"] is None else e["root"], e["path"]))
+    components = {"version": 2, "compiler": {"llvm": "22.1.8", "target": profile["target"]},
+                  "flags": list(profile["flags"]), "roots": roots, "dependencies": entries,
+                  "preprocessed_sha256": preprocessed_sha256}
+    identity = {"version": 2, "sha256": hashlib.sha256(json.dumps(components, sort_keys=True, separators=(",", ":"))
+                                                       .encode()).hexdigest(), "components": components}
+    provenance = {"source": source, "include_dirs": list(profile["include_dirs"]),
+                  "absent_include_dirs": list(profile["absent_include_dirs"]),
+                  "system_dirs": list(profile["system_dirs"])}
+    return identity, provenance
 
 
 def configuration_digest(profile):
@@ -126,7 +175,7 @@ def configuration_header(spec, dependencies, digests):
     return matches[0]
 
 
-def bind(row, *, target, profile, dependencies, digests, macros, constant_expression):
+def bind(row, *, target, profile, dependencies, digests, macros, constant_expression, identity=None):
     """The binding record of one derived row.
 
     `dependencies` are the analysed unit's actual dependency paths and `digests` their snapshot
@@ -154,7 +203,8 @@ def bind(row, *, target, profile, dependencies, digests, macros, constant_expres
             "include": spec["include"], "configuration_header": {"path": header, "sha256": digests[header]},
             "target": target, "configuration_sha256": configuration_digest(profile),
             "mechanisms": {"preprocessor": preprocessor, "constant_expression": compiled},
-            "provenance": spec["provenance"]}
+            "provenance": spec["provenance"],
+            **({"configuration_identity": identity[0], "configuration_provenance": identity[1]} if identity else {})}
 
 
 def premise(binding):
