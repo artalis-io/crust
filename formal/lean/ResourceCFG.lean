@@ -164,13 +164,206 @@ theorem separate_no_common_byte (h : separate a na b nb = true)
     (left : a ≤ i ∧ i < a + na) : ¬(b ≤ i ∧ i < b + nb) := by
   rw [separate_iff] at h; omega
 
+namespace Affine
+
+-- A row is [constant, c1, ..., cn] and asserts constant + Σ ci*xi ≤ 0.
+-- Integer atoms may denote arbitrary non-affine computations so long as all
+-- appearances of an atom denote the same mathematical value on this path.
+def dot : List Int → (Nat → Int) → Int
+  | [], _ => 0
+  | c :: rest, env => c * env 0 + dot rest (fun i => env (i+1))
+
+private def plus : List Int → List Int → List Int
+  | [], b => b
+  | a :: as', [] => a :: as'
+  | a :: as', b :: bs => (a+b) :: plus as' bs
+
+private def scale (w : Nat) (cs : List Int) := cs.map fun c => (w : Int) * c
+
+def weighted : List (Nat × List Int) → List Int
+  | [] => []
+  | (w,cs) :: rest => plus (scale w cs) (weighted rest)
+
+private theorem dot_plus (a b : List Int) (env : Nat → Int) :
+    dot (plus a b) env = dot a env + dot b env := by
+  induction a generalizing b env with
+  | nil => simp [plus,dot]
+  | cons c cs ih =>
+    cases b <;> simp [plus,dot,ih,Int.add_mul,Int.add_comm,Int.add_left_comm,Int.add_assoc]
+
+private theorem dot_scale (cs : List Int) (w : Nat) (env : Nat → Int) :
+    dot (scale w cs) env = (w : Int) * dot cs env := by
+  induction cs generalizing env with
+  | nil => simp [scale,dot]
+  | cons c cs ih =>
+    simp only [scale,List.map_cons,dot] at *
+    rw [ih]
+    simp [Int.mul_add,Int.mul_assoc]
+
+private theorem nonpositive (system : List (Nat × List Int)) (env : Nat → Int)
+    (premises : ∀ entry ∈ system, dot entry.2 env ≤ 0) : dot (weighted system) env ≤ 0 := by
+  induction system with
+  | nil => simp [weighted,dot]
+  | cons pair rest ih =>
+    rcases pair with ⟨w,cs⟩
+    rw [weighted,dot_plus,dot_scale]
+    have h := premises (w,cs) (by simp)
+    exact Int.add_nonpos (Int.mul_nonpos_of_nonneg_of_nonpos (by omega) h)
+      (ih (fun e mem => premises e (by simp [mem])))
+
+private theorem dot_zero (cs : List Int) (env : Nat → Int) (zero : cs.all (· == 0) = true) :
+    dot cs env = 0 := by
+  induction cs generalizing env with
+  | nil => rfl
+  | cons c cs ih =>
+    simp at zero
+    simp [dot,zero.1,ih _ (by simpa using zero.2)]
+
+def contradiction (system : List (Nat × List Int)) : Bool :=
+  match weighted system with
+  | [] => false
+  | c :: cs => decide (0 < c) && cs.all (· == 0)
+
+-- The checker knows no elimination heuristic. Acceptance means these rows
+-- cannot all hold, including for valuations never enumerated by the producer.
+theorem contradiction_sound (valid : contradiction system = true) (env : Nat → Int) :
+    ¬ (∀ entry ∈ system, dot entry.2 (fun | 0 => 1 | n+1 => env n) ≤ 0) := by
+  intro hs
+  have bound := nonpositive _ _ hs
+  cases h : weighted system with
+  | nil => simp [contradiction,h] at valid
+  | cons c cs =>
+    have facts : 0 < c ∧ cs.all (· == 0) = true := by
+      simpa only [contradiction,h,Bool.and_eq_true,decide_eq_true_eq] using valid
+    simp [h,dot,dot_zero cs _ facts.2] at bound
+    omega
+
+private def parseSystem (words : List String) : Option (List (Nat × List Int)) := do
+  let ns :: ms :: data := words | none
+  guard (ns.length ≤ 3 && ms.length ≤ 3)
+  let n ← ns.toNat?
+  let m ← ms.toNat?
+  guard (n ≤ 128 && 0 < m && m ≤ 512 && data.length == m + m*(n+1))
+  guard (data.all (fun w => w.length ≤ 155))
+  let weights ← (data.take m).mapM String.toNat?
+  let mut coeffs := data.drop m
+  let mut entries := []
+  for weight in weights do
+    let row ← (coeffs.take (n+1)).mapM String.toInt?
+    entries := (weight,row) :: entries
+    coeffs := coeffs.drop (n+1)
+  return entries.reverse
+
+def checkFile (text : String) : Option (List Bool) := do
+  guard (text.utf8ByteSize ≤ 8388608)
+  let "affine_rows 1" :: lines := text.trimRight.splitOn "\n" | none
+  guard (!lines.isEmpty && lines.length ≤ 4096)
+  return lines.map fun line =>
+    line.utf8ByteSize ≤ 1048576 && (parseSystem (line.splitOn " ")).any contradiction
+
+end Affine
+
 end CInt
+
+namespace GraphArithmetic
+open CInt
+
+-- All coefficients refer to the entry scalar symbols of this function.
+-- The constant is column zero. Only nonnegative combinations of premises
+-- participate in infeasibility proofs.
+abbrev Row := List Int
+abbrev Context := List Row
+private def combine (a : Int) (x : Row) (b : Int) (y : Row) :=
+  x.zipWith (fun i j => a*i+b*j) y
+private def adjust (x : Row) (v : Int) := x.modify 0 (· + v)
+private def constant (n : Nat) (v : Int) : Row := v :: List.replicate n 0
+private def const? (r : Row) := if r.tail.all (· == 0) then r.head? else none
+
+private structure Derived where
+  row : Row
+  weights : List Int
+
+private def discover (premises : Context) : Option (List Nat) := Id.run do
+  let m := premises.length
+  if m > 96 then return none
+  let mut rs := premises.zipIdx.map fun (r,i) =>
+    Derived.mk r ((List.replicate m (0:Int)).set i 1)
+  let n := (premises.head?.getD []).length
+  for j in [1:n+1] do
+    if let some d := rs.find? (fun r => (const? r.row).any (· > 0)) then
+      return some (d.weights.map Int.toNat)
+    if j == n then return none
+    let pos := rs.filter fun d => d.row[j]! > (0:Int)
+    let neg := rs.filter fun d => d.row[j]! < (0:Int)
+    rs := rs.filter fun d => d.row[j]! == (0:Int)
+    if pos.length*neg.length > 1024 then return none
+    for p in pos do
+      for q in neg do
+        let a := -q.row[j]!
+        let b := p.row[j]!
+        let row := combine a p.row b q.row
+        if row.all (fun c => c.natAbs < 2^512) &&
+            !(const? row).any (· ≤ 0) && !rs.any (·.row == row) then
+          rs := ⟨row,combine a p.weights b q.weights⟩ :: rs
+  return none
+
+def close (premises : Context) : Bool :=
+  (discover premises).any fun weights => Affine.contradiction (weights.zip premises)
+
+def value (r : Row) (env : Nat → Int) : Int :=
+  Affine.dot r (fun | 0 => 1 | n+1 => env n)
+
+def Holds (ctx : Context) (env : Nat → Int) : Prop :=
+  ∀ r ∈ ctx, value r env ≤ 0
+
+theorem close_sound (h : close ctx = true) : ¬ Holds ctx env := by
+  intro valid
+  cases hd : discover ctx with
+  | none => simp [close,hd] at h
+  | some ws =>
+    have bad : Affine.contradiction (ws.zip ctx) = true := by simpa [close,hd] using h
+    apply Affine.contradiction_sound bad env
+    intro pair member
+    exact valid pair.2 (List.of_mem_zip member).2
+
+private def entails (ctx : Context) (r : Row) : Bool :=
+  match const? r with
+  | some c => decide (c ≤ 0)
+  | none => close (adjust (r.map Neg.neg) 1 :: ctx)
+
+private theorem dot_neg (r : Row) (env : Nat → Int) :
+    Affine.dot (r.map Neg.neg) env = -Affine.dot r env := by
+  induction r generalizing env with
+  | nil => simp [Affine.dot]
+  | cons c cs ih => simp [Affine.dot,ih,Int.neg_mul]; omega
+
+theorem entails_sound {r : Row} (nonempty : r ≠ []) (h : entails ctx r = true)
+    (valid : Holds ctx env) : value r env ≤ 0 := by
+  cases r with
+  | nil => contradiction
+  | cons c cs =>
+    by_cases zero : cs.all (· == 0) = true
+    · have h' : c ≤ 0 := by simpa [entails,const?,zero] using h
+      simpa [value,Affine.dot,Affine.dot_zero cs _ zero] using h'
+    · have impossible : close (adjust ((c::cs).map Neg.neg) 1 :: ctx) = true := by
+        simpa [entails,const?,zero] using h
+      apply Classical.byContradiction
+      intro bad
+      apply close_sound impossible (env := env)
+      intro row member
+      rcases List.mem_cons.mp member with eq | inside
+      · subst row
+        simp [adjust,value,Affine.dot,dot_neg] at bad ⊢
+        omega
+      · exact valid _ inside
+
+end GraphArithmetic
 
 
 -- In a closed ownership store, slots name the current resource only while
 -- it is live. Function proofs that carry content evidence across transitions
 -- also thread AllocationHistory. Numeric addresses never name lifetimes.
-inductive Kind | owner | loan | allocator | symbol | extent | view deriving DecidableEq, Repr
+inductive Kind | owner | loan | allocator | symbol | extent | view | facts deriving DecidableEq, Repr
 abbrev Family := Option Slot
 structure Window where
   offset : Nat
@@ -193,6 +386,10 @@ inductive Binding
   -- (an extent literal or an input token). It carries no obligation and, unlike a
   -- package metadata cell (`extent`), no arithmetic key.
   | value (k : Slot)
+  -- The path facts of a record provider (M2c): affine rows `c + Σ aᵢ·xᵢ ≤ 0` over symbol slots
+  -- (`GraphArithmetic.Row`, column i+1 is slot i), established on this path: comparison
+  -- outcomes and the definitions of checked results. It carries no obligation.
+  | facts (rows : List (List Int))
   deriving DecidableEq, Repr
 abbrev Store := List Binding
 inductive AllocationName
@@ -263,6 +460,8 @@ inductive CallArgument
 inductive PointerValue | null | nonnull
   deriving DecidableEq, BEq, Repr
 
+-- A target-width unsigned comparison or arithmetic operand: a scalar local or a constant.
+inductive Operand | value (s : Slot) | const (n : Nat) deriving DecidableEq, Repr
 inductive Effect
   | alloc (atSlot : Slot) | move (src dst : Slot) | destroy (src : Slot) (via : Family)
   | callLocal (entry : Nat) (arguments : List CallArgument)
@@ -314,12 +513,15 @@ inductive Effect
   -- A record provider's read of a symbolic scalar member into a scalar local (M2b). Like a
   -- descriptor load it names the symbol it claims the member holds, and the claim is checked.
   | loadValue (v loan : Slot) (record member : Nat) (symbol : Slot)
+  -- Checked unsigned addition or subtraction of a record provider (M2c): the local `v` denotes the
+  -- fresh symbol `d`, defined as `a + b` or `a - b`, once the path facts establish that the result
+  -- is representable (no wrap).
+  | valueArith (add : Bool) (v : Slot) (a b : Operand) (d : Slot)
   | storeFunction (owner : Slot) (record member id : Nat)
   deriving DecidableEq, Repr
 inductive Exit | scalar (value : CInt.Expr) | plain | null | package (parent : Slot) | projected (src : Slot) (via : Family)
   | exported (root : Slot) deriving DecidableEq, Repr
 -- A target-width unsigned comparison operand: a scalar local or a constant.
-inductive Operand | value (s : Slot) | const (n : Nat) deriving DecidableEq, Repr
 inductive Cmp | gt | ge | lt | le | eq | ne deriving DecidableEq, Repr
 inductive FailureEffect | preserve | consume deriving DecidableEq, BEq, Repr
 inductive Term
@@ -501,6 +703,10 @@ structure Program where
   -- Further provider formals after the receiver (M2a), in signature order: ordinal and kind
   -- (`size` or `byte_source`). Declared only: no slot, value or region is bound to them.
   providerInputs : List (Nat × String) := []
+  -- Path arithmetic (M2c): the slot holding the path facts, and the `size` formals bound to scalar
+  -- locals denoting fresh symbols (ordinal, local, symbol).
+  factsSlot : Option Slot := none
+  inputValues : List (Nat × Slot × Slot) := []
   -- Exported-record construction: a pointer result (NULL or the export), input
   -- tokens with their conversion width, owned-field extent members and the exit.
   pointerResult : Bool := false
@@ -524,7 +730,7 @@ inductive Outcome | next (targets : List Fact) | leave (result : Exit)
 
 -- A metadata cell can retain its symbolic byte value after destruction. It
 -- contributes no outstanding capability and cannot be used as an owner place.
-def vacant : Binding → Bool | .empty | .null | .extent _ | .designates _ | .range _ _ | .value _ => true | _ => false
+def vacant : Binding → Bool | .empty | .null | .extent _ | .designates _ | .range _ _ | .value _ | .facts _ => true | _ => false
 def owner : Binding → Bool | .owner _ | .sized _ _ | .bytes .. => true | _ => false
 -- The instance currently designated by an allocator descriptor slot.
 def designated (p : Program) (s : Store) (d : Slot) : Option Slot :=
@@ -709,6 +915,143 @@ def releaseResource (p : Program) (s : Store) (src : Slot) (via : Family) : Opti
            permitted s src false)
     return (relocate (clearFields p s src) src none).set src .empty
 
+/-! ### Path arithmetic of record providers (M2c)
+
+A row `[c, a₀, a₁, …]` asserts `c + Σ aᵢ·xᵢ ≤ 0`, where `xᵢ` is the mathematical (integer) value
+of the symbol in slot `i` (`GraphArithmetic.value r env`, with `env i` that value). Every row has
+width `p.slots.length + 1`. The facts available at a program point are:
+
+* the path facts in the facts slot (comparison outcomes; definitions of checked results);
+* the range of every symbol bound in the store (`lo ≤ x ≤ hi`);
+* the declared entry relations (`a ≤ b`), and a conditional one (`x > 0 ⇒ a ≤ b`) only when its
+  condition `x ≥ 1` is itself established from the others.
+
+A goal row is established when the negated goal together with these facts is infeasible by
+Fourier–Motzkin elimination with a checked certificate (`GraphArithmetic.close`, `close_sound`).
+Machine arithmetic is never assumed: an unsigned addition or subtraction is admitted only when its
+mathematical result is established to lie in `[0, 2^bits − 1]`; it then equals the C result. -/
+
+def rowWidth (p : Program) : Nat := p.slots.length + 1
+-- The constant `c`, and the variable `x_k` (coefficient 1 at column k+1).
+def rowConst (p : Program) (c : Int) : GraphArithmetic.Row := c :: List.replicate p.slots.length 0
+def rowUnit (p : Program) (k : Slot) : GraphArithmetic.Row :=
+  0 :: (List.replicate p.slots.length (0 : Int)).set k 1
+def rowAdd (x y : GraphArithmetic.Row) : GraphArithmetic.Row := x.zipWith (· + ·) y
+def rowScale (c : Int) (x : GraphArithmetic.Row) : GraphArithmetic.Row := x.map (c * ·)
+def rowSub (x y : GraphArithmetic.Row) : GraphArithmetic.Row := rowAdd x (rowScale (-1) y)
+
+-- The linear value of an operand: a constant, an extent literal, or a ranged symbol.
+def operandRow (p : Program) (s : Store) : Operand → Option GraphArithmetic.Row
+  | .const n => some (rowConst p n)
+  | .value v => do
+    guard (p.slots[v]? == some .extent)
+    let k ← localSymbol p s v
+    match p.literals.lookup k with
+    | some n => some (rowConst p n)
+    | none => match s[k]? with
+      | some (.range _ _) => some (rowUnit p k)
+      | _ => none
+
+-- `lo ≤ x ≤ hi` for every symbol bound to a range in the store.
+def rangeRows (p : Program) (s : Store) : List GraphArithmetic.Row :=
+  s.zipIdx.flatMap fun (b,k) => match b with
+    | .range lo hi => [rowSub (rowConst p lo) (rowUnit p k), rowSub (rowUnit p k) (rowConst p hi)]
+    | _ => []
+
+-- The entry symbol of a declared scalar member.
+def entrySymbol (p : Program) (member : Nat) : Option Slot :=
+  p.entryRecord.bind fun e => e.scalars.lookup member
+
+-- Unconditional entry relations `a ≤ b`, and conditional ones `(x ≥ 1, a ≤ b)`.
+def relationRows (p : Program) : List GraphArithmetic.Row :=
+  (p.entryRecord.map (·.relations)).getD [] |>.filterMap fun r => match r with
+    | .le a b => do return rowSub (rowUnit p (← entrySymbol p a)) (rowUnit p (← entrySymbol p b))
+    | .leIfPositive .. => none
+def conditionalRows (p : Program) : List (GraphArithmetic.Row × GraphArithmetic.Row) :=
+  (p.entryRecord.map (·.relations)).getD [] |>.filterMap fun r => match r with
+    | .leIfPositive x a b => do
+      return (rowSub (rowConst p 1) (rowUnit p (← entrySymbol p x)),
+              rowSub (rowUnit p (← entrySymbol p a)) (rowUnit p (← entrySymbol p b)))
+    | .le .. => none
+
+-- A goal row `r` (`value r ≤ 0`) follows from `ctx`: it is a nonpositive constant, or adding its
+-- negation `1 − r ≤ 0` makes `ctx` infeasible.
+-- `value r ≥ 1`, i.e. `1 − value r ≤ 0`: the negation of the goal `value r ≤ 0` over the integers.
+def negatedGoal : GraphArithmetic.Row → GraphArithmetic.Row
+  | c :: cs => (1 - c) :: cs.map Neg.neg
+  | [] => [1]
+
+def pathEntails (ctx : GraphArithmetic.Context) (r : GraphArithmetic.Row) : Bool :=
+  (match r with
+   | c :: cs => cs.all (· == 0) && decide (c ≤ 0)
+   | [] => false) ||
+  GraphArithmetic.close (negatedGoal r :: ctx)
+
+theorem pathEntails_sound {ctx r env} (h : pathEntails ctx r = true) (valid : GraphArithmetic.Holds ctx env) :
+    GraphArithmetic.value r env ≤ 0 := by
+  unfold pathEntails at h
+  rcases Bool.or_eq_true_iff.mp h with constant | infeasible
+  · cases r with
+    | nil => simp at constant
+    | cons c cs =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at constant
+      simp [GraphArithmetic.value, CInt.Affine.dot, CInt.Affine.dot_zero cs _ constant.1, constant.2]
+  · rcases (show 0 < GraphArithmetic.value r env ∨ GraphArithmetic.value r env ≤ 0 by omega) with pos | nonpos
+    · exfalso
+      apply GraphArithmetic.close_sound infeasible (env := env)
+      intro row member
+      rcases List.mem_cons.mp member with eq | inside
+      · subst row
+        cases r with
+        | nil => simp [GraphArithmetic.value, CInt.Affine.dot] at pos
+        | cons c cs =>
+          simp [negatedGoal, GraphArithmetic.value, CInt.Affine.dot, GraphArithmetic.dot_neg] at pos ⊢
+          omega
+      · exact valid _ inside
+    · exact nonpos
+
+-- The facts available at a point: path facts, symbol ranges, unconditional relations, and each
+-- conditional relation whose condition is established from those.
+def pathContext (p : Program) (s : Store) (rows : List GraphArithmetic.Row) : GraphArithmetic.Context :=
+  let base := rows ++ rangeRows p s ++ relationRows p
+  base ++ (conditionalRows p).filterMap fun (cond, row) => if pathEntails base cond then some row else none
+
+-- The premises a valuation must satisfy: the base facts, and every conditional relation as an
+-- implication. Then every row of the context holds.
+theorem pathContext_sound {p s rows env}
+    (base : GraphArithmetic.Holds (rows ++ rangeRows p s ++ relationRows p) env)
+    (conditional : ∀ cr ∈ conditionalRows p, GraphArithmetic.value cr.1 env ≤ 0 → GraphArithmetic.value cr.2 env ≤ 0) :
+    GraphArithmetic.Holds (pathContext p s rows) env := by
+  intro r member
+  unfold pathContext at member
+  rcases List.mem_append.mp member with inBase | activated
+  · exact base r inBase
+  · obtain ⟨⟨cond, row⟩, mem, sel⟩ := List.mem_filterMap.mp activated
+    by_cases e : pathEntails (rows ++ rangeRows p s ++ relationRows p) cond = true
+    · simp only [e, if_true, Option.some.injEq] at sel
+      subst sel
+      exact conditional _ mem (pathEntails_sound e base)
+    · have e' : ¬ pathEntails (rows ++ (rangeRows p s ++ relationRows p)) cond = true := by
+        simpa [List.append_assoc] using e
+      simp [e'] at sel
+
+-- The obligation of a checked operation: `a + b ≤ 2^bits − 1`, or `b ≤ a`.
+def arithGoal (p : Program) (add : Bool) (bits : Nat) (ra rb : GraphArithmetic.Row) : GraphArithmetic.Row :=
+  if add then rowSub (rowAdd ra rb) (rowConst p (2 ^ bits - 1)) else rowSub rb ra
+
+-- The rows added by a comparison outcome `l op r` (≠ adds none).
+def compareRows (p : Program) (op : Cmp) (rl rr : GraphArithmetic.Row) : List GraphArithmetic.Row :=
+  let d := rowSub rl rr
+  match op with
+  | .gt => [rowAdd (rowScale (-1) d) (rowConst p 1)]
+  | .ge => [rowScale (-1) d]
+  | .lt => [rowAdd d (rowConst p 1)]
+  | .le => [d]
+  | .eq => [d, rowScale (-1) d]
+  | .ne => []
+def Cmp.negate : Cmp → Cmp
+  | .gt => .le | .le => .gt | .ge => .lt | .lt => .ge | .eq => .ne | .ne => .eq
+
 def apply (p : Program) (s : Store) : Effect → Option Store
   | .sliceRead child loan off len _ => do
     guard (sliceOrigin p child loan off len && s[loan]? == some (.loan .shared child) &&
@@ -768,6 +1111,20 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     guard (p.exitRecord.isSome && p.slots[v]? == some .extent && p.slots[t]? == some .symbol &&
            s[t]? == some .empty && v != t)
     return (s.set t (.range 0 (2 ^ bits - 1))).set v (.value t)
+  | .valueArith add v a b d => do
+    -- A checked unsigned addition or subtraction: its result is established representable from
+    -- the facts at this point; the fresh symbol `d` is then defined by it.
+    let f ← p.factsSlot
+    let some (.facts rows) := s[f]? | none
+    let bits ← p.sizeBits
+    let ra ← operandRow p s a
+    let rb ← operandRow p s b
+    guard (pathEntails (pathContext p s rows) (arithGoal p add bits ra rb))
+    guard (p.slots[v]? == some .extent && p.slots[d]? == some .symbol && s[d]? == some .empty &&
+           v != d && f != d && f != v)
+    let result := if add then rowAdd ra rb else rowSub ra rb
+    let defs := [rowSub (rowUnit p d) result, rowSub result (rowUnit p d)]
+    return ((s.set d (.range 0 (2 ^ bits - 1))).set v (.value d)).set f (.facts (rows ++ defs))
   | .loadValue v loan _ _ k => do
     -- The local denotes the claimed entry symbol (the claim is checked on the history).
     guard (p.slots[v]? == some .extent && p.slots[k]? == some .symbol && v != loan &&
@@ -935,7 +1292,73 @@ where
 -- Feasible outcomes of a target-width unsigned comparison, each with its store:
 -- an outcome on which a token is compared with a constant carries the token's
 -- refined range.
-def compareOutcomes (p : Program) (s : Store) (op : Cmp) (l r : Operand) : Option (List (Bool × Store)) := do
+-- The store an admitted checked operation produces (M2c).
+theorem valueArith_store {p : Program} {s s' : Store} {add : Bool} {v d : Slot} {a b : Operand}
+    (ok : apply p s (.valueArith add v a b d) = some s') :
+    ∃ f rows bits ra rb, p.factsSlot = some f ∧ s[f]? = some (.facts rows) ∧ p.sizeBits = some bits ∧
+      operandRow p s a = some ra ∧ operandRow p s b = some rb ∧
+      pathEntails (pathContext p s rows) (arithGoal p add bits ra rb) = true ∧
+      s' = ((s.set d (.range 0 (2 ^ bits - 1))).set v (.value d)).set f
+        (.facts (rows ++ [rowSub (rowUnit p d) (if add then rowAdd ra rb else rowSub ra rb),
+                          rowSub (if add then rowAdd ra rb else rowSub ra rb) (rowUnit p d)])) := by
+  unfold apply at ok
+  cases hf : p.factsSlot with
+  | none => simp [hf] at ok
+  | some f =>
+    cases hs : s[f]? with
+    | none => simp [hf, hs] at ok
+    | some bnd =>
+      cases bnd
+      case facts rows =>
+        cases hb : p.sizeBits with
+        | none => simp [hf, hs, hb] at ok
+        | some bits =>
+          cases ha : operandRow p s a with
+          | none => simp [hf, hs, hb, ha] at ok
+          | some ra =>
+            cases hrb : operandRow p s b with
+            | none => simp [hf, hs, hb, ha, hrb] at ok
+            | some rb =>
+              by_cases e : pathEntails (pathContext p s rows) (arithGoal p add bits ra rb) = true
+              · simp only [hf, hs, hb, ha, hrb, e, bind, Option.bind, guard, failure, pure, if_true] at ok
+                split at ok
+                next => simp at ok
+                next =>
+                  simp only [Option.some.injEq] at ok
+                  exact ⟨f, rows, bits, ra, rb, rfl, hs, rfl, rfl, rfl, e, ok.symm⟩
+              · simp [hf, hs, hb, ha, hrb, e, guard, failure] at ok
+      all_goals simp [hf, hs] at ok
+
+-- Soundness of checked arithmetic (M2c): an admitted operation's obligation holds for every
+-- valuation satisfying the facts at that point; so its mathematical result lies in
+-- `[0, 2^bits − 1]` and the C operation does not wrap.
+theorem valueArith_obligation {p s add v a b d s'} (ok : apply p s (.valueArith add v a b d) = some s') :
+    ∃ f rows bits ra rb, p.factsSlot = some f ∧ s[f]? = some (.facts rows) ∧ p.sizeBits = some bits ∧
+      operandRow p s a = some ra ∧ operandRow p s b = some rb ∧
+      ∀ env, GraphArithmetic.Holds (pathContext p s rows) env →
+        GraphArithmetic.value (arithGoal p add bits ra rb) env ≤ 0 := by
+  obtain ⟨f, rows, bits, ra, rb, hf, hs, hb, ha, hrb, e, _⟩ := valueArith_store ok
+  exact ⟨f, rows, bits, ra, rb, hf, hs, hb, ha, hrb, fun env holds => pathEntails_sound e holds⟩
+
+-- A record provider's comparison (M2c): a comparison of two constants has its one outcome; any
+-- other has both, each extending the path facts with its outcome (`≠` adds none).
+def providerCompare (p : Program) (s : Store) (op : Cmp) (l r : Operand) : Option (List (Bool × Store)) := do
+  let f ← p.factsSlot
+  let some (.facts rows) := s[f]? | none
+  let bits ← p.sizeBits
+  let rl ← operandRow p s l
+  let rr ← operandRow p s r
+  match rl, rr with
+  | cl :: ls, cr :: rs =>
+    if ls.all (· == 0) && rs.all (· == 0) then
+      guard (0 ≤ cl && 0 ≤ cr && cl < 2 ^ bits && cr < 2 ^ bits)
+      return [(op.holds cl.toNat cr.toNat, s)]
+    else
+      return [(true, s.set f (.facts (rows ++ compareRows p op rl rr))),
+              (false, s.set f (.facts (rows ++ compareRows p op.negate rl rr)))]
+  | _, _ => none
+
+def compareOutcomes' (p : Program) (s : Store) (op : Cmp) (l r : Operand) : Option (List (Bool × Store)) := do
   let bits ← p.sizeBits
   guard p.exitRecord.isSome
   let (lt, llo, lhi) ← operandRange p s l
@@ -949,6 +1372,9 @@ def compareOutcomes (p : Program) (s : Store) (op : Cmp) (l r : Operand) : Optio
   | some a, some b => do guard (a == b); return [(op.holds 0 0, s)]
   | some a, none => return refined a op llo lhi rlo
   | none, some b => return refined b op.flip rlo rhi llo
+
+def compareOutcomes (p : Program) (s : Store) (op : Cmp) (l r : Operand) : Option (List (Bool × Store)) :=
+  if p.factsSlot.isSome then providerCompare p s op l r else compareOutcomes' p s op l r
 
 def compareTargets (p : Program) (s : Store) (op : Cmp) (l r : Operand) (yes no : Nat) : Option (List Fact) := do
   let outcomes ← compareOutcomes p s op l r
@@ -1071,6 +1497,7 @@ def coherent (p : Program) (s : Store) : Bool :=
     | .designates inst => p.slots[i]? == some .allocator && p.allocatorInstances.contains inst
     | .range lo hi => p.slots[i]? == some .symbol && (p.tokens.lookup i).isSome && decide (lo ≤ hi)
     | .value k => p.slots[i]? == some .extent && p.slots[k]? == some .symbol
+    | .facts _ => p.slots[i]? == some .facts
     | .loan mode backing => p.slots[i]? == some .loan && rooted s (s.length+1) backing mode &&
         compatibleLoan s i backing mode
     | .view backing w active => p.slots[i]? == some .view && p.windows.lookup i == some w &&
@@ -1818,7 +2245,7 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => h
   | .access _ true | .byteAccess _ _ _ true | .initialize _ | .scalarStore .. | .setExtent .. =>
     h.forgetContents
-  | .loadValue .. | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
+  | .loadValue .. | .valueArith .. | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
     .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
     .byteAccess _ _ _ false | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => h
 
@@ -3560,7 +3987,7 @@ private def family (w : String) : Option Family :=
   if w == "default" then some none else some <$> natural w
 private def parseKind : String → Option Kind
   | "owner" => some .owner | "loan" => some .loan | "allocator" => some .allocator
-  | "symbol" => some .symbol | "extent" => some .extent | "view" => some .view
+  | "symbol" => some .symbol | "extent" => some .extent | "view" => some .view | "facts" => some .facts
   | _ => none
 private def hasKind (p : Program) (i : Nat) (k : Kind) := p.slots[i]? == some k
 private def parseEffect (p : Program) : List String → Option Effect
@@ -3643,7 +4070,8 @@ private def factoryCmp : String → Option Cmp
 
 -- Exported-record construction terminators, kept out of the main term match.
 private def factoryTerm (p : Program) (line : List String) : Option Term := do
-  guard p.exitRecord.isSome
+  -- Comparisons are also a record provider's with path facts (M2c).
+  guard (p.exitRecord.isSome || (p.factsSlot.isSome && line.head? == some "compare_branch"))
   match line.head? with
   | some "query" =>
     let [_, d, loc, yes, no] := line | none
@@ -3806,6 +4234,32 @@ def entryComposes (p : Program) : Bool :=
        | .le a b => declared a && declared b && a != b
        | .leIfPositive x a b => declared x && declared a && declared b && a != b) &&
      e.relations.eraseDups.length == e.relations.length &&
+     -- Path arithmetic (M2c): one facts slot; each declared `size` formal bound once to a scalar
+     -- local and a fresh symbol (no entry symbol, literal, token or record key); each checked
+     -- result a symbol slot of its own, with scalar operands; comparisons only with path facts.
+     (let symbolFree (k : Slot) : Bool := p.slots[k]? == some .symbol && k != e.key &&
+         (p.literals.lookup k).isNone && (p.tokens.lookup k).isNone && !e.scalars.any (·.2 == k) &&
+         !p.inputValues.any (·.2.2 == k)
+      let operandOk (o : Operand) : Bool := match o with
+        | .value w => p.slots[w]? == some .extent
+        | .const n => decide (n < 2 ^ (p.sizeBits.getD 64))
+      let results := p.blocks.flatMap fun b => b.ops.filterMap fun op => match op with
+        | .valueArith _ _ _ _ d => some d
+        | _ => none
+      p.factsSlot.all (fun f => p.slots[f]? == some .facts) &&
+      (p.inputValues.isEmpty || p.factsSlot.isSome) &&
+      p.inputValues.all (fun (_,v,k) => p.slots[v]? == some .extent && p.slots[k]? == some .symbol && k != e.key &&
+        (p.literals.lookup k).isNone && (p.tokens.lookup k).isNone && !e.scalars.any (·.2 == k)) &&
+      (p.inputValues.map (·.2.2)).eraseDups.length == p.inputValues.length &&
+      results.eraseDups.length == results.length &&
+      p.blocks.all fun b =>
+        (match b.term with
+         | .compare _ l r _ _ => p.factsSlot.isSome && operandOk l && operandOk r
+         | _ => true) &&
+        b.ops.all fun op => match op with
+          | .valueArith _ v a b d => p.factsSlot.isSome && p.slots[v]? == some .extent && symbolFree d &&
+              operandOk a && operandOk b
+          | _ => true) &&
      p.blocks.all fun b => b.ops.all fun op => match op with
        | .loadValue v _ record member k =>
          !e.scalars.isEmpty && record == layout.declaration && sizeMember member &&
@@ -3824,10 +4278,11 @@ def entryComposes (p : Program) : Bool :=
       | .ret (.scalar _) => false
       | _ => true) &&
     (p.receiver != some .shared || p.blocks.all fun b =>
-      (match b.term with | .present .. | .edges _ | .ret .plain | .ret (.scalar (.literal ..)) => true | _ => false) &&
+      (match b.term with | .present .. | .edges _ | .ret .plain | .ret (.scalar (.literal ..)) | .compare .. => true
+                         | _ => false) &&
       b.ops.all fun op => match op with
         | .borrow .shared .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
-        | .loadValue .. => true
+        | .loadValue .. | .valueArith .. => true
         | _ => false) &&
     -- An exclusive receiver's authority is also an operation list, never justified by the
     -- exit check alone: loans, loads, scalar literals and integer member stores; over the
@@ -3837,7 +4292,7 @@ def entryComposes (p : Program) : Bool :=
     (p.receiver != some .exclusive || p.blocks.all fun b =>
       b.ops.all fun op => match op with
         | .borrow .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
-        | .storeMember .. | .loadValue .. | .storeValue .. => true
+        | .storeMember .. | .loadValue .. | .storeValue .. | .valueArith .. => true
         | .setNull d => e.child.any (·.slot == d)
         | .releaseMember src .. => e.child.any (fun c => c.slot == src && c.nullable)
         | _ => false)
@@ -3858,7 +4313,10 @@ def exportComposes (p : Program) : Bool :=
   match p.exitRecord, p.shape, p.integerRecord with
   | none, _, _ => !p.pointerResult && p.tokens.isEmpty && p.ownedExtents.isEmpty && p.designators.isEmpty &&
       p.blocks.all fun b =>
-        (match b.term with | .query .. | .compare .. | .createValue .. | .ret (.exported _) => false | _ => true) &&
+        (match b.term with
+         | .compare .. => p.factsSlot.isSome
+         | .query .. | .createValue .. | .ret (.exported _) => false
+         | _ => true) &&
         b.ops.all fun op => match op with
           | .valueInput .. | .valueSet .. | .storeFunction .. => false
           | .storeValue .. | .loadValue .. => p.entryRecord.any fun e => !e.scalars.isEmpty
@@ -4383,6 +4841,10 @@ private def entryValueInstruction (p : Program) (line : List String) : Option Ef
     guard (location loc && hasKind p l .loan && record == r.declaration &&
            (← sizeNumber bitoff) == m.offset * 8 && hasKind p a .extent && hasKind p k .symbol)
     return .loadValue a l record member k
+  | [op, v, a, b, d, loc] => do
+    guard (location loc && (op == "value_add" || op == "value_sub"))
+    let [w,k] ← [v,d].mapM natural | none
+    return .valueArith (op == "value_add") w (← factoryOperand a) (← factoryOperand b) k
   | ["store_value", owner, rec, mem, bitoff, v, loc] => do
     let [arg,record,member,a] ← [owner,rec,mem,v].mapM natural | none
     let m ← r.members[member]?
@@ -4524,6 +4986,14 @@ private def headerEntry (p : Program) (line : List String) : Option Program := d
     guard (p.slots.isEmpty && p.blocks.isEmpty)
     let [z,x,y] ← [c,a,b].mapM natural | none
     return {p with entryRecord := some {e with relations := e.relations ++ [.leIfPositive z x y]}}
+  | ["path_facts", slot] => do
+    guard (p.entryRecord.isSome && p.factsSlot.isNone && p.slots.isEmpty && p.blocks.isEmpty)
+    return {p with factsSlot := some (← natural slot)}
+  | ["input_value", ordinal, scalarLocal, symbol] => do
+    guard (p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty)
+    let [o,v,k] ← [ordinal,scalarLocal,symbol].mapM natural | none
+    guard (p.providerInputs.contains (o, "size") && p.inputValues.all fun (o',_,_) => o' != o)
+    return {p with inputValues := p.inputValues ++ [(o,v,k)]}
   | ["provider_input", ordinal, kind] => do
     guard (p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty && (kind == "size" || kind == "byte_source"))
     let n ← natural ordinal
@@ -4609,7 +5079,7 @@ private def decodeHeader (functionBoundary : Bool) (s : DecodeState) (line : Lis
                  head == some "allocator_instance" || head == some "size_bits" then headerScalar functionBoundary p line
       else if head == some "entry_record" || head == some "entry_descriptor" || head == some "entry_child" ||
               head == some "receiver" || head == some "provider_input" || head == some "entry_scalar" ||
-              head == some "entry_relation" then
+              head == some "entry_relation" || head == some "path_facts" || head == some "input_value" then
         headerEntry p line
       else if head == some "first_member" || head == some "initialized_through" || head == some "resize_size" ||
               head == some "view_index" || head == some "metadata_result" || head == some "prefix_result" ||
@@ -4784,7 +5254,8 @@ private def decodeLine (functionBoundary : Bool) (s : DecodeState) (line : List 
     (fun p => {s with p := p}) <$> factoryHeader s.p line
   else if s.inBlock && head == some "export_record" then
     if s.exported.isNone then (fun e => {s with exported := some e}) <$> factoryExport s.p line else none
-  else if s.inBlock && (head == some "load_value" || (head == some "store_value" && s.p.entryRecord.isSome)) then
+  else if s.inBlock && (head == some "load_value" || head == some "value_add" || head == some "value_sub" ||
+      (head == some "store_value" && s.p.entryRecord.isSome)) then
     pushOp s <$> entryValueInstruction s.p line
   else if s.inBlock && (head == some "value_input" || head == some "value_set" ||
       head == some "store_value" || head == some "store_function") then
@@ -4904,7 +5375,7 @@ def printBinding : Binding → String
     s!"{m}{b}:{w.offset}:{w.bytes}"
   | .loan .shared b => s!"s{b}" | .loan .exclusive b => s!"x{b}"
   | .designates i => s!"d{i}"
-  | .range lo hi => s!"r{lo}:{hi}" | .value k => s!"l{k}"
+  | .range lo hi => s!"r{lo}:{hi}" | .value k => s!"l{k}" | .facts rows => s!"f{rows.length}"
 private def parseBinding (p : Program) (k : Kind) (s : String) : Option Binding := do
   if s == "-" then return .empty
   if k == .owner then
@@ -5252,104 +5723,6 @@ def checkFile (text : String) : Option (List Bool) := do
 
 end Boxes
 
-namespace Affine
-
--- A row is [constant, c1, ..., cn] and asserts constant + Σ ci*xi ≤ 0.
--- Integer atoms may denote arbitrary non-affine computations so long as all
--- appearances of an atom denote the same mathematical value on this path.
-def dot : List Int → (Nat → Int) → Int
-  | [], _ => 0
-  | c :: rest, env => c * env 0 + dot rest (fun i => env (i+1))
-
-private def plus : List Int → List Int → List Int
-  | [], b => b
-  | a :: as', [] => a :: as'
-  | a :: as', b :: bs => (a+b) :: plus as' bs
-
-private def scale (w : Nat) (cs : List Int) := cs.map fun c => (w : Int) * c
-
-def weighted : List (Nat × List Int) → List Int
-  | [] => []
-  | (w,cs) :: rest => plus (scale w cs) (weighted rest)
-
-private theorem dot_plus (a b : List Int) (env : Nat → Int) :
-    dot (plus a b) env = dot a env + dot b env := by
-  induction a generalizing b env with
-  | nil => simp [plus,dot]
-  | cons c cs ih =>
-    cases b <;> simp [plus,dot,ih,Int.add_mul,Int.add_comm,Int.add_left_comm,Int.add_assoc]
-
-private theorem dot_scale (cs : List Int) (w : Nat) (env : Nat → Int) :
-    dot (scale w cs) env = (w : Int) * dot cs env := by
-  induction cs generalizing env with
-  | nil => simp [scale,dot]
-  | cons c cs ih =>
-    simp only [scale,List.map_cons,dot] at *
-    rw [ih]
-    simp [Int.mul_add,Int.mul_assoc]
-
-private theorem nonpositive (system : List (Nat × List Int)) (env : Nat → Int)
-    (premises : ∀ entry ∈ system, dot entry.2 env ≤ 0) : dot (weighted system) env ≤ 0 := by
-  induction system with
-  | nil => simp [weighted,dot]
-  | cons pair rest ih =>
-    rcases pair with ⟨w,cs⟩
-    rw [weighted,dot_plus,dot_scale]
-    have h := premises (w,cs) (by simp)
-    exact Int.add_nonpos (Int.mul_nonpos_of_nonneg_of_nonpos (by omega) h)
-      (ih (fun e mem => premises e (by simp [mem])))
-
-private theorem dot_zero (cs : List Int) (env : Nat → Int) (zero : cs.all (· == 0) = true) :
-    dot cs env = 0 := by
-  induction cs generalizing env with
-  | nil => rfl
-  | cons c cs ih =>
-    simp at zero
-    simp [dot,zero.1,ih _ (by simpa using zero.2)]
-
-def contradiction (system : List (Nat × List Int)) : Bool :=
-  match weighted system with
-  | [] => false
-  | c :: cs => decide (0 < c) && cs.all (· == 0)
-
--- The checker knows no elimination heuristic. Acceptance means these rows
--- cannot all hold, including for valuations never enumerated by the producer.
-theorem contradiction_sound (valid : contradiction system = true) (env : Nat → Int) :
-    ¬ (∀ entry ∈ system, dot entry.2 (fun | 0 => 1 | n+1 => env n) ≤ 0) := by
-  intro hs
-  have bound := nonpositive _ _ hs
-  cases h : weighted system with
-  | nil => simp [contradiction,h] at valid
-  | cons c cs =>
-    have facts : 0 < c ∧ cs.all (· == 0) = true := by
-      simpa only [contradiction,h,Bool.and_eq_true,decide_eq_true_eq] using valid
-    simp [h,dot,dot_zero cs _ facts.2] at bound
-    omega
-
-private def parseSystem (words : List String) : Option (List (Nat × List Int)) := do
-  let ns :: ms :: data := words | none
-  guard (ns.length ≤ 3 && ms.length ≤ 3)
-  let n ← ns.toNat?
-  let m ← ms.toNat?
-  guard (n ≤ 128 && 0 < m && m ≤ 512 && data.length == m + m*(n+1))
-  guard (data.all (fun w => w.length ≤ 155))
-  let weights ← (data.take m).mapM String.toNat?
-  let mut coeffs := data.drop m
-  let mut entries := []
-  for weight in weights do
-    let row ← (coeffs.take (n+1)).mapM String.toInt?
-    entries := (weight,row) :: entries
-    coeffs := coeffs.drop (n+1)
-  return entries.reverse
-
-def checkFile (text : String) : Option (List Bool) := do
-  guard (text.utf8ByteSize ≤ 8388608)
-  let "affine_rows 1" :: lines := text.trimRight.splitOn "\n" | none
-  guard (!lines.isEmpty && lines.length ≤ 4096)
-  return lines.map fun line =>
-    line.utf8ByteSize ≤ 1048576 && (parseSystem (line.splitOn " ")).any contradiction
-
-end Affine
 
 end CInt
 
@@ -5359,96 +5732,6 @@ def maskedTargets (mask : String) (yes no : α) : List α :=
 
 namespace GraphArithmetic
 open CInt
-
--- All coefficients refer to the entry scalar symbols of this function.
--- The constant is column zero. Only nonnegative combinations of premises
--- participate in infeasibility proofs.
-abbrev Row := List Int
-abbrev Context := List Row
-private def combine (a : Int) (x : Row) (b : Int) (y : Row) :=
-  x.zipWith (fun i j => a*i+b*j) y
-private def adjust (x : Row) (v : Int) := x.modify 0 (· + v)
-private def constant (n : Nat) (v : Int) : Row := v :: List.replicate n 0
-private def const? (r : Row) := if r.tail.all (· == 0) then r.head? else none
-
-private structure Derived where
-  row : Row
-  weights : List Int
-
-private def discover (premises : Context) : Option (List Nat) := Id.run do
-  let m := premises.length
-  if m > 96 then return none
-  let mut rs := premises.zipIdx.map fun (r,i) =>
-    Derived.mk r ((List.replicate m (0:Int)).set i 1)
-  let n := (premises.head?.getD []).length
-  for j in [1:n+1] do
-    if let some d := rs.find? (fun r => (const? r.row).any (· > 0)) then
-      return some (d.weights.map Int.toNat)
-    if j == n then return none
-    let pos := rs.filter fun d => d.row[j]! > (0:Int)
-    let neg := rs.filter fun d => d.row[j]! < (0:Int)
-    rs := rs.filter fun d => d.row[j]! == (0:Int)
-    if pos.length*neg.length > 1024 then return none
-    for p in pos do
-      for q in neg do
-        let a := -q.row[j]!
-        let b := p.row[j]!
-        let row := combine a p.row b q.row
-        if row.all (fun c => c.natAbs < 2^512) &&
-            !(const? row).any (· ≤ 0) && !rs.any (·.row == row) then
-          rs := ⟨row,combine a p.weights b q.weights⟩ :: rs
-  return none
-
-def close (premises : Context) : Bool :=
-  (discover premises).any fun weights => Affine.contradiction (weights.zip premises)
-
-def value (r : Row) (env : Nat → Int) : Int :=
-  Affine.dot r (fun | 0 => 1 | n+1 => env n)
-
-def Holds (ctx : Context) (env : Nat → Int) : Prop :=
-  ∀ r ∈ ctx, value r env ≤ 0
-
-theorem close_sound (h : close ctx = true) : ¬ Holds ctx env := by
-  intro valid
-  cases hd : discover ctx with
-  | none => simp [close,hd] at h
-  | some ws =>
-    have bad : Affine.contradiction (ws.zip ctx) = true := by simpa [close,hd] using h
-    apply Affine.contradiction_sound bad env
-    intro pair member
-    exact valid pair.2 (List.of_mem_zip member).2
-
-private def entails (ctx : Context) (r : Row) : Bool :=
-  match const? r with
-  | some c => decide (c ≤ 0)
-  | none => close (adjust (r.map Neg.neg) 1 :: ctx)
-
-private theorem dot_neg (r : Row) (env : Nat → Int) :
-    Affine.dot (r.map Neg.neg) env = -Affine.dot r env := by
-  induction r generalizing env with
-  | nil => simp [Affine.dot]
-  | cons c cs ih => simp [Affine.dot,ih,Int.neg_mul]; omega
-
-theorem entails_sound {r : Row} (nonempty : r ≠ []) (h : entails ctx r = true)
-    (valid : Holds ctx env) : value r env ≤ 0 := by
-  cases r with
-  | nil => contradiction
-  | cons c cs =>
-    by_cases zero : cs.all (· == 0) = true
-    · have h' : c ≤ 0 := by simpa [entails,const?,zero] using h
-      simpa [value,Affine.dot,Affine.dot_zero cs _ zero] using h'
-    · have impossible : close (adjust ((c::cs).map Neg.neg) 1 :: ctx) = true := by
-        simpa [entails,const?,zero] using h
-      apply Classical.byContradiction
-      intro bad
-      apply close_sound impossible (env := env)
-      intro row member
-      rcases List.mem_cons.mp member with eq | inside
-      · subst row
-        simp [adjust,value,Affine.dot,dot_neg] at bad ⊢
-        omega
-      · exact valid _ inside
-
 private structure Node where
   ty : Ty
   op : String
@@ -6810,7 +7093,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => none
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. => none
   return result
 
 private def roomAt (g : Graph) (ctx : Context) (s : Snapshot) (claim : Nat × Nat × Nat) : Bool :=
@@ -8294,6 +8577,11 @@ theorem effect_keys (ok : KnownStore d s)
     obtain ⟨_,_,last⟩ := Option.bind_eq_some.mp rest
     cases last
     exact known_set ok (by simp [KnownBinding,bindingKey])
+  | valueArith add v a b d =>
+    -- A checked result names a fresh ranged symbol; its local and the path facts carry no key.
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, rfl⟩ := valueArith_store run
+    exact known_set (known_set (known_set ok (by simp [KnownBinding,bindingKey]))
+      (by simp [KnownBinding,bindingKey])) (by simp [KnownBinding,bindingKey])
   | loadValue v loan record member k =>
     -- A loaded value names an entry symbol: the local carries no arithmetic key.
     simp only [apply] at run
@@ -8840,6 +9128,8 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       borrowShape := p.borrowShape
       receiver := p.receiver
       providerInputs := p.providerInputs
+      factsSlot := p.factsSlot
+      inputValues := p.inputValues
       pointerResult := p.pointerResult
       tokens := p.tokens
       ownedExtents := p.ownedExtents
@@ -8881,6 +9171,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .valueInput .. | .valueSet .. | .storeFunction .. => instances && p.exitRecord.isSome
       | .storeValue .. => instances && (p.exitRecord.isSome || p.entryRecord.any fun e => !e.scalars.isEmpty)
       | .loadValue .. => instances && p.entryRecord.any fun e => !e.scalars.isEmpty
+      | .valueArith .. => instances && p.factsSlot.isSome
       | _ => false)
     let admitted : Bool := match b.term with
       | .ret (.scalar _) | .ret .plain => true
@@ -8888,7 +9179,8 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .edges targets => !targets.isEmpty
       | .present slot .. => p.sharedFormal.any (fun f => slot == f.slot) || (!p.localEntries.isEmpty && hasKind p slot .loan) || ((p.integerRecord.isSome || !p.localEntries.isEmpty || instances) && hasKind p slot .owner)
       | .createSized .. => sized
-      | .ret .null | .ret (.exported _) | .query .. | .compare .. | .createValue .. => instances && p.exitRecord.isSome
+      | .compare .. => instances && (p.exitRecord.isSome || p.factsSlot.isSome)
+      | .ret .null | .ret (.exported _) | .query .. | .createValue .. => instances && p.exitRecord.isSome
       | .resize .. => !p.localEntries.isEmpty && p.integerRecord.isNone && sized
       | _ => false
     guard admitted
@@ -9256,13 +9548,22 @@ def entryRoot (e : EntryRecord) (layout : IntegerRecordLayout) : LiveAllocation 
   let cells := e.scalars.foldl (fun cs (m,k) => cs.set m (some (.symbol k))) cells
   ⟨.incoming e.root, some (.record ⟨layout.declaration, cells⟩), some ⟨e.inst, layout.bytes, some e.alignment⟩⟩
 
+-- The scalar part of an entry state: each entry symbol (M2b) and each `size` formal's symbol (M2c)
+-- ranges over size_t, the formal's local denotes its symbol, and the path facts start empty.
+def entryRanged (p : Program) (e : EntryRecord) (st : Store) : Store :=
+  let st := e.scalars.foldl (fun st (x : Nat × Slot) => st.set x.2 (.range 0 (2 ^ (p.sizeBits.getD 64) - 1))) st
+  let st := p.inputValues.foldl (fun st (x : Nat × Slot × Slot) =>
+    (st.set x.2.2 (.range 0 (2 ^ (p.sizeBits.getD 64) - 1))).set x.2.1 (.value x.2.2)) st
+  match p.factsSlot with
+  | some f => st.set f (.facts [])
+  | none => st
+
 def entryStarts (p : Program) : List ExecutionPoint :=
   match p.entryRecord, p.integerRecord with
   | some e, some layout =>
     let record := (List.replicate p.slots.length Binding.empty).set e.root (.bytes (some e.inst) e.key 0)
     -- Each entry symbol ranges over its member's type (size_t width) (M2b).
-    let ranged (st : Store) : Store :=
-      e.scalars.foldl (fun st (x : Nat × Slot) => st.set x.2 (.range 0 (2 ^ (p.sizeBits.getD 64) - 1))) st
+    let ranged := entryRanged p e
     let base : AllocationHistory :=
       ⟨0, 0, fun i => if i = e.root then some (entryRoot e layout) else none, fun _ => none, fun _ => none⟩
     match e.child with
@@ -9354,6 +9655,37 @@ private theorem ranges_keep_owners (l : List (Nat × Slot)) (n : Nat) :
     · split at h' <;> simp [owner] at h'
     · exact h'
 
+-- A store update with a binding that is no owner makes no slot an owner.
+private theorem set_keeps_owners {st : Store} {k i : Slot} {b : Binding} (nb : owner b = false)
+    (h : ((st.set k b)[i]?).any owner = true) : (st[i]?).any owner = true := by
+  simp only [List.getElem?_set] at h
+  split at h
+  · split at h <;> simp_all
+  · exact h
+
+private theorem inputs_keep_owners (l : List (Nat × Slot × Slot)) (n : Nat) :
+    ∀ (st : Store) (i : Slot),
+      ((l.foldl (fun st (x : Nat × Slot × Slot) => (st.set x.2.2 (.range 0 n)).set x.2.1 (.value x.2.2)) st)[i]?).any
+        owner = true → (st[i]?).any owner = true := by
+  induction l with
+  | nil => intro st i h; simpa using h
+  | cons x xs ih =>
+    intro st i h
+    exact set_keeps_owners (by simp [owner]) (set_keeps_owners (by simp [owner]) (ih _ i h))
+
+theorem entryRanged_keeps_owners {p : Program} {e : EntryRecord} {st : Store} {i : Slot}
+    (h : ((entryRanged p e st)[i]?).any owner = true) :
+    (st[i]?).any owner = true := by
+  unfold entryRanged at h
+  have h' : ((p.inputValues.foldl (fun st (x : Nat × Slot × Slot) =>
+      (st.set x.2.2 (.range 0 (2 ^ (p.sizeBits.getD 64) - 1))).set x.2.1 (.value x.2.2))
+      (e.scalars.foldl (fun st (x : Nat × Slot) => st.set x.2 (.range 0 (2 ^ (p.sizeBits.getD 64) - 1))) st))[i]?).any
+      owner = true := by
+    split at h
+    · exact set_keeps_owners (by simp [owner]) h
+    · exact h
+  exact ranges_keep_owners _ _ _ _ (inputs_keep_owners _ _ _ _ h')
+
 -- The entry inventory owns only what the contract transfers: the premised record,
 -- and, when present, its premised child. Every other slot starts empty, so no
 -- ownership is manufactured by the entry premises.
@@ -9378,7 +9710,7 @@ theorem entry_inventory {q : ExecutionPoint} (start : q ∈ entryStarts p) (i : 
       | none =>
         simp only [he,hl,hc,List.mem_singleton] at start
         subst start
-        replace owned := ranges_keep_owners _ _ _ _ owned
+        replace owned := entryRanged_keeps_owners owned
         rw [List.getElem?_set_ne (Ne.symm root),empty] at owned
         exact absurd owned (by decide)
       | some c =>
@@ -9393,11 +9725,11 @@ theorem entry_inventory {q : ExecutionPoint} (start : q ∈ entryStarts p) (i : 
           simp only [he,hl,hc,hn,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false,if_true,
             Bool.false_eq_true,if_false] at start
         · subst start
-          replace owned := ranges_keep_owners _ _ _ _ owned
+          replace owned := entryRanged_keeps_owners owned
           rw [stays] at owned
           exact absurd owned (by decide)
         · rcases start with rfl | rfl <;>
-            (replace owned := ranges_keep_owners _ _ _ _ owned; rw [stays] at owned; exact absurd owned (by decide))
+            (replace owned := entryRanged_keeps_owners owned; rw [stays] at owned; exact absurd owned (by decide))
 
 end ConsumedRecord
 
@@ -10498,6 +10830,7 @@ def Binding.rename (f : Slot → Slot) : Binding → Binding
   | .designates inst => .designates (f inst)
   | .range lo hi => .range lo hi
   | .value k => .value (f k)
+  | .facts rows => .facts rows
 
 def exchangeStore (s : Store) (a b : Slot) : Option Store := do
   guard (a < s.length ∧ b < s.length)
@@ -10626,7 +10959,7 @@ namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
       match row with
@@ -10659,7 +10992,7 @@ private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
 
@@ -10710,7 +11043,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 
 def opsOK (p : Program) (s : Store) : List Effect → Bool
@@ -10935,6 +11268,11 @@ def producerOutcomes (p : Program) : Nat → ExecutionPoint → Option (List (Bl
       let outcomes ← next.mapM (producerOutcomes p fuel)
       return outcomes.flatten
 
+-- A path-fact row, canonically: its nonzero coefficients by slot, then its constant.
+def canonRow (r : List Int) : String :=
+  let terms := (r.drop 1).zipIdx.filterMap fun (c,k) => if c == 0 then none else some (toString k ++ "*" ++ toString c)
+  String.intercalate "," terms ++ "|" ++ toString (r.headD 0)
+
 def canonBinding : Binding → String
   | .empty => "-" | .null => "n"
   | .owner none => "owner:-" | .owner (some a) => "owner:" ++ toString a
@@ -10942,6 +11280,7 @@ def canonBinding : Binding → String
   | .designates j => "designates:" ++ toString j
   | .range lo hi => "range:" ++ toString lo ++ ":" ++ toString hi
   | .value k => "value:" ++ toString k
+  | .facts rows => "facts:" ++ String.intercalate ";" (rows.map canonRow |>.mergeSort (· ≤ ·))
   | _ => "other"
 
 def canonCell : CellValue → String
@@ -11054,6 +11393,21 @@ def main (args : List String) : IO UInt32 := do
       IO.println "accepted"
       return 0
     IO.println "rejected"
+    return 1
+  | ["close-rows",path] => do
+    -- The elimination probe (M2c qualification; native crust-ir --close-rows): one row per line,
+    -- `c a0 a1 ...`, decimal integers with an optional leading '-'. Unbounded integers.
+    let token (w : String) : Option Int :=
+      let digits := if w.startsWith "-" then w.drop 1 else w
+      if !digits.isEmpty && digits.toList.all Char.isDigit then w.toInt? else none
+    let rows := ((← IO.FS.readFile path).splitOn "\n").filterMap fun line =>
+      let ws := (line.splitOn " ").filter (· ≠ "")
+      if ws.isEmpty then none else some (ws.map token)
+    if rows.any (·.any Option.isNone) then IO.println "malformed"; return 2
+    let rows := rows.map (·.filterMap id)
+    if rows.any (·.length ≠ (rows.head?.map List.length).getD 0) then IO.println "malformed"; return 2
+    if GraphArithmetic.close rows then IO.println "infeasible"; return 0
+    IO.println "undecided"
     return 1
   | ["borrow-exits",path] => do
     let some p := decodeFunctionGraph (← IO.FS.readFile path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2

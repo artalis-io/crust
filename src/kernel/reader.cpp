@@ -138,6 +138,21 @@ Result parse(std::istream &stream, Program &output) {
           (conditional && !number(w[2],x)) || !number(w[w.size()-2],r.a) || !number(w[w.size()-1],r.b)) return bad();
       if (conditional) r.ifPositive = x;
       parsed.entryRecord->relations.push_back(r);
+    } else if (w[0] == "path_facts") {
+      // path_facts SLOT (M2c)
+      unsigned slot;
+      if (!parsed.entryRecord || parsed.factsSlot || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 2 ||
+          !number(w[1],slot)) return bad();
+      parsed.factsSlot = slot;
+    } else if (w[0] == "input_value") {
+      // input_value ORDINAL LOCAL SYMBOL (M2c): a declared `size` formal's local and symbol
+      std::array<unsigned,3> v{};
+      if (!parsed.entryRecord || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 4 ||
+          !number(w[1],v[0]) || !number(w[2],v[1]) || !number(w[3],v[2])) return bad();
+      if (std::find(parsed.providerInputs.begin(), parsed.providerInputs.end(),
+                    std::make_pair(v[0], std::string("size"))) == parsed.providerInputs.end()) return bad();
+      for (const auto& other : parsed.inputValues) if (other[0] == v[0]) return bad();
+      parsed.inputValues.push_back(v);
     } else if (w[0] == "provider_input") {
       // provider_input ORDINAL size|byte_source: a further provider formal, in signature order
       unsigned ordinal;
@@ -326,12 +341,14 @@ Result parse(std::istream &stream, Program &output) {
       if (!parsed.blocks.empty() || w.size() != 3 || !number(w[1], index) ||
           index != parsed.slots.size() || index >= 128 ||
           (w[2] != "owner" && w[2] != "loan" && w[2] != "region" &&
-           w[2] != "child" && w[2] != "allocator" && w[2] != "symbol" && w[2] != "extent" && w[2] != "view"))
+           w[2] != "child" && w[2] != "allocator" && w[2] != "symbol" && w[2] != "extent" && w[2] != "view" &&
+           w[2] != "facts"))
         return bad();
       parsed.slots.push_back({w[1], w[2] == "owner"    ? Kind::Owner
                                     : w[2] == "loan"   ? Kind::Loan
                                     : w[2] == "region" ? Kind::Region
-                                                       : w[2] == "child" ? Kind::Child : w[2] == "symbol" ? Kind::Symbol : w[2] == "extent" ? Kind::Extent : w[2] == "view" ? Kind::View : Kind::Allocator});
+                                                       : w[2] == "child" ? Kind::Child : w[2] == "symbol" ? Kind::Symbol : w[2] == "extent" ? Kind::Extent : w[2] == "view" ? Kind::View :
+                                                         w[2] == "facts" ? Kind::Facts : Kind::Allocator});
     } else if (w[0] == "block") {
       if (!terminated || w.size() != 2 || !number(w[1], index) ||
           index != parsed.blocks.size() || index >= 8192)
@@ -626,6 +643,20 @@ Result parse(std::istream &stream, Program &output) {
       Instruction i{w[0] == "value_input" ? Op::ValueInput : Op::ValueSet, 0};
       if (w.size() != 4 || !number(w[1], i.a) || !number(w[2], i.b) || w[3].front() != '@' ||
           !number(std::string_view(w[3]).substr(1), i.line)) return bad();
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "value_add" || w[0] == "value_sub") {
+      // value_add|value_sub LOCAL A B SYMBOL @L, each operand v:SLOT or c:CONSTANT (M2c)
+      Instruction i{Op::ValueArith, 0};
+      auto operand = [&](const std::string& text, std::pair<bool,std::uint64_t>& o) {
+        if (text.size() < 3 || text[1] != ':' || (text[0] != 'v' && text[0] != 'c')) return false;
+        o.first = text[0] == 'v';
+        return number(text.substr(2), o.second);
+      };
+      std::pair<bool,std::uint64_t> l{}, r{};
+      if (w.size() != 6 || !number(w[1],i.a) || !operand(w[2],l) || !operand(w[3],r) || !number(w[4],i.b) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.arith = std::make_pair(l, r);
+      i.add = w[0] == "value_add";
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "load_value") {
       // load_value LOAN REC MEMBER BIT_OFFSET VALUE SYMBOL @L (M2b)

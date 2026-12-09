@@ -24,6 +24,11 @@ int main(int argc, char** argv) {
     std::cerr << result.code << ' ' << result.line << ' ' << result.message << '\n';
     return result.code.substr(0, 3) == "CR9" ? 2 : 1;
   }
+  if (argc == 2 && std::string(argv[1]) == "--close-rows") {
+    const auto verdict = crust::closeProbe(std::cin);
+    std::cout << verdict << '\n';
+    return verdict == "infeasible" ? 0 : verdict == "undecided" ? 1 : 2;
+  }
   if (argc == 2 && std::string(argv[1]) == "--borrow-exits") {
     crust::Program program;
     auto parsed = crust::parse(std::cin, program);

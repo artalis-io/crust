@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <istream>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -9,7 +10,7 @@
 #include <vector>
 
 namespace crust {
-enum class Kind { Owner, Loan, Region, Child, Allocator, Symbol, Extent, View };
+enum class Kind { Owner, Loan, Region, Child, Allocator, Symbol, Extent, View, Facts };
 struct Slot { std::string name; Kind kind; };
 // A projection names a record in the function's bound declaration environment.
 struct IntProjection {
@@ -33,7 +34,9 @@ using CallArgument = std::variant<DefinitionSite,unsigned>;
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
         AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer,
         StoreDescriptor, LoadDescriptor,
-        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord, LoadValue };
+        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord, LoadValue, ValueArith };
+// ValueArith (M2c): a record provider's checked unsigned addition or subtraction; `a` is the
+// result local, `b` the fresh result symbol, `arith` the operands and whether it adds.
 // LoadValue (M2b): a record provider's read of a symbolic scalar member into a scalar
 // local (an extent slot). Like a descriptor load, it names the symbol it claims the
 // member holds (`literal`), and the claim is checked against the member's cell.
@@ -66,6 +69,8 @@ struct Instruction {
     std::optional<std::array<DefinitionSite,2>> operands = {};
     std::optional<RootScalarPlace> rootScalar = {};
     std::vector<CallArgument> arguments = {}; // Evaluated scalar sites or resource places in prototype order.
+    std::optional<std::pair<std::pair<bool,std::uint64_t>,std::pair<bool,std::uint64_t>>> arith = {}; // (slot?, value) x2
+    bool add = false;
 };
 enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize, Query, Compare };
 // An operand of a target-width unsigned comparison: a value slot or a constant.
@@ -264,6 +269,9 @@ struct Program {
     // Further provider formals after the receiver (M2a), in signature order: ordinal and kind
     // (`size` or `byte_source`). Declared only: no slot, value or region is bound to them.
     std::vector<std::pair<unsigned,std::string>> providerInputs = {};
+    // Path arithmetic (M2c): the facts slot, and each `size` formal's (ordinal, local, symbol).
+    std::optional<unsigned> factsSlot = {};
+    std::vector<std::array<unsigned,3>> inputValues = {};
     bool pointerResult = false;                       // the function returns a pointer: NULL or an export
     std::map<unsigned,unsigned> tokens = {};          // token symbol slot -> bits of its input conversion
     std::map<unsigned,std::pair<unsigned,unsigned>> ownedExtents = {}; // owned child -> (record, extent member)
@@ -288,4 +296,6 @@ Result compose(const Program& producer, const Program& consumer, std::string& re
 // provider, each with whether the borrowed-return check holds, then a verdict.
 Result borrowExits(const Program& p, std::string& report);
 std::string dump(const Program&);
+// Qualification probe of the native elimination (M2c): see kernel.cpp closeProbe.
+std::string closeProbe(std::istream&);
 }

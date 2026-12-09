@@ -89,9 +89,11 @@ struct State {
     std::map<unsigned,std::optional<unsigned>> designations = {};
     // Produced input tokens and their current unsigned range on this path.
     std::map<unsigned,std::pair<std::uint64_t,std::uint64_t>> ranges = {};
+    // Path facts of a record provider (M2c): rows `c + Σ aᵢ·xᵢ ≤ 0`, column i+1 the symbol in slot i.
+    std::vector<std::vector<__int128>> facts = {};
     bool operator<(const State& other) const {
-        return std::tie(bindings, extents, prefixes, definitions, allocations, nextIncarnation, cursor, call, designations, ranges) <
-               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.allocations, other.nextIncarnation, other.cursor, other.call, other.designations, other.ranges);
+        return std::tie(bindings, extents, prefixes, definitions, allocations, nextIncarnation, cursor, call, designations, ranges, facts) <
+               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.allocations, other.nextIncarnation, other.cursor, other.call, other.designations, other.ranges, other.facts);
     }
 };
 std::optional<unsigned> designated(const State& state, unsigned descriptor) {
@@ -167,6 +169,7 @@ const char* name(Op op) {
     case Op::ValueSet: return "value_set";
     case Op::StoreValue: return "store_value";
     case Op::LoadValue: return "load_value";
+    case Op::ValueArith: return "value_arith";
     case Op::StoreFunction: return "store_function";
     case Op::ExportRecord: return "export_record";
     }
@@ -180,6 +183,7 @@ const char* kindName(Kind kind) {
     case Kind::Child: return "child";
     case Kind::Allocator: return "allocator";
     case Kind::View: return "view";
+    case Kind::Facts: return "facts";
     case Kind::Extent: return "extent";
     case Kind::Symbol: return "symbol";
     }
@@ -211,6 +215,7 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::ValueSet: return a == Kind::Extent && (b == Kind::Symbol || b == Kind::Extent);
     case Op::StoreValue: return a == Kind::Owner && b == Kind::Extent;
     case Op::LoadValue: return a == Kind::Loan && b == Kind::Extent;
+    case Op::ValueArith: return a == Kind::Extent && b == Kind::Symbol;
     case Op::StoreFunction: case Op::ExportRecord: return a == Kind::Owner;
     }
     return false;
@@ -358,14 +363,14 @@ Result validate(const Program& p) {
     // Every nonnull result has one allocator contract for its future consumer.
     int returnedFamily = empty;
     for (const auto& s : p.slots)
-        if (s.kind < Kind::Owner || s.kind > Kind::View)
+        if (s.kind < Kind::Owner || s.kind > Kind::Facts)
             return {"CR900", "unknown slot kind"};
     for (const auto& block : p.blocks) {
         const bool valueSized = block.guard == Guard::TryAllocSized && p.exitRecord && block.extent < p.slots.size() &&
                                 p.slots[block.extent].kind == Kind::Extent;
         if (block.guard == Guard::Query || block.guard == Guard::Compare) {
-            // Exported-record construction only: validated with that composition.
-            if (!p.exitRecord || block.successors.size() != 2 || block.allocator || block.destination || block.extent ||
+            // Exported-record construction, or a record provider's comparison with path facts (M2c).
+            if ((!p.exitRecord && !(p.factsSlot && block.guard == Guard::Compare)) || block.successors.size() != 2 || block.allocator || block.destination || block.extent ||
                 (block.guard == Guard::Query) != !block.compare.has_value() ||
                 (block.guard == Guard::Compare && block.slot))
                 return {"CR900", "invalid query or comparison terminator", block.line};
@@ -459,7 +464,7 @@ Result validate(const Program& p) {
             }
             if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor || i.op == Op::StoreRoot || i.op == Op::LoadRoot ||
                 i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue || i.op == Op::StoreFunction ||
-                i.op == Op::LoadValue) continue; // Operand schema validated on entry.
+                i.op == Op::LoadValue || i.op == Op::ValueArith) continue; // Operand schema validated on entry.
             if (i.op == Op::ExportRecord) {
                 if (!p.exitRecord || i.a != p.exitRecord->root || i.b || &i != &block.instructions.back() || !block.successors.empty())
                     return {"CR900", "record export must terminate a returning block", i.line};
@@ -622,6 +627,11 @@ State entryState(const Program& p) {
             record.symbols[sc.member] = sc.symbol;
             initial.ranges[sc.symbol] = {0, p.sizeBits >= 64 ? UINT64_MAX : (std::uint64_t{1} << p.sizeBits) - 1};
         }
+        // M2c: each `size` formal's symbol ranges over size_t, and its local denotes it.
+        for (const auto& [ordinal, local, symbol] : p.inputValues) {
+            initial.ranges[symbol] = {0, p.sizeBits >= 64 ? UINT64_MAX : (std::uint64_t{1} << p.sizeBits) - 1};
+            if (local < initial.extents.size()) initial.extents[local] = static_cast<int>(symbol);
+        }
         initial.bindings[e.root] = allocatorTag(e.instance);
         initial.extents[e.root] = static_cast<int>(e.key);
         initial.prefixes[e.root] = 0; // byte-backed storage with no initialized-byte claim
@@ -640,6 +650,196 @@ State entryState(const Program& p) {
     }
     return initial;
 }
+// ---- Path arithmetic of record providers (M2c): the port of the Lean reference ----
+// (ResourceCFG.lean: rowConst, rowUnit, operandRow, rangeRows, relationRows, conditionalRows,
+// pathEntails with GraphArithmetic.close, pathContext, arithGoal, compareRows). Native arithmetic
+// is checked __int128, and no wrapped or truncated coefficient is ever stored:
+//   * inside elimination (closeRows), an overflowing derived row is dropped. Every derived row is a
+//     nonnegative combination of premises, so dropping one only removes consequences: it can make
+//     an infeasible system look undecided, never a feasible one infeasible;
+//   * anywhere else (negated goals, the context, comparison facts, defining rows), an overflow
+//     refuses: the entailment fails, or the operation is CR008.
+// Lean has no machine bound (it drops derived rows of magnitude >= 2^512), so native can only refuse
+// where Lean accepts, never the reverse. Graph rows have coefficients in {-2..2} and constants of at
+// most 2^64 + 1, so the refusals outside elimination are unreachable from a valid graph.
+using Row = std::vector<__int128>;
+Row rowConst(const Program& p, __int128 c) { Row r(p.slots.size() + 1, 0); r[0] = c; return r; }
+Row rowUnit(const Program& p, unsigned k) { Row r(p.slots.size() + 1, 0); if (k + 1 < r.size()) r[k + 1] = 1; return r; }
+// a·x + b·y, column-wise over the shorter row (Lean zipWith); nullopt on overflow.
+std::optional<Row> rowCombine(__int128 a, const Row& x, __int128 b, const Row& y) {
+    Row r(std::min(x.size(), y.size()));
+    for (size_t i = 0; i < r.size(); ++i) {
+        __int128 u, v, w;
+        if (__builtin_mul_overflow(a, x[i], &u) || __builtin_mul_overflow(b, y[i], &v) || __builtin_add_overflow(u, v, &w))
+            return std::nullopt;
+        r[i] = w;
+    }
+    return r;
+}
+std::optional<Row> rowSub(const Row& x, const Row& y) { return rowCombine(1, x, -1, y); }
+bool constTail(const Row& r) { return std::all_of(r.begin() + (r.empty() ? 0 : 1), r.end(), [](__int128 c) { return c == 0; }); }
+// GraphArithmetic.close: Fourier-Motzkin elimination over columns 1..n-1, within the Lean bounds
+// (at most 96 premises; at most 1024 pairs per column); infeasible when a constant row c > 0 appears.
+bool closeRows(const std::vector<Row>& premises) {
+    if (premises.empty() || premises.size() > 96) return false;
+    std::vector<Row> rs = premises;
+    const size_t n = premises.front().size();
+    for (size_t j = 1; j <= n; ++j) {
+        for (const auto& r : rs)
+            if (!r.empty() && constTail(r) && r[0] > 0) return true;
+        if (j == n) return false;
+        std::vector<Row> pos, neg, zero;
+        for (const auto& r : rs) {
+            const __int128 c = j < r.size() ? r[j] : 0;
+            (c > 0 ? pos : c < 0 ? neg : zero).push_back(r);
+        }
+        if (pos.size() * neg.size() > 1024) return false;
+        rs = std::move(zero);
+        for (const auto& pr : pos)
+            for (const auto& qr : neg) {
+                const auto row = rowCombine(-qr[j], pr, pr[j], qr);
+                if (!row || row->empty()) continue;
+                if (constTail(*row) && (*row)[0] <= 0) continue;
+                if (std::find(rs.begin(), rs.end(), *row) != rs.end()) continue;
+                rs.push_back(*row);
+            }
+    }
+    return false;
+}
+// Over the integers, not (r <= 0) is 1 - r <= 0; nullopt when a coefficient cannot be negated.
+std::optional<Row> negatedGoal(const Row& r) {
+    if (r.empty()) return Row{1};
+    Row out(r.size());
+    if (__builtin_sub_overflow((__int128)1, r[0], &out[0])) return std::nullopt;
+    for (size_t i = 1; i < r.size(); ++i)
+        if (__builtin_sub_overflow((__int128)0, r[i], &out[i])) return std::nullopt;
+    return out;
+}
+// pathEntails: the goal row is a nonpositive constant, or its negation makes the context infeasible.
+bool pathEntails(const std::vector<Row>& ctx, const Row& r) {
+    if (!r.empty() && constTail(r) && r[0] <= 0) return true;
+    const auto negated = negatedGoal(r);
+    if (!negated) return false;
+    std::vector<Row> premises{*negated};
+    premises.insert(premises.end(), ctx.begin(), ctx.end());
+    return closeRows(premises);
+}
+std::optional<unsigned> entrySymbolOf(const Program& p, unsigned member) {
+    if (!p.entryRecord) return std::nullopt;
+    for (const auto& sc : p.entryRecord->scalars) if (sc.member == member) return sc.symbol;
+    return std::nullopt;
+}
+// nullopt (no context: nothing is entailed) if any row cannot be formed exactly.
+std::optional<std::vector<Row>> pathContext(const Program& p, const State& s) {
+    std::vector<Row> base = s.facts;
+    for (const auto& [k, range] : s.ranges) {
+        const auto lo = rowSub(rowConst(p, range.first), rowUnit(p, k));
+        const auto hi = rowSub(rowUnit(p, k), rowConst(p, range.second));
+        if (!lo || !hi) return std::nullopt;
+        base.push_back(*lo);
+        base.push_back(*hi);
+    }
+    std::vector<std::pair<Row,Row>> conditional;
+    if (p.entryRecord)
+        for (const auto& r : p.entryRecord->relations) {
+            const auto a = entrySymbolOf(p, r.a), b = entrySymbolOf(p, r.b);
+            if (!a || !b) continue;
+            const auto row = rowSub(rowUnit(p, *a), rowUnit(p, *b));
+            if (!row) return std::nullopt;
+            if (!r.ifPositive) { base.push_back(*row); continue; }
+            if (const auto x = entrySymbolOf(p, *r.ifPositive)) {
+                const auto cond = rowSub(rowConst(p, 1), rowUnit(p, *x));
+                if (!cond) return std::nullopt;
+                conditional.push_back({*cond, *row});
+            }
+        }
+    std::vector<Row> ctx = base;
+    for (const auto& [cond, row] : conditional)
+        if (pathEntails(base, cond)) ctx.push_back(row);
+    return ctx;
+}
+bool pathEntails(const Program& p, const State& s, const Row& goal) {
+    const auto ctx = pathContext(p, s);
+    return ctx && pathEntails(*ctx, goal);
+}
+// operandRow: a constant, an extent literal, or a ranged symbol.
+std::optional<Row> operandRow(const Program& p, const State& s, const std::pair<bool,std::uint64_t>& o) {
+    if (!o.first) return rowConst(p, static_cast<__int128>(o.second));
+    if (o.second >= p.slots.size() || p.slots[o.second].kind != Kind::Extent) return std::nullopt;
+    const int value = s.extents[o.second];
+    if (value == unknownExtent) return std::nullopt;
+    if (const auto bytes = literalBytes(p, value)) return rowConst(p, static_cast<__int128>(*bytes));
+    if (!s.ranges.count(static_cast<unsigned>(value))) return std::nullopt;
+    return rowUnit(p, static_cast<unsigned>(value));
+}
+__int128 sizeMax(const Program& p) { return (((__int128)1) << p.sizeBits) - 1; }
+// The rows `l op r` adds; nullopt if one cannot be formed exactly.
+std::optional<std::vector<Row>> compareRows(const Program& p, const std::string& op, const Row& l, const Row& r) {
+    const auto d = rowSub(l, r);
+    const auto nd = d ? rowCombine(-1, *d, 0, *d) : std::nullopt;
+    if (!d || !nd) return std::nullopt;
+    if (op == "gt") { const auto x = rowCombine(1, *nd, 1, rowConst(p, 1)); if (!x) return std::nullopt; return std::vector<Row>{*x}; }
+    if (op == "ge") return std::vector<Row>{*nd};
+    if (op == "lt") { const auto x = rowCombine(1, *d, 1, rowConst(p, 1)); if (!x) return std::nullopt; return std::vector<Row>{*x}; }
+    if (op == "le") return std::vector<Row>{*d};
+    if (op == "eq") return std::vector<Row>{*d, *nd};
+    return std::vector<Row>{};
+}
+std::string negateCmp(const std::string& op) {
+    return op == "gt" ? "le" : op == "le" ? "gt" : op == "ge" ? "lt" : op == "lt" ? "ge" : op == "eq" ? "ne" : "eq";
+}
+std::string int128String(__int128 v) {
+    if (v == 0) return "0";
+    const bool negative = v < 0;
+    unsigned __int128 u = negative ? (unsigned __int128)(-(v + 1)) + 1 : (unsigned __int128)v;
+    std::string digits;
+    while (u) { digits.insert(digits.begin(), char('0' + int(u % 10))); u /= 10; }
+    return (negative ? "-" : "") + digits;
+}
+// Lean canonRow: nonzero coefficients by slot, then the constant.
+std::string canonRow(const Row& r) {
+    std::string terms;
+    for (size_t i = 1; i < r.size(); ++i)
+        if (r[i]) terms += (terms.empty() ? "" : ",") + std::to_string(i - 1) + "*" + int128String(r[i]);
+    return terms + "|" + int128String(r.empty() ? 0 : r[0]);
+}
+
+}  // namespace
+
+// The elimination probe (crust-ir --close-rows): one affine row per line, `c a0 a1 ...` meaning
+// c + sum(ai * xi) <= 0, decimal integers with an optional leading '-'. Prints `infeasible` when
+// closeRows derives a contradiction, `undecided` otherwise, `malformed` for input that is not rows of
+// one width or a coefficient outside __int128. Qualification only: it exercises the coefficient and
+// premise limits directly (tests/contracts/path_arithmetic/elimination.py).
+std::string closeProbe(std::istream& in) {
+    std::vector<Row> rows;
+    std::string line;
+    while (std::getline(in, line)) {
+        Row row;
+        size_t k = 0;
+        while (k < line.size()) {
+            while (k < line.size() && line[k] == ' ') ++k;
+            if (k == line.size()) break;
+            const bool negative = line[k] == '-';
+            if (negative) ++k;
+            if (k == line.size() || line[k] < '0' || line[k] > '9') return "malformed";
+            __int128 v = 0;
+            for (; k < line.size() && line[k] != ' '; ++k) {
+                if (line[k] < '0' || line[k] > '9') return "malformed";
+                if (__builtin_mul_overflow(v, (__int128)10, &v) ||
+                    __builtin_add_overflow(v, (__int128)(negative ? -(line[k] - '0') : line[k] - '0'), &v))
+                    return "malformed";
+            }
+            row.push_back(v);
+        }
+        if (row.empty()) continue;
+        if (!rows.empty() && row.size() != rows.front().size()) return "malformed";
+        rows.push_back(std::move(row));
+    }
+    return closeRows(rows) ? "infeasible" : "undecided";
+}
+
+namespace {
 std::vector<State> entryStates(const Program& p) {
     std::vector<State> states{entryState(p)};
     if (p.entryRecord && p.entryRecord->child && p.entryRecord->child->nullable) {
@@ -675,6 +875,28 @@ Result step(const Program& p, const Instruction& i, State& current,
         if (current.ranges.count(i.b)) return {"CR008", "input token produced twice on one path", i.line};
         const auto bits = p.tokens.at(i.b);
         current.ranges[i.b] = {0, bits == 64 ? UINT64_MAX : (std::uint64_t{1} << bits) - 1};
+        current.extents[i.a] = static_cast<int>(i.b);
+        return {};
+    }
+    if (i.op == Op::ValueArith) {
+        // A checked unsigned addition or subtraction (M2c): the result must be established
+        // representable from the facts at this point; the fresh symbol `b` is then defined by it.
+        const auto ra = operandRow(p, current, i.arith->first), rb = operandRow(p, current, i.arith->second);
+        if (!ra || !rb) return {"CR001", "arithmetic on an unassigned or unranged value", i.line};
+        const auto sum = rowCombine(1, *ra, 1, *rb);
+        const auto difference = rowSub(*ra, *rb);
+        const auto goal = i.add ? (sum ? rowSub(*sum, rowConst(p, sizeMax(p))) : std::nullopt) : rowSub(*rb, *ra);
+        if (!goal || !pathEntails(p, current, *goal))
+            return {"CR008", i.add ? "unsigned addition not established without wrap" :
+                                     "unsigned subtraction not established without wrap", i.line};
+        if (current.ranges.count(i.b)) return {"CR008", "checked result symbol already defined on this path", i.line};
+        const auto result = i.add ? sum : difference;
+        const auto below = result ? rowSub(rowUnit(p, i.b), *result) : std::nullopt;
+        const auto above = result ? rowSub(*result, rowUnit(p, i.b)) : std::nullopt;
+        if (!below || !above) return {"CR008", "checked result outside the verifier's bounds", i.line};
+        current.facts.push_back(*below);
+        current.facts.push_back(*above);
+        current.ranges[i.b] = {0, p.sizeBits >= 64 ? UINT64_MAX : (std::uint64_t{1} << p.sizeBits) - 1};
         current.extents[i.a] = static_cast<int>(i.b);
         return {};
     }
@@ -1333,8 +1555,41 @@ Result checkInstructionForms(const Program& p) {
                         return {"CR900", std::string("invalid ") + name(i.op) + " operands", i.line};
                 }
         for (const auto& b : p.blocks)
-            if (b.guard != Guard::None && b.guard != Guard::Present)
+            if (b.guard != Guard::None && b.guard != Guard::Present && !(b.guard == Guard::Compare && p.factsSlot))
                 return {"CR900","consumed-record provider admits no acquisition",b.line};
+        // Path arithmetic (M2c): one facts slot; each declared `size` formal bound once to a scalar
+        // local and a fresh symbol; each checked result a symbol slot of its own with scalar operands;
+        // comparisons only with path facts (Lean entryComposes).
+        {
+            const auto symbolFree = [&](unsigned k) {
+                const bool literalSymbol = std::any_of(p.literals.begin(),p.literals.end(),[&](const ExtentLiteral& l) {
+                    return l.symbol == k; });
+                return slotKind(k,Kind::Symbol) && k != e.key && !literalSymbol && !p.tokens.count(k) &&
+                       std::none_of(e.scalars.begin(), e.scalars.end(), [&](const EntryScalar& sc) { return sc.symbol == k; });
+            };
+            const auto operandOk = [&](bool slot, std::uint64_t v) {
+                return slot ? v < p.slots.size() && slotKind(static_cast<unsigned>(v),Kind::Extent)
+                            : (p.sizeBits >= 64 || v < (std::uint64_t{1} << p.sizeBits));
+            };
+            if (p.factsSlot && !slotKind(*p.factsSlot,Kind::Facts)) return {"CR900","invalid path facts slot"};
+            if (!p.inputValues.empty() && !p.factsSlot) return {"CR900","provider input values without path facts"};
+            std::set<unsigned> inputSymbols, results;
+            for (const auto& [ordinal, local, symbol] : p.inputValues)
+                if (!slotKind(local,Kind::Extent) || !symbolFree(symbol) || !inputSymbols.insert(symbol).second)
+                    return {"CR900","invalid provider input value"};
+            for (const auto& b : p.blocks) {
+                if (b.guard == Guard::Compare &&
+                    (!p.factsSlot || !operandOk(b.compare->left.slot, b.compare->left.value) ||
+                     !operandOk(b.compare->right.slot, b.compare->right.value)))
+                    return {"CR900","invalid provider comparison",b.line};
+                for (const auto& i : b.instructions)
+                    if (i.op == Op::ValueArith &&
+                        (!p.factsSlot || !slotKind(i.a,Kind::Extent) || !symbolFree(i.b) || inputSymbols.count(i.b) ||
+                         !operandOk(i.arith->first.first, i.arith->first.second) ||
+                         !operandOk(i.arith->second.first, i.arith->second.second) || !results.insert(i.b).second))
+                        return {"CR900","invalid checked arithmetic operands",i.line};
+            }
+        }
         // A borrowed receiver is declared exactly with the `aggregate_borrow` shape. A shared
         // receiver admits loans, loads and pointer tests only: no write, release, move or
         // descriptor write is within a shared borrow.
@@ -1344,7 +1599,8 @@ Result checkInstructionForms(const Program& p) {
             for (const auto& b : p.blocks)
                 for (const auto& i : b.instructions)
                     if (i.op != Op::Shared && i.op != Op::End && i.op != Op::LoadMember && i.op != Op::TestPointer &&
-                        i.op != Op::LoadDescriptor && i.op != Op::DefineInt && i.op != Op::LoadValue)
+                        i.op != Op::LoadDescriptor && i.op != Op::DefineInt && i.op != Op::LoadValue &&
+                        i.op != Op::ValueArith)
                         return {"CR900","operation outside a shared receiver's permission",i.line};
         // An exclusive receiver's authority, also an operation list (never justified by the
         // exit check alone): loans, loads, scalar literals and integer member stores; and over
@@ -1358,7 +1614,7 @@ Result checkInstructionForms(const Program& p) {
                     const bool general = i.op == Op::Shared || i.op == Op::Exclusive || i.op == Op::End ||
                         i.op == Op::LoadMember || i.op == Op::TestPointer || i.op == Op::LoadDescriptor ||
                         i.op == Op::DefineInt || i.op == Op::StoreMember || i.op == Op::LoadValue ||
-                        i.op == Op::StoreValue;
+                        i.op == Op::StoreValue || i.op == Op::ValueArith;
                     const bool childNull = i.op == Op::SetNull && child && i.a == child->slot;
                     const bool childRelease = i.op == Op::ReleaseSized && i.projection && child && child->nullable &&
                         i.a == child->slot;
@@ -1441,8 +1697,8 @@ Result checkInstructionForms(const Program& p) {
                 if (!ok) return {"CR900", std::string("invalid ") + name(i.op) + " operands", i.line};
             }
         }
-    } else if (!p.tokens.empty() || !p.ownedExtents.empty() || !p.designators.empty() || std::any_of(p.blocks.begin(),p.blocks.end(),[](const Block& b) {
-            return b.guard == Guard::Query || b.guard == Guard::Compare ||
+    } else if (!p.tokens.empty() || !p.ownedExtents.empty() || !p.designators.empty() || std::any_of(p.blocks.begin(),p.blocks.end(),[&p](const Block& b) {
+            return b.guard == Guard::Query || (b.guard == Guard::Compare && !p.factsSlot) ||
                 std::any_of(b.instructions.begin(),b.instructions.end(),[](const Instruction& i) {
                     return i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreFunction ||
                            i.op == Op::ExportRecord; }); }))
@@ -1539,7 +1795,7 @@ Result checkInstructionForms(const Program& p) {
         return value >= -limit && value < limit;
     };
     for (const auto& slot : p.slots)
-        if (slot.kind < Kind::Owner || slot.kind > Kind::View)
+        if (slot.kind < Kind::Owner || slot.kind > Kind::Facts)
             return {"CR900", "unknown slot kind"};
     const unsigned signature = p.sharedInput ? p.sharedInput->resultField.bits : p.scalarSignatureBits;
     if ((p.sharedInput && p.scalarSignatureBits) || (p.scalarSignatureBits && !fits(signature,0)))
@@ -1722,7 +1978,8 @@ Result checkInstructionForms(const Program& p) {
         const bool hasAllocator = sized || replacement || block.guard == Guard::TryAllocWith;
         const bool typedRequest = p.scalars && (block.guard == Guard::TryAllocWith || block.guard == Guard::Replace);
         if (signature) {
-            const bool admittedTerm = returns || (exportComposition && (block.guard == Guard::Query ||
+            const bool admittedTerm = returns || (entryComposition && p.factsSlot && block.guard == Guard::Compare &&
+                block.successors.size() == 2) || (exportComposition && (block.guard == Guard::Query ||
                 block.guard == Guard::Compare || (sized && block.successors.size() == 2 && block.slot < p.slots.size() &&
                 p.slots[block.slot].kind == Kind::Owner && block.extent < p.slots.size() &&
                 p.slots[block.extent].kind == Kind::Extent))) || (!p.localEntries.empty() && block.guard == Guard::Resize && !p.integerRecord) || (sizedInvocation && sized && block.successors.size() == 2 &&
@@ -1756,6 +2013,7 @@ Result checkInstructionForms(const Program& p) {
                             i.op == Op::StoreFunction || i.op == Op::ExportRecord || i.op == Op::ExportNull)) return false;
                         if (entryComposition && p.entryRecord && !p.entryRecord->scalars.empty() &&
                             (i.op == Op::LoadValue || i.op == Op::StoreValue)) return false;
+                        if (entryComposition && p.factsSlot && i.op == Op::ValueArith) return false;
                         return i.op != Op::DefineInt && i.op != Op::NotEqualInt && i.op != Op::ReadField && i.op != Op::DestroySizedValue; }))
                 return {"CR900", "unsupported instruction in shared-entry profile", block.line};
         }
@@ -1815,8 +2073,8 @@ Result checkInstructionForms(const Program& p) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
             const bool bytes = i.op == Op::ScalarByteRead || i.op == Op::ScalarByteWrite;
             const bool valueOperand = i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue ||
-                                      i.op == Op::LoadValue;
-            if (i.op < Op::Alloc || i.op > Op::LoadValue || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
+                                      i.op == Op::LoadValue || i.op == Op::ValueArith;
+            if (i.op < Op::Alloc || i.op > Op::ValueArith || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
                 (!binary(i.op) && !slice && !bytes && !valueOperand && i.op != Op::StoreDescriptor && i.op != Op::LoadDescriptor && i.b) ||
                 (!slice && !bytes && i.endTerm) || (!slice && i.lengthTerm) ||
                 (i.op != Op::ScalarSliceRead && i.indexTerm))
@@ -1928,7 +2186,7 @@ Result checkInstructionForms(const Program& p) {
             const bool pointer = i.op == Op::StorePointer || i.op == Op::TestPointer;
             const bool descriptor = i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor;
             // Value and designator stores were validated with the exported-record composition.
-            if (i.op == Op::StoreValue || i.op == Op::StoreFunction || i.op == Op::LoadValue) continue;
+            if (i.op == Op::StoreValue || i.op == Op::StoreFunction || i.op == Op::LoadValue || i.op == Op::ValueArith) continue;
             if (descriptor) {
                 // A descriptor member references allocator storage; only inside the
                 // allocator-instance profile, where that storage carries a designation.
@@ -2250,7 +2508,30 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
         // feasible, and refines the range of a compared input token.
         std::array<std::optional<std::pair<unsigned,std::pair<std::uint64_t,std::uint64_t>>>,2> refined{};
         std::array<bool,2> feasible{true,true};
-        if (block.guard == Guard::Compare) {
+        std::array<std::vector<Row>,2> edgeFacts{};  // M2c: the path facts each outcome adds
+        if (block.guard == Guard::Compare && p.factsSlot) {
+            // A record provider's comparison (M2c): two constants have their one outcome; otherwise
+            // both outcomes, each adding its comparison fact (Lean providerCompare).
+            const auto& c = *block.compare;
+            const auto l = operandRow(p, current, {c.left.slot, c.left.value});
+            const auto r = operandRow(p, current, {c.right.slot, c.right.value});
+            if (!l || !r) return explain({"CR001", "comparison of an unassigned value", block.line}, witness);
+            if (constTail(*l) && constTail(*r)) {
+                const __int128 a = (*l)[0], b = (*r)[0];
+                if (a < 0 || b < 0 || a > sizeMax(p) || b > sizeMax(p))
+                    return explain({"CR900", "comparison constant outside its type", block.line}, witness);
+                const auto& op = c.op;
+                const bool truth = op == "gt" ? a > b : op == "ge" ? a >= b : op == "lt" ? a < b :
+                                   op == "le" ? a <= b : op == "eq" ? a == b : a != b;
+                feasible = {truth, !truth};
+            } else {
+                const auto yes = compareRows(p, c.op, *l, *r), no = compareRows(p, negateCmp(c.op), *l, *r);
+                if (!yes || !no)
+                    return explain({"CR008", "comparison outside the verifier's bounds", block.line}, witness);
+                edgeFacts[0] = *yes;
+                edgeFacts[1] = *no;
+            }
+        } else if (block.guard == Guard::Compare) {
             const auto& c = *block.compare;
             struct Operand { bool token; unsigned symbol; std::uint64_t lo, hi; };
             auto resolve = [&](const CompareOperand& o, Operand& out) -> bool {
@@ -2325,6 +2606,8 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             Item next{target, current};
             if (block.guard == Guard::Compare && refined[edge])
                 next.second.ranges[refined[edge]->first] = refined[edge]->second;
+            if (block.guard == Guard::Compare)
+                next.second.facts.insert(next.second.facts.end(), edgeFacts[edge].begin(), edgeFacts[edge].end());
             if (block.guard == Guard::Replace) {
                 next.second.allocations.erase(destination);
                 if (edge == 0) {
@@ -2566,6 +2849,15 @@ std::string canonical(const Program& p, const State& s, unsigned slotCount) {
             text = r == s.ranges.end() ? "-" : "range:" + std::to_string(r->second.first) + ":" + std::to_string(r->second.second);
         } else if (kind == Kind::Extent) {
             text = i < s.extents.size() && s.extents[i] != unknownExtent ? "value:" + std::to_string(s.extents[i]) : "-";
+        } else if (kind == Kind::Facts) {
+            // Lean canonBinding `.facts`: the path facts, canonical rows sorted.
+            if (p.factsSlot == i) {
+                std::vector<std::string> rows;
+                for (const auto& r : s.facts) rows.push_back(canonRow(r));
+                std::sort(rows.begin(), rows.end());
+                text = "facts:";
+                for (size_t k = 0; k < rows.size(); ++k) text += (k ? ";" : "") + rows[k];
+            } else text = "-";
         } else if (b == empty) text = "-";
         else if (b == knownNull) text = "n";
         else if (b >= firstAllocatorTag && b < firstParkedTag) {
@@ -2896,6 +3188,9 @@ std::string dump(const Program& p) {
                 else out << "entry_relation le " << r.a << ' ' << r.b << '\n';
             }
             for (const auto& [ordinal, kind] : p.providerInputs) out << "provider_input " << ordinal << ' ' << kind << '\n';
+            if (p.factsSlot) out << "path_facts " << *p.factsSlot << '\n';
+            for (const auto& [ordinal, local, symbol] : p.inputValues)
+                out << "input_value " << ordinal << ' ' << local << ' ' << symbol << '\n';
         }
         if (const auto& e = p.exitRecord) {
             out << "exit_record " << e->root << ' ' << e->instance << ' ' << e->key << ' ' << e->alignment << '\n';
@@ -3009,6 +3304,13 @@ std::string dump(const Program& p) {
                 out << "  " << name(i.op) << ' ' << i.a << ' ' << f.record << ' ' << f.member << ' ' << f.bitOffset << ' '
                     << (i.op == Op::StoreValue ? static_cast<std::uint64_t>(i.b) : static_cast<std::uint64_t>(*i.literal))
                     << " @" << i.line << '\n';
+                continue;
+            }
+            if (i.op == Op::ValueArith) {
+                const auto operand = [](const std::pair<bool,std::uint64_t>& o) {
+                    return std::string(o.first ? "v:" : "c:") + std::to_string(o.second); };
+                out << "  " << (i.add ? "value_add " : "value_sub ") << i.a << ' ' << operand(i.arith->first) << ' '
+                    << operand(i.arith->second) << ' ' << i.b << " @" << i.line << '\n';
                 continue;
             }
             if (i.op == Op::LoadValue) {
