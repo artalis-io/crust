@@ -1,8 +1,9 @@
 """Keel production integration under the published allocator alignment contract.
 
 Runs on the unmodified Keel source at the pinned `keel-alignment` revision
-`e987b54d`. The contract was merged in PR #583, and Keel CI run 47679504782
-passed at that revision.
+`cab77b02` (Keel CI run 48337929716; PR #590 added buf_on_data's length guard).
+The alignment contract was merged in PR #583 (`e987b54d`, Keel CI run
+47679504782), the previous pin, whose receipts are kept.
 
 1. **Configuration.** Keel's own build configures the allocation alignment
    with `make alloc-alignment`, which writes `build/alloc_config/<n>`. The
@@ -53,7 +54,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PIN = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
+PIN = "cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e"
 HISTORICAL_REVISION = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"  # the version-1 receipts' revision
 CONFIGURED_SHA256 = "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
 SOURCE = "src/protocols/http/http_body_reader_buffer.c"

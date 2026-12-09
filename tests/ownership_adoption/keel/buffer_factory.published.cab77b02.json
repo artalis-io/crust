@@ -1,0 +1,66 @@
+[
+ {
+  "function": "kl_malloc",
+  "linkage": "external",
+  "effect": "allocator_acquire",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "size": 1,
+   "copy": "same_instance",
+   "alignment": {
+    "derived": {
+     "constant": "KL_ALLOC_ALIGNMENT",
+     "include": "keel/allocator.h",
+     "configuration_header": "keel/alloc_config.h",
+     "configuration_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+     "target": "arm64-apple-darwin25.6.0",
+     "provenance": {
+      "library": "keel (github.com/artalis-io/keel)",
+      "revision": "cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e",
+      "qualification": "Keel CI run 48337929716 at that revision (PR #590); alignment contract published in PR #583 (e987b54d), configured header unchanged"
+     }
+    }
+   }
+  }
+ },
+ {
+  "function": "kl_free",
+  "linkage": "external",
+  "effect": "allocator_release",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "base": 1,
+   "size": 2
+  }
+ },
+ {
+  "function": "kl_allocator_ops_valid",
+  "linkage": "internal",
+  "effect": "descriptor_query",
+  "evidence": "definition",
+  "parameter": {
+   "descriptor": 0
+  }
+ },
+ {
+  "function": "kl_http_body_reader_buffer",
+  "linkage": "external",
+  "effect": "exported_record",
+  "evidence": "definition",
+  "parameter": {
+   "allocator": 0,
+   "discarded": [
+    1
+   ],
+   "input": 2,
+   "container": "KlHttpBufReader",
+   "first_member": "base",
+   "alignment": 8,
+   "descriptor": "alloc",
+   "owned": "data",
+   "extent": "cap"
+  }
+ }
+]

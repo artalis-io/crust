@@ -1,7 +1,7 @@
 """Keel borrowed-receiver providers: `buf_on_complete` and `buf_on_error`.
 
 Runs on the unmodified Keel source at the pinned `keel-alignment` revision
-`e987b54d` (`src/protocols/http/http_body_reader_buffer.c`), configured by
+`cab77b02` (`src/protocols/http/http_body_reader_buffer.c`; previously `e987b54d`), configured by
 Keel's own `make alloc-alignment`. Both functions are `(void)self;`.
 
 1. **Verification, both routes.** Each function is verified under its
@@ -36,13 +36,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-PIN = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
+PIN = "cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e"
 CONFIGURED_SHA256 = "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
 SOURCE = "src/protocols/http/http_body_reader_buffer.c"
 PROVIDERS = ("buf_on_complete", "buf_on_error")
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-COMMITTED = HERE / "keel/borrowed"
+HISTORICAL_REVISION = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
+# Receipts per pinned revision: keel/borrowed/*.receipt.json are the historical ones (e987b54d), kept
+# unchanged; a later pin has its own directory.
+COMMITTED = HERE / "keel/borrowed" if PIN == HISTORICAL_REVISION else HERE / "keel/borrowed" / PIN[:12]
 
 cli = argparse.ArgumentParser(description=__doc__)
 for flag in ("root", "driver", "crust", "kernel", "lean", "system", "results"):
@@ -203,7 +206,8 @@ with tempfile.TemporaryDirectory() as work:
     # production verification and discharges no obligation.
     SIGNATURE = [{"parameter": 1, "kind": "byte_source"}, {"parameter": 2, "kind": "size"}]
     # M2b adds entry values for len, cap and max_size with their relations; with M2c's comparisons and
-    # checked arithmetic, the body is refused first at the byte source's use in memcpy (line 32, M5).
+    # checked arithmetic, the body is refused first at the byte source's use in memcpy (line 39 at cab77b02, after
+    # the length guard of PR #590; line 32 at e987b54d; M5).
     SCALARS = dict(ENTRY, scalars=["len", "cap", "max_size"],
                    relations=[{"le": ["len", "cap"]}, {"le": ["len", "max_size"], "if_positive": "max_size"}])
     for label, result, inputs, entry in (("one-formal contract, void result", {"void": True}, None, None),
@@ -222,7 +226,7 @@ with tempfile.TemporaryDirectory() as work:
               assessment[label]["reason"] == assessment[label]["native_reason"] and
               # Since M2c the size formal's arithmetic is admitted: the first refusal is the byte source's
               # use in memcpy (M5).
-              (not inputs or "provider formal data outside its admitted use (line 32)" in assessment[label]["reason"]),
+              (not inputs or "provider formal data outside its admitted use (line 39)" in assessment[label]["reason"]),
               assessment[label])
 
 STABLE = ("status", "requires", "trusted_premises", "lowering", "contracts_sha256", "ownership", "ensures",
