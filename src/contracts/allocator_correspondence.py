@@ -338,7 +338,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 if n.get("kind") == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
                     return uses_of(n, decl)
                 return sum(discards_of(c, decl) for c in n.get("inner", []))
-            need(all(uses_of(body, d) == discards_of(body, d) for d in provider_inputs),
+            # M2c: a `size` formal's uses are scalar operands (checked where they occur); a byte source
+            # stays discard-only.
+            need(all(uses_of(body, d) == discards_of(body, d) for d, kind in provider_inputs.items() if kind != "size"),
                  "provider formal outside its admitted use")
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
@@ -346,6 +348,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                      unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar")
         # Symbolic scalar entry values (M2b): each a declared, modeled size_t member, by ordinal.
         entry["scalar_members"] = []
+        entry["size_inputs"] = {x["parameter"]: params[x["parameter"]]["id"] for x in spec.get("inputs", [])
+                                if x["kind"] == "size"}
         if spec.get("scalars"):
             need(all(m in by_name and by_name[m]["id"] in index and qual(by_name[m]) == "size_t"
                      for m in spec["scalars"]), "entry scalar member differs from its contract")
@@ -356,6 +360,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 ["entry_relation", "le_if_positive", str(index[by_name[r["if_positive"]]["id"]]),
                  str(index[by_name[r["le"][0]]["id"]]), str(index[by_name[r["le"][1]]["id"]])]
                 for r in spec.get("relations", [])]
+        entry["arith"] = bool(entry["scalar_members"]) or bool(entry["size_inputs"])
         formals = []
     elif factory:
         # Exported-record construction: one descriptor formal, discarded formals, one
@@ -640,6 +645,52 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             return token
 
         values = set()  # factory: size_t scalar locals
+        value_aliases = {}  # M2c: a size_t local initialized by checked arithmetic -> the result's node id
+
+        # The spelling of size_t's canonical type on this target, from the body's own size_t nodes (one
+        # spelling, or none admitted): an integer literal of that type (e.g. SIZE_MAX) is a size_t operand.
+        size_spellings = set()
+
+        def spellings(x):
+            t = x.get("type")
+            if isinstance(t, dict) and t.get("qualType") == "size_t" and "desugaredQualType" in t:
+                size_spellings.add(t["desugaredQualType"])
+            for y in x.get("inner", []):
+                spellings(y)
+        spellings(body)
+
+        def sized(x):
+            k = strip(x)
+            return qual(x) == "size_t" or (k["kind"] == "IntegerLiteral" and len(size_spellings) == 1 and
+                                           qual(k) in size_spellings)
+
+        def size_formal(d):
+            return provider and entry["inputs"].get(d) == "size"
+
+        def pvalue(n):
+            # M2c: a record provider's size_t operand, evaluated left to right as lowering does: a
+            # nonnegative constant, a `size` formal, a value local, a declared entry scalar member
+            # (a value load), or a checked `+`/`-` of operands.
+            need(sized(n), "scalar operand is not size_t")
+            m = strip(n, "LValueToRValue")
+            if m["kind"] == "DeclRefExpr":
+                d = value_aliases.get(m["referencedDecl"]["id"], m["referencedDecl"]["id"])
+                need(d in values or size_formal(d), "unsupported scalar comparison operand")
+                return ("v", d)
+            if m["kind"] == "MemberExpr" and m is not n:
+                owner, idx, members = member_of(m)
+                need(idx in entry["scalar_members"] and tags.get(owner) == entry["type_name"],
+                     "unsupported scalar comparison operand")
+                events.append(("vload", owner, idx, n["id"], line(m)))
+                return ("v", n["id"])
+            if m["kind"] == "BinaryOperator" and m["opcode"] in ("+", "-"):
+                left = pvalue(m["inner"][0])
+                right = pvalue(m["inner"][1])
+                events.append(("arith", "add" if m["opcode"] == "+" else "sub", left, right, m["id"], line(m)))
+                return ("v", m["id"])
+            c = strip(n, "IntegralCast")
+            need(c["kind"] == "IntegerLiteral" and int(c["value"]) >= 0, "unsupported scalar comparison operand")
+            return ("c", int(c["value"]))
         validated = set()  # factory: descriptors whose declared query returned nonzero on this path
 
         def value_of(n):
@@ -660,7 +711,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             t0 = strip(t)
             neg = t0["kind"] == "UnaryOperator" and t0["opcode"] == "!"
             inner = strip(child(t0)) if neg else t0
-            if inner["kind"] == "CallExpr":
+            if inner["kind"] == "CallExpr" and factory:
                 callee = strip(inner["inner"][0], "FunctionToPointerDecay")
                 if callee.get("referencedDecl", {}).get("id") not in entry["queries"]:
                     return None
@@ -682,7 +733,12 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(right is not None, "unsupported conjunction operand")
                 return right
             if inner["kind"] == "BinaryOperator" and inner["opcode"] in comparisons:
-                lhs, rhs = (value_of(x) for x in inner["inner"])
+                if provider:
+                    need(all(sized(x) for x in inner["inner"]), "unsupported scalar condition operands")
+                    lhs = pvalue(inner["inner"][0])
+                    rhs = pvalue(inner["inner"][1])
+                else:
+                    lhs, rhs = (value_of(x) for x in inner["inner"])
                 ok = next(choices, None)
                 if ok is None:
                     raise MoreChoices()
@@ -726,7 +782,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             if factory and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
                 need(ref(child(n)) in entry["discarded"], "discard of an undeclared formal")
                 return False
-            if factory and k == "IfStmt":
+            if (factory or (provider and entry["arith"])) and k == "IfStmt":
                 test, yes, *no = n["inner"]
                 outcome = condition(test)
                 if outcome is not None:
@@ -750,7 +806,14 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(v["kind"] == "VarDecl" and not v.get("storageClass") and "init" in v,
                      "unsupported automatic declaration")
                 init = child(v)
-                if provider and entry["scalar_members"] and qual(v) == "size_t":
+                if provider and entry["arith"] and qual(v) == "size_t" and strip(init)["kind"] == "BinaryOperator" and \
+                        strip(init)["opcode"] in ("+", "-"):
+                    # M2c: `size_t x = a + b;` names the checked result.
+                    result = pvalue(init)
+                    value_aliases[v["id"]] = result[1]
+                    values.add(result[1])
+                    return False
+                if provider and entry["arith"] and qual(v) == "size_t":
                     # M2b: `size_t x = r->m;` names m's entry symbol (the engines check the claim).
                     load = strip(init)
                     need(load.get("castKind") == "LValueToRValue" and strip(child(load))["kind"] == "MemberExpr",
@@ -879,9 +942,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                         return False
                     if (factory or (provider and entry["scalar_members"])) and kind in ("uint", "ulong", "ullong"):
                         m = strip(rhs, "LValueToRValue")
-                        if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in values:
+                        ref_ = value_aliases.get(m["referencedDecl"]["id"], m["referencedDecl"]["id"]) \
+                            if m["kind"] == "DeclRefExpr" else None
+                        if ref_ is not None and (ref_ in values or size_formal(ref_)):
                             need(qual(rhs) == "size_t", "value store of another type")
-                            events.append(("vstore", owner, idx, m["referencedDecl"]["id"], line(dst)))
+                            events.append(("vstore", owner, idx, ref_, line(dst)))
                             return False
                     value = strip(rhs, "IntegralCast") if kind != "int" else strip(rhs)
                     need(value["kind"] == "IntegerLiteral" and qual(value) == "int",
@@ -1040,7 +1105,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              (provider and h[0] in ("aggregate_borrow" if borrowing else "aggregate_drop", "entry_record",
                                     "entry_descriptor", "entry_child")) or
              (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
-             (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation")) or
+             (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation", "path_facts", "input_value")) or
              (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
                                    "token", "designator"))
              for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
@@ -1078,7 +1143,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     need(j == len(ops) - 1, "misplaced control transfer")
                     if op == "edges":
                         _, target = w
-                    elif op in ("query", "compare_branch") and factory:
+                    elif op in ("query", "compare_branch") and (factory or (provider and entry["arith"])):
                         ok = next(choices, None)
                         need(ok is not None, "graph branches differ from source")
                         if op == "query":
@@ -1163,6 +1228,14 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                         need(kind == "fn" and len(w) == 7 and w[4] == str(offset * 8), "function store differs from its declaration")
                     idx = member_ops(w, designator)
                     events.append(("fstore", w[1], idx, w[5], loc))
+                elif provider and entry["arith"] and op in ("value_add", "value_sub"):
+                    need(len(w) == 6 and kinds.get(w[4]) == "symbol" and kinds.get(w[1]) == "extent",
+                         "checked arithmetic differs from its declaration")
+
+                    def aop(x):
+                        k_, v_ = x.split(":")
+                        return ("v", v_) if k_ == "v" else ("c", int(v_))
+                    events.append(("arith", "add" if op == "value_add" else "sub", aop(w[2]), aop(w[3]), w[1], loc))
                 elif provider and entry["scalar_members"] and op == "load_value":
                     def loaded_value(kind, bits, offset, w):
                         need(kind in ("uint", "ulong", "ullong") and len(w) == 8 and w[4] == str(offset * 8),
@@ -1359,6 +1432,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(designator_names.get(g[3]) == s[3], "function designator differs")
                 designators[s[3]] = g[3]
                 need(bind(s[1], g[1], "owner") and s[2] == g[2] and s[4] == g[4], "function member store differs")
+            elif s[0] == "arith":
+                for x, y in ((s[2], g[2]), (s[3], g[3])):
+                    need(x[0] == y[0] and (bind(x[1], y[1], "extent") if x[0] == "v" else x == y),
+                         "checked arithmetic operand differs")
+                need(s[1] == g[1] and bind(s[4], g[4], "extent") and s[5] == g[5], "checked arithmetic differs")
             elif s[0] == "vload":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
                      "value member load differs")
@@ -1375,7 +1453,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
             ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
              "store_member", "store_pointer", "store_descriptor", "shared", "set_null", "query", "value_input",
-             "value_set", "store_value", "store_function", "export_record") else
+             "value_set", "store_value", "store_function", "export_record", "value_add", "value_sub") else
             w[1:3] if w and w[0] == "move" else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,
@@ -1387,6 +1465,16 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         if borrowing:  # evaluated only for a borrowed receiver, as in the native checker (identical traces)
             need([h for h in headers if h[:1] == ["receiver"]] == [["receiver", caller["parameter"]["mode"]]],
                  "receiver mode differs from the borrowed-receiver contract")
+        # M2c: the path facts slot, and each used `size` formal bound to its scalar local.
+        fact_rows = [h for h in headers if h[:1] == ["path_facts"]]
+        input_rows = [h for h in headers if h[:1] == ["input_value"]]
+        if fact_rows or input_rows:
+            need(entry["arith"] and len(fact_rows) == 1 and len(fact_rows[0]) == 2 and
+                 kinds.get(fact_rows[0][1]) == "facts" and
+                 all(len(h) == 4 and h[1].isdigit() and int(h[1]) in entry["size_inputs"] and
+                     kinds.get(h[2]) == "extent" and kinds.get(h[3]) == "symbol" and
+                     bind(entry["size_inputs"][int(h[1])], h[2], "extent") for h in input_rows),
+                 "path arithmetic declarations differ from the provider signature")
         if downcasts:
             record_var = next(iter(downcasts))
             need(bind(record_var, storage[0][1], "owner") and

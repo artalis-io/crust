@@ -202,8 +202,8 @@ with tempfile.TemporaryDirectory() as work:
     # its body is then refused at the first use of a declared formal. Signature admission is not
     # production verification and discharges no obligation.
     SIGNATURE = [{"parameter": 1, "kind": "byte_source"}, {"parameter": 2, "kind": "size"}]
-    # M2b adds entry values for len, cap and max_size with their relations; the body is still refused at
-    # the first use of `len` (line 11): its comparisons and subtraction are M2c.
+    # M2b adds entry values for len, cap and max_size with their relations; with M2c's comparisons and
+    # checked arithmetic, the body is refused first at the byte source's use in memcpy (line 32, M5).
     SCALARS = dict(ENTRY, scalars=["len", "cap", "max_size"],
                    relations=[{"le": ["len", "cap"]}, {"le": ["len", "max_size"], "if_positive": "max_size"}])
     for label, result, inputs, entry in (("one-formal contract, void result", {"void": True}, None, None),
@@ -220,7 +220,9 @@ with tempfile.TemporaryDirectory() as work:
         check(f"assessment: buf_on_data ({label}) is refused by both routes, identically",
               p5.get("status") == n5.get("status") == "unsupported" and
               assessment[label]["reason"] == assessment[label]["native_reason"] and
-              (not inputs or "provider formal len outside its admitted use (line 11)" in assessment[label]["reason"]),
+              # Since M2c the size formal's arithmetic is admitted: the first refusal is the byte source's
+              # use in memcpy (M5).
+              (not inputs or "provider formal data outside its admitted use (line 32)" in assessment[label]["reason"]),
               assessment[label])
 
 STABLE = ("status", "requires", "trusted_premises", "lowering", "contracts_sha256", "ownership", "ensures",

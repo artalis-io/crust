@@ -1,6 +1,6 @@
 #include "limited.h"
 
-/* Comparisons belong to M2c. */
+/* A comparison of entry values: admitted since M2c, each outcome adding its path fact. */
 int es_compare(struct vbase *self)
 {
     LimitBuf *b = (LimitBuf *)self;

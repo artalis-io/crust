@@ -80,8 +80,10 @@ CASES = {
     "shared: a member store": ("sig_shared_store", row("sig_shared_store"), "unsupported",
                                "operation outside a shared receiver's permission"),
     # Declared formals bind nothing: any use other than a discard is refused.
-    "the size formal compared": ("sig_size_used", row("sig_size_used"), "unsupported",
-                                 "provider formal len outside its admitted use"),
+    # Since M2c a size formal is a scalar operand of comparisons and checked arithmetic; tested as a
+    # truth value it is still no admitted condition.
+    "the size formal tested as a truth value": ("sig_size_used", row("sig_size_used"), "unsupported",
+                                                "unsupported scalar condition operands"),
     "a read through the byte source": ("sig_bytes_read", row("sig_bytes_read"), "unsupported",
                                        "provider formal data outside its admitted use"),
     "the byte source released": ("sig_bytes_freed", row("sig_bytes_freed", "exclusive"), "unsupported",

@@ -1,6 +1,6 @@
 #include "containers.h"
 
-/* Defect for M2a: the size formal is compared (no comparison of a formal is admitted). */
+/* A size formal tested as a truth value: not a comparison, so no admitted condition. */
 int sig_size_used(struct vbase *self, const char *data, size_t len)
 {
     (void)self;

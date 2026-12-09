@@ -534,8 +534,10 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
               if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0)
                 return nullptr;
           if (const auto *d = dyn_cast<DeclRefExpr>(n))
-            if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0)
-              return d;
+            if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0 &&
+                std::none_of(inputs.begin(), inputs.end(), [&](const auto &in) {
+                  return in.first == pv->getFunctionScopeIndex() && in.second == "size"; }))
+              return d;  // M2c: a `size` formal's uses are lowered as scalar operands (or refused there)
           for (const auto *c : n->children())
             if (const auto *found = stray(c)) return found;
           return nullptr;
@@ -1107,6 +1109,129 @@ struct Lower {
   const ExportedRecord *exportEntry = nullptr;
   std::map<const VarDecl *,unsigned> valueLocals;            // scalar local -> value (extent) slot
   std::map<const FieldDecl *,unsigned> entrySymbols;          // entry scalar member -> its entry symbol (M2b)
+  std::map<const ParmVarDecl *,unsigned> inputLocals;          // used `size` formal -> its scalar local (M2c)
+  // M2c: path arithmetic is available in a record provider with entry scalars or a `size` formal.
+  bool providerArithmetic() const {
+    return consumedEntry && (!entrySymbols.empty() ||
+      std::any_of(consumedEntry->inputs.begin(), consumedEntry->inputs.end(), [](const auto &in) { return in.second == "size"; }));
+  }
+  unsigned factsSlot() {
+    if (!program.factsSlot) {
+      program.factsSlot = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({"path-facts",Kind::Facts});
+    }
+    return *program.factsSlot;
+  }
+  // A record provider's size_t operand (M2c): a nonnegative constant; a `size` formal; a value local;
+  // a declared entry scalar member, read by a claim-checked value load; or a checked `+`/`-` of
+  // operands, whose result is a fresh scalar local denoting a fresh symbol. Operands are lowered
+  // left to right; nullopt: not such an operand.
+  std::optional<CompareOperand> providerValue(const Expr *e) {
+    e = e->IgnoreParens();
+    if (!ctx.hasSameType(e->getType(), ctx.getSizeType())) return std::nullopt;
+    {
+      // A constant operand spans the whole of size_t (SIZE_MAX included), unlike an extent literal.
+      const Expr *k = e;
+      if (const auto *cast = dyn_cast<ImplicitCastExpr>(k); cast && cast->getCastKind() == CK_IntegralCast)
+        k = cast->getSubExpr()->IgnoreParens();
+      if (const auto *literal = dyn_cast<IntegerLiteral>(k)) {
+        if (literal->getValue().getActiveBits() > ctx.getTypeSize(ctx.getSizeType())) return std::nullopt;
+        return CompareOperand{false,literal->getValue().getZExtValue()};
+      }
+    }
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_LValueToRValue) {
+      const Expr *sub = cast->getSubExpr()->IgnoreParens();
+      if (const auto *ref = dyn_cast<DeclRefExpr>(sub)) {
+        if (const auto *pv = dyn_cast<ParmVarDecl>(ref->getDecl()); pv && consumedEntry &&
+            std::any_of(consumedEntry->inputs.begin(), consumedEntry->inputs.end(), [&](const auto &in) {
+              return in.first == pv->getFunctionScopeIndex() && in.second == "size"; })) {
+          if (!inputLocals.count(pv)) {
+            factsSlot();
+            const auto local = static_cast<unsigned>(program.slots.size());
+            program.slots.push_back({pv->getNameAsString(),Kind::Extent});
+            const auto symbol = static_cast<unsigned>(program.slots.size());
+            program.slots.push_back({pv->getNameAsString() + "-entry",Kind::Symbol});
+            program.inputValues.push_back({pv->getFunctionScopeIndex(),local,symbol});
+            inputLocals[pv] = local;
+            valueLocals[pv] = local;
+          }
+          return CompareOperand{true,inputLocals.at(pv)};
+        }
+        if (const auto *v = dyn_cast<VarDecl>(ref->getDecl()); v && valueLocals.count(v))
+          return CompareOperand{true,valueLocals.at(v)};
+        return std::nullopt;
+      }
+      const auto *member = dyn_cast<MemberExpr>(sub);
+      const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+      if (!field || !member->isArrow() || binding(member->getBase()) != consumedRecordVar || !entrySymbols.count(field))
+        return std::nullopt;
+      const auto loc = member->getBeginLoc();
+      const auto local = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({field->getNameAsString(),Kind::Extent});
+      const unsigned loan = program.slots.size();
+      program.slots.push_back({"reader",Kind::Loan});
+      emit(Op::Shared,slots.at(consumedRecordVar),loan,loc);
+      emit(Op::LoadValue,loan,local,loc);
+      auto &i = program.blocks[current].instructions.back();
+      i.projection = IntProjection{program.integerRecord->record,memberOrdinal(field),0,ctx.getFieldOffset(field),"value"};
+      i.literal = entrySymbols.at(field);
+      emit(Op::End,loan,0,loc);
+      return CompareOperand{true,local};
+    }
+    if (const auto *b = dyn_cast<BinaryOperator>(e); b && (b->getOpcode() == BO_Add || b->getOpcode() == BO_Sub)) {
+      const auto l = providerValue(b->getLHS());
+      if (!l) return std::nullopt;
+      const auto r = providerValue(b->getRHS());
+      if (!r) return std::nullopt;
+      factsSlot();
+      const auto local = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({"arith",Kind::Extent});
+      const auto symbol = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({"arith-result",Kind::Symbol});
+      emit(Op::ValueArith,local,symbol,b->getBeginLoc());
+      auto &i = program.blocks[current].instructions.back();
+      i.arith = std::make_pair(std::make_pair(l->slot,l->value), std::make_pair(r->slot,r->value));
+      i.add = b->getOpcode() == BO_Add;
+      return CompareOperand{true,local};
+    }
+    return std::nullopt;
+  }
+  // A record provider's condition (M2c): a conjunction, a negation, or a size_t comparison whose
+  // operands are provider values. nullopt: not such a condition (pointer tests are lowered as before).
+  std::optional<bool> providerBranch(const Expr *predicate, unsigned yes, unsigned no) {
+    const Expr *e = predicate->IgnoreParens();
+    if (const auto *both = dyn_cast<BinaryOperator>(e); both && both->getOpcode() == BO_LAnd) {
+      if (pendingMids.empty()) return fail(both->getExprLoc(),"unsupported conjunction position");
+      const unsigned mid = pendingMids.front();
+      pendingMids.erase(pendingMids.begin());
+      if (!branchOn(both->getLHS(),mid,no)) return false;
+      current = mid;
+      return branchOn(both->getRHS(),yes,no);
+    }
+    bool negated = false;
+    if (const auto *u = dyn_cast<UnaryOperator>(e); u && u->getOpcode() == UO_LNot) {
+      e = u->getSubExpr()->IgnoreParens();
+      negated = true;
+    }
+    const auto *cmp = dyn_cast<BinaryOperator>(e);
+    if (!cmp || !cmp->isComparisonOp() || !ctx.hasSameType(cmp->getLHS()->getType(), ctx.getSizeType()) ||
+        !ctx.hasSameType(cmp->getRHS()->getType(), ctx.getSizeType()))
+      return std::nullopt;
+    const auto l = providerValue(cmp->getLHS());
+    if (!l) return fail(cmp->getExprLoc(),"unsupported scalar comparison operand");
+    const auto r = providerValue(cmp->getRHS());
+    if (!r) return fail(cmp->getExprLoc(),"unsupported scalar comparison operand");
+    factsSlot();
+    const auto op = cmp->getOpcode();
+    const char *name = op == BO_GT ? "gt" : op == BO_GE ? "ge" : op == BO_LT ? "lt" : op == BO_LE ? "le" :
+                       op == BO_EQ ? "eq" : "ne";
+    auto &branch = program.blocks[current];
+    branch.guard = Guard::Compare;
+    branch.compare = CompareBranch{name,*l,*r};
+    branch.line = line(cmp->getBeginLoc());
+    branch.successors = negated ? std::vector<unsigned>{no,yes} : std::vector<unsigned>{yes,no};
+    return true;
+  }
   std::map<const FunctionDecl *,unsigned> designatorIds;     // stored static function -> designator id
   std::map<const FieldDecl *,unsigned> flattenedMembers;     // nested designator struct -> member count
   std::map<std::pair<const FieldDecl *,const FieldDecl *>,unsigned> designatorOrdinals;
@@ -1909,6 +2034,8 @@ struct Lower {
   bool branchOn(const Expr *predicate, unsigned yes, unsigned no) {
     if (exportEntry)
       if (const auto handled = exportBranch(predicate,yes,no)) return *handled;
+    if (providerArithmetic())
+      if (const auto handled = providerBranch(predicate,yes,no)) return *handled;
     auto &branch = program.blocks[current];
     branch.successors = {yes,no};
     const Expr *test = operand(predicate);
@@ -2713,7 +2840,11 @@ struct Lower {
     }
     if (auto *b = dyn_cast<CompoundStmt>(s)) {
       for (auto *item : b->body()) {
-        if (isa<DeclStmt>(item) && !outer)
+        // M2c: a record provider's size_t value local is no owner and may be declared in a nested scope.
+        const auto *decl = dyn_cast<DeclStmt>(item);
+        const auto *var = decl && decl->isSingleDecl() ? dyn_cast<VarDecl>(decl->getSingleDecl()) : nullptr;
+        const bool valueLocal = providerArithmetic() && var && ctx.hasSameType(var->getType(), ctx.getSizeType());
+        if (decl && !outer && !valueLocal)
           return fail(item->getBeginLoc(),
                       "owners require function-body scope");
         if (!stmt(item))
@@ -2727,7 +2858,7 @@ struct Lower {
       if (closedScalar()) {
         if (!v || v->hasAttrs() || v->getStorageClass()!=SC_None || !v->hasInit())
           return fail(loc,"expected plain initialized automatic declaration");
-        if (consumedEntry && !entrySymbols.empty() && ctx.hasSameType(v->getType(), ctx.getSizeType()) &&
+        if (consumedEntry && providerArithmetic() && ctx.hasSameType(v->getType(), ctx.getSizeType()) &&
             !v->getType().hasQualifiers()) {
           // M2b: `size_t x = r->m;` with m a declared entry scalar: the local denotes m's entry
           // symbol, a claim both engines check against m's current cell.
@@ -2735,6 +2866,14 @@ struct Lower {
           const auto *member = load && load->getCastKind() == CK_LValueToRValue ?
               dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
           const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+          if (const auto *b = dyn_cast<BinaryOperator>(v->getInit()->IgnoreParens());
+              b && (b->getOpcode() == BO_Add || b->getOpcode() == BO_Sub)) {
+            // M2c: `size_t x = a + b;` names the checked result's local.
+            const auto result = providerValue(v->getInit());
+            if (!result || !result->slot) return fail(loc,"unsupported size_t local initializer");
+            valueLocals[v] = static_cast<unsigned>(result->value);
+            return true;
+          }
           if (!field || !member->isArrow() || binding(member->getBase()) != consumedRecordVar || !entrySymbols.count(field))
             return fail(loc,"unsupported size_t local initializer");
           const auto slot = static_cast<unsigned>(program.slots.size());
@@ -3068,7 +3207,7 @@ struct Lower {
     if (auto *i = dyn_cast<IfStmt>(s)) {
       // A conjunction's inner blocks precede both arms, so every edge points forward.
       pendingMids.clear();
-      if (exportEntry)
+      if (exportEntry || providerArithmetic())
         for (unsigned k = conjunctions(i->getCond()); k; --k) pendingMids.push_back(fresh());
       unsigned yes = fresh(), no = fresh(), join = closedScalar() ? 0 : fresh();
       if (!branchOn(i->getCond(),yes,no)) return false;

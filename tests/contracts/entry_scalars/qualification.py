@@ -71,8 +71,9 @@ CASES = {
         "es_undeclared_load", row("es_undeclared_load", entry=dict(ENTRY, scalars=["len", "cap"],
                                                                    relations=[{"le": ["len", "cap"]}])),
         "unsupported", "unsupported size_t local initializer"),
-    "a comparison of entry values (M2c)": ("es_compare", row("es_compare", result="scalar"), "unsupported",
-                                           "unsupported scalar condition operands"),
+    # Admitted since M2c: a comparison of entry values adds path facts on each outcome.
+    "a comparison of entry values (admitted since M2c)": ("es_compare", row("es_compare", result="scalar"),
+                                                          "verified", None),
     # The contract against the declaration.
     "a 32-bit member declared an entry scalar": (
         "es_complete", row("es_complete", entry=dict(without(ENTRY, "relations"), scalars=["len", "small"])),

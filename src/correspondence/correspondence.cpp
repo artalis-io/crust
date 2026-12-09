@@ -952,6 +952,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       bool unnamed = false;  // a borrowed receiver the body never downcasts
       bool scalar = false;   // an int-result provider (M2a)
       std::set<std::string> inputs;  // declared provider formals (M2a), by declaration id
+      std::map<std::string, std::string> inputKind;  // declaration id -> size | byte_source
+      std::map<int64_t, std::string> sizeInputs;     // M2c: ordinal -> declaration id of each `size` formal
+      bool arith = false;                            // M2c: path arithmetic is available
       std::vector<int64_t> scalarMembers;  // symbolic scalar entry members (M2b), by ordinal
       std::vector<std::vector<std::string>> relationRows;  // their declared relations, as graph rows
       std::optional<std::string> input;
@@ -1044,6 +1047,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           const auto type = qual(*params[ordinal]);
           typed = typed && (is(x, "kind", "size") ? type == "size_t" : byteSource.count(type) != 0);
           entry.inputs.insert(KS(*params[ordinal], "id"));
+          entry.inputKind[KS(*params[ordinal], "id")] = KS(x, "kind");
+          if (is(x, "kind", "size")) entry.sizeInputs[static_cast<int64_t>(ordinal)] = KS(*params[ordinal], "id");
         }
         need(typed, "provider formal type differs from its contract");
       }
@@ -1083,6 +1088,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         // A declared formal may only be discarded by a void cast.
         bool discardedOnly = true;
         for (const auto &decl : entry.inputs) {
+          if (entry.inputKind[decl] == "size") continue;  // M2c: a `size` formal's uses are scalar operands
           std::function<int64_t(const Value &)> discards = [&](const Value &x) -> int64_t {
             if (is(x, "kind", "CStyleCastExpr") && is(x, "castKind", "ToVoid")) return countUses(x, decl);
             int64_t n = 0;
@@ -1128,6 +1134,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               entry.relationRows.push_back({"entry_relation", "le", a, b});
           }
       }
+      entry.arith = !entry.scalarMembers.empty() || !entry.sizeInputs.empty();
     } else if (factory) {
       const auto &spec = K(caller, "parameter");
       {
@@ -1523,6 +1530,56 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         need(kindOf(c) == "IntegerLiteral" && pyint(K(c, "value")) >= 0, "unsupported scalar operand");
         return V{V("c"), pyintJ(K(c, "value"))};
       };
+      // M2c: a record provider's size_t operand (allocator_correspondence.pvalue).
+      std::map<std::string, std::string> valueAliases;  // size_t local initialized by checked arithmetic -> result node
+      // The spelling of size_t's canonical type on this target, from the body's own size_t nodes
+      // (allocator_correspondence.sized): an integer literal of that type (e.g. SIZE_MAX) is a size_t operand.
+      std::set<std::string> sizeSpellings;
+      std::function<void(const Value &)> spellings = [&](const Value &x) {
+        if (const auto *t = G(x, "type"))
+          if (GS(*t, "qualType") == std::optional<std::string>("size_t"))
+            if (const auto d = GS(*t, "desugaredQualType")) sizeSpellings.insert(*d);
+        if (G(x, "inner"))
+          for (const auto &y : inner(x)) spellings(y);
+      };
+      spellings(body);
+      auto sized = [&](const Value &x) {
+        const auto &k = strip(x);
+        return qual(x) == "size_t" ||
+               (kindOf(k) == "IntegerLiteral" && sizeSpellings.size() == 1 && sizeSpellings.count(qual(k)));
+      };
+      auto sizeFormal = [&](const std::string &d) {
+        return provider && entry.inputKind.count(d) && entry.inputKind.at(d) == "size"; };
+      std::function<V(const Value &)> pvalue = [&](const Value &n) -> V {
+        need(sized(n), "scalar operand is not size_t");
+        const auto &m = strip(n, {"LValueToRValue"});
+        if (kindOf(m) == "DeclRefExpr") {
+          std::string d = KS(K(m, "referencedDecl"), "id");
+          if (valueAliases.count(d)) d = valueAliases.at(d);
+          need(values.contains(V(d)) || sizeFormal(d), "unsupported scalar comparison operand");
+          return V{V("v"), V(d)};
+        }
+        if (kindOf(m) == "MemberExpr" && &m != &n) {
+          auto [owner, idx, members] = memberOf(m);
+          need(std::find(entry.scalarMembers.begin(), entry.scalarMembers.end(), idx) != entry.scalarMembers.end() &&
+                   tags.contains(owner) && tags.at(owner) == V(entry.typeName),
+               "unsupported scalar comparison operand");
+          events.push_back(V{V("vload"), owner, V(idx), V(KS(n, "id")), V(line(m))});
+          return V{V("v"), V(KS(n, "id"))};
+        }
+        if (kindOf(m) == "BinaryOperator" && (KS(m, "opcode") == "+" || KS(m, "opcode") == "-")) {
+          const auto &args = inner(m);
+          if (args.size() < 2) structural();
+          const V left = pvalue(args[0]);
+          const V right = pvalue(args[1]);
+          events.push_back(V{V("arith"), V(KS(m, "opcode") == "+" ? "add" : "sub"), left, right, V(KS(m, "id")),
+                             V(line(m))});
+          return V{V("v"), V(KS(m, "id"))};
+        }
+        const auto &c = strip(n, {"IntegralCast"});
+        need(kindOf(c) == "IntegerLiteral" && pyint(K(c, "value")) >= 0, "unsupported scalar comparison operand");
+        return V{V("c"), pyintJ(K(c, "value"))};
+      };
       static const std::map<std::string, std::string> comparisons{{">", "gt"}, {">=", "ge"}, {"<", "lt"},
                                                                   {"<=", "le"}, {"==", "eq"}, {"!=", "ne"}};
       std::function<std::optional<bool>(const Value &)> condition = [&](const Value &t) -> std::optional<bool> {
@@ -1557,7 +1614,13 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         if (kindOf(in) == "BinaryOperator" && comparisons.count(KS(in, "opcode"))) {
           const auto &args = inner(in);
           std::vector<V> operands;
-          for (const auto &x : args) operands.push_back(valueOf(x));
+          if (provider) {
+            bool all = true;
+            for (const auto &x : args) all = all && sized(x);
+            need(all, "unsupported scalar condition operands");
+            for (const auto &x : args) operands.push_back(pvalue(x));
+          } else
+            for (const auto &x : args) operands.push_back(valueOf(x));
           if (operands.size() != 2) structural();
           auto ok = next();
           if (!ok) throw MoreChoices{};
@@ -1605,7 +1668,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(entry.discarded.contains(V(ref(child(n)))), "discard of an undeclared formal");
           return false;
         }
-        if (factory && k == "IfStmt") {
+        if ((factory || (provider && entry.arith)) && k == "IfStmt") {
           const auto &in = inner(n);
           if (in.size() < 2) structural();
           auto outcome = condition(in[0]);
@@ -1638,7 +1701,15 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(kindOf(v) == "VarDecl" && !truthyKey(v, "storageClass") && G(v, "init"), "unsupported automatic declaration");
           const auto &init = child(v);
           const V vid(KS(v, "id"));
-          if (provider && !entry.scalarMembers.empty() && qual(v) == "size_t") {
+          if (provider && entry.arith && qual(v) == "size_t" && kindOf(strip(init)) == "BinaryOperator" &&
+              (KS(strip(init), "opcode") == "+" || KS(strip(init), "opcode") == "-")) {
+            // M2c: `size_t x = a + b;` names the checked result.
+            const V result = pvalue(init);
+            valueAliases[vid.s] = result[1].s;
+            values.add(result[1]);
+            return false;
+          }
+          if (provider && entry.arith && qual(v) == "size_t") {
             // M2b: `size_t x = r->m;` names m's entry symbol (the engines check the claim).
             const auto &load = strip(init);
             need(is(load, "castKind", "LValueToRValue") && kindOf(strip(child(load))) == "MemberExpr",
@@ -1795,10 +1866,14 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             if ((factory || (provider && !entry.scalarMembers.empty())) &&
                 (kind == "uint" || kind == "ulong" || kind == "ullong")) {
               const auto &m = strip(rhs, {"LValueToRValue"});
-              if (kindOf(m) == "DeclRefExpr" && values.contains(V(KS(K(m, "referencedDecl"), "id")))) {
-                need(qual(rhs) == "size_t", "value store of another type");
-                events.push_back(V{V("vstore"), owner, V(idx), V(KS(K(m, "referencedDecl"), "id")), V(line(dst))});
-                return false;
+              if (kindOf(m) == "DeclRefExpr") {
+                std::string d = KS(K(m, "referencedDecl"), "id");
+                if (valueAliases.count(d)) d = valueAliases.at(d);
+                if (values.contains(V(d)) || sizeFormal(d)) {
+                  need(qual(rhs) == "size_t", "value store of another type");
+                  events.push_back(V{V("vstore"), owner, V(idx), V(d), V(line(dst))});
+                  return false;
+                }
               }
             }
             const auto &value = kind != "int" ? strip(rhs, {"IntegralCast"}) : strip(rhs);
@@ -2040,7 +2115,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       for (const auto &h : headers)
         ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])) ||
                     (borrowing && h == std::vector<std::string>{"receiver", mode}) ||
-                    (provider && (h[0] == "provider_input" || h[0] == "entry_scalar" || h[0] == "entry_relation")));
+                    (provider && (h[0] == "provider_input" || h[0] == "entry_scalar" || h[0] == "entry_relation" ||
+                                  h[0] == "path_facts" || h[0] == "input_value")));
       std::set<std::string> distinct(instances.begin(), instances.end());
       ok = ok && instances.size() == distinct.size() && instances.size() == formals.size() + (provider ? 1 : 0);
       for (const auto &i : instances) ok = ok && kinds.contains(V(i)) && kinds.at(V(i)) == V("allocator");
@@ -2219,7 +2295,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             if (op == "edges") {
               if (w.size() != 2) structural();
               target = w[1];
-            } else if ((op == "query" || op == "compare_branch") && factory) {
+            } else if ((op == "query" || op == "compare_branch") && (factory || (provider && entry.arith))) {
               auto ok = next();
               need(ok.has_value(), "graph branches differ from source");
               if (op == "query") {
@@ -2332,6 +2408,17 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               need(kind == "fn" && x.size() == 7 && x[4] == std::to_string(offset * 8), "function store differs from its declaration");
             });
             events.push_back(V{V("fstore"), V(w[1]), V(idx), V(hw(w, 5)), loc});
+          } else if (provider && entry.arith && (op == "value_add" || op == "value_sub")) {
+            need(w.size() == 6 && kinds.contains(V(w[4])) && kinds.at(V(w[4])) == V("symbol") &&
+                     kinds.contains(V(w[1])) && kinds.at(V(w[1])) == V("extent"),
+                 "checked arithmetic differs from its declaration");
+            auto aop = [&](const std::string &x) -> V {
+              auto colon = x.find(':');
+              if (colon == std::string::npos || x.find(':', colon + 1) != std::string::npos) structural();
+              const auto k_ = x.substr(0, colon), v_ = x.substr(colon + 1);
+              return k_ == "v" ? V{V("v"), V(v_)} : V{V("c"), pyintV(v_)};
+            };
+            events.push_back(V{V("arith"), V(op == "value_add" ? "add" : "sub"), aop(w[2]), aop(w[3]), V(w[1]), loc});
           } else if (provider && !entry.scalarMembers.empty() && op == "load_value") {
             const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
               need((kind == "uint" || kind == "ulong" || kind == "ullong") && x.size() == 8 &&
@@ -2518,6 +2605,13 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(named && *named == s[3], "function designator differs");
           designators.set(s[3], g[3]);
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && s[4] == g[4], "function member store differs");
+        } else if (kind == "arith") {
+          for (int k2 = 2; k2 <= 3; ++k2) {
+            const V &x = s[k2], &y = g[k2];
+            need(x[0] == y[0] && (x[0] == V("v") ? bind(x[1], y[1], "extent").truthy() : x == y),
+                 "checked arithmetic operand differs");
+          }
+          need(s[1] == g[1] && bind(s[4], g[4], "extent").truthy() && s[5] == g[5], "checked arithmetic differs");
         } else if (kind == "vload") {
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && bind(s[3], g[3], "extent").truthy() && s[4] == g[4],
                "value member load differs");
@@ -2539,7 +2633,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       static const std::set<std::string> first{"try_alloc_sized", "present", "allocator_copy", "allocator_invalidate",
                                                "release_sized", "store_member", "store_pointer", "store_descriptor",
                                                "shared", "set_null", "query", "value_input", "value_set",
-                                               "store_value", "store_function", "export_record"};
+                                               "store_value", "store_function", "export_record", "value_add",
+                                               "value_sub"};
       bool ok = true;
       for (const auto &b : blocks)
         for (const auto &w : b) {
@@ -2561,6 +2656,25 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             matches = matches && h == std::vector<std::string>{"receiver", KS(K(caller, "parameter"), "mode")};
           }
         need(receivers == 1 && matches, "receiver mode differs from the borrowed-receiver contract");
+      }
+      // M2c: the path facts slot, and each used `size` formal bound to its scalar local.
+      std::vector<std::vector<std::string>> factRows, inputRows;
+      for (const auto &h : headers) {
+        if (!h.empty() && h[0] == "path_facts") factRows.push_back(h);
+        if (!h.empty() && h[0] == "input_value") inputRows.push_back(h);
+      }
+      if (!factRows.empty() || !inputRows.empty()) {
+        bool ok = entry.arith && factRows.size() == 1 && factRows[0].size() == 2 && kinds.contains(V(factRows[0][1])) &&
+                  kinds.at(V(factRows[0][1])) == V("facts");
+        for (const auto &h : inputRows) {
+          if (!ok) break;
+          ok = h.size() == 4 && !h[1].empty() && std::all_of(h[1].begin(), h[1].end(), ::isdigit);
+          const auto found = ok ? entry.sizeInputs.find(std::stoll(h[1])) : entry.sizeInputs.end();
+          ok = ok && found != entry.sizeInputs.end() && kinds.contains(V(h[2])) && kinds.at(V(h[2])) == V("extent") &&
+               kinds.contains(V(h[3])) && kinds.at(V(h[3])) == V("symbol") &&
+               bind(V(found->second), V(h[2]), "extent").truthy();
+        }
+        need(ok, "path arithmetic declarations differ from the provider signature");
       }
       if (downcasts.size()) {
         const V recordVar = downcasts.items[0];
