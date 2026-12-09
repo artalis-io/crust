@@ -1532,22 +1532,48 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       };
       // M2c: a record provider's size_t operand (allocator_correspondence.pvalue).
       std::map<std::string, std::string> valueAliases;  // size_t local initialized by checked arithmetic -> result node
-      // The spelling of size_t's canonical type on this target, from the body's own size_t nodes
-      // (allocator_correspondence.sized): an integer literal of that type (e.g. SIZE_MAX) is a size_t operand.
-      std::set<std::string> sizeSpellings;
+      // An M2c operand-expression site whose first token comes from a macro: the expansion line, when
+      // the expansion lies inside the analysed definition (allocator_correspondence.site_line).
+      auto siteLine = [&](const Value &n) -> int64_t {
+        const auto &pos = K(K(n, "range"), "begin");
+        if (!G(pos, "spellingLoc") && !G(pos, "expansionLoc")) return line(n);
+        const Value *e = G(pos, "expansionLoc");
+        const auto offset = e ? O(*e).getInteger("offset") : std::nullopt;
+        const auto lo = O(begin).getInteger("offset"), hi = O(end).getInteger("offset");
+        need(offset && !G(*e, "includedFrom") && lo && hi && *lo <= *offset && *offset <= *hi,
+             "unsupported macro evaluation site");
+        const size_t at = std::min(static_cast<size_t>(*offset), data.size());
+        return static_cast<int64_t>(std::count(data.begin(), data.begin() + static_cast<long>(at), '\n')) + 1;
+      };
+      // size_t compatibility by canonical type identity, not by spelling (allocator_correspondence.sized):
+      // the configured canonical type of size_t comes from the translation unit's `typedef ... size_t`
+      // declarations, the declared `size` formals and every body node written as size_t, which must
+      // agree on exactly one canonical type; an operand is a size_t exactly when its canonical type
+      // (its desugared type when sugared, else its written type) is that one.
+      auto canonical = [&](const Value *t) -> std::optional<std::string> {
+        if (!t) return std::nullopt;
+        if (const auto d = GS(*t, "desugaredQualType")) return d;
+        return GS(*t, "qualType");
+      };
+      std::set<std::optional<std::string>> sizeCanonical;
+      for (const auto &d : inner(ast))
+        if (GS(d, "kind") == std::optional<std::string>("TypedefDecl") &&
+            GS(d, "name") == std::optional<std::string>("size_t"))
+          sizeCanonical.insert(canonical(G(d, "type")));
+      if (provider)
+        for (const auto &[ordinal, decl] : entry.sizeInputs)
+          if (ordinal >= 0 && static_cast<size_t>(ordinal) < params.size())
+            sizeCanonical.insert(canonical(G(*params[static_cast<size_t>(ordinal)], "type")));
       std::function<void(const Value &)> spellings = [&](const Value &x) {
         if (const auto *t = G(x, "type"))
-          if (GS(*t, "qualType") == std::optional<std::string>("size_t"))
-            if (const auto d = GS(*t, "desugaredQualType")) sizeSpellings.insert(*d);
+          if (GS(*t, "qualType") == std::optional<std::string>("size_t")) sizeCanonical.insert(canonical(t));
         if (G(x, "inner"))
           for (const auto &y : inner(x)) spellings(y);
       };
       spellings(body);
-      auto sized = [&](const Value &x) {
-        const auto &k = strip(x);
-        return qual(x) == "size_t" ||
-               (kindOf(k) == "IntegerLiteral" && sizeSpellings.size() == 1 && sizeSpellings.count(qual(k)));
-      };
+      const std::optional<std::string> sizeType =
+          sizeCanonical.size() == 1 ? *sizeCanonical.begin() : std::optional<std::string>();
+      auto sized = [&](const Value &x) { return sizeType.has_value() && canonical(G(x, "type")) == sizeType; };
       auto sizeFormal = [&](const std::string &d) {
         return provider && entry.inputKind.count(d) && entry.inputKind.at(d) == "size"; };
       std::function<V(const Value &)> pvalue = [&](const Value &n) -> V {
@@ -1573,7 +1599,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           const V left = pvalue(args[0]);
           const V right = pvalue(args[1]);
           events.push_back(V{V("arith"), V(KS(m, "opcode") == "+" ? "add" : "sub"), left, right, V(KS(m, "id")),
-                             V(line(m))});
+                             V(siteLine(m))});
           return V{V("v"), V(KS(m, "id"))};
         }
         const auto &c = strip(n, {"IntegralCast"});
@@ -1624,7 +1650,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (operands.size() != 2) structural();
           auto ok = next();
           if (!ok) throw MoreChoices{};
-          events.push_back(V{V("compare"), V(comparisons.at(KS(in, "opcode"))), operands[0], operands[1], V(line(in))});
+          events.push_back(V{V("compare"), V(comparisons.at(KS(in, "opcode"))), operands[0], operands[1],
+                             V(provider ? siteLine(in) : line(in))});
           return *ok != neg;
         }
         return std::nullopt;
@@ -1701,7 +1728,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(kindOf(v) == "VarDecl" && !truthyKey(v, "storageClass") && G(v, "init"), "unsupported automatic declaration");
           const auto &init = child(v);
           const V vid(KS(v, "id"));
-          if (provider && entry.arith && qual(v) == "size_t" && kindOf(strip(init)) == "BinaryOperator" &&
+          if (provider && entry.arith && sized(v) && kindOf(strip(init)) == "BinaryOperator" &&
               (KS(strip(init), "opcode") == "+" || KS(strip(init), "opcode") == "-")) {
             // M2c: `size_t x = a + b;` names the checked result.
             const V result = pvalue(init);

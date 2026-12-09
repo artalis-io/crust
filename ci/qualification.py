@@ -172,6 +172,10 @@ def inventory():
                  "--modules {modules}",
              note="the elimination's limits (M2c): __int128 boundaries, the conservative native/Lean difference, "
                   "premise and pair limits, malformed rows, and a seeded differential against brute force"),
+        dict(id="contracts/size-type-identity", tier="self-contained", group="contracts", needs=["llvm"],
+             run="python3 tests/contracts/path_arithmetic/size_types.py --clang {clang}",
+             note="size_t's canonical type on four target ABIs (LP64, LLP64, ILP32): the evidence that the "
+                  "correspondence rule's canonical-type identity accepts and refuses as required"),
         dict(id="contracts/graph-constants", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/path_arithmetic/constants.py --kernel {kernel} --lean {lean} "
                  "--modules {modules}",

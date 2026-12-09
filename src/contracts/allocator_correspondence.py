@@ -199,6 +199,19 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              "unsupported macro evaluation site")
         return data.count(b"\n", 0, pos["offset"]) + 1
 
+    def site_line(n):
+        # An M2c operand-expression site (a checked operation, a provider comparison) whose first token
+        # comes from a macro (e.g. `SIZE_MAX - r->len`): its line is the macro's expansion line, as
+        # lowering records it, when that expansion lies inside the analysed definition (which holds no
+        # directive). Any other macro site stays refused.
+        pos = n["range"]["begin"]
+        if "spellingLoc" not in pos and "expansionLoc" not in pos:
+            return line(n)
+        e = pos.get("expansionLoc") or {}
+        need("offset" in e and "includedFrom" not in e and begin["offset"] <= e["offset"] <= end["offset"],
+             "unsupported macro evaluation site")
+        return data.count(b"\n", 0, e["offset"]) + 1
+
     def child(n):
         value, = n["inner"]
         return value
@@ -647,22 +660,38 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         values = set()  # factory: size_t scalar locals
         value_aliases = {}  # M2c: a size_t local initialized by checked arithmetic -> the result's node id
 
-        # The spelling of size_t's canonical type on this target, from the body's own size_t nodes (one
-        # spelling, or none admitted): an integer literal of that type (e.g. SIZE_MAX) is a size_t operand.
-        size_spellings = set()
+        # size_t compatibility by canonical type identity (not by spelling). Clang's JSON gives each
+        # expression its written type and, when sugared, its fully desugared type; a type's canonical
+        # form is the latter if present. The configured canonical type of size_t is established
+        # independently from (a) every top-level `typedef ... size_t` of the translation unit, (b) the
+        # declared `size` formals, and (c) every node of the body written as size_t; they must all
+        # agree on exactly one canonical type, or no operand is a size_t. An operand is a size_t
+        # exactly when its canonical type is that one: typedef chains desugar to it; a distinct integer
+        # type of the same width (unsigned int on ILP32, unsigned long long on LP64) does not, and is
+        # left to lowering's refusal; signed types never match an unsigned canonical type.
+        def canonical(t):
+            return t.get("desugaredQualType", t.get("qualType")) if isinstance(t, dict) else None
+
+        size_canonical = set()
+        for d in ast.get("inner", []):
+            if d.get("kind") == "TypedefDecl" and d.get("name") == "size_t":
+                size_canonical.add(canonical(d.get("type")))
+        if provider:
+            for ordinal in entry["size_inputs"]:
+                if 0 <= ordinal < len(params):
+                    size_canonical.add(canonical(params[ordinal].get("type")))
 
         def spellings(x):
             t = x.get("type")
-            if isinstance(t, dict) and t.get("qualType") == "size_t" and "desugaredQualType" in t:
-                size_spellings.add(t["desugaredQualType"])
+            if isinstance(t, dict) and t.get("qualType") == "size_t":
+                size_canonical.add(canonical(t))
             for y in x.get("inner", []):
                 spellings(y)
         spellings(body)
+        size_type = next(iter(size_canonical)) if len(size_canonical) == 1 else None
 
         def sized(x):
-            k = strip(x)
-            return qual(x) == "size_t" or (k["kind"] == "IntegerLiteral" and len(size_spellings) == 1 and
-                                           qual(k) in size_spellings)
+            return size_type is not None and canonical(x.get("type")) == size_type
 
         def size_formal(d):
             return provider and entry["inputs"].get(d) == "size"
@@ -686,7 +715,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             if m["kind"] == "BinaryOperator" and m["opcode"] in ("+", "-"):
                 left = pvalue(m["inner"][0])
                 right = pvalue(m["inner"][1])
-                events.append(("arith", "add" if m["opcode"] == "+" else "sub", left, right, m["id"], line(m)))
+                events.append(("arith", "add" if m["opcode"] == "+" else "sub", left, right, m["id"], site_line(m)))
                 return ("v", m["id"])
             c = strip(n, "IntegralCast")
             need(c["kind"] == "IntegerLiteral" and int(c["value"]) >= 0, "unsupported scalar comparison operand")
@@ -742,7 +771,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 ok = next(choices, None)
                 if ok is None:
                     raise MoreChoices()
-                events.append(("compare", comparisons[inner["opcode"]], lhs, rhs, line(inner)))
+                events.append(("compare", comparisons[inner["opcode"]], lhs, rhs,
+                               site_line(inner) if provider else line(inner)))
                 return ok != neg
             return None
 
@@ -806,7 +836,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(v["kind"] == "VarDecl" and not v.get("storageClass") and "init" in v,
                      "unsupported automatic declaration")
                 init = child(v)
-                if provider and entry["arith"] and qual(v) == "size_t" and strip(init)["kind"] == "BinaryOperator" and \
+                if provider and entry["arith"] and sized(v) and strip(init)["kind"] == "BinaryOperator" and \
                         strip(init)["opcode"] in ("+", "-"):
                     # M2c: `size_t x = a + b;` names the checked result.
                     result = pvalue(init)

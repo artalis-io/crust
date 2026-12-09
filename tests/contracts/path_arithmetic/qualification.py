@@ -103,6 +103,23 @@ CASES = {
     # division and multiplication.
     "buf_on_data lines 11-25 transcribed": ("pa_keel_prefix", row("pa_keel_prefix"), "unsupported",
                                             "expected plain initialized automatic declaration"),
+    # size_t compatibility by canonical type identity (the correspondence correction): the configured
+    # canonical type of size_t, not its spelling.
+    "Keel cab77b02 lines 15-23: SIZE_MAX - br->len (unsigned long, size_t's canonical type)": (
+        "pa_keel_hardened", row("pa_keel_hardened"), "verified", None),
+    "the hardened guard off by one": ("pa_keel_hardened_off_by_one", row("pa_keel_hardened_off_by_one"),
+                                      "rejected", WRAP),
+    "a comparison whose first token is a macro expansion": ("pa_macro_first", row("pa_macro_first"), "verified",
+                                                            None),
+    "a named result declared through a typedef of size_t": ("pa_typedef_chain", row("pa_typedef_chain"),
+                                                            "verified", None),
+    "unsigned long long: size_t's width, a distinct type": ("pa_wide_type", row("pa_wide_type"), "unsupported",
+                                                           "unsupported scalar condition operands"),
+    "a member load spelled through a macro (site still refused)": ("pa_macro_load", row("pa_macro_load"),
+                                                                   "unsupported", "unsupported macro evaluation site"),
+    "another target configuration (LLP64: size_t is unsigned long long)": (
+        "pa_keel_hardened", row("pa_keel_hardened"), "unsupported",
+        "only the pinned driver's native target is admitted"),
     # Outside M2c.
     "multiplication": ("pa_multiply", row("pa_multiply"), "unsupported", "unsupported size_t local initializer"),
     "a 32-bit member": ("pa_narrow", row("pa_narrow"), "unsupported", "unsupported scalar comparison operand"),
@@ -112,6 +129,9 @@ CASES = {
                                                     {"parameter": 2, "kind": "byte_source"}]),
         "unsupported", "provider formal type differs from its contract"),
 }
+
+# label -> a --target for both routes (only the pinned native target is admitted)
+TARGETS = {"another target configuration (LLP64: size_t is unsigned long long)": "x86_64-pc-windows-msvc"}
 
 # (label, verified case, graph replacements, contract changes): consistent for both engines, wrong for
 # the source or the contract.
@@ -142,9 +162,9 @@ def contracts(work, label, contract):
     return path, rows
 
 
-def reference(path, name, fixture):
+def reference(path, name, fixture, extra=()):
     run = subprocess.run([opts.driver, "--source", here / "fixtures" / (fixture + ".c"), "--admit-function", name,
-                          "--contracts", path, "--lean", opts.lean, *args()], capture_output=True, text=True,
+                          "--contracts", path, "--lean", opts.lean, *args(), *extra], capture_output=True, text=True,
                          timeout=3600)
     try:
         return json.loads(run.stdout.strip().splitlines()[-1])
@@ -152,8 +172,8 @@ def reference(path, name, fixture):
         return {"status": "error", "reason": (run.stderr or run.stdout)[-400:]}
 
 
-def native_route(path, name, source):
-    run = subprocess.run([opts.crust, "verify", "--function", name, "--contracts", path, *args(), source],
+def native_route(path, name, source, extra=()):
+    run = subprocess.run([opts.crust, "verify", "--function", name, "--contracts", path, *args(), *extra, source],
                          capture_output=True, text=True, timeout=1800)
     try:
         return json.loads(run.stdout)
@@ -260,8 +280,9 @@ with tempfile.TemporaryDirectory() as work:
     report, failures, graphs = {}, [], {}
     for label, (fixture, contract, expected, reason) in CASES.items():
         path, _ = contracts(work, label, contract)
-        p = reference(path, contract["function"], fixture)
-        n = native_route(path, contract["function"], here / "fixtures" / (fixture + ".c"))
+        extra = ["--target", TARGETS[label]] if label in TARGETS else []
+        p = reference(path, contract["function"], fixture, extra)
+        n = native_route(path, contract["function"], here / "fixtures" / (fixture + ".c"), extra)
         r = {"python": p.get("status"), "native": n.get("status"),
              "reason": first_diagnostic(p.get("reason")), "native_reason": first_diagnostic(n.get("reason"))}
         if expected == "verified":
