@@ -101,10 +101,11 @@ def native_route(function, contract):
         return {"status": "<none>", "reason": run.stderr[-300:]}
 
 
-def contract(work, function, permissions, effects, result=None, inputs=None):
-    path = Path(work) / f"{function}.{permissions[0]['permission']}{'.inputs' if inputs else ''}.json"
+def contract(work, function, permissions, effects, result=None, inputs=None, entry=None):
+    path = Path(work) / (f"{function}.{permissions[0]['permission']}{'.inputs' if inputs else ''}"
+                         f"{'.scalars' if entry else ''}.json")
     row = dict(function=function, linkage="internal", evidence="definition", permissions=permissions,
-               effects=effects, result=result or {"void": True}, entry=ENTRY)
+               effects=effects, result=result or {"void": True}, entry=entry or ENTRY)
     if inputs:
         row["inputs"] = inputs
     path.write_text(json.dumps(INTERFACE + [row]))
@@ -201,11 +202,18 @@ with tempfile.TemporaryDirectory() as work:
     # its body is then refused at the first use of a declared formal. Signature admission is not
     # production verification and discharges no obligation.
     SIGNATURE = [{"parameter": 1, "kind": "byte_source"}, {"parameter": 2, "kind": "size"}]
-    for label, result, inputs in (("one-formal contract, void result", {"void": True}, None),
-                                  ("one-formal contract, int result", {"scalar": True}, None),
-                                  ("provider signature (M2a): byte source, size, int result", {"scalar": True},
-                                   SIGNATURE)):
-        path = contract(work, "buf_on_data", [{"parameter": 0, "permission": "exclusive"}], [], result, inputs)
+    # M2b adds entry values for len, cap and max_size with their relations; the body is still refused at
+    # the first use of `len` (line 11): its comparisons and subtraction are M2c.
+    SCALARS = dict(ENTRY, scalars=["len", "cap", "max_size"],
+                   relations=[{"le": ["len", "cap"]}, {"le": ["len", "max_size"], "if_positive": "max_size"}])
+    for label, result, inputs, entry in (("one-formal contract, void result", {"void": True}, None, None),
+                                         ("one-formal contract, int result", {"scalar": True}, None, None),
+                                         ("provider signature (M2a): byte source, size, int result",
+                                          {"scalar": True}, SIGNATURE, None),
+                                         ("entry scalars (M2b): len, cap, max_size and their relations",
+                                          {"scalar": True}, SIGNATURE, SCALARS)):
+        path = contract(work, "buf_on_data", [{"parameter": 0, "permission": "exclusive"}], [], result, inputs,
+                        entry)
         p5, n5 = python_route("buf_on_data", path), native_route("buf_on_data", path)
         assessment[label] = {"python": p5.get("status"), "native": n5.get("status"),
                              "reason": first_diagnostic(p5.get("reason")), "native_reason": first_diagnostic(n5.get("reason"))}

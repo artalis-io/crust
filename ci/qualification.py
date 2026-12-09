@@ -157,6 +157,10 @@ def inventory():
              run="python3 tests/contracts/provider_signatures/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="record-provider signatures (M2a): further formals and int literal results; kernel and Lean verdicts "
                   "and borrowed return states agree"),
+        dict(id="contracts/entry-scalars-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/entry_scalars/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="symbolic scalar entry values and relations (M2b); kernel and Lean verdicts and borrowed return "
+                  "states agree"),
         dict(id="contracts/exported-records-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/exported_records/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
              note="exported-record construction (factory route); hand-written graphs, kernel and Lean must agree"),
@@ -233,6 +237,13 @@ def inventory():
                  "--results {results}/provider_signatures",
              note="record-provider signature fixtures (M2a), both routes, native execution, contract-form refusals, "
                   "corruptions refused by both correspondence checkers with identical traces; not production evidence"),
+        dict(id="contracts/entry-scalars", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/entry_scalars/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
+                 "--results {results}/entry_scalars",
+             note="symbolic scalar entry value fixtures (M2b), both routes, native execution, contract-form "
+                  "refusals, corruptions refused by both correspondence checkers with identical traces; not "
+                  "production evidence"),
         dict(id="external/allocator-stage-a-keel", tier="external", group="contracts", needs=["lean", "build", "llvm", "keel"],
              evidence="production-interface-caller",
              run="python3 tests/contracts/allocator_instances/qualification.py --suite keel_suite.json " + CONTRACT +
