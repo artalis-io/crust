@@ -8,9 +8,17 @@ mutation, `memcpy` and dispatch stay outside it.
 
 ## 1. What remains
 
+Line numbers are those of Keel `10fad338` and `e987b54d`. At `cab77b02` (PR
+#590, the proposed `keel-alignment` pin) every line from 11 on moves down by
+7, after the new guard `if (len > SIZE_MAX - br->len) return -1;`. With that
+guard, the line-15 addition is discharged by the source itself: the
+transcription of `cab77b02` lines 15–23 verifies in both routes
+([checked-arithmetic.md](checked-arithmetic.md) §4.1). Without the guard, it
+stays refused.
+
 | Line (Keel `10fad338`) | Construct | Under M2c |
 |---|---|---|
-| 15 | `size_t need = br->len + len;` | Checked addition, supported. Refused (`CR008`) on the unlimited-mode path, and **must stay refused** unless a source guard or an independent contract bounds it. |
+| 15 | `size_t need = br->len + len;` | Checked addition, supported. Refused (`CR008`) on the unlimited-mode path at `10fad338` and `e987b54d`, and **must stay refused** unless a source guard or an independent contract bounds it. At `cab77b02` the source guard bounds it. |
 | 16 | `size_t new_cap;` | A declaration without an initializer: unsupported |
 | 17 | `if (br->cap > SIZE_MAX / 2)` | Constant division: unsupported |
 | 18 | `new_cap = need;` | Reassigned scalar local: unsupported |

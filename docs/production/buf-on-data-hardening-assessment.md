@@ -1,7 +1,8 @@
 # Keel `buf_on_data` hardening: read-only assessment and pin proposal
 
-Status: **assessment only (2026-12-09).** No pin, receipt, check or Keel
-source is changed. A pin update needs explicit authorization.
+Status: **assessment (2026-12-09). The pin update was authorized in principle
+and is implemented locally, uncommitted, for review (§5).** Keel's source is
+not modified.
 
 ## 1. The revision
 
@@ -101,3 +102,66 @@ independent of the hardening.
 Under any option, the unmodified production function stays refused at the
 `memcpy` (M5), and M2d (`docs/m2d-proposal.md`) is still needed for
 lines 16–25.
+
+## 5. The pin update: `keel-alignment` to `cab77b02` (uncommitted, for review)
+
+**Before the change:**
+
+- **Merged and qualified.** `cab77b02` is on public `main` (PR #590), signed by
+  the maintainer key, and Keel CI run 48337929716 concluded `success` on that
+  SHA.
+- **Every relevant change since `e987b54d`,** taken from the analysed unit's
+  version-2 identities at both revisions:
+  - compiler, flags, roots: the same;
+  - dependencies: 56 at each revision. Two changed:
+    `keel/http_body_reader.h` (comments only) and
+    `protocols/http/http_body_reader_buffer.c` (the length guard);
+  - the configured `keel/alloc_config.h`: unchanged;
+  - the preprocessed unit: changed, as the source changed.
+- **The published alignment binding is re-established.**
+  - `make alloc-alignment` gives `KL_ALLOC_ALIGNMENT=8`.
+  - The configured header's SHA-256 is `1dfa4738…`, the published value,
+    unchanged.
+  - The target is `arm64-apple-darwin25.6.0`.
+  - The derived binding verifies in both routes, with identical binding
+    records.
+
+**What changed:**
+
+| File | Change |
+|---|---|
+| `ci/qualification.py` `PINS` | `keel-alignment` set to `cab77b02`; the comment records `e987b54d` |
+| `keel_alignment.py`, `keel_borrowed.py` | `PIN` set to `cab77b02`; `HISTORICAL_REVISION` names `e987b54d`. The borrowed check's expected first refusal moves to line 39. |
+| `keel/buffer_factory.published.cab77b02.json` (new) | The published contract with provenance for this revision: Keel CI run 48337929716 and PR #590, the contract published in PR #583, the header unchanged. The `e987b54d` contract file is unchanged. |
+
+**New, versioned receipt sets.** The historical ones are preserved byte for
+byte, and their hashes are pinned in the new provenance record:
+
+- `keel/alignment/v2/cab77b023a8a/` holds the factory, destroy and
+  composition receipts (version 2), plus `provenance.json`: the revision, the
+  tree, the identity `9cf6fde8…`, the configured header, the alignment
+  provenance, and the file hashes of every `e987b54d` receipt.
+- `keel/borrowed/cab77b023a8a/` holds `buf_on_complete` and `buf_on_error`.
+  Only `source_sha256` differs from the `e987b54d` receipts; the graphs are
+  identical.
+
+**Requalification at `cab77b02`.** These were run from a clone at another
+location (`/private/tmp/crust-keel-relocated/elsewhere/keel-cab`), so the
+receipts are also shown to be relocation-independent. Both routes verify, with
+identical binding records and premises:
+
+- the factory `kl_http_body_reader_buffer`;
+- the destructor `buf_destroy`;
+- the source-bound factory-to-destructor composition;
+- the borrowed providers `buf_on_complete` and `buf_on_error`.
+
+**`buf_on_data`.**
+
+- **Production.** The unmodified function is refused identically by both
+  routes at line 39 (`memcpy`, M5). This is **not** verification of the
+  function.
+- **Arithmetic (synthetic).** Its hardened arithmetic, transcribed (lines
+  15–23), verifies in both routes after the correspondence correction
+  ([../checked-arithmetic.md](../checked-arithmetic.md) §4.1). This is
+  synthetic evidence about those lines only.
+

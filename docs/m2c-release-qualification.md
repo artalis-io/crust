@@ -46,3 +46,49 @@ There was an earlier run (92/92) over a pre-hardening snapshot, using a
 wrapper that read keel-alignment from an existing scratch checkout. It is
 superseded by run 2. It is recorded here only because its pass depended on
 that scratch checkout's location.
+
+## Hosted M2c qualification
+
+GitHub Actions run 48363382023 on `dfb2245` concluded **success**. 84 checks
+passed and 0 failed. Two checks are Apple-only and were blocked on Linux
+(`platform/ctest-darwin`, `platform/ctest-keel-darwin`), as for M2a and M2b.
+
+## Follow-ups: combined local release run (2026-12-09)
+
+**Scope.** One run over the combined snapshot of the three follow-ups:
+- `6cde656`: canonical-type correspondence;
+- `12ca3c5`: the version-2 configuration identity;
+- `77ccdae`: the keel-alignment pin moved to `cab77b02`.
+
+**Wrapper.** v3 (sha256 `af814793…`). It has no fixed location: every pin,
+keel-alignment included, is cloned into the run's own directory.
+
+| | |
+|---|---|
+| Result | **95 passed, 1 failed**, in 13 763 s. The run is not counted as 96/96. |
+| Failure | `frontend/ctest`: CTest `package-multiple-implementations` exceeded the package checker's fixed 5 s timeout under parallel load (`crust-package-check … timed out after 5 seconds`) |
+| Production integrations | All passed from relocated pin clones, among them `platform/production-keel-alignment` and `platform/production-keel-borrowed` at `cab77b02` |
+| Snapshot | Manifest unchanged at the end of the run |
+
+The pinned sources were identical before and after the run:
+
+| Source | Revision | Tree |
+|---|---|---|
+| keel | `10fad338…` | `4d53d985…` |
+| keel-alignment | `cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e` | `78ab961a364af3db184e09ce92b980114673331b` |
+| bitnet | `ab9e8e86…` | `cf3e0a13…` |
+| otto | `ad177d22…` | `fa9a32f6…` |
+
+Every pin had `pin_ok=yes` and `dirty=0`, both before and after.
+
+**Subsequent qualification of the failed check.** This was run on the same
+snapshot and build, and recorded separately:
+
+- `ci/qualification.py --only frontend/ctest`: all 78 CTest cases passed, and
+  `frontend/ctest` and `frontend/ctest-classification` both passed.
+- `package-multiple-implementations` alone, three times: passed in 2.08 s,
+  1.86 s and 1.87 s.
+
+The follow-up commits contain exactly that snapshot. The one exception is
+`docs/m2d-proposal.md`, which was refreshed for `cab77b02`'s line numbers
+after the run began and is committed with the documentation.

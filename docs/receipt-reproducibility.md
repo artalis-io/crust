@@ -1,7 +1,8 @@
 # Receipt reproducibility: location-bound configuration identities
 
-Status: **deficiency recorded (2026-12-09); correction proposed, not
-implemented.** This is a pre-existing issue in how production receipts
+Status: **deficiency recorded (2026-12-09); correction implemented and
+qualified locally (2026-12-09), uncommitted, for review (§7).** §3–§5 are the
+original proposal; §7 records what was built and where it differs. This is a pre-existing issue in how production receipts
 identify a compilation configuration. It is separate from M2c and from
 verification soundness. No verdict depends on it. It only decides whether a
 receipt can be reproduced from a checkout at another location.
@@ -186,3 +187,90 @@ qualification.
 - **The pinned-source integrity checks of the release wrapper** (revision,
   tree hash, clean tree) are independent of this identity, and stay as they
   are.
+
+## 7. Implementation (2026-12-09, for review)
+
+**Identity (version 2).** Both routes compute
+`configuration_identity = {version: 2, sha256, components}` with identical
+canonical JSON: Python `derived_alignment.configuration_identity`, native
+`native_route.cpp`. The components are:
+
+| Component | Contents |
+|---|---|
+| `compiler` | `{llvm: "22.1.8", target}`: the pinned version and the effective target |
+| `flags` | The configured flags, verbatim. A path-valued flag would stay absolute, which fails closed. |
+| `roots` | The search order: every `-I` root as `{role: user, state: present\|absent}`, then every system root as `{role: system, state: present}` |
+| `dependencies` | Clang's `-M` set for the unit (natively, Clang's own `DependencyCollector` with system dependencies; this includes files probed by `__has_include` and files skipped by include guards). Each is recorded by the first present root, in search order, that contains it, with its path relative to that root (relative to the source's directory when no root contains it) and its SHA-256. |
+| `preprocessed_sha256` | The SHA-256 of the unit preprocessed without line markers (`-E -P`) |
+
+`configuration_provenance` holds the absolute source and root paths. It is
+diagnostic only and not hashed. The version-1 `configuration_sha256` is kept,
+with its meaning unchanged.
+
+**Where it differs from the proposal (§3):**
+
+- **No per-root content digest or anchors.** Native snapshots only the files
+  a unit opens, so whole-root digests would need a second filesystem walk.
+  The two components that decide semantics replace them:
+  - the resolved dependencies, by root and content;
+  - the preprocessed unit, which records every preprocessing decision
+    (`__has_include` outcomes, conditional code).
+
+  An unread header that cannot affect the unit no longer changes the
+  identity. One that can is either a dependency (probed or skipped files
+  included) or visible in the preprocessed output.
+- **Path-sensitive preprocessing is not normalized.** `__FILE__` and similar
+  expand into the preprocessed text, so such a unit's identity changes with
+  its location. It is location-bound by construction, without a separate
+  flag. Control: "path-sensitive preprocessing".
+- **Driver digests are excluded.** Python hashes the `clang` executable and
+  native hashes `libclang-cpp`, so the digests differ by construction. Each
+  route's own compiler-identity check already enforces the pinned 22.1.8, and
+  its receipt records it.
+
+**Controls** (`contracts/configuration-identity`, 24 checks; both routes
+verify and agree in every case):
+
+| Case | Identity |
+|---|---|
+| The same tree at three locations (different depth and name; one through a symbolic link) | One identity. The version-1 digest differs. |
+| A changed dependency | Differs |
+| Include roots reordered, resolution unchanged | Differs |
+| A substituted `lib/allocator.h` in an earlier root | Differs |
+| The same `lib/allocator.h`, same contents, in an earlier root | Differs (another root resolves it) |
+| The library root searched as a system root | Differs |
+| An absent root; the same root present and empty | Each differs from the other and from the base |
+| An extra definition | Differs |
+| Path-sensitive preprocessing at two locations | Differs between the locations |
+
+The existing `contracts/derived-alignment` suite now also requires the two
+routes' binding records, version-2 identity included, to be identical.
+
+**Receipts** (`tests/ownership_adoption/keel/alignment`):
+
+- **Version 1, `*.receipt.json`.** Historical and frozen: byte-for-byte as
+  committed with `6c9053b`. They are compared only at their bound location
+  (`/private/tmp/crust-keel-alignment`) and only while that revision
+  (`e987b54d`) is pinned, with the version-2 fields removed. Elsewhere they are
+  reported as location-bound, never failed and never rewritten. `--write` can
+  no longer write them.
+- **Version 2, `v2/e987b54dd1d0/*.receipt.json`.** The same evidence, with
+  the version-1 digest and the provenance removed. They are compared at any
+  location.
+- **`v2/e987b54dd1d0/migration.json`.** Written in one run at the bound
+  location in which all three historical receipts compared equal. It records:
+  - their file hashes;
+  - the version-2 identity (`f4a234a7…`) of that same configuration;
+  - the Keel revision and tree.
+- **No partial writes.** Receipts are written only from a run with no other
+  failure.
+
+**Relocation, on Keel itself.** A fresh clone of `e987b54d` at
+`/private/tmp/crust-keel-relocated/some/deeper/keel`:
+- the historical receipts are reported as location-bound;
+- the version-2 receipts and the migration record match;
+- both routes verify.
+
+**The wrapper** no longer fixes a location. keel-alignment is cloned into the
+run's own pin directory, like every other source.
+

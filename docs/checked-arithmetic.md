@@ -350,6 +350,65 @@ Both checkers (the Python `allocator_correspondence` and the native
   spelled as `size_t`'s canonical type, taken from the body's own `size_t`
   nodes (which must give exactly one spelling).
 
+### 4.1 Correction: `size_t` compatibility by canonical type (2026-12-09, for review)
+
+**The gap.** Keel's hardened guard is `len > SIZE_MAX - br->len`. Clang types
+`SIZE_MAX - br->len` as `unsigned long`. That is `size_t`'s canonical type on
+LP64, but it is not spelled `size_t`. The rule above admitted such a spelling
+for a bare literal only, so both checkers refused the expression. Lowering,
+which compares canonical types (`hasSameType`), admitted it.
+
+**The correction**, in both checkers, with identical traces:
+
+- **Configured canonical type.** `size_t`'s canonical type is established from
+  the translation unit itself. Three sources must agree on exactly one type:
+  - its `typedef … size_t` declarations;
+  - the declared `size` formals;
+  - every body node written as `size_t`.
+
+  Clang's JSON gives a node's written type and, when it is sugared, its fully
+  desugared type. The canonical form is the desugared type if present.
+- **Operands.** An operand or named result is a `size_t` exactly when its
+  canonical type is that one:
+  - typedef chains desugar to it;
+  - a distinct integer type of the same width does not match
+    (`unsigned long long` on LP64, `unsigned long` on ILP32 and LLP64);
+  - a signed type never matches.
+
+  The rule compares canonical type identity, not text; it has no exception
+  for `unsigned long` or `SIZE_MAX`. Conversions are not modelled here: an
+  implicitly converted operand has the converted type, and lowering refuses
+  any operand whose type is not the target's `size_t`. Arithmetic semantics
+  are unchanged.
+- **Event sites.** An operand-expression event (`arith`, or a provider
+  `compare`) whose first token comes from a macro takes the macro's expansion
+  line, which is what lowering records. This applies only when the expansion
+  lies inside the analysed definition, which already holds no directive.
+  Every other macro site (a member load, for instance) stays refused.
+
+**Controls** (`contracts/path-arithmetic`, 7 cases):
+
+| Case | Both routes |
+|---|---|
+| Keel `cab77b02` lines 15–23, transcribed (`SIZE_MAX - br->len`) | verified, Lean replay accepted |
+| The guard off by one (`SIZE_MAX - br->len + 1`) | `CR008` |
+| A comparison beginning with a macro (`SIZE_MAX - br->len < len`) | verified |
+| A named result declared through `typedef size_t span_t` | verified |
+| `unsigned long long` (the same width as `size_t` on LP64, a distinct type) | unsupported |
+| A member load spelled through a macro | unsupported (`unsupported macro evaluation site`) |
+| Another target configuration (`x86_64-pc-windows-msvc`, where `size_t` is `unsigned long long`) | unsupported: only the pinned driver's native target is admitted |
+
+**Target configurations.** Both routes admit only the native target, so the
+cross-target behaviour is established with Clang alone in
+`contracts/size-type-identity`, over four targets:
+
+| Target | ABI | `size_t` | Accepted | Refused |
+|---|---|---|---|---|
+| x86_64 Linux | LP64 | `unsigned long` | `size_t`, `SIZE_MAX - x`, `unsigned long` | `unsigned long long` |
+| arm64 Darwin | LP64 | `unsigned long` | `size_t`, `SIZE_MAX - x`, `unsigned long` | `unsigned long long` |
+| x86_64 Windows | LLP64 | `unsigned long long` | `size_t`, `SIZE_MAX - x`, `unsigned long long` | `unsigned long` |
+| i386 Linux | ILP32 | `unsigned int` | `size_t`, `SIZE_MAX - x` | `unsigned long` (same width), `unsigned long long` |
+
 ## 5. Qualification
 
 ### `contracts/path-arithmetic-graphs`
