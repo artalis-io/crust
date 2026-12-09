@@ -2,6 +2,35 @@
 from schema import ident, need
 
 
+def entry_scalars_valid(entry):
+    """Symbolic scalar entry values (M2b): `scalars` names distinct members other than the first,
+    descriptor and owned members; `relations` are `{"le": [a, b]}` or `{"le": [a, b], "if_positive": x}`
+    over declared scalars, with a != b and no repetition."""
+    if not isinstance(entry, dict):
+        return False
+    scalars = entry.get("scalars", [])
+    if "scalars" in entry and not (isinstance(scalars, list) and scalars and
+                                   all(isinstance(x, str) and x for x in scalars) and
+                                   len(set(scalars)) == len(scalars) and
+                                   not set(scalars) & {entry.get("first_member"), entry.get("descriptor"),
+                                                       entry.get("owned")}):
+        return False
+    relations = entry.get("relations", [])
+    if "relations" in entry:
+        if not (isinstance(relations, list) and relations):
+            return False
+        seen = []
+        for r in relations:
+            if not (isinstance(r, dict) and set(r) in ({"le"}, {"le", "if_positive"}) and
+                    isinstance(r["le"], list) and len(r["le"]) == 2 and
+                    all(isinstance(x, str) and x in scalars for x in r["le"]) and r["le"][0] != r["le"][1] and
+                    ("if_positive" not in r or (isinstance(r["if_positive"], str) and r["if_positive"] in scalars)) and
+                    r not in seen):
+                return False
+            seen.append(r)
+    return True
+
+
 def normalize(row):
     if not isinstance(row, dict) or "permissions" not in row:
         return row
@@ -13,7 +42,9 @@ def normalize(row):
         # receiver, plus the entry premises E1-E7 that describe the record it owns.
         entry = row["entry"]
         names = ("container", "first_member", "descriptor", "owned", "extent")
-        valid_entry = (isinstance(entry, dict) and set(entry) == {*names, "alignment", "nullable"} and
+        valid_entry = (isinstance(entry, dict) and set(entry) - {"scalars", "relations"} == {*names, "alignment", "nullable"} and
+                       ("relations" not in entry or "scalars" in entry) and
+                       entry_scalars_valid(entry) and
                        all(isinstance(entry[k], str) and entry[k] for k in names) and
                        len({entry[k] for k in names[1:]}) == 4 and
                        type(entry["alignment"]) is int and 0 < entry["alignment"] <= 4096 and

@@ -47,6 +47,17 @@ import re
 from schema import need as _need
 from translation import sha
 
+def entry_scalars_match(headers, entry, kinds, extents):
+    """M2b: the graph's entry_scalar rows name exactly the contract's scalar members, in order, each with
+    its own fresh symbol slot (a symbol that is no extent literal); its entry_relation rows are exactly
+    the contract's relations, in order."""
+    rows = [h for h in headers if h[:1] == ["entry_scalar"]]
+    symbols = [h[2] for h in rows if len(h) == 3]
+    return (len(symbols) == len(rows) and [h[1] for h in rows] == [str(m) for m in entry["scalar_members"]] and
+            len(set(symbols)) == len(symbols) and all(kinds.get(k) == "symbol" and k not in extents for k in symbols) and
+            [h for h in headers if h[:1] == ["entry_relation"]] == entry.get("relation_rows", []))
+
+
 # The admitted spellings of a byte-source provider formal (M2a): a pointer to const bytes.
 BYTE_SOURCE_TYPES = ("const char *", "const unsigned char *", "const signed char *", "const void *")
 
@@ -262,7 +273,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     if provider:
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
-             set(spec) - {"inputs", "result"} == {"receiver", "container", "first_member", "alignment", "descriptor",
+             set(spec) - {"inputs", "result", "scalars", "relations"} == {"receiver", "container", "first_member",
+                                                                          "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
              spec["receiver"] == 0 and (not borrowing or spec["mode"] in ("shared", "exclusive")) and
              len(params) == 1 + len(spec.get("inputs", [])) and
@@ -332,6 +344,18 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
                      extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name),
                      unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar")
+        # Symbolic scalar entry values (M2b): each a declared, modeled size_t member, by ordinal.
+        entry["scalar_members"] = []
+        if spec.get("scalars"):
+            need(all(m in by_name and by_name[m]["id"] in index and qual(by_name[m]) == "size_t"
+                     for m in spec["scalars"]), "entry scalar member differs from its contract")
+            entry["scalar_members"] = [index[by_name[m]["id"]] for m in spec["scalars"]]
+            entry["relation_rows"] = [
+                ["entry_relation", "le", str(index[by_name[r["le"][0]]["id"]]), str(index[by_name[r["le"][1]]["id"]])]
+                if "if_positive" not in r else
+                ["entry_relation", "le_if_positive", str(index[by_name[r["if_positive"]]["id"]]),
+                 str(index[by_name[r["le"][0]]["id"]]), str(index[by_name[r["le"][1]]["id"]])]
+                for r in spec.get("relations", [])]
         formals = []
     elif factory:
         # Exported-record construction: one descriptor formal, discarded formals, one
@@ -726,6 +750,17 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(v["kind"] == "VarDecl" and not v.get("storageClass") and "init" in v,
                      "unsupported automatic declaration")
                 init = child(v)
+                if provider and entry["scalar_members"] and qual(v) == "size_t":
+                    # M2b: `size_t x = r->m;` names m's entry symbol (the engines check the claim).
+                    load = strip(init)
+                    need(load.get("castKind") == "LValueToRValue" and strip(child(load))["kind"] == "MemberExpr",
+                         "unsupported size_t local initializer")
+                    owner, idx, members = member_of(child(load))
+                    need(idx in entry["scalar_members"] and tags.get(owner) == entry["type_name"],
+                         "unsupported size_t local initializer")
+                    values.add(v["id"])
+                    events.append(("vload", owner, idx, v["id"], line(v)))
+                    return False
                 if factory and qual(v) == "size_t":
                     cast = strip(init)
                     values.add(v["id"])
@@ -842,7 +877,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     if kind == "ptr":
                         events.append(("pstore", owner, idx, pointer_constant(rhs), line(dst)))
                         return False
-                    if factory and kind in ("uint", "ulong", "ullong"):
+                    if (factory or (provider and entry["scalar_members"])) and kind in ("uint", "ulong", "ullong"):
                         m = strip(rhs, "LValueToRValue")
                         if m["kind"] == "DeclRefExpr" and m["referencedDecl"]["id"] in values:
                             need(qual(rhs) == "size_t", "value store of another type")
@@ -1005,7 +1040,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              (provider and h[0] in ("aggregate_borrow" if borrowing else "aggregate_drop", "entry_record",
                                     "entry_descriptor", "entry_child")) or
              (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
-             (provider and h[0] == "provider_input") or
+             (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation")) or
              (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
                                    "token", "designator"))
              for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
@@ -1013,7 +1048,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
          all(kinds.get(k) == "symbol" for k in extents) and
          [h[1] for h in headers if h[0] == "slot"] == [str(n) for n in range(len(kinds))] and
          (not provider or [h for h in headers if h[:1] == ["provider_input"]] ==
-          [["provider_input", str(x["parameter"]), x["kind"]] for x in caller["parameter"].get("inputs", [])]),
+          [["provider_input", str(x["parameter"]), x["kind"]] for x in caller["parameter"].get("inputs", [])]) and
+         (not provider or entry_scalars_match(headers, entry, kinds, extents)),
          "unexpected graph prerequisites")
 
     def member_ops(w, kind_check):
@@ -1127,7 +1163,13 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                         need(kind == "fn" and len(w) == 7 and w[4] == str(offset * 8), "function store differs from its declaration")
                     idx = member_ops(w, designator)
                     events.append(("fstore", w[1], idx, w[5], loc))
-                elif factory and op == "store_value":
+                elif provider and entry["scalar_members"] and op == "load_value":
+                    def loaded_value(kind, bits, offset, w):
+                        need(kind in ("uint", "ulong", "ullong") and len(w) == 8 and w[4] == str(offset * 8),
+                             "value load differs from its declaration")
+                    idx = member_ops(w, loaded_value)
+                    events.append(("vload", loans[w[1]], idx, w[5], loc))
+                elif (factory or (provider and entry["scalar_members"])) and op == "store_value":
                     def valued(kind, bits, offset, w):
                         need(kind in ("uint", "ulong", "ullong") and len(w) == 7 and w[4] == str(offset * 8),
                              "value store differs from its declaration")
@@ -1178,7 +1220,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     events.append(("dload", loans[w[1]], idx, w[5], loc))
                 elif op == "shared":
                     _, backing, loan, _ = w
-                    need(j + 2 < len(ops) and ops[j+1][0] in ("load_member", "test_pointer", "load_descriptor") and
+                    need(j + 2 < len(ops) and ops[j+1][0] in ("load_member", "test_pointer", "load_descriptor", "load_value") and
                          ops[j+1][1] == loan and ops[j+2] == ["end", loan, w[-1]] and ops[j+1][-1] == w[-1],
                          "loan does not bracket exactly one member read")
                     loans[loan] = backing
@@ -1317,6 +1359,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(designator_names.get(g[3]) == s[3], "function designator differs")
                 designators[s[3]] = g[3]
                 need(bind(s[1], g[1], "owner") and s[2] == g[2] and s[4] == g[4], "function member store differs")
+            elif s[0] == "vload":
+                need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
+                     "value member load differs")
             elif s[0] == "vstore":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
                      "value member store differs")

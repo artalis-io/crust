@@ -952,6 +952,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       bool unnamed = false;  // a borrowed receiver the body never downcasts
       bool scalar = false;   // an int-result provider (M2a)
       std::set<std::string> inputs;  // declared provider formals (M2a), by declaration id
+      std::vector<int64_t> scalarMembers;  // symbolic scalar entry members (M2b), by ordinal
+      std::vector<std::vector<std::string>> relationRows;  // their declared relations, as graph rows
       std::optional<std::string> input;
       VSet discarded;
       std::vector<std::pair<std::string, std::string>> queries;  // id -> function (insertion order)
@@ -1023,6 +1025,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       auto presentKeys = specKeys(spec);
       presentKeys.erase("inputs");
       presentKeys.erase("result");
+      presentKeys.erase("scalars");
+      presentKeys.erase("relations");
       const auto *inputList = O(spec).getArray("inputs");
       const bool scalarResult = is(spec, "result", "scalar");
       need(presentKeys == wantedKeys && O(spec).getInteger("receiver") == 0 &&
@@ -1099,6 +1103,31 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       entry.extent = *ei;
       entry.receiver = receiver;
       entry.size = containerSize(*record, typeName);
+      // Symbolic scalar entry values (M2b): each a declared, modeled size_t member, by ordinal.
+      if (const auto *names = O(spec).getArray("scalars"); names && !names->empty()) {
+        bool ok = true;
+        const auto ordinal = [&](const Value &name) -> std::optional<int64_t> {
+          const auto n = name.getAsString();
+          if (!n || !byName.count(n->str())) return std::nullopt;
+          return modeledIndex(c.ids, V(KS(*byName[n->str()], "id")));
+        };
+        for (const auto &x : *names) {
+          const auto i = ordinal(x);
+          ok = ok && i && qual(*byName[x.getAsString()->str()]) == "size_t";
+          if (ok) entry.scalarMembers.push_back(*i);
+        }
+        need(ok, "entry scalar member differs from its contract");
+        if (const auto *list = O(spec).getArray("relations"))
+          for (const auto &r : *list) {
+            const auto &le = *O(r).getArray("le");
+            const auto a = std::to_string(*ordinal(le[0])), b = std::to_string(*ordinal(le[1]));
+            if (O(r).get("if_positive"))
+              entry.relationRows.push_back({"entry_relation", "le_if_positive",
+                                            std::to_string(*ordinal(*O(r).get("if_positive"))), a, b});
+            else
+              entry.relationRows.push_back({"entry_relation", "le", a, b});
+          }
+      }
     } else if (factory) {
       const auto &spec = K(caller, "parameter");
       {
@@ -1609,6 +1638,19 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(kindOf(v) == "VarDecl" && !truthyKey(v, "storageClass") && G(v, "init"), "unsupported automatic declaration");
           const auto &init = child(v);
           const V vid(KS(v, "id"));
+          if (provider && !entry.scalarMembers.empty() && qual(v) == "size_t") {
+            // M2b: `size_t x = r->m;` names m's entry symbol (the engines check the claim).
+            const auto &load = strip(init);
+            need(is(load, "castKind", "LValueToRValue") && kindOf(strip(child(load))) == "MemberExpr",
+                 "unsupported size_t local initializer");
+            auto [owner, idx, members] = memberOf(child(load));
+            need(std::find(entry.scalarMembers.begin(), entry.scalarMembers.end(), idx) != entry.scalarMembers.end() &&
+                     tags.contains(owner) && tags.at(owner) == V(entry.typeName),
+                 "unsupported size_t local initializer");
+            values.add(vid);
+            events.push_back(V{V("vload"), owner, V(idx), vid, V(line(v))});
+            return false;
+          }
           if (factory && qual(v) == "size_t") {
             const auto &cast = strip(init);
             values.add(vid);
@@ -1750,7 +1792,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               events.push_back(V{V("pstore"), owner, V(idx), V(constant), V(line(dst))});
               return false;
             }
-            if (factory && (kind == "uint" || kind == "ulong" || kind == "ullong")) {
+            if ((factory || (provider && !entry.scalarMembers.empty())) &&
+                (kind == "uint" || kind == "ulong" || kind == "ullong")) {
               const auto &m = strip(rhs, {"LValueToRValue"});
               if (kindOf(m) == "DeclRefExpr" && values.contains(V(KS(K(m, "referencedDecl"), "id")))) {
                 need(qual(rhs) == "size_t", "value store of another type");
@@ -1997,7 +2040,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       for (const auto &h : headers)
         ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])) ||
                     (borrowing && h == std::vector<std::string>{"receiver", mode}) ||
-                    (provider && h[0] == "provider_input"));
+                    (provider && (h[0] == "provider_input" || h[0] == "entry_scalar" || h[0] == "entry_relation")));
       std::set<std::string> distinct(instances.begin(), instances.end());
       ok = ok && instances.size() == distinct.size() && instances.size() == formals.size() + (provider ? 1 : 0);
       for (const auto &i : instances) ok = ok && kinds.contains(V(i)) && kinds.at(V(i)) == V("allocator");
@@ -2016,6 +2059,25 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           for (const auto &x : *list)
             expected.push_back({"provider_input", std::to_string(*K(x, "parameter").getAsInteger()), KS(x, "kind")});
         ok = ok && declared == expected;
+        // M2b: entry_scalar rows name exactly the contract's scalar members, in order, each with its own
+        // fresh symbol slot (no extent literal); entry_relation rows are exactly the contract's relations.
+        std::vector<std::string> scalarRows, symbols;
+        std::vector<std::vector<std::string>> relationRows;
+        bool wellFormed = true;
+        for (const auto &h : headers) {
+          if (h[0] == "entry_scalar") {
+            wellFormed = wellFormed && h.size() == 3;
+            if (h.size() == 3) { scalarRows.push_back(h[1]); symbols.push_back(h[2]); }
+          }
+          if (h[0] == "entry_relation") relationRows.push_back(h);
+        }
+        std::vector<std::string> wanted;
+        for (auto m : entry.scalarMembers) wanted.push_back(std::to_string(m));
+        std::set<std::string> distinctSymbols(symbols.begin(), symbols.end());
+        ok = ok && wellFormed && scalarRows == wanted && distinctSymbols.size() == symbols.size() &&
+             relationRows == entry.relationRows;
+        for (const auto &k : symbols)
+          ok = ok && kinds.contains(V(k)) && kinds.at(V(k)) == V("symbol") && !extents.contains(V(k));
       }
       need(ok, "unexpected graph prerequisites");
     }
@@ -2270,7 +2332,14 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               need(kind == "fn" && x.size() == 7 && x[4] == std::to_string(offset * 8), "function store differs from its declaration");
             });
             events.push_back(V{V("fstore"), V(w[1]), V(idx), V(hw(w, 5)), loc});
-          } else if (factory && op == "store_value") {
+          } else if (provider && !entry.scalarMembers.empty() && op == "load_value") {
+            const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
+              need((kind == "uint" || kind == "ulong" || kind == "ullong") && x.size() == 8 &&
+                       x[4] == std::to_string(offset * 8),
+                   "value load differs from its declaration");
+            });
+            events.push_back(V{V("vload"), loans.at(V(hw(w, 1))), V(idx), V(hw(w, 5)), loc});
+          } else if ((factory || (provider && !entry.scalarMembers.empty())) && op == "store_value") {
             const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
               need((kind == "uint" || kind == "ulong" || kind == "ullong") && x.size() == 7 &&
                        x[4] == std::to_string(offset * 8),
@@ -2331,7 +2400,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             const auto &backing = w[1], &loan = w[2];
             if (j + 2 < ops.size() && ops[j + 1].empty()) structural();  // Python: ops[j+1][0]
             bool ok = j + 2 < ops.size() &&
-                      (ops[j + 1][0] == "load_member" || ops[j + 1][0] == "test_pointer" || ops[j + 1][0] == "load_descriptor");
+                      (ops[j + 1][0] == "load_member" || ops[j + 1][0] == "test_pointer" || ops[j + 1][0] == "load_descriptor" ||
+                       ops[j + 1][0] == "load_value");
             if (ok) ok = hw(ops[j + 1], 1) == loan && ops[j + 2] == std::vector<std::string>{"end", loan, w.back()} &&
                          ops[j + 1].back() == w.back();
             need(ok, "loan does not bracket exactly one member read");
@@ -2448,6 +2518,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(named && *named == s[3], "function designator differs");
           designators.set(s[3], g[3]);
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && s[4] == g[4], "function member store differs");
+        } else if (kind == "vload") {
+          need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && bind(s[3], g[3], "extent").truthy() && s[4] == g[4],
+               "value member load differs");
         } else if (kind == "vstore") {
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && bind(s[3], g[3], "extent").truthy() && s[4] == g[4],
                "value member store differs");
@@ -2799,6 +2872,27 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
       head + "E4 descriptor=" + s("descriptor"),
       head + "E5 owned=" + s("owned") + " nullable=" + (nullable ? "1" : "0"),
       head + "E6 owned=" + s("owned") + " extent=" + s("extent"), head + "E7 loans=none"};
+  // E8 and E9 (M2b): symbolic scalar entry values and declared relations.
+  std::vector<std::string> scalars;
+  if (const auto *list = e.getArray("scalars"))
+    for (const auto &x : *list) scalars.push_back(x.getAsString().value_or("").str());
+  struct Rel { std::string a, b, x; };
+  std::vector<Rel> relations;
+  if (const auto *list = e.getArray("relations"))
+    for (const auto &r : *list) {
+      const auto *o = r.getAsObject();
+      const auto *le = o ? o->getArray("le") : nullptr;
+      if (!le || le->size() != 2) return Premises{{}, std::string("structural")};
+      relations.push_back({(*le)[0].getAsString().value_or("").str(), (*le)[1].getAsString().value_or("").str(),
+                           o->getString("if_positive").value_or("").str()});
+    }
+  const auto relationKey = [](const Rel &r) { return (r.x.empty() ? std::string() : r.x + ">0=>") + r.a + "<=" + r.b; };
+  if (!scalars.empty()) {
+    std::string names;
+    for (const auto &n : scalars) names += (names.empty() ? "" : ",") + n;
+    expected.insert(head + "E8 scalars=" + names);
+  }
+  for (const auto &r : relations) expected.insert(head + "E9 " + relationKey(r));
   std::set<std::string> reported;
   for (const auto &t : trust)
     if (t.find("=" + prefix) != std::string::npos) reported.insert(t);
@@ -2852,6 +2946,22 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
           "record lifetime and this child's identity; any write to " + r + s("extent") + ", and any move, release "
           "or replacement of C or R, ends it; " + r + s("extent") + " keeps one authoritative representation, its typed cell",
       head + "E7 permissions: no outstanding loan or view of R or its child at entry"};
+  const bool extentScalar = std::find(scalars.begin(), scalars.end(), s("extent")) != scalars.end();
+  if (!scalars.empty()) {
+    std::string members;
+    for (const auto &n : scalars) members += (members.empty() ? "R->" : ", R->") + n;
+    lines.push_back(head + "E8 scalars: " + members + " are initialized at entry; each holds a value of type size_t, an "
+                    "entry symbol of its own, independent of every other unless a relation (E9) states otherwise" +
+                    (extentScalar ? "; R->" + s("extent") + "'s entry symbol is the child's captured extent K of E6 (one "
+                                    "symbol, by the extent relation; when the child is null it is only a size_t value)"
+                                  : std::string()) +
+                    "; no other member is initialized by this premise");
+  }
+  for (const auto &r : relations)
+    lines.push_back(head + "E9 relation: at entry, " +
+                    (r.x.empty() ? "R->" + r.a + " <= R->" + r.b : "if R->" + r.x + " > 0 then R->" + r.a + " <= R->" + r.b) +
+                    "; a trusted entry premise about the entry values, not established here and not an exit "
+                    "guarantee; it says nothing of later contents of these members");
   // entry_premises.missing: every element the frozen contract requires is stated.
   {
     std::map<std::string, std::string> fill{{"container", s("container")}, {"first_member", s("first_member")},
@@ -2886,7 +2996,17 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
       byPremise[premise] += (byPremise[premise].empty() ? "" : " ") + l;
     }
     std::vector<std::string> gaps;
-    for (const auto &[premise, elements] : required) {
+    auto requiredAll = required;
+    if (!scalars.empty()) {
+      std::vector<std::string> e8{"initialized at entry", "type size_t", "an entry symbol of its own",
+                                  "unless a relation (E9) states otherwise"};
+      if (extentScalar) e8.push_back("is the child's captured extent K of E6");
+      requiredAll.push_back({"E8", e8});
+    }
+    if (!relations.empty())
+      requiredAll.push_back({"E9", {"at entry", "a trusted entry premise", "not an exit guarantee",
+                                    "says nothing of later contents"}});
+    for (const auto &[premise, elements] : requiredAll) {
       auto wanted = elements;
       if (premise == "E3" && !s("mode").empty()) {
         wanted = {"lends R and every child", "keeps their ownership", "given back in its entry lifetime",

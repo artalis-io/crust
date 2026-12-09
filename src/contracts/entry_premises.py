@@ -30,7 +30,32 @@ def keys(function, formal, entry, record_bytes):
         head + f"E5 owned={e['owned']} nullable={int(bool(e['nullable']))}",
         head + f"E6 owned={e['owned']} extent={e['extent']}",
         head + "E7 loans=none",
+        *([head + "E8 scalars=" + ",".join(e["scalars"])] if e.get("scalars") else []),
+        *[head + "E9 " + relation_key(r) for r in e.get("relations", [])],
     }
+
+
+def relation_key(r):
+    a, b = r["le"]
+    return (f"{r['if_positive']}>0=>" if "if_positive" in r else "") + f"{a}<={b}"
+
+
+def e8_text(e):
+    """E8 (M2b): the declared scalar members hold symbolic entry values."""
+    members = ", ".join("R->" + m for m in e["scalars"])
+    tied = (f"; R->{e['extent']}'s entry symbol is the child's captured extent K of E6 (one symbol, by the extent "
+            f"relation; when the child is null it is only a size_t value)" if e["extent"] in e["scalars"] else "")
+    return (f"E8 scalars: {members} are initialized at entry; each holds a value of type size_t, an entry symbol of "
+            f"its own, independent of every other unless a relation (E9) states otherwise{tied}; no other member is "
+            f"initialized by this premise")
+
+
+def e9_text(r):
+    """E9 (M2b): one declared relation between entry values."""
+    a, b = r["le"]
+    body = (f"if R->{r['if_positive']} > 0 then R->{a} <= R->{b}" if "if_positive" in r else f"R->{a} <= R->{b}")
+    return (f"E9 relation: at entry, {body}; a trusted entry premise about the entry values, not established here "
+            f"and not an exit guarantee; it says nothing of later contents of these members")
 
 
 def render(function, formal, entry, record_bytes):
@@ -67,6 +92,8 @@ def render(function, formal, entry, record_bytes):
                f"or replacement of C or R, ends it; {r}{e['extent']} keeps one authoritative representation, its "
                f"typed cell",
         head + "E7 permissions: no outstanding loan or view of R or its child at entry",
+        *([head + e8_text(e)] if e.get("scalars") else []),
+        *[head + e9_text(r) for r in e.get("relations", [])],
     ]
 
 
@@ -99,6 +126,12 @@ REQUIRED = {
     "E7": ["no outstanding loan or view of R or its child at entry"],
 }
 NULLABLE_REQUIRED = ["either null, owning nothing", "both states verified"]
+# E8 and E9 (M2b), present only with declared scalars and relations.
+SCALARS_REQUIRED = ["initialized at entry", "type size_t", "an entry symbol of its own",
+                    "unless a relation (E9) states otherwise"]
+EXTENT_SCALAR_REQUIRED = ["is the child's captured extent K of E6"]
+RELATION_REQUIRED = ["at entry", "a trusted entry premise", "not an exit guarantee",
+                     "says nothing of later contents"]
 # E3 of a borrowed receiver, in place of REQUIRED["E3"].
 LOAN_REQUIRED = ["lends R and every child", "keeps their ownership", "given back in its entry lifetime",
                  "re-established", "checked at every return", "no other place owns", "outstanding loan"]
@@ -115,7 +148,12 @@ def missing(lines, entry, record_bytes):
         name = line.split(PREFIX, 1)[1].split(" ", 1)[0]
         by_premise.setdefault(name, []).append(line)
     gaps = []
-    for premise, elements in REQUIRED.items():
+    required = dict(REQUIRED)
+    if entry.get("scalars"):
+        required["E8"] = SCALARS_REQUIRED + (EXTENT_SCALAR_REQUIRED if entry["extent"] in entry["scalars"] else [])
+    if entry.get("relations"):
+        required["E9"] = RELATION_REQUIRED
+    for premise, elements in required.items():
         text = " ".join(by_premise.get(premise, []))
         if premise == "E3" and entry.get("mode"):
             elements = LOAN_REQUIRED + (SHARED_REQUIRED if entry["mode"] == "shared" else [])

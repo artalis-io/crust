@@ -254,6 +254,11 @@ struct ConsumedRecord {
   // value or region, and may only be discarded by a void cast.
   std::vector<std::pair<unsigned,std::string>> inputs = {};
   bool scalar = false;
+  // Symbolic scalar entry values (M2b): size_t members holding entry symbols, in contract order,
+  // and declared relations between them (a <= b, or x > 0 => a <= b).
+  std::vector<const FieldDecl *> scalars = {};
+  struct Relation { const FieldDecl *a, *b, *ifPositive; };
+  std::vector<Relation> relations = {};
 };
 // A factory that exports one record from a declared allocator instance through its
 // first member (the exported-record route). The exit premises mirror a consumed-
@@ -487,7 +492,12 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const auto resultKind = clause ? clause->getString("result") : std::nullopt;
       const bool scalarResult = resultKind && *resultKind == "scalar";
       if (clause && clause->get("result") && !scalarResult) signatureOk = false;
-      const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u);
+      const auto *scalarNames = clause ? clause->getArray("scalars") : nullptr;
+      const auto *relationList = clause ? clause->getArray("relations") : nullptr;
+      if (clause && ((clause->get("scalars") && !scalarNames) || (clause->get("relations") && !relationList)))
+        signatureOk = false;
+      const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u) +
+                                (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u);
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
           (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
@@ -578,6 +588,35 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         return refuseDecl(fn, "consumed-record members differ from contract");
       if (*alignment % ctx.getTypeAlignInChars(object).getQuantity())
         return refuseDecl(fn, "entry alignment below the container's alignment");
+      // Symbolic scalar entry values (M2b): each a declared, unqualified size_t member.
+      const auto fieldNamed = [&](const llvm::json::Value &v) -> const FieldDecl * {
+        const auto n = v.getAsString();
+        if (!n) return nullptr;
+        for (auto *field : record->fields())
+          if (field->getName() == *n) return field;
+        return nullptr;
+      };
+      if (scalarNames)
+        for (const auto &x : *scalarNames) {
+          const auto *field = fieldNamed(x);
+          if (!field || field->getType().hasQualifiers() || !ctx.hasSameType(field->getType(), ctx.getSizeType()) ||
+              field == entry.descriptor || field == entry.owned || field == entry.firstMember)
+            return refuseDecl(fn, "entry scalar member differs from its contract");
+          entry.scalars.push_back(field);
+        }
+      if (relationList)
+        for (const auto &r : *relationList) {
+          const auto *o = r.getAsObject();
+          const auto *le = o ? o->getArray("le") : nullptr;
+          if (!le || le->size() != 2) return refuseDecl(fn, "entry relation differs from its contract");
+          ConsumedRecord::Relation rel{fieldNamed((*le)[0]), fieldNamed((*le)[1]),
+                                       o->get("if_positive") ? fieldNamed(*o->get("if_positive")) : nullptr};
+          const auto declared = [&](const FieldDecl *f) {
+            return f && std::find(entry.scalars.begin(), entry.scalars.end(), f) != entry.scalars.end(); };
+          if (!declared(rel.a) || !declared(rel.b) || rel.a == rel.b || (o->get("if_positive") && !declared(rel.ifPositive)))
+            return refuseDecl(fn, "entry relation differs from its contract");
+          entry.relations.push_back(rel);
+        }
       if (borrowing) entry.borrow = mode->str();
       entry.inputs = inputs;
       entry.scalar = scalarResult;
@@ -1067,6 +1106,7 @@ struct Lower {
   // ---- Exported-record construction (factory route) ----
   const ExportedRecord *exportEntry = nullptr;
   std::map<const VarDecl *,unsigned> valueLocals;            // scalar local -> value (extent) slot
+  std::map<const FieldDecl *,unsigned> entrySymbols;          // entry scalar member -> its entry symbol (M2b)
   std::map<const FunctionDecl *,unsigned> designatorIds;     // stored static function -> designator id
   std::map<const FieldDecl *,unsigned> flattenedMembers;     // nested designator struct -> member count
   std::map<std::pair<const FieldDecl *,const FieldDecl *>,unsigned> designatorOrdinals;
@@ -1207,6 +1247,17 @@ struct Lower {
     EntryRecord entry{consumedRoot,storage,key,e.alignment};
     entry.descriptor = std::make_pair(memberOrdinal(e.descriptor),storage);
     entry.child = EntryChild{child,memberOrdinal(e.extent),e.nullable};
+    // Symbolic scalar entry values (M2b): one fresh symbol slot per declared member.
+    for (const auto *field : e.scalars) {
+      if (unmodeledMembers.count(field)) return fail(fn->getLocation(),"entry scalar member outside the modeled layout");
+      const auto symbol = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({field->getNameAsString() + "-entry",Kind::Symbol});
+      entry.scalars.push_back({memberOrdinal(field),symbol});
+      entrySymbols[field] = symbol;
+    }
+    for (const auto &r : e.relations)
+      entry.relations.push_back({memberOrdinal(r.a),memberOrdinal(r.b),
+                                 r.ifPositive ? std::optional<unsigned>(memberOrdinal(r.ifPositive)) : std::nullopt});
     program.entryRecord = entry;
     const auto &type = e.name;
     const auto prefix = fn->getNameAsString() + "." + formal->getNameAsString() + "=crust.entry.";
@@ -1220,6 +1271,14 @@ struct Lower {
     trust.insert(prefix + "E5 owned=" + e.owned->getNameAsString() + " nullable=" + (e.nullable ? "1" : "0"));
     trust.insert(prefix + "E6 owned=" + e.owned->getNameAsString() + " extent=" + e.extent->getNameAsString());
     trust.insert(prefix + "E7 loans=none");
+    if (!e.scalars.empty()) {
+      std::string names;
+      for (const auto *field : e.scalars) names += (names.empty() ? "" : ",") + field->getNameAsString();
+      trust.insert(prefix + "E8 scalars=" + names);
+    }
+    for (const auto &r : e.relations)
+      trust.insert(prefix + "E9 " + (r.ifPositive ? r.ifPositive->getNameAsString() + ">0=>" : std::string()) +
+                   r.a->getNameAsString() + "<=" + r.b->getNameAsString());
     allocatorTrust();
     return true;
   }
@@ -2668,6 +2727,29 @@ struct Lower {
       if (closedScalar()) {
         if (!v || v->hasAttrs() || v->getStorageClass()!=SC_None || !v->hasInit())
           return fail(loc,"expected plain initialized automatic declaration");
+        if (consumedEntry && !entrySymbols.empty() && ctx.hasSameType(v->getType(), ctx.getSizeType()) &&
+            !v->getType().hasQualifiers()) {
+          // M2b: `size_t x = r->m;` with m a declared entry scalar: the local denotes m's entry
+          // symbol, a claim both engines check against m's current cell.
+          const auto *load = dyn_cast<ImplicitCastExpr>(v->getInit()->IgnoreParens());
+          const auto *member = load && load->getCastKind() == CK_LValueToRValue ?
+              dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+          const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+          if (!field || !member->isArrow() || binding(member->getBase()) != consumedRecordVar || !entrySymbols.count(field))
+            return fail(loc,"unsupported size_t local initializer");
+          const auto slot = static_cast<unsigned>(program.slots.size());
+          program.slots.push_back({v->getNameAsString(),Kind::Extent});
+          valueLocals[v] = slot;
+          const unsigned loan = program.slots.size();
+          program.slots.push_back({"reader",Kind::Loan});
+          emit(Op::Shared,slots.at(consumedRecordVar),loan,loc);
+          emit(Op::LoadValue,loan,slot,loc);
+          auto &i = program.blocks[current].instructions.back();
+          i.projection = IntProjection{program.integerRecord->record,memberOrdinal(field),0,ctx.getFieldOffset(field),"value"};
+          i.literal = entrySymbols.at(field);
+          emit(Op::End,loan,0,loc);
+          return true;
+        }
         if (exportEntry && ctx.hasSameType(v->getType(), ctx.getSizeType()) && !v->getType().hasQualifiers()) {
           // A size_t scalar local denotes an immutable symbol: an extent literal, another
           // local's symbol, or the token of the one converted input.
@@ -2943,7 +3025,7 @@ struct Lower {
           store.literal = *value ? 1 : 0;
           return true;
         }
-        if (exportEntry && b->getOpcode() == BO_Assign)
+        if ((exportEntry || (consumedEntry && !entrySymbols.empty())) && b->getOpcode() == BO_Assign)
           if (const auto w = valueOperand(b->getRHS())) {
             const auto *wide = wideIntegerMember(member);
             if (!wide || !ctx.hasSameType(wide->getType(),ctx.getSizeType()))

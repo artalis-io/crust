@@ -192,6 +192,45 @@ bool identifier(const llvm::json::Value *v) {
   return s && std::regex_match(s->str(), name);
 }
 
+// function_effects.entry_scalars_valid: symbolic scalar entry values (M2b).
+bool entryScalarsValid(const llvm::json::Object &entry) {
+  std::vector<std::string> scalars;
+  if (const auto *v = entry.get("scalars")) {
+    const auto *list = v->getAsArray();
+    if (!list || list->empty()) return false;
+    std::set<std::string> excluded;
+    for (const char *k : {"first_member", "descriptor", "owned"})
+      if (auto s = entry.getString(k)) excluded.insert(s->str());
+    for (const auto &x : *list) {
+      auto s = x.getAsString();
+      if (!s || s->empty() || excluded.count(s->str()) ||
+          std::find(scalars.begin(), scalars.end(), s->str()) != scalars.end()) return false;
+      scalars.push_back(s->str());
+    }
+  }
+  if (const auto *v = entry.get("relations")) {
+    const auto *list = v->getAsArray();
+    if (!list || list->empty()) return false;
+    const auto declared = [&](const llvm::json::Value *x) {
+      auto s = x ? x->getAsString() : std::nullopt;
+      return s && std::find(scalars.begin(), scalars.end(), s->str()) != scalars.end();
+    };
+    std::vector<llvm::json::Value> seen;
+    for (const auto &r : *list) {
+      const auto *o = r.getAsObject();
+      if (!o) return false;
+      const auto keys = keysOf(*o);
+      if (keys != std::set<std::string>{"le"} && keys != std::set<std::string>{"le", "if_positive"}) return false;
+      const auto *le = o->getArray("le");
+      if (!le || le->size() != 2 || !declared(&(*le)[0]) || !declared(&(*le)[1]) || (*le)[0] == (*le)[1] ||
+          (o->get("if_positive") && !declared(o->get("if_positive"))) ||
+          std::find(seen.begin(), seen.end(), r) != seen.end()) return false;
+      seen.push_back(r);
+    }
+  }
+  return true;
+}
+
 // A port of `function_effects.normalize` (src/contracts/function_effects.py):
 // standalone permission/result clauses become the existing checked effects.
 std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value &out) {
@@ -210,8 +249,12 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
   if (const auto *entryValue = o->get("entry")) {
     const auto *entry = entryValue->getAsObject();
     const char *names[] = {"container", "first_member", "descriptor", "owned", "extent"};
-    bool ok = entry && keysOf(*entry) == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
-                                                               "alignment", "nullable"};
+    auto entryKeys = entry ? keysOf(*entry) : std::set<std::string>{};
+    entryKeys.erase("scalars");
+    entryKeys.erase("relations");
+    bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
+                                                          "alignment", "nullable"} &&
+              (!entry->get("relations") || entry->get("scalars")) && entryScalarsValid(*entry);
     std::set<std::string> distinct;
     for (unsigned k = 0; ok && k < 5; ++k) {
       auto s = entry->getString(names[k]);
