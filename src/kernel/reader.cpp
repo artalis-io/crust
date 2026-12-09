@@ -120,6 +120,24 @@ Result parse(std::istream &stream, Program &output) {
       if (!parsed.borrowShape || parsed.receiver || !parsed.entryRecord || !parsed.slots.empty() ||
           !parsed.blocks.empty() || w.size() != 2 || (w[1] != "shared" && w[1] != "exclusive")) return bad();
       parsed.receiver = w[1] == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
+    } else if (w[0] == "entry_scalar") {
+      // entry_scalar MEMBER SYMBOL: the member's entry value is the symbol (M2b)
+      EntryScalar e{};
+      if (!parsed.entryRecord || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 3 ||
+          !number(w[1],e.member) || !number(w[2],e.symbol)) return bad();
+      for (const auto& other : parsed.entryRecord->scalars)
+        if (other.member == e.member || other.symbol == e.symbol) return bad();
+      parsed.entryRecord->scalars.push_back(e);
+    } else if (w[0] == "entry_relation") {
+      // entry_relation le A B | entry_relation le_if_positive X A B (members)
+      EntryRelation r{};
+      unsigned x;
+      const bool conditional = w.size() == 5 && w[1] == "le_if_positive";
+      if (!parsed.entryRecord || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          !((w.size() == 4 && w[1] == "le") || conditional) ||
+          (conditional && !number(w[2],x)) || !number(w[w.size()-2],r.a) || !number(w[w.size()-1],r.b)) return bad();
+      if (conditional) r.ifPositive = x;
+      parsed.entryRecord->relations.push_back(r);
     } else if (w[0] == "provider_input") {
       // provider_input ORDINAL size|byte_source: a further provider formal, in signature order
       unsigned ordinal;
@@ -608,6 +626,18 @@ Result parse(std::istream &stream, Program &output) {
       Instruction i{w[0] == "value_input" ? Op::ValueInput : Op::ValueSet, 0};
       if (w.size() != 4 || !number(w[1], i.a) || !number(w[2], i.b) || w[3].front() != '@' ||
           !number(std::string_view(w[3]).substr(1), i.line)) return bad();
+      parsed.blocks.back().instructions.push_back(i);
+    } else if (w[0] == "load_value") {
+      // load_value LOAN REC MEMBER BIT_OFFSET VALUE SYMBOL @L (M2b)
+      Instruction i{Op::LoadValue, 0};
+      IntProjection field{};
+      field.type = "value";
+      unsigned symbol;
+      if (w.size() != 8 || !number(w[1],i.a) || !number(w[2],field.record) || !number(w[3],field.member) ||
+          !number(w[4],field.bitOffset) || !number(w[5],i.b) || !number(w[6],symbol) ||
+          w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      i.literal = symbol;
+      i.projection = field;
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "store_value" || w[0] == "store_function") {
       // store_value OWNER REC MEMBER BIT_OFFSET VALUE @L; store_function OWNER REC MEMBER BIT_OFFSET ID @L

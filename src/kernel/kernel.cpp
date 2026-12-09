@@ -166,6 +166,7 @@ const char* name(Op op) {
     case Op::ValueInput: return "value_input";
     case Op::ValueSet: return "value_set";
     case Op::StoreValue: return "store_value";
+    case Op::LoadValue: return "load_value";
     case Op::StoreFunction: return "store_function";
     case Op::ExportRecord: return "export_record";
     }
@@ -209,6 +210,7 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::ValueInput: return a == Kind::Extent && b == Kind::Symbol;
     case Op::ValueSet: return a == Kind::Extent && (b == Kind::Symbol || b == Kind::Extent);
     case Op::StoreValue: return a == Kind::Owner && b == Kind::Extent;
+    case Op::LoadValue: return a == Kind::Loan && b == Kind::Extent;
     case Op::StoreFunction: case Op::ExportRecord: return a == Kind::Owner;
     }
     return false;
@@ -456,7 +458,8 @@ Result validate(const Program& p) {
                 continue;
             }
             if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor || i.op == Op::StoreRoot || i.op == Op::LoadRoot ||
-                i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue || i.op == Op::StoreFunction) continue; // Operand schema validated on entry.
+                i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue || i.op == Op::StoreFunction ||
+                i.op == Op::LoadValue) continue; // Operand schema validated on entry.
             if (i.op == Op::ExportRecord) {
                 if (!p.exitRecord || i.a != p.exitRecord->root || i.b || &i != &block.instructions.back() || !block.successors.empty())
                     return {"CR900", "record export must terminate a returning block", i.line};
@@ -613,6 +616,12 @@ State entryState(const Program& p) {
         AllocationRecord record{e.instance,p.integerRecord->bytes,e.alignment,{}};
         record.incarnation = initial.nextIncarnation++;
         if (e.descriptor) record.descriptors[e.descriptor->first] = e.descriptor->second;
+        // Symbolic scalar entry values (M2b): each declared member holds its own entry symbol,
+        // which ranges over the member's type (size_t width).
+        for (const auto& sc : e.scalars) {
+            record.symbols[sc.member] = sc.symbol;
+            initial.ranges[sc.symbol] = {0, p.sizeBits >= 64 ? UINT64_MAX : (std::uint64_t{1} << p.sizeBits) - 1};
+        }
         initial.bindings[e.root] = allocatorTag(e.instance);
         initial.extents[e.root] = static_cast<int>(e.key);
         initial.prefixes[e.root] = 0; // byte-backed storage with no initialized-byte claim
@@ -679,7 +688,7 @@ Result step(const Program& p, const Instruction& i, State& current,
     }
     if (i.op == Op::StoreMember || i.op == Op::LoadMember || i.op == Op::StoreRoot || i.op == Op::LoadRoot ||
         i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor ||
-        i.op == Op::StoreValue || i.op == Op::StoreFunction) {
+        i.op == Op::StoreValue || i.op == Op::StoreFunction || i.op == Op::LoadValue) {
         const bool write = i.op == Op::StoreMember || i.op == Op::StoreRoot || i.op == Op::StorePointer ||
                            i.op == Op::StoreDescriptor || i.op == Op::StoreValue || i.op == Op::StoreFunction;
         unsigned backing = i.a;
@@ -749,6 +758,16 @@ Result step(const Program& p, const Instruction& i, State& current,
         auto& descriptors = allocation->second.descriptors;
         if (i.op == Op::StoreDescriptor) {
             descriptors[*member] = i.b;
+            return {};
+        }
+        if (i.op == Op::LoadValue) {
+            // The member must hold the claimed symbol; the local then denotes it.
+            const auto cell = allocation->second.symbols.find(*member);
+            if (cell == allocation->second.symbols.end())
+                return {"CR008", "value load requires a symbolic member", i.line};
+            if (cell->second != static_cast<unsigned>(*i.literal))
+                return {"CR008", "value load claims another symbol", i.line};
+            current.extents[i.b] = static_cast<int>(cell->second);
             return {};
         }
         if (i.op == Op::LoadDescriptor) {
@@ -1279,6 +1298,40 @@ Result checkInstructionForms(const Program& p) {
         }
         if (g.fields.size() != (e.child ? 1u : 0u) || (e.child && g.fields.front() != e.child->slot))
             return {"CR900","entry children differ from the premised child"};
+        // Symbolic scalar entry values (M2b): each an unsigned size_t-width member holding its own
+        // fresh symbol (a symbol slot that is no literal, token or record key); relations name
+        // declared scalars only, two distinct ones, without repetition.
+        const auto& members = p.integerRecord->members;
+        const auto sizeMember = [&](unsigned m) {
+            return m < members.size() && members[m].bits == p.sizeBits &&
+                   (members[m].type == "uint" || members[m].type == "ulong" || members[m].type == "ullong"); };
+        std::set<unsigned> scalarMembers;
+        for (const auto& sc : e.scalars) {
+            const bool literalSymbol = std::any_of(p.literals.begin(),p.literals.end(),[&](const ExtentLiteral& l) {
+                return l.symbol == sc.symbol; });
+            if (!sizeMember(sc.member) || !slotKind(sc.symbol,Kind::Symbol) || sc.symbol == e.key || literalSymbol ||
+                p.tokens.count(sc.symbol))
+                return {"CR900","invalid entry scalar"};
+            scalarMembers.insert(sc.member);
+        }
+        std::set<std::tuple<unsigned,unsigned,long>> seenRelations;
+        for (const auto& r : e.relations)
+            if (!scalarMembers.count(r.a) || !scalarMembers.count(r.b) || r.a == r.b ||
+                (r.ifPositive && !scalarMembers.count(*r.ifPositive)) ||
+                !seenRelations.emplace(r.a, r.b, r.ifPositive ? static_cast<long>(*r.ifPositive) : -1L).second)
+                return {"CR900","invalid entry relation"};
+        // Value loads and stores of a record provider (M2b): through the record root, into or from a
+        // scalar local, at an unsigned size_t-width member; only with declared entry scalars.
+        for (const auto& b : p.blocks)
+            for (const auto& i : b.instructions)
+                if (i.op == Op::LoadValue || i.op == Op::StoreValue) {
+                    const auto& f = *i.projection;
+                    if (e.scalars.empty() || f.record != p.integerRecord->record || !sizeMember(f.member) ||
+                        f.bitOffset != std::uint64_t(members[f.member].offset) * 8 || !slotKind(i.b,Kind::Extent) ||
+                        (i.op == Op::StoreValue && i.a != e.root) ||
+                        (i.op == Op::LoadValue && !slotKind(static_cast<unsigned>(*i.literal),Kind::Symbol)))
+                        return {"CR900", std::string("invalid ") + name(i.op) + " operands", i.line};
+                }
         for (const auto& b : p.blocks)
             if (b.guard != Guard::None && b.guard != Guard::Present)
                 return {"CR900","consumed-record provider admits no acquisition",b.line};
@@ -1291,7 +1344,7 @@ Result checkInstructionForms(const Program& p) {
             for (const auto& b : p.blocks)
                 for (const auto& i : b.instructions)
                     if (i.op != Op::Shared && i.op != Op::End && i.op != Op::LoadMember && i.op != Op::TestPointer &&
-                        i.op != Op::LoadDescriptor && i.op != Op::DefineInt)
+                        i.op != Op::LoadDescriptor && i.op != Op::DefineInt && i.op != Op::LoadValue)
                         return {"CR900","operation outside a shared receiver's permission",i.line};
         // An exclusive receiver's authority, also an operation list (never justified by the
         // exit check alone): loans, loads, scalar literals and integer member stores; and over
@@ -1304,7 +1357,8 @@ Result checkInstructionForms(const Program& p) {
                 for (const auto& i : b.instructions) {
                     const bool general = i.op == Op::Shared || i.op == Op::Exclusive || i.op == Op::End ||
                         i.op == Op::LoadMember || i.op == Op::TestPointer || i.op == Op::LoadDescriptor ||
-                        i.op == Op::DefineInt || i.op == Op::StoreMember;
+                        i.op == Op::DefineInt || i.op == Op::StoreMember || i.op == Op::LoadValue ||
+                        i.op == Op::StoreValue;
                     const bool childNull = i.op == Op::SetNull && child && i.a == child->slot;
                     const bool childRelease = i.op == Op::ReleaseSized && i.projection && child && child->nullable &&
                         i.a == child->slot;
@@ -1390,8 +1444,8 @@ Result checkInstructionForms(const Program& p) {
     } else if (!p.tokens.empty() || !p.ownedExtents.empty() || !p.designators.empty() || std::any_of(p.blocks.begin(),p.blocks.end(),[](const Block& b) {
             return b.guard == Guard::Query || b.guard == Guard::Compare ||
                 std::any_of(b.instructions.begin(),b.instructions.end(),[](const Instruction& i) {
-                    return i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue ||
-                           i.op == Op::StoreFunction || i.op == Op::ExportRecord; }); }))
+                    return i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreFunction ||
+                           i.op == Op::ExportRecord; }); }))
         return {"CR900","scalar locals, inputs, function members and record export require an exported-record construction"};
     if (p.voidResult && !entryComposition) return {"CR900","void result outside a consumed-record provider"};
     if (!p.providerInputs.empty() && !entryComposition) return {"CR900","provider formals outside a record provider"};
@@ -1700,6 +1754,8 @@ Result checkInstructionForms(const Program& p) {
                         if (instanceProfile && (i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate)) return false;
                         if (exportComposition && (i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue ||
                             i.op == Op::StoreFunction || i.op == Op::ExportRecord || i.op == Op::ExportNull)) return false;
+                        if (entryComposition && p.entryRecord && !p.entryRecord->scalars.empty() &&
+                            (i.op == Op::LoadValue || i.op == Op::StoreValue)) return false;
                         return i.op != Op::DefineInt && i.op != Op::NotEqualInt && i.op != Op::ReadField && i.op != Op::DestroySizedValue; }))
                 return {"CR900", "unsupported instruction in shared-entry profile", block.line};
         }
@@ -1758,8 +1814,9 @@ Result checkInstructionForms(const Program& p) {
         for (const auto& i : block.instructions) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
             const bool bytes = i.op == Op::ScalarByteRead || i.op == Op::ScalarByteWrite;
-            const bool valueOperand = i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue;
-            if (i.op < Op::Alloc || i.op > Op::ExportRecord || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
+            const bool valueOperand = i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue ||
+                                      i.op == Op::LoadValue;
+            if (i.op < Op::Alloc || i.op > Op::LoadValue || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
                 (!binary(i.op) && !slice && !bytes && !valueOperand && i.op != Op::StoreDescriptor && i.op != Op::LoadDescriptor && i.b) ||
                 (!slice && !bytes && i.endTerm) || (!slice && i.lengthTerm) ||
                 (i.op != Op::ScalarSliceRead && i.indexTerm))
@@ -1776,7 +1833,8 @@ Result checkInstructionForms(const Program& p) {
                         return {"CR900","comparison lacks its defining operand",i.line};
                 }
             }
-            if (i.literal.has_value() != (i.op == Op::DefineInt || i.op == Op::StorePointer || i.op == Op::StoreFunction) ||
+            if (i.literal.has_value() != (i.op == Op::DefineInt || i.op == Op::StorePointer || i.op == Op::StoreFunction ||
+                                          i.op == Op::LoadValue) ||
                 (i.op == Op::DefineInt && (i.a || !signature || !fits(signature,*i.literal))) ||
                 (i.op == Op::StorePointer && *i.literal != 0 && *i.literal != 1))
                 return {"CR900", "invalid scalar definition", i.line};
@@ -1870,7 +1928,7 @@ Result checkInstructionForms(const Program& p) {
             const bool pointer = i.op == Op::StorePointer || i.op == Op::TestPointer;
             const bool descriptor = i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor;
             // Value and designator stores were validated with the exported-record composition.
-            if (i.op == Op::StoreValue || i.op == Op::StoreFunction) continue;
+            if (i.op == Op::StoreValue || i.op == Op::StoreFunction || i.op == Op::LoadValue) continue;
             if (descriptor) {
                 // A descriptor member references allocator storage; only inside the
                 // allocator-instance profile, where that storage carries a designation.
@@ -2832,6 +2890,11 @@ std::string dump(const Program& p) {
             if (e->child) out << "entry_child " << e->child->slot << ' ' << e->child->cap << ' '
                               << (e->child->nullable ? "nullable" : "live") << '\n';
             if (p.receiver) out << "receiver " << (*p.receiver == ReceiverMode::Shared ? "shared" : "exclusive") << '\n';
+            for (const auto& s : e->scalars) out << "entry_scalar " << s.member << ' ' << s.symbol << '\n';
+            for (const auto& r : e->relations) {
+                if (r.ifPositive) out << "entry_relation le_if_positive " << *r.ifPositive << ' ' << r.a << ' ' << r.b << '\n';
+                else out << "entry_relation le " << r.a << ' ' << r.b << '\n';
+            }
             for (const auto& [ordinal, kind] : p.providerInputs) out << "provider_input " << ordinal << ' ' << kind << '\n';
         }
         if (const auto& e = p.exitRecord) {
@@ -2946,6 +3009,12 @@ std::string dump(const Program& p) {
                 out << "  " << name(i.op) << ' ' << i.a << ' ' << f.record << ' ' << f.member << ' ' << f.bitOffset << ' '
                     << (i.op == Op::StoreValue ? static_cast<std::uint64_t>(i.b) : static_cast<std::uint64_t>(*i.literal))
                     << " @" << i.line << '\n';
+                continue;
+            }
+            if (i.op == Op::LoadValue) {
+                const auto& f = *i.projection;
+                out << "  load_value " << i.a << ' ' << f.record << ' ' << f.member << ' ' << f.bitOffset << ' ' << i.b
+                    << ' ' << *i.literal << " @" << i.line << '\n';
                 continue;
             }
             if (i.op == Op::StorePointer || i.op == Op::TestPointer) {

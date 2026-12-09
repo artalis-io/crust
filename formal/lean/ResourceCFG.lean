@@ -311,6 +311,9 @@ inductive Effect
   -- designator into a function member.
   | valueInput (v token : Slot) | valueSet (v source : Slot)
   | storeValue (owner : Slot) (record member : Nat) (v : Slot)
+  -- A record provider's read of a symbolic scalar member into a scalar local (M2b). Like a
+  -- descriptor load it names the symbol it claims the member holds, and the claim is checked.
+  | loadValue (v loan : Slot) (record member : Nat) (symbol : Slot)
   | storeFunction (owner : Slot) (record member id : Nat)
   deriving DecidableEq, Repr
 inductive Exit | scalar (value : CInt.Expr) | plain | null | package (parent : Slot) | projected (src : Slot) (via : Family)
@@ -427,6 +430,10 @@ structure EntryChild where
 -- operations of the consumed-record route, and every return must give the record
 -- back in its entry lifetime with the entry invariant re-established.
 inductive ReceiverMode | shared | exclusive deriving DecidableEq, BEq, Repr
+-- A declared relation between symbolic entry values (M2b), by member: `a <= b`, or
+-- `x > 0 => a <= b`. A trusted entry premise about the entry symbols, never about the
+-- members, which later stores rebind.
+inductive EntryRelation | le (a b : Nat) | leIfPositive (x a b : Nat) deriving DecidableEq, BEq, Repr
 structure EntryRecord where
   root : Slot
   inst : Slot
@@ -434,6 +441,9 @@ structure EntryRecord where
   alignment : Nat
   descriptor : Option (Nat × Slot) := none
   child : Option EntryChild := none
+  -- Symbolic scalar entry values (M2b): member and its entry symbol slot.
+  scalars : List (Nat × Slot) := []
+  relations : List EntryRelation := []
   deriving DecidableEq, Repr
 
 -- The successful exit of an exported-record construction (factory route): the
@@ -758,6 +768,11 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     guard (p.exitRecord.isSome && p.slots[v]? == some .extent && p.slots[t]? == some .symbol &&
            s[t]? == some .empty && v != t)
     return (s.set t (.range 0 (2 ^ bits - 1))).set v (.value t)
+  | .loadValue v loan _ _ k => do
+    -- The local denotes the claimed entry symbol (the claim is checked on the history).
+    guard (p.slots[v]? == some .extent && p.slots[k]? == some .symbol && v != loan &&
+           (p.entryRecord.any fun e => !e.scalars.isEmpty))
+    return s.set v (.value k)
   | .valueSet v src => do
     -- A local is rebound to an extent literal or to another local's symbol; the
     -- symbol itself is immutable.
@@ -1803,7 +1818,7 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
   | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => h
   | .access _ true | .byteAccess _ _ _ true | .initialize _ | .scalarStore .. | .setExtent .. =>
     h.forgetContents
-  | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
+  | .loadValue .. | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
     .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
     .byteAccess _ _ _ false | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => h
 
@@ -2208,7 +2223,8 @@ theorem storeDescriptorRecord_frame
 -- into a function member. Both need the same direct write authority.
 def storeValueRecord (p : Program) (f : BlockValues) (slot : Slot) (record member : Nat) (v : Slot) :
     Option (ScalarRecord × Slot) := do
-  guard (canStore f.store slot && p.exitRecord.isSome && p.slots[v]? == some .extent)
+  guard (canStore f.store slot && p.slots[v]? == some .extent &&
+         (p.exitRecord.isSome || p.entryRecord.any fun e => !e.scalars.isEmpty))
   let k ← localSymbol p f.store v
   let (live,layout,m) ← checkedMember p f (writeBacking f.store slot) record member
   let sizeMember : Bool := match m.kind with | .int ty => !ty.signed && p.sizeBits == some ty.bits | _ => false
@@ -2233,6 +2249,50 @@ def checkDescriptorLoad (p : Program) (f : BlockValues) (arg : Slot) (record mem
   guard (m.kind == .descriptor)
   let object ← live.fields
   guard (object.declaration == record && object.cells[member]? == some (some (.descriptor storage)))
+
+-- A value load (M2b): through a shared loan of the record, at an unsigned size-width
+-- member that holds exactly the claimed symbol.
+def checkValueLoad (p : Program) (f : BlockValues) (arg : Slot) (record member : Nat)
+    (symbol : Slot) : Option Unit := do
+  let some (.loan .shared backing) := f.store[arg]? | none
+  guard (permitted f.store backing true && permitted f.store arg true)
+  let (live,_,m) ← checkedMember p f backing record member
+  let sized : Bool := match m.kind with | .int ty => !ty.signed && p.sizeBits == some ty.bits | _ => false
+  guard sized
+  let object ← live.fields
+  guard (object.declaration == record && decide (object.cells[member]? = some (some (.symbol symbol))))
+
+-- A checked value load (M2b): through a shared loan of the record, whose member holds exactly
+-- the claimed symbol. A load never invents a value: the local denotes what the cell holds.
+theorem checkValueLoad_claim {p : Program} {f : BlockValues} {arg : Slot} {record member : Nat} {k : Slot}
+    (ok : checkValueLoad p f arg record member k = some ()) :
+    ∃ backing live layout m object, f.store[arg]? = some (.loan .shared backing) ∧
+      checkedMember p f backing record member = some (live, layout, m) ∧ live.fields = some object ∧
+      object.declaration = record ∧ object.cells[member]? = some (some (.symbol k)) := by
+  unfold checkValueLoad at ok
+  split at ok
+  · rename_i backing hb
+    simp only [bind, Option.bind, guard, failure, pure] at ok
+    split at ok
+    · exact absurd ok (by simp only [reduceCtorEq, not_false_eq_true])
+    rename_i u hu
+    split at ok
+    · exact absurd ok (by simp only [reduceCtorEq, not_false_eq_true])
+    rename_i triple hm
+    obtain ⟨live, layout, m⟩ := triple
+    simp only at ok
+    split at ok
+    · exact absurd ok (by simp only [reduceCtorEq, not_false_eq_true])
+    split at ok
+    · exact absurd ok (by simp only [reduceCtorEq, not_false_eq_true])
+    rename_i object hobj
+    simp only at ok
+    split at ok
+    · rename_i h
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+      exact ⟨backing, live, layout, m, object, hb, hm, hobj, h.1, h.2⟩
+    · exact absurd ok (by simp only [reduceCtorEq, not_false_eq_true])
+  · exact absurd ok (by simp only [reduceCtorEq, not_false_eq_true])
 
 def installObject (h : AllocationHistory) (slot : Slot) (object : TypedObject) :=
   {h with contentEpoch := h.contentEpoch + 1, live := fun i =>
@@ -2384,6 +2444,9 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
     (storeDescriptorRecord p f slot record member storage).map (installRecord f.history (writeBacking f.store slot))
   | .loadDescriptor arg record member storage => do
     checkDescriptorLoad p f arg record member storage
+    return f.history
+  | .loadValue _ loan record member k => do
+    checkValueLoad p f loan record member k
     return f.history
   | .storeValue slot record member v => do
     let (r,k) ← storeValueRecord p f slot record member v
@@ -3722,6 +3785,27 @@ def entryComposes (p : Program) : Bool :=
     p.blocks.all (fun b => match b.term with
       | .create .. | .createSized .. | .replace .. | .resize .. => false
       | _ => true) &&
+    -- Symbolic scalar entry values (M2b): each an unsigned size-width member holding its own
+    -- fresh symbol (a symbol slot that is no literal, token or record key); relations name
+    -- declared scalars only, two distinct ones, without repetition.
+    (let sizeMember (m : Nat) : Bool := (layout.members[m]?).any fun mm => match mm.kind with
+        | .int ty => !ty.signed && p.sizeBits == some ty.bits
+        | _ => false
+     let declared (m : Nat) : Bool := e.scalars.any (·.1 == m)
+     e.scalars.all (fun (m,k) => sizeMember m && p.slots[k]? == some .symbol && k != e.key &&
+       (p.literals.lookup k).isNone && (p.tokens.lookup k).isNone) &&
+     e.relations.all (fun r => match r with
+       | .le a b => declared a && declared b && a != b
+       | .leIfPositive x a b => declared x && declared a && declared b && a != b) &&
+     e.relations.eraseDups.length == e.relations.length &&
+     p.blocks.all fun b => b.ops.all fun op => match op with
+       | .loadValue v _ record member k =>
+         !e.scalars.isEmpty && record == layout.declaration && sizeMember member &&
+         p.slots[v]? == some .extent && p.slots[k]? == some .symbol
+       | .storeValue owner record member v =>
+         !e.scalars.isEmpty && owner == e.root && record == layout.declaration && sizeMember member &&
+         p.slots[v]? == some .extent
+       | _ => true) &&
     -- A borrowed receiver is declared exactly when the shape is `aggregate_borrow`. A
     -- shared receiver admits loans, loads and pointer tests only: no write, release,
     -- move or descriptor write is within a shared borrow.
@@ -3734,7 +3818,8 @@ def entryComposes (p : Program) : Bool :=
     (p.receiver != some .shared || p.blocks.all fun b =>
       (match b.term with | .present .. | .edges _ | .ret .plain | .ret (.scalar (.literal ..)) => true | _ => false) &&
       b.ops.all fun op => match op with
-        | .borrow .shared .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _ => true
+        | .borrow .shared .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
+        | .loadValue .. => true
         | _ => false) &&
     -- An exclusive receiver's authority is also an operation list, never justified by the
     -- exit check alone: loans, loads, scalar literals and integer member stores; over the
@@ -3744,7 +3829,7 @@ def entryComposes (p : Program) : Bool :=
     (p.receiver != some .exclusive || p.blocks.all fun b =>
       b.ops.all fun op => match op with
         | .borrow .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
-        | .storeMember .. => true
+        | .storeMember .. | .loadValue .. | .storeValue .. => true
         | .setNull d => e.child.any (·.slot == d)
         | .releaseMember src .. => e.child.any (fun c => c.slot == src && c.nullable)
         | _ => false)
@@ -3767,7 +3852,8 @@ def exportComposes (p : Program) : Bool :=
       p.blocks.all fun b =>
         (match b.term with | .query .. | .compare .. | .createValue .. | .ret (.exported _) => false | _ => true) &&
         b.ops.all fun op => match op with
-          | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
+          | .valueInput .. | .valueSet .. | .storeFunction .. => false
+          | .storeValue .. | .loadValue .. => p.entryRecord.any fun e => !e.scalars.isEmpty
           | _ => true
   | some e, some g, some layout =>
     p.pointerResult && p.intent == .construct && !p.localStorage && p.entryRecord.isNone && !p.voidResult &&
@@ -4278,6 +4364,25 @@ private def factoryInstruction (p : Program) (line : List String) : Option Effec
     return .storeFunction arg record member o
   | none => none
 
+-- Record-provider value loads and stores (M2b), kept out of the main decoder match.
+private def entryValueInstruction (p : Program) (line : List String) : Option Effect := do
+  let e ← p.entryRecord
+  let r ← p.integerRecord
+  match line with
+  | ["load_value", loan, rec, mem, bitoff, v, sym, loc] => do
+    let [l,record,member,a,k] ← [loan,rec,mem,v,sym].mapM natural | none
+    let m ← r.members[member]?
+    guard (location loc && hasKind p l .loan && record == r.declaration &&
+           (← sizeNumber bitoff) == m.offset * 8 && hasKind p a .extent && hasKind p k .symbol)
+    return .loadValue a l record member k
+  | ["store_value", owner, rec, mem, bitoff, v, loc] => do
+    let [arg,record,member,a] ← [owner,rec,mem,v].mapM natural | none
+    let m ← r.members[member]?
+    guard (location loc && arg == e.root && hasKind p arg .owner && record == r.declaration &&
+           (← sizeNumber bitoff) == m.offset * 8 && hasKind p a .extent)
+    return .storeValue arg record member a
+  | _ => none
+
 -- The decoder state between lines. The decoder is a fold of `decodeLine` over the
 -- rows, followed by whole-program validation (`finishProgram`). Each line kind
 -- is decoded by its own helper; a helper that fails rejects the whole graph.
@@ -4380,7 +4485,7 @@ private def headerEntry (p : Program) (line : List String) : Option Program := d
   | ["entry_record", root, inst, key, align] => do
     guard (p.shape.isSome && p.intent == .drop && p.entryRecord.isNone && p.slots.isEmpty && p.blocks.isEmpty)
     let [r,i,k,a] ← [root,inst,key,align].mapM natural | none
-    return {p with entryRecord := some ⟨r, i, k, a, none, none⟩}
+    return {p with entryRecord := some {root := r, inst := i, key := k, alignment := a}}
   | ["entry_descriptor", member, storage] => do
     let e ← p.entryRecord
     guard (e.descriptor.isNone && p.slots.isEmpty && p.blocks.isEmpty)
@@ -4395,6 +4500,22 @@ private def headerEntry (p : Program) (line : List String) : Option Program := d
     guard (p.borrowShape && p.receiver.isNone && p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty &&
            (mode == "shared" || mode == "exclusive"))
     return {p with receiver := some (if mode == "shared" then .shared else .exclusive)}
+  | ["entry_scalar", member, symbol] => do
+    let e ← p.entryRecord
+    guard (p.slots.isEmpty && p.blocks.isEmpty)
+    let [m,k] ← [member,symbol].mapM natural | none
+    guard (e.scalars.all fun (m',k') => m' != m && k' != k)
+    return {p with entryRecord := some {e with scalars := e.scalars ++ [(m,k)]}}
+  | ["entry_relation", "le", a, b] => do
+    let e ← p.entryRecord
+    guard (p.slots.isEmpty && p.blocks.isEmpty)
+    let [x,y] ← [a,b].mapM natural | none
+    return {p with entryRecord := some {e with relations := e.relations ++ [.le x y]}}
+  | ["entry_relation", "le_if_positive", c, a, b] => do
+    let e ← p.entryRecord
+    guard (p.slots.isEmpty && p.blocks.isEmpty)
+    let [z,x,y] ← [c,a,b].mapM natural | none
+    return {p with entryRecord := some {e with relations := e.relations ++ [.leIfPositive z x y]}}
   | ["provider_input", ordinal, kind] => do
     guard (p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty && (kind == "size" || kind == "byte_source"))
     let n ← natural ordinal
@@ -4479,7 +4600,8 @@ private def decodeHeader (functionBoundary : Bool) (s : DecodeState) (line : Lis
     let p' ← if head == some "scalar_function" || head == some "nullable_shared" ||
                  head == some "allocator_instance" || head == some "size_bits" then headerScalar functionBoundary p line
       else if head == some "entry_record" || head == some "entry_descriptor" || head == some "entry_child" ||
-              head == some "receiver" || head == some "provider_input" then
+              head == some "receiver" || head == some "provider_input" || head == some "entry_scalar" ||
+              head == some "entry_relation" then
         headerEntry p line
       else if head == some "first_member" || head == some "initialized_through" || head == some "resize_size" ||
               head == some "view_index" || head == some "metadata_result" || head == some "prefix_result" ||
@@ -4654,6 +4776,8 @@ private def decodeLine (functionBoundary : Bool) (s : DecodeState) (line : List 
     (fun p => {s with p := p}) <$> factoryHeader s.p line
   else if s.inBlock && head == some "export_record" then
     if s.exported.isNone then (fun e => {s with exported := some e}) <$> factoryExport s.p line else none
+  else if s.inBlock && (head == some "load_value" || (head == some "store_value" && s.p.entryRecord.isSome)) then
+    pushOp s <$> entryValueInstruction s.p line
   else if s.inBlock && (head == some "value_input" || head == some "value_set" ||
       head == some "store_value" || head == some "store_function") then
     if s.exported.isNone then pushOp s <$> factoryInstruction s.p line else none
@@ -6678,7 +6802,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => none
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => none
   return result
 
 private def roomAt (g : Graph) (ctx : Context) (s : Snapshot) (claim : Nat × Nat × Nat) : Bool :=
@@ -8162,6 +8286,12 @@ theorem effect_keys (ok : KnownStore d s)
     obtain ⟨_,_,last⟩ := Option.bind_eq_some.mp rest
     cases last
     exact known_set ok (by simp [KnownBinding,bindingKey])
+  | loadValue v loan record member k =>
+    -- A loaded value names an entry symbol: the local carries no arithmetic key.
+    simp only [apply] at run
+    obtain ⟨_,_,last⟩ := Option.bind_eq_some.mp run
+    cases last
+    exact known_set ok (by simp [KnownBinding,bindingKey])
   | scalarLoad f id | scalarStore f id =>
     cases hp : p.shape with
     | none => simp [apply,hp] at run
@@ -8740,7 +8870,9 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .defineScalar _ | .readField .. | .destroySized .. => true
       | .releaseSized .. | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ => instances
       | .releaseMember .. => instances && p.entryRecord.isSome
-      | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => instances && p.exitRecord.isSome
+      | .valueInput .. | .valueSet .. | .storeFunction .. => instances && p.exitRecord.isSome
+      | .storeValue .. => instances && (p.exitRecord.isSome || p.entryRecord.any fun e => !e.scalars.isEmpty)
+      | .loadValue .. => instances && p.entryRecord.any fun e => !e.scalars.isEmpty
       | _ => false)
     let admitted : Bool := match b.term with
       | .ret (.scalar _) | .ret .plain => true
@@ -9112,24 +9244,29 @@ def entryRoot (e : EntryRecord) (layout : IntegerRecordLayout) : LiveAllocation 
   let cells := match e.descriptor with
     | some (m,st) => cells.set m (some (.descriptor st))
     | none => cells
+  -- Symbolic scalar entry values (M2b): each declared member holds its entry symbol.
+  let cells := e.scalars.foldl (fun cs (m,k) => cs.set m (some (.symbol k))) cells
   ⟨.incoming e.root, some (.record ⟨layout.declaration, cells⟩), some ⟨e.inst, layout.bytes, some e.alignment⟩⟩
 
 def entryStarts (p : Program) : List ExecutionPoint :=
   match p.entryRecord, p.integerRecord with
   | some e, some layout =>
     let record := (List.replicate p.slots.length Binding.empty).set e.root (.bytes (some e.inst) e.key 0)
+    -- Each entry symbol ranges over its member's type (size_t width) (M2b).
+    let ranged (st : Store) : Store :=
+      e.scalars.foldl (fun st (x : Nat × Slot) => st.set x.2 (.range 0 (2 ^ (p.sizeBits.getD 64) - 1))) st
     let base : AllocationHistory :=
       ⟨0, 0, fun i => if i = e.root then some (entryRoot e layout) else none, fun _ => none, fun _ => none⟩
     match e.child with
-    | none => [⟨0,0,record,base,[],0⟩]
+    | none => [⟨0,0,ranged record,base,[],0⟩]
     | some c =>
       let field := (p.ownedProjections.find? (·.2 == c.slot)).map (·.1)
       let installed : AllocationHistory := {base with
         live := fun i => if i = c.slot then some ⟨.incoming c.slot, none, none⟩ else base.live i
         installed := fun i => if i = c.slot then field.map (fun f => (.incoming e.root, f, .incoming c.slot)) else none
         related := fun i => if i = c.slot then some (.incoming e.root, c.cap) else none}
-      let live : ExecutionPoint := ⟨0,0,record.set c.slot (.owner (some e.inst)),installed,[],0⟩
-      if c.nullable then [live, ⟨0,0,record.set c.slot .null,base,[],0⟩] else [live]
+      let live : ExecutionPoint := ⟨0,0,ranged (record.set c.slot (.owner (some e.inst))),installed,[],0⟩
+      if c.nullable then [live, ⟨0,0,ranged (record.set c.slot .null),base,[],0⟩] else [live]
   | _, _ => []
 
 /-! ### Consumed-record providers (entry premises E1-E7)
@@ -9194,6 +9331,21 @@ theorem retire_ends_relation (h : AllocationHistory) (slot : Slot) :
     (h.retire slot).related slot = none := by
   simp [AllocationHistory.retire,AllocationHistory.set]
 
+-- Entry symbol ranges (M2b) bind symbol slots only: they never make a slot an owner.
+private theorem ranges_keep_owners (l : List (Nat × Slot)) (n : Nat) :
+    ∀ (st : Store) (i : Slot),
+      ((l.foldl (fun st (x : Nat × Slot) => st.set x.2 (.range 0 n)) st)[i]?).any owner = true →
+      (st[i]?).any owner = true := by
+  induction l with
+  | nil => intro st i h; simpa using h
+  | cons x xs ih =>
+    intro st i h
+    have h' := ih _ i h
+    simp only [List.getElem?_set] at h'
+    split at h'
+    · split at h' <;> simp [owner] at h'
+    · exact h'
+
 -- The entry inventory owns only what the contract transfers: the premised record,
 -- and, when present, its premised child. Every other slot starts empty, so no
 -- ownership is manufactured by the entry premises.
@@ -9218,6 +9370,7 @@ theorem entry_inventory {q : ExecutionPoint} (start : q ∈ entryStarts p) (i : 
       | none =>
         simp only [he,hl,hc,List.mem_singleton] at start
         subst start
+        replace owned := ranges_keep_owners _ _ _ _ owned
         rw [List.getElem?_set_ne (Ne.symm root),empty] at owned
         exact absurd owned (by decide)
       | some c =>
@@ -9232,9 +9385,11 @@ theorem entry_inventory {q : ExecutionPoint} (start : q ∈ entryStarts p) (i : 
           simp only [he,hl,hc,hn,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false,if_true,
             Bool.false_eq_true,if_false] at start
         · subst start
+          replace owned := ranges_keep_owners _ _ _ _ owned
           rw [stays] at owned
           exact absurd owned (by decide)
-        · rcases start with rfl | rfl <;> (rw [stays] at owned; exact absurd owned (by decide))
+        · rcases start with rfl | rfl <;>
+            (replace owned := ranges_keep_owners _ _ _ _ owned; rw [stays] at owned; exact absurd owned (by decide))
 
 end ConsumedRecord
 
@@ -10463,7 +10618,7 @@ namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
       match row with
@@ -10496,7 +10651,7 @@ private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
 
@@ -10547,7 +10702,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 
 def opsOK (p : Program) (s : Store) : List Effect → Bool

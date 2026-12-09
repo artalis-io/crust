@@ -33,7 +33,10 @@ using CallArgument = std::variant<DefinitionSite,unsigned>;
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
         AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer,
         StoreDescriptor, LoadDescriptor,
-        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord };
+        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord, LoadValue };
+// LoadValue (M2b): a record provider's read of a symbolic scalar member into a scalar
+// local (an extent slot). Like a descriptor load, it names the symbol it claims the
+// member holds (`literal`), and the claim is checked against the member's cell.
 // The last five operations belong to exported-record construction (the factory
 // route): scalar locals and inputs, member stores of a value or a function
 // designator, and the record export.
@@ -203,8 +206,15 @@ struct EntryChild {
 // route. Every return must give the record back in its entry lifetime, with the
 // entry invariant re-established (and, for shared, every cell unchanged).
 enum class ReceiverMode { Shared, Exclusive };
+// Symbolic scalar entry values (M2b): the member holds an immutable entry symbol, a
+// symbol slot spanning the member's type range. Relations are trusted entry premises
+// about the symbols (never about the members): `a <= b`, or `ifPositive > 0 => a <= b`.
+struct EntryScalar { unsigned member, symbol; };
+struct EntryRelation { unsigned a, b; std::optional<unsigned> ifPositive; };
 struct EntryRecord {
     unsigned root, instance, key, alignment;
+    std::vector<EntryScalar> scalars = {};
+    std::vector<EntryRelation> relations = {};
     std::optional<std::pair<unsigned,unsigned>> descriptor = {}; // member ordinal, referenced storage
     std::optional<EntryChild> child = {};
 };
