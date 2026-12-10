@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import signal
 import subprocess
 import sys
@@ -40,9 +41,25 @@ if not DARWIN and not shutil.which("setfacl"):
 GRANT_REFUSAL = "ACL" if DARWIN else "writable"
 
 
+def tree_state(root):
+    """Every entry of a tree by relative path: its mode, owner, size, and (for a file) its device and
+    inode. Used to show that the installed toolchain is never changed, and that a disposable copy
+    shares no file with it."""
+    state = {}
+    for base, dirs, files in os.walk(root):
+        for name in dirs + files:
+            path = Path(base, name)
+            st = path.lstat()
+            state[str(path.relative_to(root))] = (st.st_mode, st.st_uid, st.st_size, st.st_dev, st.st_ino)
+    return state
+
+
 def copy_tree(src, dst):
-    """A private copy of a toolchain: an APFS clone on macOS, a full copy on Linux."""
-    subprocess.run(["cp", "-cR", src, dst] if DARWIN else ["cp", "-a", src, dst], check=True)
+    """A private, disposable copy of a toolchain, which may be installed read-only: a full byte copy
+    (no clone, no hard link), with only the copy made owner-writable. It shares no file with the
+    original."""
+    subprocess.run(["cp", "-R", src, dst] if DARWIN else ["cp", "-r", "--no-preserve=links", src, dst], check=True)
+    subprocess.run(["chmod", "-R", "u+w", dst], check=True)
 
 
 def grant_acl(path, default=False):
@@ -221,8 +238,21 @@ with tempfile.TemporaryDirectory() as work:
 
     # A changed toolchain (a private copy with one library file altered) is a different identity.
     prefix = Path(subprocess.check_output([LEAN, "--print-prefix"], text=True).strip()).resolve()
+    installed_before = tree_state(prefix)
     toolchain = WORK / "toolchain"
     copy_tree(prefix, toolchain)
+    copied = tree_state(toolchain)
+    original_files = {(v[3], v[4]) for v in installed_before.values() if stat.S_ISREG(v[0])}
+    check("the disposable toolchain copy has every entry of the installed toolchain and shares no file with it",
+          set(copied) == set(installed_before) and
+          not any(stat.S_ISREG(v[0]) and (v[3], v[4]) in original_files for v in copied.values()))
+    check("only the copy is writable: no entry of the copy is group- or other-writable",
+          not any(v[0] & (stat.S_IWGRP | stat.S_IWOTH) for v in copied.values()))
+    lm._toolchains.clear()
+    check("the disposable copy has the installed toolchain's identity before any change",
+          lm.identity(toolchain / "bin/lean", ("Top",), formal)[1]["toolchain"]["library_sha256"]
+          == inputs["toolchain"]["library_sha256"])
+    lm._toolchains.clear()  # the next identity is computed afresh, as each control below does
     lake = next((toolchain / "lib/lean/Lake").rglob("*.olean"))
     lake.chmod(0o644)
     with open(lake, "ab") as f:
@@ -246,6 +276,12 @@ with tempfile.TemporaryDirectory() as work:
     check("a library placed earlier on the binary's rpath changes the identity",
           lm.identity(toolchain / "bin/lean", ("Top",), formal)[0] != altered[0] and
           lm._toolchains[toolchain.resolve()][0]["library_sha256"] != inputs["toolchain"]["library_sha256"])
+    lm._toolchains.clear()
+    check("the installed toolchain is unchanged: every entry's mode, owner, size and file, and its identity",
+          tree_state(prefix) == installed_before and
+          lm.identity(LEAN, ("Top",), formal)[1]["toolchain"]["library_sha256"] == inputs["toolchain"]["library_sha256"])
+    shutil.rmtree(toolchain)
+    check("the disposable toolchain copy is removed", not toolchain.exists())
 
     # --- Publication, private clones and reuse.
     cache = WORK / "cache"

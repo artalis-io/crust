@@ -511,3 +511,42 @@ claimed.
 ## Addendum (2026-12-03): qualification coverage gap
 
 The frozen qualifications recorded above did not run `ci/general_boundary.py` or `ci/arithmetic_inventory.py`. The latter fails from commit `1221d40` onwards: four allocator-instance operations and five wire directives have no numerical classification. See [qualification.md](qualification.md). The evidence above is unchanged.
+
+## Addendum (2026-12-10): a read-only toolchain in `platform/lean-model-cache-security`
+
+**The problem.** The toolchain controls in `tests/contracts/lean_model/cache.py`
+are:
+- a changed library;
+- a library with an access-granting ACL;
+- a library placed earlier on the rpath.
+
+They act on a private copy of the toolchain. The copy was an APFS clone
+(`cp -cR`), which keeps the source's modes. A fully read-only installation
+therefore gave a read-only copy, and the harness failed before any control ran
+(`PermissionError`). This is what happened against the persistent read-only
+Lean 4.19.0 installation (`docs/scalar-assignment.md` §5).
+
+**The correction** changes the test harness only. The cache code, its
+admission rules and every existing assertion are unchanged.
+
+- **The copy.** It is a full byte copy (`cp -R`, or `cp -r --no-preserve=links`
+  on Linux), never a clone or a hard link. Only the copy is then made
+  owner-writable.
+- **New controls before the existing ones:**
+  - the copy has every entry of the installed toolchain;
+  - the copy shares no file with the installation (no common device and
+    inode);
+  - no entry of the copy is group- or other-writable;
+  - the copy's library identity equals the installation's.
+- **After the existing controls:**
+  - the installed toolchain is unchanged: every entry's mode, owner, size and
+    file, and its identity;
+  - the copy is deleted.
+
+**Qualification.** Against the persistent read-only installation
+(`~/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64`):
+- 120 checks passed (114 before the correction);
+- independently afterwards, its per-file manifest and its metadata (mode,
+  owner, size, inode) were unchanged.
+
+It also passes against an owner-writable copy of the same verified archive.
