@@ -1,6 +1,6 @@
 #include "limited.h"
 
-/* Multiplication is not an admitted operation. */
+/* Multiplication by a constant under a bound: admitted since M2d. */
 int pa_multiply(struct vbase *self, const char *data, size_t len)
 {
     (void)self;

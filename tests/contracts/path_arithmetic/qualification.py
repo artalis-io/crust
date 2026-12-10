@@ -101,8 +101,9 @@ CASES = {
                                      "operation outside a shared receiver's permission"),
     # buf_on_data's arithmetic, transcribed (not production evidence): a mutable scalar local, then
     # division and multiplication.
-    "buf_on_data lines 11-25 transcribed": ("pa_keel_prefix", row("pa_keel_prefix"), "unsupported",
-                                            "expected plain initialized automatic declaration"),
+    # Since M2d the reassigned local, the division and the doubling are admitted; without the length
+    # guard (e987b54d) the unlimited-mode addition is refused first, as before.
+    "buf_on_data lines 11-25 transcribed (e987b54d)": ("pa_keel_prefix", row("pa_keel_prefix"), "rejected", WRAP),
     # size_t compatibility by canonical type identity (the correspondence correction): the configured
     # canonical type of size_t, not its spelling.
     "Keel cab77b02 lines 15-23: SIZE_MAX - br->len (unsigned long, size_t's canonical type)": (
@@ -121,7 +122,8 @@ CASES = {
         "pa_keel_hardened", row("pa_keel_hardened"), "unsupported",
         "only the pinned driver's native target is admitted"),
     # Outside M2c.
-    "multiplication": ("pa_multiply", row("pa_multiply"), "unsupported", "unsupported size_t local initializer"),
+    "multiplication by a constant under a bound (admitted since M2d)": ("pa_multiply", row("pa_multiply"),
+                                                                       "verified", None),
     "a 32-bit member": ("pa_narrow", row("pa_narrow"), "unsupported", "unsupported scalar comparison operand"),
     "a conversion to a signed type": ("pa_signed", row("pa_signed"), "unsupported", "unsupported scalar condition"),
     "a formal compared without a size declaration": (

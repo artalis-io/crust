@@ -1574,8 +1574,24 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       const std::optional<std::string> sizeType =
           sizeCanonical.size() == 1 ? *sizeCanonical.begin() : std::optional<std::string>();
       auto sized = [&](const Value &x) { return sizeType.has_value() && canonical(G(x, "type")) == sizeType; };
+      // M2d: lowering's providerAssignOperand (allocator_correspondence.assign_event).
+      auto assignEvent = [&](const V &target, const V &operand_, const V &site) {
+        if (operand_[0] == V("v")) {
+          if (!(operand_[1] == target)) events.push_back(V{V("vset"), target, operand_, site});
+        } else {
+          events.push_back(V{V("arith"), V("add"), operand_, V{V("c"), V(0)}, target, site});
+        }
+      };
       auto sizeFormal = [&](const std::string &d) {
         return provider && entry.inputKind.count(d) && entry.inputKind.at(d) == "size"; };
+      // A size_t constant operand's value and whether it is positive (allocator_correspondence.pconstant).
+      auto pconstant = [&](const Value &n) -> std::optional<std::pair<V, bool>> {
+        if (!sized(n)) return std::nullopt;
+        const auto &c = strip(n, {"IntegralCast"});
+        if (kindOf(c) != "IntegerLiteral" || pyint(K(c, "value")) < 0) return std::nullopt;
+        const auto text = KS(c, "value");
+        return std::make_pair(pyintJ(K(c, "value")), text.find_first_not_of('0') != std::string::npos);
+      };
       std::function<V(const Value &)> pvalue = [&](const Value &n) -> V {
         need(sized(n), "scalar operand is not size_t");
         const auto &m = strip(n, {"LValueToRValue"});
@@ -1599,6 +1615,23 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           const V left = pvalue(args[0]);
           const V right = pvalue(args[1]);
           events.push_back(V{V("arith"), V(KS(m, "opcode") == "+" ? "add" : "sub"), left, right, V(KS(m, "id")),
+                             V(siteLine(m))});
+          return V{V("v"), V(KS(m, "id"))};
+        }
+        if (kindOf(m) == "BinaryOperator" && (KS(m, "opcode") == "*" || KS(m, "opcode") == "/")) {
+          // M2d: `a * K`, `K * a` and `a / K` (allocator_correspondence.pvalue).
+          const auto &args = inner(m);
+          if (args.size() < 2) structural();
+          const bool mul = KS(m, "opcode") == "*";
+          auto k = pconstant(args[1]);
+          const Value *other = &args[0];
+          if (mul && !k) {
+            k = pconstant(args[0]);
+            other = &args[1];
+          }
+          need(k.has_value() && k->second, "unsupported scalar comparison operand");
+          const V operand_ = pvalue(*other);
+          events.push_back(V{V("arith"), V(mul ? "mul" : "div"), operand_, V{V("c"), k->first}, V(KS(m, "id")),
                              V(siteLine(m))});
           return V{V("v"), V(KS(m, "id"))};
         }
@@ -1725,12 +1758,19 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         }
         if (k == "DeclStmt") {
           const auto &v = child(n);
+          if (provider && entry.arith && kindOf(v) == "VarDecl" && !truthyKey(v, "storageClass") && !G(v, "init") &&
+              sized(v)) {
+            // M2d: `size_t x;` an unassigned local (a read before assignment is CR001).
+            values.add(V(KS(v, "id")));
+            return false;
+          }
           need(kindOf(v) == "VarDecl" && !truthyKey(v, "storageClass") && G(v, "init"), "unsupported automatic declaration");
           const auto &init = child(v);
           const V vid(KS(v, "id"));
           if (provider && entry.arith && sized(v) && kindOf(strip(init)) == "BinaryOperator" &&
-              (KS(strip(init), "opcode") == "+" || KS(strip(init), "opcode") == "-")) {
-            // M2c: `size_t x = a + b;` names the checked result.
+              (KS(strip(init), "opcode") == "+" || KS(strip(init), "opcode") == "-" || KS(strip(init), "opcode") == "*" ||
+               KS(strip(init), "opcode") == "/")) {
+            // M2c/M2d: `size_t x = a + b;` (or -, *, /) names the checked result.
             const V result = pvalue(init);
             valueAliases[vid.s] = result[1].s;
             values.add(result[1]);
@@ -1739,8 +1779,13 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (provider && entry.arith && qual(v) == "size_t") {
             // M2b: `size_t x = r->m;` names m's entry symbol (the engines check the claim).
             const auto &load = strip(init);
-            need(is(load, "castKind", "LValueToRValue") && kindOf(strip(child(load))) == "MemberExpr",
-                 "unsupported size_t local initializer");
+            if (!(is(load, "castKind", "LValueToRValue") && kindOf(strip(child(load))) == "MemberExpr")) {
+              // M2d: another provider value initializes x's own local.
+              const V operand_ = pvalue(init);
+              values.add(vid);
+              assignEvent(vid, operand_, V(line(v)));
+              return false;
+            }
             auto [owner, idx, members] = memberOf(child(load));
             need(std::find(entry.scalarMembers.begin(), entry.scalarMembers.end(), idx) != entry.scalarMembers.end() &&
                      tags.contains(owner) && tags.at(owner) == V(entry.typeName),
@@ -1834,6 +1879,17 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             const V value = valueOf(rhs);
             events.push_back(V{V("vset"), V(KS(K(dst, "referencedDecl"), "id")), value, V(line(dst))});
             return false;
+          }
+          if (provider && entry.arith && kindOf(dst) == "DeclRefExpr" &&
+              GS(K(dst, "referencedDecl"), "kind") == std::optional<std::string>("VarDecl")) {
+            std::string d = KS(K(dst, "referencedDecl"), "id");
+            if (valueAliases.count(d)) d = valueAliases.at(d);
+            if (values.contains(V(d))) {
+              // M2d: `x = value;` reassigns a size_t local.
+              const V operand_ = pvalue(rhs);
+              assignEvent(V(d), operand_, V(line(dst)));
+              return false;
+            }
           }
           if (factory && kindOf(dst) == "MemberExpr" && !truthyKey(dst, "isArrow")) {
             const auto &outer = strip(child(dst));
@@ -2423,7 +2479,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                  "input token produced more than once");
             produced.add(V(w[2]));
             events.push_back(V{V("input"), V(w[1]), loc});
-          } else if (factory && op == "value_set") {
+          } else if ((factory || (provider && entry.arith)) && op == "value_set") {
             need(w.size() == 4, "malformed value assignment");
             V source_;
             if (kinds.contains(V(w[2])) && kinds.at(V(w[2])) == V("symbol") && extents.contains(V(w[2])))
@@ -2435,7 +2491,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               need(kind == "fn" && x.size() == 7 && x[4] == std::to_string(offset * 8), "function store differs from its declaration");
             });
             events.push_back(V{V("fstore"), V(w[1]), V(idx), V(hw(w, 5)), loc});
-          } else if (provider && entry.arith && (op == "value_add" || op == "value_sub")) {
+          } else if (provider && entry.arith &&
+                     (op == "value_add" || op == "value_sub" || op == "value_mul" || op == "value_div")) {
             need(w.size() == 6 && kinds.contains(V(w[4])) && kinds.at(V(w[4])) == V("symbol") &&
                      kinds.contains(V(w[1])) && kinds.at(V(w[1])) == V("extent"),
                  "checked arithmetic differs from its declaration");
@@ -2445,7 +2502,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               const auto k_ = x.substr(0, colon), v_ = x.substr(colon + 1);
               return k_ == "v" ? V{V("v"), V(v_)} : V{V("c"), pyintV(v_)};
             };
-            events.push_back(V{V("arith"), V(op == "value_add" ? "add" : "sub"), aop(w[2]), aop(w[3]), V(w[1]), loc});
+            events.push_back(V{V("arith"), V(op.substr(6)), aop(w[2]), aop(w[3]), V(w[1]), loc});
           } else if (provider && !entry.scalarMembers.empty() && op == "load_value") {
             const auto idx = memberOps(w, [&](const std::string &kind, int64_t, int64_t offset, const std::vector<std::string> &x) {
               need((kind == "uint" || kind == "ulong" || kind == "ullong") && x.size() == 8 &&
@@ -2661,7 +2718,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                                                "release_sized", "store_member", "store_pointer", "store_descriptor",
                                                "shared", "set_null", "query", "value_input", "value_set",
                                                "store_value", "store_function", "export_record", "value_add",
-                                               "value_sub"};
+                                               "value_sub", "value_mul", "value_div"};
       bool ok = true;
       for (const auto &b : blocks)
         for (const auto &w : b) {

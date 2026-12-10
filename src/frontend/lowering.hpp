@@ -1126,19 +1126,22 @@ struct Lower {
   // a declared entry scalar member, read by a claim-checked value load; or a checked `+`/`-` of
   // operands, whose result is a fresh scalar local denoting a fresh symbol. Operands are lowered
   // left to right; nullopt: not such an operand.
+  // A size_t constant operand of a record provider: an integer literal, possibly converted to size_t,
+  // spanning the whole of size_t (SIZE_MAX included), unlike an extent literal.
+  std::optional<uint64_t> providerConstant(const Expr *e) const {
+    e = e->IgnoreParens();
+    if (!ctx.hasSameType(e->getType(), ctx.getSizeType())) return std::nullopt;
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_IntegralCast)
+      e = cast->getSubExpr()->IgnoreParens();
+    const auto *literal = dyn_cast<IntegerLiteral>(e);
+    // An integer literal is never negative (negation is a separate operator); its value is unsigned.
+    if (!literal || literal->getValue().getActiveBits() > ctx.getTypeSize(ctx.getSizeType())) return std::nullopt;
+    return literal->getValue().getZExtValue();
+  }
   std::optional<CompareOperand> providerValue(const Expr *e) {
     e = e->IgnoreParens();
     if (!ctx.hasSameType(e->getType(), ctx.getSizeType())) return std::nullopt;
-    {
-      // A constant operand spans the whole of size_t (SIZE_MAX included), unlike an extent literal.
-      const Expr *k = e;
-      if (const auto *cast = dyn_cast<ImplicitCastExpr>(k); cast && cast->getCastKind() == CK_IntegralCast)
-        k = cast->getSubExpr()->IgnoreParens();
-      if (const auto *literal = dyn_cast<IntegerLiteral>(k)) {
-        if (literal->getValue().getActiveBits() > ctx.getTypeSize(ctx.getSizeType())) return std::nullopt;
-        return CompareOperand{false,literal->getValue().getZExtValue()};
-      }
-    }
+    if (const auto c = providerConstant(e)) return CompareOperand{false,*c};
     if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_LValueToRValue) {
       const Expr *sub = cast->getSubExpr()->IgnoreParens();
       if (const auto *ref = dyn_cast<DeclRefExpr>(sub)) {
@@ -1194,7 +1197,53 @@ struct Lower {
       i.add = b->getOpcode() == BO_Add;
       return CompareOperand{true,local};
     }
+    if (const auto *b = dyn_cast<BinaryOperator>(e); b && (b->getOpcode() == BO_Mul || b->getOpcode() == BO_Div)) {
+      // M2d: `a * K`, `K * a` (checked) and `a / K` (the exact quotient), K a positive constant.
+      const bool mul = b->getOpcode() == BO_Mul;
+      const Expr *operandExpr = b->getLHS();
+      auto k = providerConstant(b->getRHS());
+      if (mul && !k) {
+        k = providerConstant(b->getLHS());
+        operandExpr = b->getRHS();
+      }
+      if (!k || *k == 0) return std::nullopt;
+      const auto a = providerValue(operandExpr);
+      if (!a) return std::nullopt;
+      factsSlot();
+      const auto local = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({"scale",Kind::Extent});
+      const auto symbol = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({"scale-result",Kind::Symbol});
+      emit(Op::ValueScale,local,symbol,b->getBeginLoc());
+      auto &i = program.blocks[current].instructions.back();
+      i.arith = std::make_pair(std::make_pair(a->slot,a->value), std::make_pair(false,*k));
+      i.mul = mul;
+      return CompareOperand{true,local};
+    }
     return std::nullopt;
+  }
+  // M2d: `x = value;` for a record provider's size_t local: the value's local is assigned to x
+  // (value_set), or a constant defines x's fresh symbol (value_add x c:K c:0).
+  bool providerAssign(unsigned target, const Expr *value, SourceLocation loc) {
+    const auto v = providerValue(value);
+    if (!v) return fail(loc,"unsupported scalar local assignment");
+    return providerAssignOperand(target,*v,loc);
+  }
+  bool providerAssignOperand(unsigned target, const CompareOperand &operand, SourceLocation loc) {
+    const auto *v = &operand;
+    if (v->slot) {
+      if (v->value == target) return true;  // x = x
+      emit(Op::ValueSet,target,static_cast<unsigned>(v->value),loc);
+      return true;
+    }
+    factsSlot();
+    const auto symbol = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({"constant",Kind::Symbol});
+    emit(Op::ValueArith,target,symbol,loc);
+    auto &i = program.blocks[current].instructions.back();
+    i.arith = std::make_pair(std::make_pair(false,v->value), std::make_pair(false,std::uint64_t{0}));
+    i.add = true;
+    return true;
   }
   // A record provider's condition (M2c): a conjunction, a negation, or a size_t comparison whose
   // operands are provider values. nullopt: not such a condition (pointer tests are lowered as before).
@@ -2856,6 +2905,14 @@ struct Lower {
       auto *v =
           d->isSingleDecl() ? dyn_cast<VarDecl>(d->getSingleDecl()) : nullptr;
       if (closedScalar()) {
+        if (v && !v->hasInit() && !v->hasAttrs() && v->getStorageClass() == SC_None && consumedEntry &&
+            providerArithmetic() && ctx.hasSameType(v->getType(), ctx.getSizeType()) && !v->getType().hasQualifiers()) {
+          // M2d: `size_t x;` declares an unassigned scalar local; reading it before an assignment
+          // is rejected by both engines (CR001).
+          valueLocals[v] = static_cast<unsigned>(program.slots.size());
+          program.slots.push_back({v->getNameAsString(),Kind::Extent});
+          return true;
+        }
         if (!v || v->hasAttrs() || v->getStorageClass()!=SC_None || !v->hasInit())
           return fail(loc,"expected plain initialized automatic declaration");
         if (consumedEntry && providerArithmetic() && ctx.hasSameType(v->getType(), ctx.getSizeType()) &&
@@ -2867,15 +2924,26 @@ struct Lower {
               dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
           const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
           if (const auto *b = dyn_cast<BinaryOperator>(v->getInit()->IgnoreParens());
-              b && (b->getOpcode() == BO_Add || b->getOpcode() == BO_Sub)) {
-            // M2c: `size_t x = a + b;` names the checked result's local.
+              b && (b->getOpcode() == BO_Add || b->getOpcode() == BO_Sub || b->getOpcode() == BO_Mul ||
+                    b->getOpcode() == BO_Div)) {
+            // M2c/M2d: `size_t x = a + b;` (or -, *, /) names the checked result's local.
             const auto result = providerValue(v->getInit());
             if (!result || !result->slot) return fail(loc,"unsupported size_t local initializer");
             valueLocals[v] = static_cast<unsigned>(result->value);
             return true;
           }
-          if (!field || !member->isArrow() || binding(member->getBase()) != consumedRecordVar || !entrySymbols.count(field))
+          if (!field || !member->isArrow() || binding(member->getBase()) != consumedRecordVar || !entrySymbols.count(field)) {
+            // M2d: any other provider value initializes x's own local, as an assignment would.
+            if (!field) {
+              if (const auto value = providerValue(v->getInit())) {
+                const auto slot = static_cast<unsigned>(program.slots.size());
+                program.slots.push_back({v->getNameAsString(),Kind::Extent});
+                valueLocals[v] = slot;
+                return providerAssignOperand(slot,*value,loc);
+              }
+            }
             return fail(loc,"unsupported size_t local initializer");
+          }
           const auto slot = static_cast<unsigned>(program.slots.size());
           program.slots.push_back({v->getNameAsString(),Kind::Extent});
           valueLocals[v] = slot;
@@ -3069,6 +3137,10 @@ struct Lower {
       return true;
     }
     if (auto *b = dyn_cast<BinaryOperator>(s)) {
+      if (closedScalar() && b->getOpcode() == BO_Assign && consumedEntry && providerArithmetic())
+        if (const auto *ref = dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParens()))
+          if (const auto *v = dyn_cast<VarDecl>(ref->getDecl()); v && !isa<ParmVarDecl>(v) && valueLocals.count(v))
+            return providerAssign(valueLocals.at(v),b->getRHS(),loc);
       if (closedScalar() && b->getOpcode() == BO_Assign && exportEntry) {
         if (const auto *ref = dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParens())) {
           const auto *v = dyn_cast<VarDecl>(ref->getDecl());

@@ -693,6 +693,22 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         def sized(x):
             return size_type is not None and canonical(x.get("type")) == size_type
 
+        def pconstant(n):
+            """A size_t constant operand's value (lowering's providerConstant), else None."""
+            if not sized(n):
+                return None
+            c = strip(n, "IntegralCast")
+            return int(c["value"]) if c["kind"] == "IntegerLiteral" and int(c["value"]) >= 0 else None
+
+        def assign_event(target, operand_, site):
+            # M2d: lowering's providerAssignOperand: a local's value assigned (value_set), a constant
+            # defining the target's fresh symbol (value_add x c:K c:0), nothing for `x = x`.
+            if operand_[0] == "v":
+                if operand_[1] != target:
+                    events.append(("vset", target, operand_, site))
+            else:
+                events.append(("arith", "add", operand_, ("c", 0), target, site))
+
         def size_formal(d):
             return provider and entry["inputs"].get(d) == "size"
 
@@ -716,6 +732,17 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 left = pvalue(m["inner"][0])
                 right = pvalue(m["inner"][1])
                 events.append(("arith", "add" if m["opcode"] == "+" else "sub", left, right, m["id"], site_line(m)))
+                return ("v", m["id"])
+            if m["kind"] == "BinaryOperator" and m["opcode"] in ("*", "/"):
+                # M2d: `a * K`, `K * a` and `a / K`, K a positive size_t constant (lowering's order: the
+                # non-constant operand is the operation's first).
+                k, other = pconstant(m["inner"][1]), m["inner"][0]
+                if m["opcode"] == "*" and k is None:
+                    k, other = pconstant(m["inner"][0]), m["inner"][1]
+                need(k is not None and k > 0, "unsupported scalar comparison operand")
+                operand_ = pvalue(other)
+                events.append(("arith", "mul" if m["opcode"] == "*" else "div", operand_, ("c", k), m["id"],
+                               site_line(m)))
                 return ("v", m["id"])
             c = strip(n, "IntegralCast")
             need(c["kind"] == "IntegerLiteral" and int(c["value"]) >= 0, "unsupported scalar comparison operand")
@@ -833,12 +860,17 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 return True
             if k == "DeclStmt":
                 v = child(n)
+                if provider and entry["arith"] and v["kind"] == "VarDecl" and not v.get("storageClass") and \
+                        "init" not in v and sized(v):
+                    # M2d: `size_t x;` an unassigned local (a read before assignment is CR001).
+                    values.add(v["id"])
+                    return False
                 need(v["kind"] == "VarDecl" and not v.get("storageClass") and "init" in v,
                      "unsupported automatic declaration")
                 init = child(v)
                 if provider and entry["arith"] and sized(v) and strip(init)["kind"] == "BinaryOperator" and \
-                        strip(init)["opcode"] in ("+", "-"):
-                    # M2c: `size_t x = a + b;` names the checked result.
+                        strip(init)["opcode"] in ("+", "-", "*", "/"):
+                    # M2c/M2d: `size_t x = a + b;` (or -, *, /) names the checked result.
                     result = pvalue(init)
                     value_aliases[v["id"]] = result[1]
                     values.add(result[1])
@@ -846,8 +878,12 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 if provider and entry["arith"] and qual(v) == "size_t":
                     # M2b: `size_t x = r->m;` names m's entry symbol (the engines check the claim).
                     load = strip(init)
-                    need(load.get("castKind") == "LValueToRValue" and strip(child(load))["kind"] == "MemberExpr",
-                         "unsupported size_t local initializer")
+                    if not (load.get("castKind") == "LValueToRValue" and strip(child(load))["kind"] == "MemberExpr"):
+                        # M2d: another provider value initializes x's own local.
+                        operand_ = pvalue(init)
+                        values.add(v["id"])
+                        assign_event(v["id"], operand_, line(v))
+                        return False
                     owner, idx, members = member_of(child(load))
                     need(idx in entry["scalar_members"] and tags.get(owner) == entry["type_name"],
                          "unsupported size_t local initializer")
@@ -926,6 +962,13 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 dst = strip(dst)
                 if factory and dst["kind"] == "DeclRefExpr" and dst["referencedDecl"]["id"] in values:
                     events.append(("vset", dst["referencedDecl"]["id"], value_of(rhs), line(dst)))
+                    return False
+                if provider and entry["arith"] and dst["kind"] == "DeclRefExpr" and \
+                        value_aliases.get(dst["referencedDecl"]["id"], dst["referencedDecl"]["id"]) in values and \
+                        dst["referencedDecl"].get("kind") == "VarDecl":
+                    # M2d: `x = value;` reassigns a size_t local.
+                    target = value_aliases.get(dst["referencedDecl"]["id"], dst["referencedDecl"]["id"])
+                    assign_event(target, pvalue(rhs), line(dst))
                     return False
                 if factory and dst["kind"] == "MemberExpr" and not dst.get("isArrow"):
                     # `r->m.f = function;`: a designator into a flattened function member.
@@ -1249,7 +1292,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                          w[2] not in produced, "input token produced more than once")
                     produced.add(w[2])
                     events.append(("input", w[1], loc))
-                elif factory and op == "value_set":
+                elif (factory or (provider and entry["arith"])) and op == "value_set":
                     need(len(w) == 4, "malformed value assignment")
                     source_ = ("c", extents[w[2]]) if kinds.get(w[2]) == "symbol" and w[2] in extents else ("v", w[2])
                     events.append(("vset", w[1], source_, loc))
@@ -1258,14 +1301,14 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                         need(kind == "fn" and len(w) == 7 and w[4] == str(offset * 8), "function store differs from its declaration")
                     idx = member_ops(w, designator)
                     events.append(("fstore", w[1], idx, w[5], loc))
-                elif provider and entry["arith"] and op in ("value_add", "value_sub"):
+                elif provider and entry["arith"] and op in ("value_add", "value_sub", "value_mul", "value_div"):
                     need(len(w) == 6 and kinds.get(w[4]) == "symbol" and kinds.get(w[1]) == "extent",
                          "checked arithmetic differs from its declaration")
 
                     def aop(x):
                         k_, v_ = x.split(":")
                         return ("v", v_) if k_ == "v" else ("c", int(v_))
-                    events.append(("arith", "add" if op == "value_add" else "sub", aop(w[2]), aop(w[3]), w[1], loc))
+                    events.append(("arith", op[len("value_"):], aop(w[2]), aop(w[3]), w[1], loc))
                 elif provider and entry["scalar_members"] and op == "load_value":
                     def loaded_value(kind, bits, offset, w):
                         need(kind in ("uint", "ulong", "ullong") and len(w) == 8 and w[4] == str(offset * 8),
@@ -1483,7 +1526,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     used = {n for b in blocks for w in b for n in ([w[1]] if w and w[0] in
             ("try_alloc_sized", "present", "allocator_copy", "allocator_invalidate", "release_sized",
              "store_member", "store_pointer", "store_descriptor", "shared", "set_null", "query", "value_input",
-             "value_set", "store_value", "store_function", "export_record", "value_add", "value_sub") else
+             "value_set", "store_value", "store_function", "export_record", "value_add", "value_sub", "value_mul",
+             "value_div") else
             w[1:3] if w and w[0] == "move" else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,
