@@ -59,7 +59,9 @@ def copy_tree(src, dst):
     (no clone, no hard link), with only the copy made owner-writable. It shares no file with the
     original."""
     subprocess.run(["cp", "-R", src, dst] if DARWIN else ["cp", "-r", "--no-preserve=links", src, dst], check=True)
-    subprocess.run(["chmod", "-R", "u+w", dst], check=True)
+    # Only the copy becomes writable, by its owner alone, whatever the umask. (chmod -R does not
+    # follow symbolic links; their own mode bits carry no meaning on Linux.)
+    subprocess.run(["chmod", "-R", "u+w,go-w", dst], check=True)
 
 
 def grant_acl(path, default=False):
@@ -246,8 +248,8 @@ with tempfile.TemporaryDirectory() as work:
     check("the disposable toolchain copy has every entry of the installed toolchain and shares no file with it",
           set(copied) == set(installed_before) and
           not any(stat.S_ISREG(v[0]) and (v[3], v[4]) in original_files for v in copied.values()))
-    check("only the copy is writable: no entry of the copy is group- or other-writable",
-          not any(v[0] & (stat.S_IWGRP | stat.S_IWOTH) for v in copied.values()))
+    check("only the copy is writable: no file or directory of the copy is group- or other-writable",
+          not any(v[0] & (stat.S_IWGRP | stat.S_IWOTH) for v in copied.values() if not stat.S_ISLNK(v[0])))
     lm._toolchains.clear()
     check("the disposable copy has the installed toolchain's identity before any change",
           lm.identity(toolchain / "bin/lean", ("Top",), formal)[1]["toolchain"]["library_sha256"]

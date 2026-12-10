@@ -536,7 +536,9 @@ admission rules and every existing assertion are unchanged.
   - the copy has every entry of the installed toolchain;
   - the copy shares no file with the installation (no common device and
     inode);
-  - no entry of the copy is group- or other-writable;
+  - no file or directory of the copy is group- or other-writable (symbolic
+    links are excluded: their mode bits carry no meaning on Linux). The copy's
+    modes are set explicitly (`chmod -R u+w,go-w`), whatever the umask;
   - the copy's library identity equals the installation's.
 - **After the existing controls:**
   - the installed toolchain is unchanged: every entry's mode, owner, size and
@@ -550,3 +552,9 @@ admission rules and every existing assertion are unchanged.
   owner, size, inode) were unchanged.
 
 It also passes against an owner-writable copy of the same verified archive.
+
+The first hosted run of this correction (run 48553535619, `88a9f19`) failed on
+Linux at the writability control. It counted symbolic links, whose `lstat`
+mode is `0777` on Linux, and the copy's modes depended on the umask. Both are
+corrected in the harness; the policy is unchanged.
+
