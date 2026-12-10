@@ -644,9 +644,11 @@ Result parse(std::istream &stream, Program &output) {
       if (w.size() != 4 || !number(w[1], i.a) || !number(w[2], i.b) || w[3].front() != '@' ||
           !number(std::string_view(w[3]).substr(1), i.line)) return bad();
       parsed.blocks.back().instructions.push_back(i);
-    } else if (w[0] == "value_add" || w[0] == "value_sub") {
+    } else if (w[0] == "value_add" || w[0] == "value_sub" || w[0] == "value_mul" || w[0] == "value_div") {
+      // value_mul|value_div LOCAL A c:K SYMBOL @L (M2d): the factor or divisor K a constant.
       // value_add|value_sub LOCAL A B SYMBOL @L, each operand v:SLOT or c:CONSTANT (M2c)
-      Instruction i{Op::ValueArith, 0};
+      const bool scale = w[0] == "value_mul" || w[0] == "value_div";
+      Instruction i{scale ? Op::ValueScale : Op::ValueArith, 0};
       auto operand = [&](const std::string& text, std::pair<bool,std::uint64_t>& o) {
         if (text.size() < 3 || text[1] != ':' || (text[0] != 'v' && text[0] != 'c')) return false;
         o.first = text[0] == 'v';
@@ -655,8 +657,10 @@ Result parse(std::istream &stream, Program &output) {
       std::pair<bool,std::uint64_t> l{}, r{};
       if (w.size() != 6 || !number(w[1],i.a) || !operand(w[2],l) || !operand(w[3],r) || !number(w[4],i.b) ||
           w.back().front() != '@' || !number(std::string_view(w.back()).substr(1),i.line)) return bad();
+      if (scale && r.first) return bad();  // the factor or divisor is a constant (M2d)
       i.arith = std::make_pair(l, r);
       i.add = w[0] == "value_add";
+      i.mul = w[0] == "value_mul";
       parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "load_value") {
       // load_value LOAN REC MEMBER BIT_OFFSET VALUE SYMBOL @L (M2b)

@@ -34,7 +34,9 @@ using CallArgument = std::variant<DefinitionSite,unsigned>;
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
         AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer,
         StoreDescriptor, LoadDescriptor,
-        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord, LoadValue, ValueArith };
+        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord, LoadValue, ValueArith, ValueScale };
+// ValueScale (M2d): `a * k` (checked) or `a / k` (exact quotient), `k` a positive constant; `a` is
+// the result local, `b` the fresh result symbol, `arith` the operand and (false, k), `mul` which.
 // ValueArith (M2c): a record provider's checked unsigned addition or subtraction; `a` is the
 // result local, `b` the fresh result symbol, `arith` the operands and whether it adds.
 // LoadValue (M2b): a record provider's read of a symbolic scalar member into a scalar
@@ -71,6 +73,7 @@ struct Instruction {
     std::vector<CallArgument> arguments = {}; // Evaluated scalar sites or resource places in prototype order.
     std::optional<std::pair<std::pair<bool,std::uint64_t>,std::pair<bool,std::uint64_t>>> arith = {}; // (slot?, value) x2
     bool add = false;
+    bool mul = false;  // ValueScale: multiplication, else division
 };
 enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize, Query, Compare };
 // An operand of a target-width unsigned comparison: a value slot or a constant.
