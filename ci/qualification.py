@@ -168,6 +168,11 @@ def inventory():
              note="checked size_t arithmetic and comparisons in record providers (M2c): full-width boundary "
                   "graphs and seeded small-domain cases checked against brute force; kernel and Lean verdicts and "
                   "return states agree"),
+        dict(id="contracts/scalar-scaling-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/path_arithmetic/scaling.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="reassigned scalar locals and multiplication or division by constants (M2d): exact boundaries, "
+                  "truncation, zero divisors, definite initialization, stale facts, branch-specific assignments and "
+                  "seeded small-domain cases against brute force; kernel and Lean verdicts and return states agree"),
         dict(id="contracts/path-arithmetic-elimination", tier="self-contained", group="contracts",
              needs=["lean", "build"],
              run="python3 tests/contracts/path_arithmetic/elimination.py --kernel {kernel} --lean {lean} "

@@ -11,7 +11,7 @@ For each case:
     for a verified case, identical graphs, premises, guarantees and correspondence
     records, Lean replay accepted;
   * a concrete run of every fixture over boundary inputs (len 0, 1, 26, 27, 59,
-    SIZE_MAX - 1, SIZE_MAX; max_size 0 and 64) under AddressSanitizer and
+    SIZE_MAX - 1, SIZE_MAX; max_size 0 and 64; cap 32, and 2^63 with a null child) under AddressSanitizer and
     -fsanitize=unsigned-integer-overflow: a verified fixture never wraps; for each
     CR008 refusal, whether some input does wrap (a refusal without one is the
     procedure's conservatism, reported as such);
@@ -73,6 +73,7 @@ def without(entry, *keys):
 
 WRAP = "unsigned addition not established without wrap"
 UNDER = "unsigned subtraction not established without wrap"
+MUL = "unsigned multiplication not established without wrap"
 # label: (fixture, contract row, expected status, reason fragment)
 CASES = {
     # Formal arithmetic at the SIZE_MAX and zero boundaries.
@@ -121,6 +122,23 @@ CASES = {
     "another target configuration (LLP64: size_t is unsigned long long)": (
         "pa_keel_hardened", row("pa_keel_hardened"), "unsupported",
         "only the pinned driver's native target is admitted"),
+    # M2d: reassigned locals, definite initialization, division and multiplication by constants.
+    "buf_on_data cab77b02 lines 15-32 (guard, limits, capacity growth), transcribed": (
+        "sa_growth", row("sa_growth"), "verified", None),
+    "the same growth without the length guard (e987b54d)": ("sa_growth_unguarded", row("sa_growth_unguarded"),
+                                                            "rejected", WRAP),
+    "cap * 2 without a bound": ("sa_double_unguarded", row("sa_double_unguarded"), "rejected", MUL),
+    "cap * 2 under cap <= SIZE_MAX / 2 + 1": ("sa_double_off_by_one", row("sa_double_off_by_one"), "rejected", MUL),
+    "2 * (len / 2) <= len (the exact quotient)": ("sa_halves", row("sa_halves"), "verified", None),
+    "2 * (len / 2) - len (odd len)": ("sa_halves_rounded", row("sa_halves_rounded"), "rejected", UNDER),
+    "a local read before any assignment": ("sa_uninitialized", row("sa_uninitialized"), "rejected", "CR001"),
+    "assigned on one branch, read on both": ("sa_branch_initialized", row("sa_branch_initialized"), "rejected",
+                                             "CR001"),
+    "a reassigned local's earlier bound": ("sa_stale", row("sa_stale"), "rejected", MUL),
+    "a constant assigned, then scaled": ("sa_constant", row("sa_constant"), "verified", None),
+    "a product of two values": ("sa_product", row("sa_product"), "unsupported", "unsupported size_t local initializer"),
+    "a factor read at run time": ("sa_narrow_factor", row("sa_narrow_factor"), "unsupported",
+                                  "unsupported size_t local initializer"),
     # Outside M2c.
     "multiplication by a constant under a bound (admitted since M2d)": ("pa_multiply", row("pa_multiply"),
                                                                        "verified", None),
@@ -138,6 +156,7 @@ TARGETS = {"another target configuration (LLP64: size_t is unsigned long long)":
 # (label, verified case, graph replacements, contract changes): consistent for both engines, wrong for
 # the source or the contract.
 BOUNDED = "max_size > 0 && len > max_size - len (bounded append prefix)"
+GROWTH = "buf_on_data cab77b02 lines 15-32 (guard, limits, capacity growth), transcribed"
 SWAPPED = [{"parameter": 1, "kind": "size"}, {"parameter": 2, "kind": "byte_source"}]
 MUTATIONS = [
     ("a subtrahend constant changed", "n - 1 after n > 0", [(" c:1 ", " c:0 ")], None),
@@ -147,6 +166,16 @@ MUTATIONS = [
     ("the size formal replaced by len's entry value", "cap - len (len <= cap)",
      [("compare_branch gt v:8 v:14 ", "compare_branch gt v:12 v:14 ")], None),
     ("addition operands in the other order", BOUNDED, [("value_add 28 v:26 v:12 ", "value_add 28 v:12 v:26 ")], None),
+    # M2d: the capacity growth.
+    ("a doubling factor changed", GROWTH, [("value_mul 39 v:37 c:2 40 ", "value_mul 39 v:37 c:1 40 ")], None),
+    ("a quotient's divisor changed", GROWTH, [("value_div 35 c:18446744073709551615 c:2 36 ",
+                                               "value_div 35 c:18446744073709551615 c:4 36 ")], None),
+    ("an assignment's source substituted (need for cap * 2)", GROWTH,
+     [("value_set 32 39 @20", "value_set 32 30 @20")], None),
+    ("an assignment dropped", GROWTH, [("  value_set 32 45 @24\n", "")], None),
+    ("formal kinds swapped in the contract and the growth graph", GROWTH,
+     [("provider_input 1 byte_source\nprovider_input 2 size\n", "provider_input 1 size\nprovider_input 2 byte_source\n"),
+      ("input_value 2 8 9", "input_value 1 8 9")], dict(inputs=SWAPPED)),
     ("formal kinds swapped in the contract and the graph", "cap - len (len <= cap)",
      [("provider_input 1 byte_source\nprovider_input 2 size\n", "provider_input 1 size\nprovider_input 2 byte_source\n"),
       ("input_value 2 8 9", "input_value 1 8 9")], dict(inputs=SWAPPED)),
@@ -192,8 +221,8 @@ LENGTHS = ["0", "1", "26", "27", "59", "SIZE_MAX - 1", "SIZE_MAX"]
 
 
 def execute(work, fixture, contract):
-    """Concrete corroboration over boundary inputs that satisfy the entry relations (len 5, cap 32,
-    max_size 0 or 64; child live and null). The fixture alone is compiled with
+    """Concrete corroboration over boundary inputs that satisfy the entry relations (len 5; cap 32, and
+    also 2^63 when the child is null; max_size 0 or 64; child live and null). The fixture alone is compiled with
     -fsanitize=unsigned-integer-overflow, so any wrap in its arithmetic aborts. Returns which inputs wrap
     and whether the caller's record stayed intact (every byte, for a shared receiver)."""
     folder = Path(tempfile.mkdtemp(dir=work))
@@ -202,9 +231,9 @@ def execute(work, fixture, contract):
         '#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include "limited.h"\n' +
         f"int {fixture}(struct vbase *, const char *, size_t);\nint ti_outstanding(void);\n"
         "int main(int argc, char **argv) {\n  int live = atoi(argv[1]); size_t max = strtoull(argv[2], 0, 10);\n"
-        "  size_t len = strtoull(argv[3], 0, 10);\n"
+        "  size_t len = strtoull(argv[3], 0, 10); size_t cap = strtoull(argv[4], 0, 10);\n"
         "  PoolAllocator pool = {1};\n  LimitBuf *b = pool_alloc(&pool, sizeof(LimitBuf));\n"
-        "  b->alloc = &pool; b->len = 5; b->cap = 32; b->max_size = max; b->small = 1; b->signed_len = 2;\n"
+        "  b->alloc = &pool; b->len = 5; b->cap = cap; b->max_size = max; b->small = 1; b->signed_len = 2;\n"
         "  b->data = live ? pool_alloc(&pool, 32) : NULL;\n  LimitBuf before;\n  memcpy(&before, b, sizeof before);\n"
         f'  static const char bytes[1] = {{0}};\n  int r = {fixture}(&b->base, bytes, len);\n'
         "  if (b->alloc != before.alloc) return 100;\n" +
@@ -224,13 +253,16 @@ def execute(work, fixture, contract):
         if built.returncode:
             return "uncompilable: " + built.stderr[-200:]
     wraps, intact = [], True
-    for live in ("1", "0"):
-        for limit in ("0", "64"):
+    # A live child has 32 bytes (cap 32); with a null child, cap is only a number satisfying the entry
+    # relations, and may also be 2^63 (len 5 <= cap).
+    for live, caps in (("1", ("32",)), ("0", ("32", str(2 ** 63)))):
+        for cap in caps:
+          for limit in ("0", "64"):
             for length in LENGTHS:
                 value = str(eval(length.replace("SIZE_MAX", str(2 ** 64 - 1))))
-                run = subprocess.run([binary, live, limit, value], capture_output=True, text=True, timeout=60)
+                run = subprocess.run([binary, live, limit, value, cap], capture_output=True, text=True, timeout=60)
                 if "unsigned integer overflow" in run.stderr:
-                    wraps.append(f"max_size={limit} len={length}")
+                    wraps.append(f"max_size={limit} len={length}" + (" cap=2^63" if cap != "32" else ""))
                 elif ("ERROR: AddressSanitizer" in run.stderr or "runtime error" in run.stderr or run.returncode
                       or run.stdout.split()[1:] != ["0"]):
                     intact = False

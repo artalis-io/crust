@@ -1,6 +1,9 @@
 # M2d proposal: the remaining scalar arithmetic of `buf_on_data`
 
-Status: **proposal for review (2026-12-09); not implemented.** This is a
+Status: **proposal for review (2026-12-09); implemented 2026-12-10 as
+[scalar-assignment.md](scalar-assignment.md), which records the differences
+(the operation is `value_mul`/`value_div`; equality substitution was added to
+keep elimination within its limits).** This is a
 read-only assessment. It covers the arithmetic constructs `buf_on_data` still
 needs after M2c ([checked-arithmetic.md](checked-arithmetic.md)). It is bounded
 to scalar `size_t` values. Allocation, ownership replacement, relational
