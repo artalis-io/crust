@@ -268,6 +268,42 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     descriptor_type = descriptor_pointer[:-2]
     acq_ids = {d["id"] for d in acq_decls}
     rel_ids = {d["id"] for d in rel_decls}
+    # M3: a declared resize (`allocator_resize`): `void *f(D *, void *, size_t old, size_t new)`.
+    resizes = [x for x in declarations if x.get("effect") == "allocator_resize"]
+    res_ids, z = set(), {}
+    if resizes:
+        need(len(resizes) == 1, "more than one declared resize")
+        res_decls, res_types = interface(resizes[0], "void *", 4)
+        z = resizes[0]["parameter"]
+        need(res_types[z["descriptor"]] == descriptor_pointer and res_types[z["base"]] == "void *" and
+             res_types[z["old_size"]] == "size_t" and res_types[z["new_size"]] == "size_t",
+             "resize interface formals differ from contract")
+        res_ids = {d["id"] for d in res_decls}
+
+    def resize_target(n):
+        # Whether n calls the declared resize (no obligation is evaluated: existing traces are unchanged).
+        if not res_ids or n.get("kind") != "CallExpr" or not n.get("inner"):
+            return False
+        callee = n["inner"][0]
+        while callee.get("kind") == "ParenExpr" or callee.get("castKind") in ("FunctionToPointerDecay",):
+            callee = callee["inner"][0]
+        return callee.get("kind") == "DeclRefExpr" and callee["referencedDecl"]["id"] in res_ids
+
+    def failure_shape(n, var):
+        # M3's restricted failure branch: `if (!x) return ...;` with no else.
+        if n.get("kind") != "IfStmt" or len(n.get("inner", [])) != 2:
+            return False
+        test, then = n["inner"]
+        if test.get("kind") != "UnaryOperator" or test.get("opcode") != "!":
+            return False
+        x = test["inner"][0]
+        while x.get("kind") == "ParenExpr" or x.get("castKind") in ("LValueToRValue", "PointerToBoolean", "NoOp"):
+            x = x["inner"][0]
+        if x.get("kind") != "DeclRefExpr" or x["referencedDecl"]["id"] != var:
+            return False
+        if then.get("kind") == "CompoundStmt" and len(then.get("inner", [])) == 1:
+            then = then["inner"][0]
+        return then.get("kind") == "ReturnStmt"
 
     # ---- caller declaration ----
     fn, = [f for f in ast["inner"] if f["kind"] == "FunctionDecl" and f.get("name") == name and
@@ -826,10 +862,42 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 live[token] = False
             events.append(("acquire", var, d, size, line(call), dest))
 
+        shape = [None]  # M3: the resize result whose null test must be the next statement
+
+        def resize(var, call):
+            # M3: `T *x = resize(d, r->child, OLD, NEW);` in the order lowering evaluates it: the
+            # descriptor operand, the owned member, the old extent, the requested extent.
+            need(borrowing and entry["arith"] and entry["spec"]["mode"] == "exclusive" and len(call["inner"]) == 5,
+                 "resize outside an exclusive receiver with path arithmetic")
+            args = call["inner"][1:]
+            d = descriptor_ref(args[z["descriptor"]])
+            token = owned(args[z["base"]])
+            need(token is not None and token[1] in entry_child, "resize base is not the receiver's owned member")
+            old = pvalue(args[z["old_size"]])
+            new = pvalue(args[z["new_size"]])
+            need(old[0] == "v" and new[0] == "v", "resize extents must be size_t values")
+            owners.add(var)
+            ok = next(choices, None)
+            if ok is None:
+                raise MoreChoices()
+            live[var] = ok
+            if ok:
+                live[token] = False
+            events.append(("resize", var, d, token, old, new, line(call)))
+            shape[0] = var
+
         def visit(n):
             k = n["kind"]
             if k == "CompoundStmt":
-                return any(visit(c) for c in n.get("inner", []))
+                for c in n.get("inner", []):
+                    if shape[0] is not None:
+                        need(failure_shape(c, shape[0]), "a resize result must be tested by the next statement")
+                        shape[0] = None
+                    if visit(c):
+                        return True
+                if shape[0] is not None:
+                    need(False, "a resize result must be tested by the next statement")
+                return False
             if borrowing and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid" and \
                     ref(child(n)) == entry["receiver"]:
                 return False  # a discarded borrowed receiver: no operation
@@ -952,6 +1020,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 call = strip(init, "BitCast")
                 need(qual(v).endswith("*") and not qual(v).startswith("const") and call["kind"] == "CallExpr",
                      "unsupported local declaration")
+                if resize_target(call):
+                    resize(v["id"], call)
+                    return False
                 if re.fullmatch(r"struct [A-Za-z_]\w* \*", qual(v)):
                     tags[v["id"]] = qual(v)[:-2]
                 acquisition(v["id"], call)
@@ -1256,6 +1327,19 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     need(pc < int(target) < len(blocks), "unsupported control edge")
                     pc = int(target)
                     break
+                if op == "resize_child" and resizes:
+                    # M3: both outcomes continue to one block that is only the result's null test.
+                    need(j == len(ops) - 1 and len(w) == 9 and kinds.get(w[2]) == "owner" and w[7] == w[8] and
+                         pc < int(w[7]) < len(blocks) and len(blocks[int(w[7])]) == 1 and
+                         blocks[int(w[7])][0][:2] == ["present", w[2]], "resize lacks its null test")
+                    ok = next(choices, None)
+                    need(ok is not None, "graph resizes differ from source")
+                    live[w[2]] = ok
+                    if ok:
+                        live[w[1]] = False
+                    events.append(("resize", w[2], w[3], w[1], ("v", w[4]), ("v", w[5]), int(w[6][1:])))
+                    pc = int(w[7])
+                    break
                 if op == "return_value":
                     need(j == len(ops) - 1 and len(w) == 3, "malformed return")
                     events.append(("return", defs[(w[1], w[2])]))
@@ -1465,6 +1549,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 if s[5] is not None:
                     need(bind(s[5][0], g[5][0], "owner") and g[5][1] == row[1] and s[5][1] == g[5][2] and
                          owned_rows.get(g[1]) == (row[1], s[5][1]), "acquisition destination differs")
+            elif s[0] == "resize":
+                for x, y in ((s[4], g[4]), (s[5], g[5])):
+                    need(x[0] == y[0] and bind(x[1], y[1], "extent"), "resize extent operand differs")
+                need(bind(s[1], g[1], "owner") and operand(s[2], g[2]) and bind(s[3], g[3], "owner") and s[6] == g[6],
+                     "resize result, allocator, child or site differs")
             elif s[0] == "setnull":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2], "owned member null assignment differs")
             elif s[0] == "move":
@@ -1528,7 +1617,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              "store_member", "store_pointer", "store_descriptor", "shared", "set_null", "query", "value_input",
              "value_set", "store_value", "store_function", "export_record", "value_add", "value_sub", "value_mul",
              "value_div") else
-            w[1:3] if w and w[0] == "move" else [])}
+            w[1:3] if w and w[0] == "move" else w[1:6] if w and w[0] == "resize_child" else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,
     # and the shape's root is the record owner that holds them.

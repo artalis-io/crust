@@ -901,6 +901,52 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
              at(relTypes, K(r, "base")) == "void *",
          "allocator interface formals differ from contract");
     const auto descriptorType = descriptorPointer.substr(0, descriptorPointer.size() - 2);
+    // M3: a declared resize (`allocator_resize`): `void *f(D *, void *, size_t old, size_t new)`.
+    std::vector<const Value *> resizes;
+    for (const auto &x : declarations)
+      if (is(x, "effect", "allocator_resize")) resizes.push_back(&x);
+    std::set<std::string> resIds;
+    const Value *zParam = nullptr;
+    if (!resizes.empty()) {
+      need(resizes.size() == 1, "more than one declared resize");
+      const auto resized = interface(*resizes[0], "void *", 4);
+      zParam = &K(*resizes[0], "parameter");
+      need(at(resized.second, K(*zParam, "descriptor")) == descriptorPointer &&
+               at(resized.second, K(*zParam, "base")) == "void *" &&
+               at(resized.second, K(*zParam, "old_size")) == "size_t" &&
+               at(resized.second, K(*zParam, "new_size")) == "size_t",
+           "resize interface formals differ from contract");
+      resIds = resized.first;
+    }
+    // Whether n calls the declared resize (no obligation is evaluated: existing traces are unchanged).
+    auto resizeTarget = [&](const Value &n) -> bool {
+      if (resIds.empty() || !is(n, "kind", "CallExpr") || innerOr(n).empty()) return false;
+      const Value *callee = &innerOr(n)[0];
+      while (is(*callee, "kind", "ParenExpr") || is(*callee, "castKind", "FunctionToPointerDecay")) {
+        if (innerOr(*callee).empty()) return false;
+        callee = &innerOr(*callee)[0];
+      }
+      if (!is(*callee, "kind", "DeclRefExpr")) return false;
+      const auto id = GS(K(*callee, "referencedDecl"), "id");
+      return id && resIds.count(*id);
+    };
+    // M3's restricted failure branch: `if (!x) return ...;` with no else.
+    auto failureShape = [&](const Value &n, const V &var) -> bool {
+      if (!is(n, "kind", "IfStmt") || innerOr(n).size() != 2) return false;
+      const auto &test = innerOr(n)[0];
+      const Value *then = &innerOr(n)[1];
+      if (!is(test, "kind", "UnaryOperator") || !is(test, "opcode", "!") || innerOr(test).empty()) return false;
+      const Value *x = &innerOr(test)[0];
+      while (is(*x, "kind", "ParenExpr") || is(*x, "castKind", "LValueToRValue") || is(*x, "castKind", "PointerToBoolean") ||
+             is(*x, "castKind", "NoOp")) {
+        if (innerOr(*x).empty()) return false;
+        x = &innerOr(*x)[0];
+      }
+      if (!is(*x, "kind", "DeclRefExpr") || GS(K(*x, "referencedDecl"), "id") != std::optional<std::string>(var.s))
+        return false;
+      if (is(*then, "kind", "CompoundStmt") && innerOr(*then).size() == 1) then = &innerOr(*then)[0];
+      return is(*then, "kind", "ReturnStmt");
+    };
 
     // ---- caller declaration ----
     std::vector<const Value *> fns;
@@ -1711,12 +1757,40 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (kv.first.isList() && kv.first.size() >= 2 && kv.first[1] == var) kv.second = V(false);
         events.push_back(V{V("acquire"), var, d, size, V(line(call)), dest});
       };
+      // M3: the resize result whose null test must be the next statement.
+      V shape;
+      auto resize = [&](const V &var, const Value &call) {
+        need(borrowing && entry.arith && GS(*entry.spec, "mode") == std::optional<std::string>("exclusive") &&
+                 inner(call).size() == 5,
+             "resize outside an exclusive receiver with path arithmetic");
+        const auto &args = inner(call);
+        const V d = descriptorRef(args[1 + argIndex(*zParam, "descriptor")]);
+        const V token = owned(args[1 + argIndex(*zParam, "base")]);
+        need(!token.isNull() && std::count(entryChild.begin(), entryChild.end(), token[1].s),
+             "resize base is not the receiver's owned member");
+        const V old = pvalue(args[1 + argIndex(*zParam, "old_size")]);
+        const V nu = pvalue(args[1 + argIndex(*zParam, "new_size")]);
+        need(old[0] == V("v") && nu[0] == V("v"), "resize extents must be size_t values");
+        owners.add(var);
+        auto ok = next();
+        if (!ok) throw MoreChoices{};
+        live.set(var, V(*ok));
+        if (*ok) live.set(token, V(false));
+        events.push_back(V{V("resize"), var, d, token, old, nu, V(line(call))});
+        shape = var;
+      };
 
       std::function<bool(const Value &)> visit = [&](const Value &n) -> bool {
         const auto k = kindOf(n);
         if (k == "CompoundStmt") {
-          for (const auto &c : innerOr(n))
+          for (const auto &c : innerOr(n)) {
+            if (!shape.isNull()) {
+              need(failureShape(c, shape), "a resize result must be tested by the next statement");
+              shape = V();
+            }
             if (visit(c)) return true;
+          }
+          if (!shape.isNull()) need(false, "a resize result must be tested by the next statement");
           return false;
         }
         if (borrowing && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid") && ref(child(n)) == entry.receiver)
@@ -1864,6 +1938,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(llvm::StringRef(qual(v)).ends_with("*") && !llvm::StringRef(qual(v)).starts_with("const") &&
                    kindOf(call) == "CallExpr",
                "unsupported local declaration");
+          if (resizeTarget(call)) {
+            resize(vid, call);
+            return false;
+          }
           static const std::regex tagged(R"(struct [A-Za-z_]\w* \*)");
           if (std::regex_match(qual(v), tagged)) tags.set(vid, V(qual(v).substr(0, qual(v).size() - 2)));
           acquisition(vid, call, V());
@@ -2435,6 +2513,28 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             transferred = true;
             break;
           }
+          if (op == "resize_child" && !resizes.empty()) {
+            // M3: both outcomes continue to one block that is only the result's null test.
+            bool shaped = j == ops.size() - 1 && w.size() == 9 && kinds.contains(V(w[2])) &&
+                          kinds.at(V(w[2])) == V("owner") && w[7] == w[8];
+            int64_t t = 0;
+            if (shaped) {
+              t = pyintStr(w[7]);
+              shaped = static_cast<int64_t>(pc) < t && t < static_cast<int64_t>(blocks.size()) &&
+                       blocks[static_cast<size_t>(t)].size() == 1 && blocks[static_cast<size_t>(t)][0].size() >= 2 &&
+                       blocks[static_cast<size_t>(t)][0][0] == "present" && blocks[static_cast<size_t>(t)][0][1] == w[2];
+            }
+            need(shaped, "resize lacks its null test");
+            auto ok = next();
+            need(ok.has_value(), "graph resizes differ from source");
+            live.set(V(w[2]), V(*ok));
+            if (*ok) live.set(V(w[1]), V(false));
+            events.push_back(V{V("resize"), V(w[2]), V(w[3]), V(w[1]), V{V("v"), V(w[4])}, V{V("v"), V(w[5])},
+                               pyintV(llvm::StringRef(w[6]).substr(1))});
+            pc = static_cast<size_t>(t);
+            transferred = true;
+            break;
+          }
           if (op == "return_value") {
             need(j == ops.size() - 1 && w.size() == 3, "malformed return");
             events.push_back(V{V("return"), defs.at(V{V(w[1]), V(w[2])})});
@@ -2647,6 +2747,12 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             need(bind(s[5][0], g[5][0], "owner").truthy() && g[5][1] == row[1] && s[5][1] == g[5][2] &&
                      ownedRows.contains(g[1]) && ownedRows.at(g[1]) == V{row[1], s[5][1]},
                  "acquisition destination differs");
+        } else if (kind == "resize") {
+          for (const auto &[x, y] : {std::pair<V, V>{s[4], g[4]}, std::pair<V, V>{s[5], g[5]}})
+            need(x[0] == y[0] && bind(x[1], y[1], "extent").truthy(), "resize extent operand differs");
+          need(bind(s[1], g[1], "owner").truthy() && operand(s[2], g[2]).truthy() && bind(s[3], g[3], "owner").truthy() &&
+                   s[6] == g[6],
+               "resize result, allocator, child or site differs");
         } else if (kind == "setnull") {
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2], "owned member null assignment differs");
         } else if (kind == "move") {
@@ -2726,6 +2832,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (first.count(w[0])) ok = ok && binding.hasValue(V(hw(w, 1)));
           else if (w[0] == "move")
             for (size_t k2 = 1; k2 < std::min<size_t>(3, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
+          else if (w[0] == "resize_child")
+            for (size_t k2 = 1; k2 < std::min<size_t>(6, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
         }
       need(ok, "graph uses a slot with no source operand");
     }

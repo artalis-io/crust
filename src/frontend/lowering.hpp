@@ -236,6 +236,10 @@ struct AllocatorPrimitive {
   // Declared alignment guarantee (bytes) of every successful acquisition: a
   // contract premise about the interface, not a property proved of its code.
   std::optional<unsigned> alignment = {};
+  // M3 (`allocator_resize`): `size` is the requested extent, `oldSize` the old extent, `base` the
+  // pointer to resize; failure preserves the allocation, success returns a fresh one of `size` bytes.
+  bool resize = false;
+  unsigned oldSize = 0;
 };
 // A consumed-record provider (entry contract E1-E7): the receiver formal is the
 // first member of a live container record whose ownership the call receives.
@@ -340,6 +344,34 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         if (!plainParameter(param) || param->hasAttrs()) return false;
     }
     ParameterEffects parameters;
+    if (*effect == "allocator_resize") {
+      // M3: {descriptor, base, old_size, new_size}: `void *f(D *d, void *p, size_t old, size_t new)`.
+      const auto *clause = o->getObject("parameter");
+      if (checked || selected.empty() || !clause || clause->size() != 4 || fn->getNumParams() != 4 ||
+          fn->getFormalLinkage() != Linkage::External)
+        return refuseDecl(fn, "malformed allocator interface contract");
+      const auto descriptor = clause->getInteger("descriptor"), base = clause->getInteger("base");
+      const auto oldSize = clause->getInteger("old_size"), newSize = clause->getInteger("new_size");
+      if (!descriptor || !base || !oldSize || !newSize) return refuseDecl(fn, "malformed allocator interface contract");
+      const std::set<int64_t> ordinals{*descriptor, *base, *oldSize, *newSize};
+      if (ordinals.size() != 4 || *ordinals.begin() < 0 || *ordinals.rbegin() >= 4)
+        return refuseDecl(fn, "allocator contract formals must be distinct declared positions");
+      const auto descriptorType = fn->getParamDecl(*descriptor)->getOriginalType();
+      const auto *record = handle(descriptorType) ? descriptorType->getPointeeType()->getAsRecordDecl() : nullptr;
+      if (!record || !(record = record->getDefinition()) || !record->isStruct() || record->hasAttrs() ||
+          !ctx.hasSameType(fn->getParamDecl(*oldSize)->getOriginalType(), ctx.getSizeType()) ||
+          !ctx.hasSameType(fn->getParamDecl(*newSize)->getOriginalType(), ctx.getSizeType()) ||
+          !ctx.hasSameType(fn->getParamDecl(*base)->getOriginalType(), ctx.VoidPtrTy) ||
+          !ctx.hasSameType(fn->getReturnType(), ctx.VoidPtrTy))
+        return refuseDecl(fn, "allocator interface declaration differs from contract");
+      AllocatorPrimitive prim{false, static_cast<unsigned>(*descriptor), static_cast<unsigned>(*newSize),
+                              static_cast<unsigned>(*base), false, record, std::nullopt};
+      prim.resize = true;
+      prim.oldSize = static_cast<unsigned>(*oldSize);
+      parameters.allocator = prim;
+      if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
+      continue;
+    }
     if (*effect == "allocator_acquire" || *effect == "allocator_release") {
       const bool acquire = *effect == "allocator_acquire";
       const auto *clause = o->getObject("parameter");
@@ -977,8 +1009,74 @@ struct Lower {
     if (!fn || !ref || ref->getDecl() != fn || !bound) return nullptr;
     const auto found = bound->find(fn->getCanonicalDecl());
     if (found == bound->end() || !found->second.allocator || found->second.allocator->acquire != acquire ||
-        c->getNumArgs() != fn->getNumParams()) return nullptr;
+        found->second.allocator->resize || c->getNumArgs() != fn->getNumParams()) return nullptr;
     return &*found->second.allocator;
+  }
+  // M3: a call of a declared `allocator_resize` interface, possibly through an implicit pointer conversion.
+  const CallExpr *resizeCall(const Expr *e) const {
+    if (!e) return nullptr;
+    e = e->IgnoreParens();
+    if (const auto *cast = dyn_cast<ImplicitCastExpr>(e); cast && cast->getCastKind() == CK_BitCast)
+      e = cast->getSubExpr()->IgnoreParens();
+    const auto *c = dyn_cast<CallExpr>(e);
+    const auto *fn = c ? c->getDirectCallee() : nullptr;
+    const auto *ref = c ? dyn_cast<DeclRefExpr>(operand(c->getCallee())) : nullptr;
+    if (!fn || !ref || ref->getDecl() != fn || !bound) return nullptr;
+    const auto found = bound->find(fn->getCanonicalDecl());
+    if (found == bound->end() || !found->second.allocator || !found->second.allocator->resize ||
+        c->getNumArgs() != fn->getNumParams()) return nullptr;
+    return c;
+  }
+  const AllocatorPrimitive &resizePrimitive(const CallExpr *c) const {
+    return *bound->at(c->getDirectCallee()->getCanonicalDecl()).allocator;
+  }
+  // M3: `T *x = resize(d, r->child, OLD, NEW);` in an exclusive borrowed receiver: the child's resize
+  // (resize_child), x a fresh local owner. Both outcomes continue to the next block, where the
+  // required next statement `if (!x) return K;` distinguishes them.
+  const VarDecl *resizeResult = nullptr;
+  bool resizeInto(const VarDecl *v, const CallExpr *c) {
+    const auto &prim = resizePrimitive(c);
+    const auto loc = c->getExprLoc();
+    if (!consumedEntry || !consumedEntry->borrow || !providerArithmetic() || isa<ParmVarDecl>(v) ||
+        !v->getType()->isObjectPointerType() || v->getType().hasQualifiers() ||
+        v->getType()->getPointeeType().hasQualifiers())
+      return fail(loc,"a resize result requires an unqualified local object pointer in an exclusive receiver with path arithmetic");
+    const auto *d = evalDescriptor(c->getArg(prim.descriptor),prim.record);
+    if (!d) return fail(loc,"unsupported allocator descriptor operand");
+    const auto child = ownedChild(c->getArg(prim.base));
+    if (!child) return fail(loc,"a resize base must be the receiver's owned member");
+    const auto old = providerValue(c->getArg(prim.oldSize));
+    const auto request = providerValue(c->getArg(prim.size));
+    if (!old || !old->slot || !request || !request->slot)
+      return fail(loc,"resize extents must be size_t values (members, formals or locals)");
+    slots.emplace(v,static_cast<unsigned>(program.slots.size()));
+    program.slots.push_back({v->getNameAsString(),Kind::Owner});
+    const unsigned next = fresh();
+    auto& block = program.blocks[current];
+    block.guard = Guard::ResizeChild;
+    block.slot = *child;
+    block.destination = slots.at(v);
+    block.allocator = descriptorSlots.at(d);
+    block.extent = static_cast<unsigned>(old->value);
+    block.request = static_cast<unsigned>(request->value);
+    block.line = line(loc);
+    block.successors = {next,next};
+    current = next;
+    resizeResult = v;
+    return true;
+  }
+  // The restricted failure shape: `if (!x) return K;` with no else, immediately after the resize.
+  bool resizeFailureShape(const Stmt *s, const VarDecl *v) const {
+    const auto *i = dyn_cast_or_null<IfStmt>(s);
+    if (!i || i->getElse() || i->getInit() || i->getConditionVariable()) return false;
+    const auto *neg = dyn_cast<UnaryOperator>(i->getCond()->IgnoreParens());
+    if (!neg || neg->getOpcode() != UO_LNot || binding(neg->getSubExpr()) != v) return false;
+    const Stmt *then = i->getThen();
+    if (const auto *block = dyn_cast<CompoundStmt>(then)) {
+      if (block->size() != 1) return false;
+      then = block->body_front();
+    }
+    return isa<ReturnStmt>(then);
   }
   const AllocatorPrimitive *interfaceFor(const RecordDecl *record) const {
     if (!bound || !record) return nullptr;
@@ -2888,17 +2986,26 @@ struct Lower {
       return true;
     }
     if (auto *b = dyn_cast<CompoundStmt>(s)) {
+      const Stmt *previous = nullptr;
       for (auto *item : b->body()) {
         // M2c: a record provider's size_t value local is no owner and may be declared in a nested scope.
         const auto *decl = dyn_cast<DeclStmt>(item);
         const auto *var = decl && decl->isSingleDecl() ? dyn_cast<VarDecl>(decl->getSingleDecl()) : nullptr;
         const bool valueLocal = providerArithmetic() && var && ctx.hasSameType(var->getType(), ctx.getSizeType());
-        if (decl && !outer && !valueLocal)
+        // M3: a resize result may be declared in a nested scope.
+        const bool resized = var && var->hasInit() && resizeCall(var->getInit());
+        if (decl && !outer && !valueLocal && !resized)
           return fail(item->getBeginLoc(),
                       "owners require function-body scope");
+        // M3: the statement after a resize is its null test, which returns.
+        if (resizeResult && previous && isa<DeclStmt>(previous) && !resizeFailureShape(item,resizeResult))
+          return fail(item->getBeginLoc(),"a resize result must be tested by the next statement, `if (!x) return ...;`");
+        if (resizeResult && previous && isa<DeclStmt>(previous)) resizeResult = nullptr;
         if (!stmt(item))
           return false;
+        previous = resized ? item : nullptr;
       }
+      if (previous) return fail(b->getEndLoc(),"a resize result must be tested by the next statement");
       return true;
     }
     if (auto *d = dyn_cast<DeclStmt>(s)) {
@@ -3000,6 +3107,7 @@ struct Lower {
             return true;
           }
         if (const auto *c = acquisitionCall(v->getInit())) return acquireInto(v,c);
+        if (const auto *c = resizeCall(v->getInit())) return resizeInto(v,c);
         if (const auto child = ownedChild(v->getInit())) {
           // Extraction: the local becomes the owner and the field is vacated.
           if (!v->getType()->isObjectPointerType() || v->getType().hasQualifiers() ||
