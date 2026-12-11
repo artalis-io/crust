@@ -15,19 +15,24 @@ def entry_scalars_valid(entry):
                                    not set(scalars) & {entry.get("first_member"), entry.get("descriptor"),
                                                        entry.get("owned")}):
         return False
-    relations = entry.get("relations", [])
-    if "relations" in entry:
-        if not (isinstance(relations, list) and relations):
-            return False
-        seen = []
-        for r in relations:
-            if not (isinstance(r, dict) and set(r) in ({"le"}, {"le", "if_positive"}) and
-                    isinstance(r["le"], list) and len(r["le"]) == 2 and
-                    all(isinstance(x, str) and x in scalars for x in r["le"]) and r["le"][0] != r["le"][1] and
-                    ("if_positive" not in r or (isinstance(r["if_positive"], str) and r["if_positive"] in scalars)) and
-                    r not in seen):
+    # M4: `exit_relations` (the same form, declared as exit obligations) and `initialized` (a declared
+    # scalar bounding the owned child's initialized prefix).
+    for key in ("relations", "exit_relations"):
+        relations = entry.get(key, [])
+        if key in entry:
+            if not (isinstance(relations, list) and relations):
                 return False
-            seen.append(r)
+            seen = []
+            for r in relations:
+                if not (isinstance(r, dict) and set(r) in ({"le"}, {"le", "if_positive"}) and
+                        isinstance(r["le"], list) and len(r["le"]) == 2 and
+                        all(isinstance(x, str) and x in scalars for x in r["le"]) and r["le"][0] != r["le"][1] and
+                        ("if_positive" not in r or (isinstance(r["if_positive"], str) and r["if_positive"] in scalars)) and
+                        r not in seen):
+                    return False
+                seen.append(r)
+    if "initialized" in entry and not (isinstance(entry["initialized"], str) and entry["initialized"] in scalars):
+        return False
     return True
 
 
@@ -42,8 +47,10 @@ def normalize(row):
         # receiver, plus the entry premises E1-E7 that describe the record it owns.
         entry = row["entry"]
         names = ("container", "first_member", "descriptor", "owned", "extent")
-        valid_entry = (isinstance(entry, dict) and set(entry) - {"scalars", "relations"} == {*names, "alignment", "nullable"} and
-                       ("relations" not in entry or "scalars" in entry) and
+        valid_entry = (isinstance(entry, dict) and
+                       set(entry) - {"scalars", "relations", "exit_relations", "initialized"} ==
+                       {*names, "alignment", "nullable"} and
+                       ("scalars" in entry or not {"relations", "exit_relations", "initialized"} & set(entry)) and
                        entry_scalars_valid(entry) and
                        all(isinstance(entry[k], str) and entry[k] for k in names) and
                        len({entry[k] for k in names[1:]}) == 4 and
@@ -72,8 +79,9 @@ def normalize(row):
             return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
                 effect="borrowed_record", parameter={"receiver": 0, "mode": premises[0]["permission"], **entry,
                                                      **signature})
-        need(valid_entry and premises == [{"parameter": 0, "permission": "owned"}] and effects == [{"consume": 0}],
-             "unsupported consumed-record entry contract")
+        # M4: exit obligations are checked at a borrowed provider's returns only.
+        need(valid_entry and premises == [{"parameter": 0, "permission": "owned"}] and effects == [{"consume": 0}] and
+             not {"exit_relations", "initialized"} & set(entry), "unsupported consumed-record entry contract")
         return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
             effect="consumed_record", parameter={"receiver": 0, **entry, **signature})
     need(isinstance(premises,list) and isinstance(effects,list) and isinstance(result,dict),

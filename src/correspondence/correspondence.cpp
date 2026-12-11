@@ -917,6 +917,13 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                at(resized.second, K(*zParam, "new_size")) == "size_t",
            "resize interface formals differ from contract");
       resIds = resized.first;
+      // M4 (R5): an optional "preserves": "prefix" declares the published content preservation.
+      std::set<std::string> zKeys;
+      for (const auto &kv : O(*zParam)) zKeys.insert(kv.first.str());
+      zKeys.erase("preserves");
+      need(zKeys == std::set<std::string>{"descriptor", "base", "old_size", "new_size"} &&
+               (!O(*zParam).get("preserves") || is(*zParam, "preserves", "prefix")),
+           "resize interface formals differ from contract");
     }
     // Whether n calls the declared resize (no obligation is evaluated: existing traces are unchanged).
     auto resizeTarget = [&](const Value &n) -> bool {
@@ -1003,6 +1010,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       bool arith = false;                            // M2c: path arithmetic is available
       std::vector<int64_t> scalarMembers;  // symbolic scalar entry members (M2b), by ordinal
       std::vector<std::vector<std::string>> relationRows;  // their declared relations, as graph rows
+      std::vector<std::vector<std::string>> exitRows;      // M4: declared exit relations, as graph rows
+      std::vector<std::vector<std::string>> initializedRows;  // M4: the initialized-prefix member
       std::optional<std::string> input;
       VSet discarded;
       std::vector<std::pair<std::string, std::string>> queries;  // id -> function (insertion order)
@@ -1076,6 +1085,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("result");
       presentKeys.erase("scalars");
       presentKeys.erase("relations");
+      presentKeys.erase("exit_relations");
+      presentKeys.erase("initialized");
       const auto *inputList = O(spec).getArray("inputs");
       const bool scalarResult = is(spec, "result", "scalar");
       need(presentKeys == wantedKeys && O(spec).getInteger("receiver") == 0 &&
@@ -1179,6 +1190,19 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             else
               entry.relationRows.push_back({"entry_relation", "le", a, b});
           }
+        // M4: exit relations over declared scalars, and the initialized-prefix member.
+        if (const auto *list = O(spec).getArray("exit_relations"))
+          for (const auto &r : *list) {
+            const auto &le = *O(r).getArray("le");
+            const auto a = std::to_string(*ordinal(le[0])), b = std::to_string(*ordinal(le[1]));
+            if (O(r).get("if_positive"))
+              entry.exitRows.push_back({"exit_relation", "le_if_positive",
+                                        std::to_string(*ordinal(*O(r).get("if_positive"))), a, b});
+            else
+              entry.exitRows.push_back({"exit_relation", "le", a, b});
+          }
+        if (const auto *m = O(spec).get("initialized"))
+          entry.initializedRows.push_back({"entry_initialized", std::to_string(*ordinal(*m))});
       }
       entry.arith = !entry.scalarMembers.empty() || !entry.sizeInputs.empty();
     } else if (factory) {
@@ -1947,6 +1971,31 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           acquisition(vid, call, V());
           return false;
         }
+        if (k == "CompoundAssignOperator" && provider && entry.arith) {
+          // M4: `r->m += e;` (allocator_correspondence: lowering's compoundAdd).
+          need(KS(n, "opcode") == "+=", "unsupported compound assignment operator");
+          const auto &args = inner(n);
+          if (args.size() < 2) structural();
+          const auto &dst = strip(args[0], {});
+          const auto &rhs = args[1];
+          need(kindOf(dst) == "MemberExpr" && truthyKey(dst, "isArrow") &&
+                   kindOf(strip(child(dst), {"LValueToRValue"})) == "DeclRefExpr" && owners.contains(V(ref(child(dst)))),
+               "unsupported compound assignment");
+          auto [owner, idx, members_] = memberOf(dst);
+          need(std::find(entry.scalarMembers.begin(), entry.scalarMembers.end(), idx) != entry.scalarMembers.end() &&
+                   tags.contains(owner) && tags.at(owner) == V(entry.typeName) && sized(dst) &&
+                   canonical(G(n, "computeLHSType")) == sizeType && canonical(G(n, "computeResultType")) == sizeType,
+               "unsupported compound assignment");
+          const Value *written = &rhs;
+          while (kindOf(*written) == "ParenExpr" || kindOf(*written) == "ImplicitCastExpr") written = &child(*written);
+          need(sized(rhs) && (sized(*written) || kindOf(*written) == "IntegerLiteral"),
+               "compound assignment operand is not a size_t value");
+          events.push_back(V{V("vload"), owner, V(idx), V(KS(dst, "id")), V(line(dst))});
+          const V right = pvalue(rhs);
+          events.push_back(V{V("arith"), V("add"), V{V("v"), V(KS(dst, "id"))}, right, V(KS(n, "id")), V(siteLine(n))});
+          events.push_back(V{V("vstore"), owner, V(idx), V(KS(n, "id")), V(line(n))});
+          return false;
+        }
         if (k == "BinaryOperator") {
           need(KS(n, "opcode") == "=", "unsupported assignment");
           const auto &in = inner(n);
@@ -2277,7 +2326,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])) ||
                     (borrowing && h == std::vector<std::string>{"receiver", mode}) ||
                     (provider && (h[0] == "provider_input" || h[0] == "entry_scalar" || h[0] == "entry_relation" ||
-                                  h[0] == "path_facts" || h[0] == "input_value")));
+                                  h[0] == "path_facts" || h[0] == "input_value" || h[0] == "exit_relation" ||
+                                  h[0] == "entry_initialized" || h[0] == "resize_preserves_prefix")));
       std::set<std::string> distinct(instances.begin(), instances.end());
       ok = ok && instances.size() == distinct.size() && instances.size() == formals.size() + (provider ? 1 : 0);
       for (const auto &i : instances) ok = ok && kinds.contains(V(i)) && kinds.at(V(i)) == V("allocator");
@@ -2315,6 +2365,25 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
              relationRows == entry.relationRows;
         for (const auto &k : symbols)
           ok = ok && kinds.contains(V(k)) && kinds.at(V(k)) == V("symbol") && !extents.contains(V(k));
+        // M4: the declared exit relations and initialized-prefix member, exactly, in order.
+        std::vector<std::vector<std::string>> exitRows, initializedRows;
+        for (const auto &h : headers) {
+          if (h[0] == "exit_relation") exitRows.push_back(h);
+          if (h[0] == "entry_initialized") initializedRows.push_back(h);
+        }
+        ok = ok && exitRows == entry.exitRows && initializedRows == entry.initializedRows;
+      }
+      // M4 (R5): declared exactly when the program resizes through an interface that preserves the prefix.
+      {
+        size_t declared = 0;
+        for (const auto &h : headers) declared += h.size() >= 1 && h[0] == "resize_preserves_prefix";
+        bool resizes = false;
+        for (const auto &b : blocks) resizes = resizes || (!b.empty() && !b.back().empty() && b.back()[0] == "resize_child");
+        const bool preserves = zParam && is(*zParam, "preserves", "prefix") && resizes;
+        bool exact = true;
+        for (const auto &h : headers)
+          if (!h.empty() && h[0] == "resize_preserves_prefix") exact = exact && h.size() == 1;
+        ok = ok && exact && declared == (preserves ? 1u : 0u);
       }
       need(ok, "unexpected graph prerequisites");
     }
@@ -3199,6 +3268,8 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
     expected.insert(head + "E8 scalars=" + names);
   }
   for (const auto &r : relations) expected.insert(head + "E9 " + relationKey(r));
+  const std::string initialized = e.getString("initialized").value_or("").str();  // M4: E10
+  if (!initialized.empty()) expected.insert(head + "E10 initialized=" + initialized);
   std::set<std::string> reported;
   for (const auto &t : trust)
     if (t.find("=" + prefix) != std::string::npos) reported.insert(t);
@@ -3268,6 +3339,11 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
                     (r.x.empty() ? "R->" + r.a + " <= R->" + r.b : "if R->" + r.x + " > 0 then R->" + r.a + " <= R->" + r.b) +
                     "; a trusted entry premise about the entry values, not established here and not an exit "
                     "guarantee; it says nothing of later contents of these members");
+  if (!initialized.empty())
+    lines.push_back(head + "E10 initialized prefix: at entry, when C exists, the first R->" + initialized +
+                    " bytes of C are initialized (R->" + initialized + "'s entry value); a trusted entry premise, not "
+                    "established here; at every normal return the same bound over the current values is an exit "
+                    "obligation, checked (see the guarantees)");
   // entry_premises.missing: every element the frozen contract requires is stated.
   {
     std::map<std::string, std::string> fill{{"container", s("container")}, {"first_member", s("first_member")},
@@ -3312,6 +3388,9 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
     if (!relations.empty())
       requiredAll.push_back({"E9", {"at entry", "a trusted entry premise", "not an exit guarantee",
                                     "says nothing of later contents"}});
+    if (!initialized.empty())
+      requiredAll.push_back({"E10", {"at entry", "the first R->" + initialized + " bytes of C are initialized",
+                                     "a trusted entry premise", "exit obligation"}});
     for (const auto &[premise, elements] : requiredAll) {
       auto wanted = elements;
       if (premise == "E3" && !s("mode").empty()) {
@@ -3337,6 +3416,29 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
   out.lines = rest;
   out.lines.insert(out.lines.end(), lines.begin(), lines.end());
   return out;
+}
+
+// M4: the declared exit obligations, mechanically checked at every normal return
+// (entry_premises.exit_ensures).
+std::vector<std::string> exitEnsures(const llvm::json::Object &entry) {
+  std::vector<std::string> lines;
+  if (const auto *list = entry.getArray("exit_relations"))
+    for (const auto &r : *list) {
+      const auto *o = r.getAsObject();
+      const auto *le = o ? o->getArray("le") : nullptr;
+      if (!le || le->size() != 2) continue;
+      const auto a = (*le)[0].getAsString().value_or("").str(), b = (*le)[1].getAsString().value_or("").str();
+      const auto x = o->getString("if_positive");
+      const std::string body = x ? "if R->" + x->str() + " > 0 then R->" + a + " <= R->" + b : "R->" + a + " <= R->" + b;
+      lines.push_back("declared exit relation: at every normal return, " + body + ", over the members' current values, "
+                      "entailed by the path facts at that return");
+    }
+  if (const auto m = entry.getString("initialized"))
+    lines.push_back("declared initialized prefix: at every normal return, the first R->" + m->str() + " bytes (its "
+                    "current value) of the current owned child are initialized, from premise E10 and, across a resize, "
+                    "only under the interface's declared content preservation (R5) and up to the replacement's "
+                    "requested extent; no byte stored during the call is counted");
+  return lines;
 }
 
 }  // namespace crust::correspondence

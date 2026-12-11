@@ -240,6 +240,9 @@ struct AllocatorPrimitive {
   // pointer to resize; failure preserves the allocation, success returns a fresh one of `size` bytes.
   bool resize = false;
   unsigned oldSize = 0;
+  // M4 (R5): the interface declares the published content preservation of the first
+  // min(old_size, new_size) bytes (`"preserves": "prefix"`).
+  bool preservesPrefix = false;
 };
 // A consumed-record provider (entry contract E1-E7): the receiver formal is the
 // first member of a live container record whose ownership the call receives.
@@ -263,6 +266,11 @@ struct ConsumedRecord {
   std::vector<const FieldDecl *> scalars = {};
   struct Relation { const FieldDecl *a, *b, *ifPositive; };
   std::vector<Relation> relations = {};
+  // M4: relations declared as exit obligations (over the members' current values at every return),
+  // and the scalar member bounding the owned child's initialized prefix (entry premise E10 and exit
+  // obligation).
+  std::vector<Relation> exitRelations = {};
+  const FieldDecl *initialized = nullptr;
 };
 // A factory that exports one record from a declared allocator instance through its
 // first member (the exported-record route). The exit premises mirror a consumed-
@@ -347,7 +355,9 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
     if (*effect == "allocator_resize") {
       // M3: {descriptor, base, old_size, new_size}: `void *f(D *d, void *p, size_t old, size_t new)`.
       const auto *clause = o->getObject("parameter");
-      if (checked || selected.empty() || !clause || clause->size() != 4 || fn->getNumParams() != 4 ||
+      const auto preserves = clause ? clause->getString("preserves") : std::nullopt;
+      if (checked || selected.empty() || !clause || clause->size() != (preserves ? 5u : 4u) ||
+          (preserves && *preserves != "prefix") || fn->getNumParams() != 4 ||
           fn->getFormalLinkage() != Linkage::External)
         return refuseDecl(fn, "malformed allocator interface contract");
       const auto descriptor = clause->getInteger("descriptor"), base = clause->getInteger("base");
@@ -368,6 +378,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                               static_cast<unsigned>(*base), false, record, std::nullopt};
       prim.resize = true;
       prim.oldSize = static_cast<unsigned>(*oldSize);
+      prim.preservesPrefix = preserves.has_value();
       parameters.allocator = prim;
       if (!effects.emplace(fn->getCanonicalDecl(),parameters).second) return false;
       continue;
@@ -526,10 +537,14 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       if (clause && clause->get("result") && !scalarResult) signatureOk = false;
       const auto *scalarNames = clause ? clause->getArray("scalars") : nullptr;
       const auto *relationList = clause ? clause->getArray("relations") : nullptr;
-      if (clause && ((clause->get("scalars") && !scalarNames) || (clause->get("relations") && !relationList)))
+      const auto *exitList = clause ? clause->getArray("exit_relations") : nullptr;
+      const auto initializedName = clause ? clause->getString("initialized") : std::nullopt;
+      if (clause && ((clause->get("scalars") && !scalarNames) || (clause->get("relations") && !relationList) ||
+                     (clause->get("exit_relations") && !exitList) || (clause->get("initialized") && !initializedName)))
         signatureOk = false;
       const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u) +
-                                (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u);
+                                (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u) + (exitList ? 1u : 0u) +
+                                (initializedName ? 1u : 0u);
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
           (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
@@ -651,6 +666,32 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
             return refuseDecl(fn, "entry relation differs from its contract");
           entry.relations.push_back(rel);
         }
+      // M4: exit relations, over declared scalars; the initialized-prefix member, a declared scalar.
+      if (exitList)
+        for (const auto &r : *exitList) {
+          const auto *o = r.getAsObject();
+          const auto *le = o ? o->getArray("le") : nullptr;
+          if (!le || le->size() != 2 || o->size() != (o->get("if_positive") ? 2u : 1u))
+            return refuseDecl(fn, "exit relation differs from its contract");
+          ConsumedRecord::Relation rel{fieldNamed((*le)[0]), fieldNamed((*le)[1]),
+                                       o->get("if_positive") ? fieldNamed(*o->get("if_positive")) : nullptr};
+          const auto declared = [&](const FieldDecl *f) {
+            return f && std::find(entry.scalars.begin(), entry.scalars.end(), f) != entry.scalars.end(); };
+          const bool repeated = std::any_of(entry.exitRelations.begin(), entry.exitRelations.end(), [&](const auto &x) {
+            return x.a == rel.a && x.b == rel.b && x.ifPositive == rel.ifPositive; });
+          if (!declared(rel.a) || !declared(rel.b) || rel.a == rel.b || repeated ||
+              (o->get("if_positive") && !declared(rel.ifPositive)))
+            return refuseDecl(fn, "exit relation differs from its contract");
+          entry.exitRelations.push_back(rel);
+        }
+      if ((exitList || initializedName) && !borrowing)
+        return refuseDecl(fn, "exit obligations are declared only by a borrowed receiver");
+      if (initializedName) {
+        const auto *field = fieldNamed(llvm::json::Value(*initializedName));
+        if (!field || std::find(entry.scalars.begin(), entry.scalars.end(), field) == entry.scalars.end())
+          return refuseDecl(fn, "initialized-prefix member differs from its contract");
+        entry.initialized = field;
+      }
       if (borrowing) entry.borrow = mode->str();
       entry.inputs = inputs;
       entry.scalar = scalarResult;
@@ -1063,6 +1104,7 @@ struct Lower {
     block.successors = {next,next};
     current = next;
     resizeResult = v;
+    if (prim.preservesPrefix) program.entryRecord->prefixPreserved = true;  // M4: R5, declared by the interface
     return true;
   }
   // The restricted failure shape: `if (!x) return K;` with no else, immediately after the resize.
@@ -1320,6 +1362,52 @@ struct Lower {
     }
     return std::nullopt;
   }
+  // M4: `r->m += e;` with m a size_t entry scalar of the receiver record and e a size_t value (or a
+  // nonnegative constant converted to size_t): exactly `r->m = r->m + e;`. The left operand is
+  // evaluated once (its base is the receiver variable itself), read first, then e; the sum is the
+  // checked addition (value_add, representability established or CR008), stored into m (value store).
+  bool compoundAdd(const BinaryOperator *b, SourceLocation loc) {
+    const auto *ca = dyn_cast<CompoundAssignOperator>(b);
+    const auto *member = dyn_cast<MemberExpr>(b->getLHS()->IgnoreParens());
+    const auto *field = member ? dyn_cast<FieldDecl>(member->getMemberDecl()) : nullptr;
+    const auto *base = member ? dyn_cast<DeclRefExpr>(member->getBase()->IgnoreParenImpCasts()) : nullptr;
+    const auto size = ctx.getSizeType();
+    if (!ca || !member || !member->isArrow() || !field || !base || base->getDecl() != consumedRecordVar ||
+        !entrySymbols.count(field) || !ctx.hasSameType(field->getType(), size) ||
+        !ctx.hasSameType(ca->getComputationLHSType(), size) || !ctx.hasSameType(ca->getComputationResultType(), size))
+      return fail(loc,"unsupported compound assignment (a size_t entry scalar member of the receiver, size_t arithmetic)");
+    const Expr *rhs = b->getRHS();
+    const Expr *written = rhs->IgnoreParenImpCasts();
+    if (!ctx.hasSameType(written->getType(), size) && !isa<IntegerLiteral>(written))
+      return fail(loc,"compound assignment operand is not a size_t value");
+    if (!ctx.hasSameType(rhs->getType(), size)) return fail(loc,"compound assignment operand is not a size_t value");
+    // The left operand's current value, by a claim-checked value load (as providerValue's member read).
+    const auto local = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({field->getNameAsString(),Kind::Extent});
+    const unsigned loan = program.slots.size();
+    program.slots.push_back({"reader",Kind::Loan});
+    emit(Op::Shared,slots.at(consumedRecordVar),loan,member->getBeginLoc());
+    emit(Op::LoadValue,loan,local,member->getBeginLoc());
+    auto &load = program.blocks[current].instructions.back();
+    load.projection = IntProjection{program.integerRecord->record,memberOrdinal(field),0,ctx.getFieldOffset(field),"value"};
+    load.literal = entrySymbols.at(field);
+    emit(Op::End,loan,0,member->getBeginLoc());
+    const auto r = providerValue(rhs);
+    if (!r) return fail(loc,"unsupported compound assignment operand");
+    factsSlot();
+    const auto sum = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({"arith",Kind::Extent});
+    const auto symbol = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({"arith-result",Kind::Symbol});
+    emit(Op::ValueArith,sum,symbol,b->getBeginLoc());
+    auto &arith = program.blocks[current].instructions.back();
+    arith.arith = std::make_pair(std::make_pair(true,static_cast<std::uint64_t>(local)), std::make_pair(r->slot,r->value));
+    arith.add = true;
+    emit(Op::StoreValue,slots.at(consumedRecordVar),sum,loc);
+    program.blocks[current].instructions.back().projection =
+        IntProjection{program.integerRecord->record,memberOrdinal(field),0,ctx.getFieldOffset(field),"value"};
+    return true;
+  }
   // M2d: `x = value;` for a record provider's size_t local: the value's local is assigned to x
   // (value_set), or a constant defines x's fresh symbol (value_add x c:K c:0).
   bool providerAssign(unsigned target, const Expr *value, SourceLocation loc) {
@@ -1455,10 +1543,25 @@ struct Lower {
     allocatorTrust();
     return true;
   }
+  // M3/M4: the resize interface's premise row: R1-R4 (and R5 when declared), published allocator
+  // obligations, assumed.
+  static std::string resizeTrust(const AllocatorPrimitive &a) {
+    const auto n = [](unsigned k) { return std::to_string(k); };
+    return "=crust.allocator.resize: for the live base (formal " + n(a.base) + ") from the instance designated by "
+           "formal " + n(a.descriptor) + ", with its exact current extent (formal " + n(a.oldSize) + ") and a positive "
+           "request (formal " + n(a.size) + "): failure returns null and leaves the base allocated, unchanged and the "
+           "caller's (R1); success ends the base's allocation, even at the same address (R2), and returns a fresh base "
+           "from the same instance (R3) of at least the requested extent (R4)" +
+           (a.preservesPrefix ? "; its first min(formal " + n(a.oldSize) + ", formal " + n(a.size) +
+                                ") bytes hold the base's contents there (R5)"
+                              : std::string("; no contents are assumed preserved")) +
+           "; published allocator obligations, assumed, not verified of any allocator";
+  }
   void allocatorTrust() {
     for (const auto &[callee,effects] : *bound)
       if (effects.allocator)
-        trust.insert(callee->getNameAsString() + (effects.allocator->acquire ?
+        trust.insert(callee->getNameAsString() + (effects.allocator->resize ? resizeTrust(*effects.allocator) :
+          effects.allocator->acquire ?
           "=crust.allocator.acquire: from the instance designated by formal " + std::to_string(effects.allocator->descriptor) +
           ", a fresh base of exactly the requested extent (formal " + std::to_string(effects.allocator->size) + ") or null" +
           (effects.allocator->copyPreservesInstance ? "; a whole-descriptor copy designates the same instance" : "; copies designate no instance") :
@@ -1530,7 +1633,13 @@ struct Lower {
     for (const auto &r : e.relations)
       entry.relations.push_back({memberOrdinal(r.a),memberOrdinal(r.b),
                                  r.ifPositive ? std::optional<unsigned>(memberOrdinal(r.ifPositive)) : std::nullopt});
+    // M4: declared exit obligations (they need the path facts at every return).
+    for (const auto &r : e.exitRelations)
+      entry.exitRelations.push_back({memberOrdinal(r.a),memberOrdinal(r.b),
+                                     r.ifPositive ? std::optional<unsigned>(memberOrdinal(r.ifPositive)) : std::nullopt});
+    if (e.initialized) entry.initialized = memberOrdinal(e.initialized);
     program.entryRecord = entry;
+    if (!e.exitRelations.empty() || e.initialized) factsSlot();
     const auto &type = e.name;
     const auto prefix = fn->getNameAsString() + "." + formal->getNameAsString() + "=crust.entry.";
     // Structured premise keys only: the receipt text is derived from the contract's
@@ -1551,6 +1660,7 @@ struct Lower {
     for (const auto &r : e.relations)
       trust.insert(prefix + "E9 " + (r.ifPositive ? r.ifPositive->getNameAsString() + ">0=>" : std::string()) +
                    r.a->getNameAsString() + "<=" + r.b->getNameAsString());
+    if (e.initialized) trust.insert(prefix + "E10 initialized=" + e.initialized->getNameAsString());
     allocatorTrust();
     return true;
   }
@@ -1579,7 +1689,8 @@ struct Lower {
     program.sizeBits = ctx.getTypeSize(ctx.getSizeType());
     for (const auto &[callee,effects] : *bound)
       if (effects.allocator)
-        trust.insert(callee->getNameAsString() + (effects.allocator->acquire ?
+        trust.insert(callee->getNameAsString() + (effects.allocator->resize ? resizeTrust(*effects.allocator) :
+          effects.allocator->acquire ?
           "=crust.allocator.acquire: from the instance designated by formal " + std::to_string(effects.allocator->descriptor) +
           ", a fresh base of exactly the requested extent (formal " + std::to_string(effects.allocator->size) + ") or null" +
           (effects.allocator->copyPreservesInstance ? "; a whole-descriptor copy designates the same instance" : "; copies designate no instance") :
@@ -3245,6 +3356,9 @@ struct Lower {
       return true;
     }
     if (auto *b = dyn_cast<BinaryOperator>(s)) {
+      if (closedScalar() && consumedEntry && providerArithmetic() && b->isCompoundAssignmentOp())
+        return b->getOpcode() == BO_AddAssign ? compoundAdd(b,loc)
+                                              : fail(loc,"unsupported compound assignment operator");
       if (closedScalar() && b->getOpcode() == BO_Assign && consumedEntry && providerArithmetic())
         if (const auto *ref = dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParens()))
           if (const auto *v = dyn_cast<VarDecl>(ref->getDecl()); v && !isa<ParmVarDecl>(v) && valueLocals.count(v))

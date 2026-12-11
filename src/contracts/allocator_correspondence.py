@@ -55,7 +55,10 @@ def entry_scalars_match(headers, entry, kinds, extents):
     symbols = [h[2] for h in rows if len(h) == 3]
     return (len(symbols) == len(rows) and [h[1] for h in rows] == [str(m) for m in entry["scalar_members"]] and
             len(set(symbols)) == len(symbols) and all(kinds.get(k) == "symbol" and k not in extents for k in symbols) and
-            [h for h in headers if h[:1] == ["entry_relation"]] == entry.get("relation_rows", []))
+            [h for h in headers if h[:1] == ["entry_relation"]] == entry.get("relation_rows", []) and
+            # M4: the declared exit relations and initialized-prefix member, exactly, in order.
+            [h for h in headers if h[:1] == ["exit_relation"]] == entry.get("exit_rows", []) and
+            [h for h in headers if h[:1] == ["entry_initialized"]] == entry.get("initialized_rows", []))
 
 
 # The admitted spellings of a byte-source provider formal (M2a): a pointer to const bytes.
@@ -279,6 +282,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              res_types[z["old_size"]] == "size_t" and res_types[z["new_size"]] == "size_t",
              "resize interface formals differ from contract")
         res_ids = {d["id"] for d in res_decls}
+        # M4 (R5): an optional "preserves": "prefix" declares the published content preservation.
+        need(set(z) - {"preserves"} == {"descriptor", "base", "old_size", "new_size"} and
+             z.get("preserves", "prefix") == "prefix", "resize interface formals differ from contract")
 
     def resize_target(n):
         # Whether n calls the declared resize (no obligation is evaluated: existing traces are unchanged).
@@ -322,7 +328,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     if provider:
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
-             set(spec) - {"inputs", "result", "scalars", "relations"} == {"receiver", "container", "first_member",
+             set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized"} ==
+             {"receiver", "container", "first_member",
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
              spec["receiver"] == 0 and (not borrowing or spec["mode"] in ("shared", "exclusive")) and
@@ -409,6 +416,15 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 ["entry_relation", "le_if_positive", str(index[by_name[r["if_positive"]]["id"]]),
                  str(index[by_name[r["le"][0]]["id"]]), str(index[by_name[r["le"][1]]["id"]])]
                 for r in spec.get("relations", [])]
+            # M4: exit relations over declared scalars, and the initialized-prefix member.
+            entry["exit_rows"] = [
+                ["exit_relation", "le", str(index[by_name[r["le"][0]]["id"]]), str(index[by_name[r["le"][1]]["id"]])]
+                if "if_positive" not in r else
+                ["exit_relation", "le_if_positive", str(index[by_name[r["if_positive"]]["id"]]),
+                 str(index[by_name[r["le"][0]]["id"]]), str(index[by_name[r["le"][1]]["id"]])]
+                for r in spec.get("exit_relations", [])]
+            entry["initialized_rows"] = ([["entry_initialized", str(index[by_name[spec["initialized"]]["id"]])]]
+                                        if "initialized" in spec else [])
         entry["arith"] = bool(entry["scalar_members"]) or bool(entry["size_inputs"])
         formals = []
     elif factory:
@@ -1027,6 +1043,30 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     tags[v["id"]] = qual(v)[:-2]
                 acquisition(v["id"], call)
                 return False
+            if k == "CompoundAssignOperator" and provider and entry["arith"]:
+                # M4: `r->m += e;` exactly as lowering: m a size_t entry scalar of the receiver record (its
+                # base the receiver variable itself), size_t computation; m's value load, then e, then the
+                # checked addition, stored into m.
+                need(n["opcode"] == "+=", "unsupported compound assignment operator")
+                dst, rhs = n["inner"]
+                dst = strip(dst)
+                need(dst["kind"] == "MemberExpr" and dst.get("isArrow") and
+                     strip(child(dst), "LValueToRValue")["kind"] == "DeclRefExpr" and ref(child(dst)) in owners,
+                     "unsupported compound assignment")
+                owner, idx, _ = member_of(dst)
+                need(idx in entry["scalar_members"] and tags.get(owner) == entry["type_name"] and sized(dst) and
+                     canonical(n.get("computeLHSType")) == size_type and
+                     canonical(n.get("computeResultType")) == size_type, "unsupported compound assignment")
+                written = rhs
+                while written["kind"] in ("ParenExpr", "ImplicitCastExpr"):
+                    written = child(written)
+                need(sized(rhs) and (sized(written) or written["kind"] == "IntegerLiteral"),
+                     "compound assignment operand is not a size_t value")
+                events.append(("vload", owner, idx, dst["id"], line(dst)))
+                right = pvalue(rhs)
+                events.append(("arith", "add", ("v", dst["id"]), right, n["id"], site_line(n)))
+                events.append(("vstore", owner, idx, n["id"], line(n)))
+                return False
             if k == "BinaryOperator":
                 need(n["opcode"] == "=", "unsupported assignment")
                 dst, rhs = n["inner"]
@@ -1249,7 +1289,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              (provider and h[0] in ("aggregate_borrow" if borrowing else "aggregate_drop", "entry_record",
                                     "entry_descriptor", "entry_child")) or
              (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
-             (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation", "path_facts", "input_value")) or
+             (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation", "path_facts", "input_value",
+                                    "exit_relation", "entry_initialized", "resize_preserves_prefix")) or
              (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
                                    "token", "designator"))
              for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
@@ -1258,7 +1299,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
          [h[1] for h in headers if h[0] == "slot"] == [str(n) for n in range(len(kinds))] and
          (not provider or [h for h in headers if h[:1] == ["provider_input"]] ==
           [["provider_input", str(x["parameter"]), x["kind"]] for x in caller["parameter"].get("inputs", [])]) and
-         (not provider or entry_scalars_match(headers, entry, kinds, extents)),
+         (not provider or entry_scalars_match(headers, entry, kinds, extents)) and
+         # M4 (R5): declared exactly when the program resizes through an interface that preserves the prefix.
+         [h for h in headers if h[:1] == ["resize_preserves_prefix"]] ==
+         ([["resize_preserves_prefix"]] if z.get("preserves") == "prefix" and
+          any(b and b[-1][:1] == ["resize_child"] for b in blocks) else []),
          "unexpected graph prerequisites")
 
     def member_ops(w, kind_check):

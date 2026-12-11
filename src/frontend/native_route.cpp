@@ -210,7 +210,9 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
       scalars.push_back(s->str());
     }
   }
-  if (const auto *v = entry.get("relations")) {
+  // M4: `exit_relations` has the form of `relations`; `initialized` names a declared scalar.
+  for (const char *key : {"relations", "exit_relations"})
+  if (const auto *v = entry.get(key)) {
     const auto *list = v->getAsArray();
     if (!list || list->empty()) return false;
     const auto declared = [&](const llvm::json::Value *x) {
@@ -229,6 +231,10 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
           std::find(seen.begin(), seen.end(), r) != seen.end()) return false;
       seen.push_back(r);
     }
+  }
+  if (const auto *v = entry.get("initialized")) {
+    const auto s = v->getAsString();
+    if (!s || std::find(scalars.begin(), scalars.end(), s->str()) == scalars.end()) return false;
   }
   return true;
 }
@@ -254,9 +260,13 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     auto entryKeys = entry ? keysOf(*entry) : std::set<std::string>{};
     entryKeys.erase("scalars");
     entryKeys.erase("relations");
+    entryKeys.erase("exit_relations");
+    entryKeys.erase("initialized");
     bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
                                                           "alignment", "nullable"} &&
-              (!entry->get("relations") || entry->get("scalars")) && entryScalarsValid(*entry);
+              (entry->get("scalars") || (!entry->get("relations") && !entry->get("exit_relations") &&
+                                         !entry->get("initialized"))) &&
+              entryScalarsValid(*entry);
     std::set<std::string> distinct;
     for (unsigned k = 0; ok && k < 5; ++k) {
       auto s = entry->getString(names[k]);
@@ -298,7 +308,9 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     } else {
       const llvm::json::Value expectPremises = llvm::json::Array{llvm::json::Object{{"parameter", 0}, {"permission", "owned"}}};
       const llvm::json::Value expectEffects = llvm::json::Array{llvm::json::Object{{"consume", 0}}};
-      ok = ok && premises && *premises == expectPremises && effects && *effects == expectEffects;
+      // M4: exit obligations are checked at a borrowed provider's returns only.
+      ok = ok && premises && *premises == expectPremises && effects && *effects == expectEffects &&
+           !entry->get("exit_relations") && !entry->get("initialized");
       if (!ok) return fail("unsupported consumed-record entry contract");
     }
     llvm::json::Object parameter{{"receiver", 0}};
@@ -1562,6 +1574,11 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     premises.push_back("no external interference with tracked allocations");
     const bool sharedReceiver = l.program.receiver == crust::ReceiverMode::Shared;
     for (unsigned k = 0; ensuresFor(l.effect, k, sharedReceiver); ++k) ensures.push_back(ensuresFor(l.effect, k, sharedReceiver));
+    if (l.effect == "borrowed_record") {
+      const auto contractRow = rowOf(o.functions[n]);  // M4: the declared exit obligations
+      if (const auto *entry = contractRow.getObject("parameter"))
+        for (const auto &line : crust::correspondence::exitEnsures(*entry)) ensures.push_back(line);
+    }
     llvm::json::Object row{{"function", o.functions[n]}, {"effect", l.effect},
                            {"lowering", llvm::json::Object{{"ir", l.ir}, {"trust", llvm::json::Array(l.trust)}}},
                            {"graph_sha256", sha(l.ir)}, {"trusted_premises", std::move(premises)},

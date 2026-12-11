@@ -32,6 +32,7 @@ def keys(function, formal, entry, record_bytes):
         head + "E7 loans=none",
         *([head + "E8 scalars=" + ",".join(e["scalars"])] if e.get("scalars") else []),
         *[head + "E9 " + relation_key(r) for r in e.get("relations", [])],
+        *([head + f"E10 initialized={e['initialized']}"] if e.get("initialized") else []),
     }
 
 
@@ -56,6 +57,31 @@ def e9_text(r):
     body = (f"if R->{r['if_positive']} > 0 then R->{a} <= R->{b}" if "if_positive" in r else f"R->{a} <= R->{b}")
     return (f"E9 relation: at entry, {body}; a trusted entry premise about the entry values, not established here "
             f"and not an exit guarantee; it says nothing of later contents of these members")
+
+
+def e10_text(e):
+    """E10 (M4): the owned child's initialized prefix at entry."""
+    m = e["initialized"]
+    return (f"E10 initialized prefix: at entry, when C exists, the first R->{m} bytes of C are initialized (R->{m}'s "
+            f"entry value); a trusted entry premise, not established here; at every normal return the same bound over "
+            f"the current values is an exit obligation, checked (see the guarantees)")
+
+
+def exit_ensures(entry):
+    """M4: the declared exit obligations, mechanically checked at every normal return."""
+    lines = []
+    for r in entry.get("exit_relations", []):
+        a, b = r["le"]
+        body = (f"if R->{r['if_positive']} > 0 then R->{a} <= R->{b}" if "if_positive" in r else f"R->{a} <= R->{b}")
+        lines.append(f"declared exit relation: at every normal return, {body}, over the members' current values, "
+                     f"entailed by the path facts at that return")
+    if entry.get("initialized"):
+        m = entry["initialized"]
+        lines.append(f"declared initialized prefix: at every normal return, the first R->{m} bytes (its current value) "
+                     f"of the current owned child are initialized, from premise E10 and, across a resize, only under "
+                     f"the interface's declared content preservation (R5) and up to the replacement's requested extent; "
+                     f"no byte stored during the call is counted")
+    return lines
 
 
 def render(function, formal, entry, record_bytes):
@@ -94,6 +120,7 @@ def render(function, formal, entry, record_bytes):
         head + "E7 permissions: no outstanding loan or view of R or its child at entry",
         *([head + e8_text(e)] if e.get("scalars") else []),
         *[head + e9_text(r) for r in e.get("relations", [])],
+        *([head + e10_text(e)] if e.get("initialized") else []),
     ]
 
 
@@ -132,6 +159,9 @@ SCALARS_REQUIRED = ["initialized at entry", "type size_t", "an entry symbol of i
 EXTENT_SCALAR_REQUIRED = ["is the child's captured extent K of E6"]
 RELATION_REQUIRED = ["at entry", "a trusted entry premise", "not an exit guarantee",
                      "says nothing of later contents"]
+# E10 (M4), present only with a declared initialized-prefix member.
+INITIALIZED_REQUIRED = ["at entry", "the first R->{initialized} bytes of C are initialized", "a trusted entry premise",
+                        "exit obligation"]
 # E3 of a borrowed receiver, in place of REQUIRED["E3"].
 LOAN_REQUIRED = ["lends R and every child", "keeps their ownership", "given back in its entry lifetime",
                  "re-established", "checked at every return", "no other place owns", "outstanding loan"]
@@ -153,6 +183,8 @@ def missing(lines, entry, record_bytes):
         required["E8"] = SCALARS_REQUIRED + (EXTENT_SCALAR_REQUIRED if entry["extent"] in entry["scalars"] else [])
     if entry.get("relations"):
         required["E9"] = RELATION_REQUIRED
+    if entry.get("initialized"):
+        required["E10"] = INITIALIZED_REQUIRED
     for premise, elements in required.items():
         text = " ".join(by_premise.get(premise, []))
         if premise == "E3" and entry.get("mode"):

@@ -502,7 +502,8 @@ def main():
                                             "nothing else is live and no loan is outstanding at return",
                                             *(["every cell of the record is unchanged (shared receiver)"]
                                               if provider_row["parameter"].get("mode") == "shared" else []),
-                                            "the entry premises are not established here; callers must establish them"]
+                                            "the entry premises are not established here; callers must establish them",
+                                            *__import__("entry_premises").exit_ensures(provider_row["parameter"])]
                                            if provider_row["effect"] == "borrowed_record" else
                                            ["every acquired allocation is released on every feasible exit",
                                             "each release names the live base, the captured extent and the acquiring instance"]),

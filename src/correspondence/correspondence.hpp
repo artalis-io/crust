@@ -76,6 +76,8 @@ struct Premises {
 };
 Premises entryPremises(const std::vector<std::string> &trust, const std::string &function, const std::string &formal,
                        const llvm::json::Object &entry, int64_t recordBytes);
+// M4: the declared exit obligations' guarantee lines (entry_premises.exit_ensures).
+std::vector<std::string> exitEnsures(const llvm::json::Object &entry);
 
 // The composition source binding (`composition_correspondence.check`) of a
 // producer and a consumer in one configured translation unit (one Session).
