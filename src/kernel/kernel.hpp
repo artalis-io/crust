@@ -75,7 +75,9 @@ struct Instruction {
     bool add = false;
     bool mul = false;  // ValueScale: multiplication, else division
 };
-enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize, Query, Compare };
+// ResizeChild (M3): an exclusive borrowed receiver's owned child resized through its allocator instance:
+// `slot` the child, `destination` the temporary, `allocator`, `extent` the old extent local, `request` the new.
+enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize, Query, Compare, ResizeChild };
 // An operand of a target-width unsigned comparison: a value slot or a constant.
 struct CompareOperand {
     bool slot = false;
@@ -118,6 +120,7 @@ struct Block {
     unsigned allocator = 0; // family operand
     unsigned destination = 0;
     unsigned extent = 0;
+    unsigned request = 0; // ResizeChild: the requested extent local
     std::optional<unsigned> byteTerm = {};
     std::optional<ScalarBranch> scalarBranch = {};
     std::variant<std::monostate, std::int64_t, DefinitionSite> scalarReturn = {};

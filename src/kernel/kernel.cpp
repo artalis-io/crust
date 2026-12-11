@@ -71,6 +71,17 @@ struct AllocationRecord {
                         other.scalarLocal);
     }
 };
+// M3: a pending replacement of a borrowed receiver's owned child (Lean `PendingReplacement`): the
+// receiver incarnation, the child member's slot, the retired child incarnation, the replacement
+// incarnation and the allocator instance. Set by a successful child resize; discharged only by
+// storing the installed replacement's captured extent into the receiver's extent member.
+struct PendingReplacement {
+    unsigned receiver, child, retired, replacement, instance;
+    bool operator<(const PendingReplacement& o) const {
+        return std::tie(receiver,child,retired,replacement,instance) <
+               std::tie(o.receiver,o.child,o.retired,o.replacement,o.instance);
+    }
+};
 struct State {
     Bindings bindings;
     // On owners this is allocation extent, on metadata places it is the stored value.
@@ -91,11 +102,26 @@ struct State {
     std::map<unsigned,std::pair<std::uint64_t,std::uint64_t>> ranges = {};
     // Path facts of a record provider (M2c): rows `c + Σ aᵢ·xᵢ ≤ 0`, column i+1 the symbol in slot i.
     std::vector<std::vector<__int128>> facts = {};
+    std::optional<PendingReplacement> pending = {};
     bool operator<(const State& other) const {
-        return std::tie(bindings, extents, prefixes, definitions, allocations, nextIncarnation, cursor, call, designations, ranges, facts) <
-               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.allocations, other.nextIncarnation, other.cursor, other.call, other.designations, other.ranges, other.facts);
+        return std::tie(bindings, extents, prefixes, definitions, allocations, nextIncarnation, cursor, call, designations, ranges, facts, pending) <
+               std::tie(other.bindings, other.extents, other.prefixes, other.definitions, other.allocations, other.nextIncarnation, other.cursor, other.call, other.designations, other.ranges, other.facts, other.pending);
     }
 };
+// M3 (Lean `Program.resizesChild`, `pendingAllows`): the program resizes its receiver's child; the
+// operations a block may contain while a replacement is pending; an install of a resize's replacement.
+bool resizesChild(const Program& p) {
+    return std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) { return b.guard == Guard::ResizeChild; });
+}
+bool pendingAllows(Op op) {
+    return op == Op::Move || op == Op::StoreValue || op == Op::ValueArith || op == Op::ValueScale ||
+           op == Op::ValueSet || op == Op::DefineInt;
+}
+bool installsReplacement(const Program& p, const Instruction& i) {
+    return i.op == Op::Move && p.entryRecord && p.entryRecord->child && i.b == p.entryRecord->child->slot &&
+        std::any_of(p.blocks.begin(), p.blocks.end(), [&](const Block& b) {
+            return b.guard == Guard::ResizeChild && b.slot == i.b && b.destination == i.a; });
+}
 std::optional<unsigned> designated(const State& state, unsigned descriptor) {
     const auto found = state.designations.find(descriptor);
     return found == state.designations.end() ? std::optional<unsigned>(descriptor) : found->second;
@@ -377,7 +403,7 @@ Result validate(const Program& p) {
                 return {"CR900", "invalid query or comparison terminator", block.line};
         } else if (block.compare) return {"CR900", "comparison operands outside a comparison", block.line};
         else if (block.guard != Guard::None &&
-            ((block.guard != Guard::TryAlloc && block.guard != Guard::Present && block.guard != Guard::TryAllocWith && block.guard != Guard::TryAllocSized && block.guard != Guard::Replace && block.guard != Guard::Resize) ||
+            ((block.guard != Guard::TryAlloc && block.guard != Guard::Present && block.guard != Guard::TryAllocWith && block.guard != Guard::TryAllocSized && block.guard != Guard::Replace && block.guard != Guard::Resize && block.guard != Guard::ResizeChild) ||
              block.successors.size() != 2 || block.slot >= p.slots.size() ||
              (p.slots[block.slot].kind != Kind::Owner && !(block.guard == Guard::Present &&
               !p.localEntries.empty() && p.slots[block.slot].kind == Kind::Loan))))
@@ -401,6 +427,16 @@ Result validate(const Program& p) {
                     std::find(g.fields.begin(), g.fields.end(), block.destination) != g.fields.end())
                     return {"CR900", "resize requires a byte allocation and a local result slot", block.line};
             }
+        }
+        if (block.guard == Guard::ResizeChild) {
+            // M3 (Lean entryComposes): an exclusive receiver's premised child, through an allocator,
+            // into a local owner, from the old and requested extent locals, with path facts.
+            const auto& e = p.entryRecord;
+            if (!e || !e->child || p.receiver != ReceiverMode::Exclusive || !p.factsSlot ||
+                block.slot != e->child->slot || block.slot == block.destination ||
+                !kind(block.allocator, Kind::Allocator) || !kind(block.destination, Kind::Owner) ||
+                !kind(block.extent, Kind::Extent) || !kind(block.request, Kind::Extent))
+                return {"CR900", "child resize requires an exclusive receiver's premised child, a local owner, an allocator and extent locals", block.line};
         }
         if (block.guard == Guard::Replace) {
             if (!opened || !kind(block.allocator, Kind::Allocator) || !kind(block.destination, Kind::Owner) ||
@@ -1048,6 +1084,17 @@ Result step(const Program& p, const Instruction& i, State& current,
         if (i.op == Op::StoreValue) {
             const int value = current.extents[i.b];
             if (value == unknownExtent) return {"CR001", "member store of an unassigned value", i.line};
+            // M3 (Lean storeValueBookkeeping): with a replacement pending, only its discharge, the
+            // installed replacement's captured extent stored into the receiver's extent member.
+            if (current.pending) {
+                const auto& pr = *current.pending;
+                const auto& e = *p.entryRecord;
+                const auto replacement = current.allocations.find(pr.child);
+                if (!e.child || e.child->slot != pr.child || *member != e.child->cap || backing != e.root ||
+                    replacement == current.allocations.end() || replacement->second.incarnation != pr.replacement ||
+                    current.bindings[pr.child] != allocatorTag(pr.instance) || current.extents[pr.child] != value)
+                    return {"CR008", "a value store during a pending replacement must store the installed replacement's captured extent into its extent member", i.line};
+            }
             const auto inc = allocation->second.incarnation;
             cells.erase(member);
             allocation->second.symbols[*member] = static_cast<unsigned>(value);
@@ -1064,6 +1111,14 @@ Result step(const Program& p, const Instruction& i, State& current,
                 if (field == p.ownedFields.end() || c == current.allocations.end() || current.extents[child] != value ||
                     c->second.installed != std::make_tuple(inc,field->second.first,field->second.second)) continue;
                 c->second.related = std::make_pair(inc,*member);
+            }
+            if (current.pending) {
+                const auto pr = *current.pending;
+                const auto& field = p.ownedFields.at(pr.child);
+                auto& replacement = current.allocations.at(pr.child);
+                replacement.installed = std::make_tuple(pr.receiver, field.first, field.second);
+                replacement.related = std::make_pair(pr.receiver, *member);
+                current.pending.reset();
             }
             return {};
         }
@@ -1552,10 +1607,28 @@ Result borrowedReturn(const Program& p, const State& current, const Bindings& st
         if (designated(current, e.descriptor->second) != std::optional<unsigned>(e.instance))
             return {"CR006", "borrowed receiver's descriptor storage no longer designates the instance"};
     }
+    // M3: a program that resizes its child is judged by the generalized invariant: no replacement
+    // pending, and the child by its current lifetime (any incarnation) installed in the entry record
+    // lifetime and related to its extent member. Every other program by the legacy one, unchanged.
+    const bool replacing = resizesChild(p);
+    if (replacing && current.pending)
+        return {"CR008", "borrowed receiver returned with a child replacement pending"};
     if (e.child) {
         const auto& c = *e.child;
         if (state[c.slot] == knownNull) {
             if (!c.nullable) return {"CR008", "borrowed receiver's owned child is null, which its entry excludes"};
+        } else if (replacing) {
+            const auto child = current.allocations.find(c.slot);
+            const auto& field = p.ownedFields.at(c.slot);
+            if (vacant(state[c.slot]) || child == current.allocations.end())
+                return {"CR007", "borrowed receiver's owned child released or replaced without restoring the invariant"};
+            if (borrowed(state, c.slot)) return {"CR003", "borrowed receiver's child returned with an outstanding loan"};
+            if (state[c.slot] != allocatorTag(e.instance))
+                return {"CR006", "borrowed receiver's child is not from the premised instance"};
+            if (child->second.installed != std::make_tuple(initial.incarnation, field.first, field.second))
+                return {"CR008", "borrowed receiver's child is not installed in the record"};
+            if (child->second.related != std::make_optional(std::make_pair(initial.incarnation, c.cap)))
+                return {"CR008", "borrowed receiver's child extent is no longer related to its extent member"};
         } else {
             const auto child = current.allocations.find(c.slot);
             const auto& field = p.ownedFields.at(c.slot);
@@ -1649,7 +1722,8 @@ Result checkInstructionForms(const Program& p) {
                         return {"CR900", std::string("invalid ") + name(i.op) + " operands", i.line};
                 }
         for (const auto& b : p.blocks)
-            if (b.guard != Guard::None && b.guard != Guard::Present && !(b.guard == Guard::Compare && p.factsSlot))
+            if (b.guard != Guard::None && b.guard != Guard::Present && !(b.guard == Guard::Compare && p.factsSlot) &&
+                !(b.guard == Guard::ResizeChild && p.factsSlot && p.receiver == ReceiverMode::Exclusive))
                 return {"CR900","consumed-record provider admits no acquisition",b.line};
         // Path arithmetic (M2c): one facts slot; each declared `size` formal bound once to a scalar
         // local and a fresh symbol; each checked result a symbol slot of its own with scalar operands;
@@ -1722,7 +1796,9 @@ Result checkInstructionForms(const Program& p) {
                     const bool childNull = i.op == Op::SetNull && child && i.a == child->slot;
                     const bool childRelease = i.op == Op::ReleaseSized && i.projection && child && child->nullable &&
                         i.a == child->slot;
-                    if (!general && !childNull && !childRelease)
+                    // M3: installing a child resize's replacement (from its temporary) into the child member.
+                    const bool install = installsReplacement(p, i);
+                    if (!general && !childNull && !childRelease && !install)
                         return {"CR900","operation outside an exclusive receiver's authority",i.line};
                 }
         }
@@ -2079,10 +2155,12 @@ Result checkInstructionForms(const Program& p) {
         const bool returns = block.scalarReturn.index() != 0;
         const bool replacement = block.guard == Guard::Resize || block.guard == Guard::Replace;
         const bool sized = block.guard == Guard::TryAllocSized;
-        const bool hasAllocator = sized || replacement || block.guard == Guard::TryAllocWith;
+        const bool childResize = block.guard == Guard::ResizeChild;
+        const bool hasAllocator = sized || replacement || childResize || block.guard == Guard::TryAllocWith;
         const bool typedRequest = p.scalars && (block.guard == Guard::TryAllocWith || block.guard == Guard::Replace);
         if (signature) {
             const bool admittedTerm = returns || (entryComposition && p.factsSlot && block.guard == Guard::Compare &&
+                block.successors.size() == 2) || (entryComposition && p.factsSlot && block.guard == Guard::ResizeChild &&
                 block.successors.size() == 2) || (exportComposition && (block.guard == Guard::Query ||
                 block.guard == Guard::Compare || (sized && block.successors.size() == 2 && block.slot < p.slots.size() &&
                 p.slots[block.slot].kind == Kind::Owner && block.extent < p.slots.size() &&
@@ -2131,9 +2209,10 @@ Result checkInstructionForms(const Program& p) {
                 [&](unsigned target) { return target >= p.blocks.size(); }))
             return {"CR900", "invalid function successor", block.line};
         if ((block.guard == Guard::None && block.slot) || (!hasAllocator && block.allocator) ||
-            (!replacement && block.destination) || (!sized && !replacement && block.extent))
+            (!replacement && !childResize && block.destination) || (!sized && !replacement && !childResize && block.extent) ||
+            (!childResize && block.request))
             return {"CR900", "operand outside terminator schema", block.line};
-        if (block.guard < Guard::None || block.guard > Guard::Compare ||
+        if (block.guard < Guard::None || block.guard > Guard::ResizeChild ||
             (block.resizeFailure != ResizeFailure::Preserve &&
              !(block.guard == Guard::Resize && block.resizeFailure == ResizeFailure::Consume)) ||
             (block.positiveRequest && !(block.guard == Guard::TryAllocWith && block.byteTerm)))
@@ -2416,6 +2495,13 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             return current.call ? current.call->places.at(formal) : formal;
         };
         const auto& sourceBlock = p.blocks[index];
+        // M3 (Lean evaluateEffects): while a child replacement is pending, a block may only install
+        // it, re-relate the extent member and compute scalars.
+        if (resizesChild(p) && current.pending && current.cursor == 0 &&
+            std::any_of(sourceBlock.instructions.begin(), sourceBlock.instructions.end(),
+                        [](const Instruction& i) { return !pendingAllows(i.op); }))
+            return explain({"CR003", "operation outside the replacement sequence while a child replacement is pending",
+                            sourceBlock.line}, witness);
         bool dispatched = false;
         for (unsigned ordinal = current.cursor; ordinal < sourceBlock.instructions.size(); ++ordinal) {
             auto i = sourceBlock.instructions[ordinal];
@@ -2544,7 +2630,8 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                 if (!vacant(state[n])) return explain({"CR004", p.slots[n].name + " remains live at return"},witness);
         }
         const bool creates = block.guard == Guard::TryAlloc || block.guard == Guard::TryAllocWith || block.guard == Guard::TryAllocSized;
-        if (p.aggregate && block.guard != Guard::None && block.guard != Guard::Query && block.guard != Guard::Compare) {
+        if (p.aggregate && block.guard != Guard::None && block.guard != Guard::Query && block.guard != Guard::Compare &&
+            block.guard != Guard::ResizeChild) {
             auto access = fieldAccess(*p.aggregate, state, slot, block.line);
             if (!access.code.empty()) return explain(std::move(access), witness);
         }
@@ -2592,6 +2679,42 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                 return explain({"CR008", "positive replacement cannot request zero bytes", block.line}, witness);
             if (current.extents[slot] == unknownExtent || extentValue(p, current, block.extent) == unknownExtent)
                 return explain({"CR008", "unestablished replacement extent", block.line}, witness);
+        }
+        // M3 (Lean resizeChildAdmitted, resizeChildStores): the child is the receiver's live child,
+        // installed in the record lifetime at its member and related to its extent member, with no
+        // replacement pending; `old` denotes exactly the symbol that member holds; the allocator
+        // designates the child's instance; the result is vacant; neither is lent; and the request is
+        // established positive by the path facts. The replacement captures the request's symbol.
+        unsigned resizeInstance = 0;
+        int resizeKey = unknownExtent;
+        if (block.guard == Guard::ResizeChild) {
+            const auto& e = *p.entryRecord;
+            const auto& c = *e.child;
+            const auto root = current.allocations.find(e.root);
+            const auto child = current.allocations.find(slot);
+            const auto& field = p.ownedFields.at(slot);
+            if (current.pending)
+                return explain({"CR008", "child resize while a replacement is pending", block.line}, witness);
+            if (root == current.allocations.end() || child == current.allocations.end() ||
+                child->second.installed != std::make_tuple(root->second.incarnation, field.first, field.second) ||
+                child->second.related != std::make_optional(std::make_pair(root->second.incarnation, c.cap)))
+                return explain({"CR008", "resized child is not the receiver's installed, related child", block.line}, witness);
+            const auto held = root->second.symbols.find(c.cap);
+            if (current.extents[block.extent] == unknownExtent || held == root->second.symbols.end() ||
+                root->second.cells.count(c.cap) || static_cast<int>(held->second) != current.extents[block.extent])
+                return explain({"CR008", "old extent is not the child's captured extent", block.line}, witness);
+            const int family = state[slot] - firstAllocatorTag;
+            if (family < 0 || state[slot] >= firstParkedTag ||
+                designated(current, block.allocator) != std::optional<unsigned>(static_cast<unsigned>(family)))
+                return explain({"CR006", "child resize requires the allocator designating the child's instance", block.line}, witness);
+            if (!vacant(state[destination]) || borrowed(state, slot) || borrowed(state, destination))
+                return explain({"CR003", "child resize conflicts with an occupied result or live loan", block.line}, witness);
+            resizeInstance = static_cast<unsigned>(family);
+            resizeKey = current.extents[block.request];
+            const auto rk = operandRow(p, current, {true, block.request});
+            const auto goal = rk ? rowSub(rowConst(p, 1), *rk) : std::nullopt;
+            if (resizeKey == unknownExtent || !goal || !pathEntails(p, current, *goal))
+                return explain({"CR008", "requested extent not established positive", block.line}, witness);
         }
         // A sized acquisition captures the instance named by its operand. In the
         // instance profile the preceding allocator_require has checked that the
@@ -2744,6 +2867,30 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                     out.bindings[destination] = allocatorTag(block.allocator);
                     out.extents[destination] = static_cast<int>(block.extent);
                     out.prefixes[destination] = live ? std::min(*current.prefixes[slot],size) : 0;
+                } else {
+                    out.bindings[destination] = knownNull;
+                    out.extents[destination] = unknownExtent;
+                    out.prefixes[destination].reset();
+                }
+            }
+            if (block.guard == Guard::ResizeChild) {
+                auto& out = next.second;
+                if (edge == 0) {
+                    const auto root = current.allocations.at(p.entryRecord->root).incarnation;
+                    const auto retired = current.allocations.at(slot).incarnation;
+                    out.allocations.erase(slot);
+                    retireViews(out.bindings, slot);
+                    out.bindings[slot] = empty;
+                    out.extents[slot] = unknownExtent;
+                    out.prefixes[slot].reset();
+                    AllocationRecord record{resizeInstance, 0, std::nullopt, {}};
+                    record.entryExtent = true;  // the captured extent is the request's symbol
+                    record.incarnation = out.nextIncarnation++;
+                    out.pending = PendingReplacement{root, slot, retired, record.incarnation, resizeInstance};
+                    out.allocations[destination] = std::move(record);
+                    out.bindings[destination] = allocatorTag(resizeInstance);
+                    out.extents[destination] = resizeKey;
+                    out.prefixes[destination] = 0;
                 } else {
                     out.bindings[destination] = knownNull;
                     out.extents[destination] = unknownExtent;
@@ -3486,6 +3633,9 @@ std::string dump(const Program& p) {
             else if (block.guard == Guard::Resize)
                 out << "  try_resize " << block.slot << ' ' << block.destination << ' ' << block.allocator << ' '
                     << block.extent << (block.resizeFailure == ResizeFailure::Consume ? " consume" : " preserve");
+            else if (block.guard == Guard::ResizeChild)
+                out << "  resize_child " << block.slot << ' ' << block.destination << ' ' << block.allocator << ' '
+                    << block.extent << ' ' << block.request;
             else if (block.guard == Guard::Replace)
                 out << "  try_replace " << block.slot << ' ' << block.destination << ' ' << block.allocator << ' ' << block.extent;
             else if (block.guard == Guard::TryAllocSized)

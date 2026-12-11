@@ -545,6 +545,18 @@ Result parse(std::istream &stream, Program &output) {
       block.resizeFailure = w[5] == "preserve" ? ResizeFailure::Preserve : ResizeFailure::Consume;
       block.successors = {yes,no};
       terminated = true;
+    } else if (w[0] == "resize_child") {
+      // M3: resize_child CHILD TMP ALLOC OLD NEW @L yes no
+      auto& block = parsed.blocks.back();
+      unsigned yes, no;
+      if (w.size() != 9 || !number(w[1], block.slot) || !number(w[2], block.destination) ||
+          !number(w[3], block.allocator) || !number(w[4], block.extent) || !number(w[5], block.request) ||
+          w[6].front() != '@' || !number(std::string_view(w[6]).substr(1), block.line) ||
+          !number(w[7],yes) || !number(w[8],no))
+        return bad();
+      block.guard = Guard::ResizeChild;
+      block.successors = {yes,no};
+      terminated = true;
     } else if (w[0] == "try_replace") {
       auto& block = parsed.blocks.back();
       unsigned yes, no;

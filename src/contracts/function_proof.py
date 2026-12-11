@@ -114,7 +114,7 @@ private theorem certificate : SatisfiesSharedReturn pg spec := by
             lines.extend([f"apply CheckedPath.step (next := ⟨{dest},{len(visited)},s,h,[],invocation⟩)",
                           "· exact ⟨_,rfl,rfl⟩",
                           "· rfl" if len(targets) == 1 else
-                          "· simp [allNextPoints, evaluateEffects, pg, spec, successors, fieldAccess, binding, "
+                          "· simp [allNextPoints, evaluateEffects, Program.resizesChild, pg, spec, successors, fieldAccess, binding, "
                           + ("live, " if present else "") +
                           "guard, AllocationHistory.afterEdge, List.zipIdx, List.foldlM]"])
             pc = dest
@@ -137,17 +137,17 @@ have step : executeInstruction pg ⟨s,h,[],{key},{visit},{pc},invocation⟩ (.r
   simp [executeInstruction,scalarResult,resourceTransition,applyWithHistory,readStampedField,
         binding,ha,load,observed,AllocationHistory.afterEffect,guard,captured,f]
 have eval : evaluateEffects pg ⟨{pc},{visit},s,h,[],invocation⟩ [.readField {slot} spec.field] = some f := by
-  simpa [evaluateEffects,pg,List.foldlM] using step
+  simpa [evaluateEffects,Program.resizesChild,pg,List.foldlM] using step
 let expr := CInt.Expr.input ty {key}
 let out : ReturnEvidence := ⟨expr,[.instruction captured],v⟩
 apply CheckedPath.done (frame := f) (result := out)
 · exact ⟨_,rfl,rfl⟩
-· simp [evaluateReturnAt,pg,evaluateEffects,List.foldlM] at eval ⊢
+· simp [evaluateReturnAt,pg,evaluateEffects,Program.resizesChild,List.foldlM] at eval ⊢
   rw [eval]
   simp [expr,out,CInt.eval,returnEnvironment,executedOperand,f,captured,tyEq,tyEq ▸ fits,CInt.Expr.inputs,guard,List.lookup]
   simp [show (ty == ty) = true by rfl,tyEq,guard]
 · exact ⟨rfl,rfl,captured,alloc,rfl,ha,rfl,rfl,rfl⟩
-· simp [allNextPoints,pg,evaluateEffects,List.foldlM] at eval ⊢
+· simp [allNextPoints,pg,evaluateEffects,Program.resizesChild,List.foldlM] at eval ⊢
   rw [eval]
   simp [successors]""".splitlines())
         source += "".join(pad + line + "\n" for line in lines)

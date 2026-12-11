@@ -34,7 +34,7 @@ theorem cert (g : Shape) (fields : List (OwnedProjection × CRust.Slot)) (b : Ch
         some (code g fields b) ∧
     OutcomePath .void (code g fields b) [] (fun _ => True) (childReleasePost s h b.child invocation 0)
       ⟨0,0,s,h,[],invocation⟩ := by
-  exact ⟨rfl,childReleaseReturn requires rfl⟩
+  exact ⟨rfl,childReleaseReturn requires rfl rfl⟩
 
 private def shape : Shape := ⟨0,some 3,[1]⟩
 private def evidence : AllocationEvidence := ⟨3,$extent,some $alignment⟩

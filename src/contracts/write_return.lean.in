@@ -18,7 +18,7 @@ theorem cert : SatisfiesWriteReturn graph 0 $ordinal place := by
     ⟨[.defineScalar (.literal place.ty z),.storeMember arg place 0],.ret $exit⟩,
     ⟨[],.ret .plain⟩]}
   refine ⟨code,by rfl,?_⟩
-  apply scalarStoreReturn (pc := 0) (p := code) (entry := ?_) fits rfl rfl
+  apply scalarStoreReturn (pc := 0) (p := code) (entry := ?_) (legacy := rfl) fits rfl rfl
   exact ⟨incoming.valid,incoming.permission,incoming.write,incoming.storage⟩
 private def acquisition : Program :=
   {graph with

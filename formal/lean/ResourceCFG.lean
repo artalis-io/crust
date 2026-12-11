@@ -541,6 +541,9 @@ inductive Term
   -- A sized acquisition whose size is a scalar local: the allocation is keyed by
   -- the immutable symbol the local denotes when executed.
   | createValue (dst allocator value yes no : Nat) (destination : Option (Slot × OwnedProjection) := none)
+  -- M3: a borrowed receiver's owned child resized through its allocator instance: `old` holds the
+  -- child's captured extent, `new` the requested (positive) extent, which the replacement captures.
+  | resizeChild (child tmp allocator old new yes no : Nat)
   deriving DecidableEq, Repr
 structure Block where
   ops : List Effect
@@ -723,6 +726,10 @@ def Program.scalarEvals (p : Program) : List (Nat × Nat) :=
   p.blocks.zipIdx.flatMap fun (b,pc) => b.ops.filterMap fun op => match op with
     | .scalarEval id => some (pc,id)
     | _ => none
+
+-- M3: the program resizes its receiver's child.
+def Program.resizesChild (p : Program) : Bool :=
+  p.blocks.any fun b => match b.term with | .resizeChild .. => true | _ => false
 
 structure Fact where
   pc : Nat
@@ -1581,6 +1588,26 @@ theorem compareTargets_pc (ok : compareTargets p s op l r yes no = some fs) (m :
   obtain ⟨⟨taken,_⟩,_,rfl⟩ := List.mem_map.mp m
   cases taken <;> simp
 
+-- M3: the two stores of a child resize. Success retires the child (its slot vacated) and `t` owns
+-- the replacement, from the same instance, capturing `new`'s symbol as its extent, with no
+-- initialized prefix; failure leaves every binding as it was and `t` null. The request is positive
+-- by the path facts.
+-- The instance of a live owner binding: an entry child (`.owner`) or an installed replacement (`.bytes`).
+def ownerInstance : Option Binding → Option Slot
+  | some (.owner (some i)) | some (.bytes (some i) _ _) => some i
+  | _ => none
+
+def resizeChildStores (p : Program) (s : Store) (c t a old new : Slot) : Option (Store × Store) := do
+  let i ← ownerInstance s[c]?
+  let fs ← p.factsSlot
+  let some (.facts rows) := s[fs]? | none
+  let k ← localSymbol p s new
+  let rk ← operandRow p s (.value new)
+  guard (designated p s a == some i && c != t && (s[t]?).any vacant && permitted s c false &&
+         permitted s t false && p.slots[old]? == some .extent && p.slots[t]? == some .owner &&
+         pathEntails (pathContext p s rows) (rowSub (rowConst p 1) rk))
+  return (((relocate s c none).set c .empty).set t (.bytes (some i) k 0), s.set t .null)
+
 def successors (p : Program) (s : Store) : Term → Option (List Fact)
   | .ret _ | .impossible => none
   | .branchValue _ yes no => some [⟨yes,s⟩,⟨no,s⟩]
@@ -1618,6 +1645,9 @@ def successors (p : Program) (s : Store) : Term → Option (List Fact)
     | _ => none
   | .resize c t a k failure yes no => do
     let (fresh,failed) ← resizeBytes p s c t a k failure
+    return [⟨yes,fresh⟩,⟨no,failed⟩]
+  | .resizeChild c t a old new yes no => do
+    let (fresh,failed) ← resizeChildStores p s c t a old new
     return [⟨yes,fresh⟩,⟨no,failed⟩]
   | .replace c t a x yes no => do
     let (fresh,failed) ← replacement p s c t a x
@@ -2324,6 +2354,21 @@ structure LiveAllocation where
 def LiveAllocation.fields (a : LiveAllocation) : Option ScalarRecord :=
   match a.object with | some (.record r) => some r | _ => none
 
+-- A pending replacement of a borrowed receiver's owned child (M3). A successful `resizeChild`
+-- sets it, naming the receiver lifetime, the child member's slot, the retired child lifetime, the
+-- replacement lifetime and the allocator instance. It is discharged only by storing the
+-- replacement's captured extent into the receiver's extent member once that member's slot holds
+-- exactly the replacement lifetime from exactly that instance (the install, a plain `move`); the
+-- discharge records the installation and the relation. While it is set, only moves, that store and
+-- scalar operations run (`pendingAllows`), and no provider returns (`borrowHoldsReplacing`).
+structure PendingReplacement where
+  receiver : AllocationName
+  child : Slot
+  retired : AllocationName
+  replacement : AllocationName
+  inst : Slot
+  deriving DecidableEq, Repr
+
 structure AllocationHistory where
   next : Nat
   contentEpoch : Nat
@@ -2333,6 +2378,7 @@ structure AllocationHistory where
   -- extent is the value of this member of this record lifetime, until either
   -- operand is written, moved or retired.
   related : Slot → Option (AllocationName × Nat) := fun _ => none
+  pending : Option PendingReplacement := none
 
 namespace AllocationHistory
 variable {h : AllocationHistory} {a : LiveAllocation} {new : Option LiveAllocation}
@@ -2340,7 +2386,7 @@ variable {h : AllocationHistory} {a : LiveAllocation} {new : Option LiveAllocati
 def entry (s : Store) (fields : InitializedFields) : AllocationHistory :=
   ⟨0, 0, fun slot =>
     if (s[slot]?).any owner then some ⟨.incoming slot, (fields slot).map TypedObject.record, none⟩ else none,
-   fun _ => none, fun _ => none⟩
+   fun _ => none, fun _ => none, none⟩
 
 private def set (h : AllocationHistory) (slot : Slot) (a : Option LiveAllocation) :=
   {h with live := fun i => if i = slot then a else h.live i,
@@ -2365,6 +2411,10 @@ def fresh (h : AllocationHistory) (slot : Slot) (evidence : Option AllocationEvi
 
 def retire (h : AllocationHistory) (slot : Slot) := h.set slot none
 
+-- The pending replacement updated; every live, installed and related entry is unchanged.
+def withPending (h : AllocationHistory) (q : Option PendingReplacement) : AllocationHistory :=
+  {h with pending := q}
+
 def move (h : AllocationHistory) (src dst : Slot) := (h.retire src).set dst (h.live src)
 
 -- A generic write has no verified field value. Conservatively forget field
@@ -2380,6 +2430,9 @@ def fieldEnv (h : AllocationHistory) : InitializedFields := fun i => (h.live i).
 
 def Bounded (h : AllocationHistory) : Prop :=
   ∀ i a n, h.live i = some a → a.identity = .created n → n < h.next
+
+-- M3: an entry history has no replacement pending.
+theorem entry_idle (s fields) : (entry s fields).pending = none := rfl
 
 theorem entry_bounded (s fields) : (entry s fields).Bounded := by
   intro i a n found name
@@ -2452,6 +2505,15 @@ def afterEdge (h : AllocationHistory) (p : Program) (outcome : Nat) : Term → A
       if policy = .consume then h.retire old else h
   | .branchValue .. | .present .. | .edges .. | .ret .. | .impossible | .query .. | .compare .. => h
   | .createValue dst _ _ _ _ destination => if outcome = 0 then h.fresh dst none destination else h
+  | .resizeChild c t _ _ _ _ _ =>
+    -- M3: success retires the child lifetime, makes `t`'s fresh, and records the pending replacement.
+    if outcome = 0 then
+      ((h.retire c).fresh t).withPending (do
+        let e ← p.entryRecord
+        let root ← h.live e.root
+        let old ← h.live c
+        return ⟨root.identity, c, old.identity, .created h.next, e.inst⟩)
+    else h
 
 theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect op).Bounded := by
   cases op
@@ -2463,11 +2525,52 @@ theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect o
     | exact move_bounded prior
     | exact forget_bounded prior
 
+theorem withPending_bounded {q} (prior : h.Bounded) : (h.withPending q).Bounded := prior
+
 theorem afterEdge_bounded (prior : h.Bounded) (t : Term) (i) : (h.afterEdge p i t).Bounded := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
-  all_goals first | exact prior | apply fresh_bounded prior |
-    apply fresh_bounded (retire_bounded prior) |
+  all_goals first | exact prior | exact withPending_bounded (fresh_bounded (retire_bounded prior)) |
+    apply fresh_bounded prior | apply fresh_bounded (retire_bounded prior) |
     split <;> first | exact prior | apply retire_bounded prior
+
+-- M3: failure leaves the history exactly as it was.
+theorem resizeChild_failure_history (h : AllocationHistory) (p c t a old new yes no) :
+    h.afterEdge p 1 (.resizeChild c t a old new yes no) = h := by
+  simp [afterEdge]
+
+-- M3: success retires the child's lifetime and gives the temporary a fresh one (distinct from
+-- every lifetime live before, the retired child's included), with no initialized object, and
+-- records the pending replacement naming the receiver, the child, the retired and the
+-- replacement lifetimes and the receiver's instance. Freshness is that of the lifetime supply,
+-- independent of any numerical address.
+theorem resizeChild_success_history {h : AllocationHistory} {p c t a old new yes no}
+    (prior : h.Bounded) (ct : c ≠ t) :
+    let h' := h.afterEdge p 0 (.resizeChild c t a old new yes no)
+    h'.live c = none ∧ (∃ x, h'.live t = some x ∧ x.identity = .created h.next ∧ x.object = none) ∧
+    (∀ i y, h.live i = some y → y.identity ≠ .created h.next) ∧ h'.next = h.next + 1 ∧
+    (∀ pr, h'.pending = some pr → ∃ e root old, p.entryRecord = some e ∧ h.live e.root = some root ∧
+      h.live c = some old ∧ pr = ⟨root.identity, c, old.identity, .created h.next, e.inst⟩) := by
+  refine ⟨?_,?_,fun i y hy => fresh_distinct prior hy,?_,?_⟩
+  · simp [afterEdge, withPending, fresh, retire, set, ct]
+  · exact ⟨⟨.created h.next, none, none⟩, by simp [afterEdge, withPending, fresh, retire, set], rfl, rfl⟩
+  · simp [afterEdge, withPending, fresh, retire, set]
+  · intro pr hp
+    simp only [afterEdge, if_true, withPending, bind, Option.bind_eq_some, pure, Option.some.injEq] at hp
+    obtain ⟨e,he,root,hr,old,ho,rfl⟩ := hp
+    exact ⟨e,root,old,he,hr,ho,rfl⟩
+
+-- Every terminator but a child resize keeps the pending replacement.
+theorem afterEdge_pending_other (h : AllocationHistory) (p : Program) (i : Nat) (t : Term)
+    (other : ∀ c t' a o n y z, t ≠ .resizeChild c t' a o n y z) : (h.afterEdge p i t).pending = h.pending := by
+  cases t
+  case resizeChild => exact absurd rfl (other _ _ _ _ _ _ _)
+  all_goals by_cases zero : i = 0 <;> simp only [afterEdge, zero, if_true, if_false]
+  all_goals (try split) <;> rfl
+
+-- Every effect's history keeps the pending replacement; only a value store's bookkeeping
+-- (the discharge) changes it.
+theorem afterEffect_pending (h : AllocationHistory) (op : Effect) : (h.afterEffect op).pending = h.pending := by
+  cases op <;> (try cases ‹Bool›) <;> rfl
 
 end AllocationHistory
 
@@ -2581,6 +2684,7 @@ theorem AllocationHistory.unique_edge (u : h.Unique) (bound : h.Bounded) (t : Te
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
   all_goals first | exact u | exact unique_fresh u bound |
     exact unique_fresh (unique_retire u) (retire_bounded bound) |
+    exact (unique_fresh (unique_retire u) (retire_bounded bound) : ((h.retire _).fresh _ none none).Unique) |
     split <;> first | exact u | exact unique_retire u
 
 -- Once a retired name is absent from every live slot, future creations
@@ -2642,8 +2746,9 @@ theorem AllocationHistory.retired_effect (expired : h.Retired name) (op : Effect
 theorem AllocationHistory.retired_edge (expired : h.Retired name) (t : Term) (i) :
     (h.afterEdge p i t).Retired name := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
-  all_goals first | exact expired | apply retired_fresh expired |
-    apply retired_fresh (retired_drop expired) |
+  all_goals first | exact expired |
+    exact (retired_fresh (retired_drop expired) : ((h.retire _).fresh _ none none).Retired _) |
+    apply retired_fresh expired | apply retired_fresh (retired_drop expired) |
     split <;> first | exact expired | apply retired_drop expired
 
 theorem AllocationHistory.retiring_unique {h : AllocationHistory} (bound : h.Bounded)
@@ -3051,6 +3156,28 @@ private def checkBoundRelease (p : Program) (f : BlockValues) (src : Slot) (via 
     child.identity == b.childLifetime && child.evidence == some b.allocation &&
     hasProjectedRelease p f.store src via)
 
+-- M3: a value store's relation, installation and pending entries. With no replacement pending,
+-- those of `h` unchanged. With one pending, only its discharge: the install (a plain move) has put
+-- exactly the replacement lifetime, from exactly the recorded instance, into the child member's
+-- slot, and its captured extent is stored into the receiver's extent member. The discharge records
+-- that installation and relation and clears the pending replacement.
+def storeValueBookkeeping (p : Program) (f : BlockValues) (h : AllocationHistory) (backing member k : Slot) :
+    Option ((Slot → Option (AllocationName × Nat)) ×
+            (Slot → Option (AllocationName × OwnedProjection × AllocationName)) × Option PendingReplacement) :=
+  match f.history.pending with
+  | none => some (h.related, h.installed, h.pending)
+  | some pr => do
+    let e ← p.entryRecord
+    let c ← e.child
+    let live ← f.history.live pr.child
+    let (proj,_) ← p.ownedProjections.find? (·.2 == pr.child)
+    let some (.bytes (some i) key _) := f.store[pr.child]? | none
+    guard (c.slot == pr.child && member == c.cap && backing == e.root && key == k &&
+           decide (live.identity = pr.replacement) && i == pr.inst)
+    return (fun j => if j = pr.child then some (pr.receiver, member) else h.related j,
+            fun j => if j = pr.child then some (pr.receiver, proj, pr.replacement) else h.installed j,
+            none)
+
 def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option AllocationHistory :=
   match op with
   | .storeRoot slot receiver field ty align rhs =>
@@ -3070,7 +3197,9 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
   | .storeValue slot record member v => do
     let (r,k) ← storeValueRecord p f slot record member v
     let backing := writeBacking f.store slot
-    return relateExtent p f.store (storeHistory f.history backing member r) backing record member k
+    let h := relateExtent p f.store (storeHistory f.history backing member r) backing record member k
+    let (rel, inst, pend) ← storeValueBookkeeping p f h backing member k
+    return {h with related := rel, installed := inst, pending := pend}
   | .storeFunction slot record member id =>
     (storeFunctionRecord p f slot record member id).map (installRecord f.history (writeBacking f.store slot))
   | .destroy src via => do
@@ -3167,7 +3296,8 @@ private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory
   | .storeDescriptor slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | .storeFunction slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | .storeValue slot _ member _ =>
-    ∃ record rel, h = {storeHistory f.history (writeBacking f.store slot) member record with related := rel}
+    ∃ record rel inst pend, h = {storeHistory f.history (writeBacking f.store slot) member record with
+      related := rel, installed := inst, pending := pend}
   | other => h = f.history.afterEffect other
 
 -- A value store's history is the member store's, with only the relation updated.
@@ -3187,11 +3317,12 @@ private theorem resourceTransition_projects (ran : resourceTransition p f e = so
   cases e
   case storeValue owner record member v =>
     simp only [executionHistory,bind,Option.bind_eq_some] at hist
-    obtain ⟨⟨r,k⟩,_,eq⟩ := hist
-    obtain ⟨rel,hrel⟩ := relateExtent_form p f.store (storeHistory f.history (writeBacking f.store owner) member r)
+    obtain ⟨⟨r,k⟩,_,rest⟩ := hist
+    obtain ⟨⟨rel,inst,pend⟩,_,eq⟩ := rest
+    obtain ⟨rel0,hrel⟩ := relateExtent_form p f.store (storeHistory f.history (writeBacking f.store owner) member r)
       (writeBacking f.store owner) record member k
     simp only [pure,Option.some.injEq] at eq
-    exact ⟨r,rel,by rw [← eq, hrel]⟩
+    exact ⟨r,rel,inst,pend,by rw [← eq, hrel]⟩
   all_goals simp [executionHistory] at hist
   all_goals first | exact hist.symm | exact ⟨hist.choose,hist.choose_spec.2.symm⟩ |
     obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp hist; exact (Option.some.inj eq).symm |
@@ -3386,11 +3517,28 @@ structure ExecutionPoint where
 def definitionBase (blocks : List Block) (pc : Nat) : Nat :=
   ((blocks.take pc).map (fun b => b.ops.length)).sum
 
+-- M3: while a child replacement is pending, a block of a program that resizes its child may only
+-- install it, re-relate the extent member, and compute scalars: no loan, load, other store,
+-- release, move or call. A program that does not resize its child is evaluated exactly as before.
+def pendingAllows : Effect → Bool
+  | .move .. | .storeValue .. | .valueArith .. | .valueScale .. | .valueSet .. | .defineScalar _ => true
+  | _ => false
+
 def evaluateEffects (p : Program) (point : ExecutionPoint) (ops : List Effect) :=
+  if p.resizesChild && point.history.pending.isSome && !ops.all pendingAllows then none else
   ops.foldlM (fun (frame : BlockValues) op =>
     executeInstruction p frame op)
     ⟨point.store,point.history,point.definitions.filter (fun defn => defn.2.pc != point.pc),
      definitionBase p.blocks point.pc,point.visit,point.pc,point.invocation⟩
+
+theorem evaluateEffects_fold {p point ops f} (h : evaluateEffects p point ops = some f) :
+    ops.foldlM (fun (frame : BlockValues) op => executeInstruction p frame op)
+      ⟨point.store,point.history,point.definitions.filter (fun defn => defn.2.pc != point.pc),
+       definitionBase p.blocks point.pc,point.visit,point.pc,point.invocation⟩ = some f := by
+  unfold evaluateEffects at h
+  split at h
+  · exact Option.noConfusion h
+  · exact h
 
 private theorem observed_fold (p : Program) (ops : List Effect) (frame after : BlockValues)
     (ok : ops.foldlM (fun (f : BlockValues) op =>
@@ -3407,12 +3555,34 @@ private theorem observed_fold (p : Program) (ops : List Effect) (frame after : B
 
 -- The resource-only projection admits both edges. Invocation execution narrows
 -- this set using the actual definition in the current frame.
+-- M3: the history conditions of a child resize. The child is the premised child of an exclusive
+-- receiver, live, installed in the receiver's record lifetime at its member and related to the
+-- extent member, no replacement is pending, and `old` denotes exactly the symbol that member holds:
+-- the child's captured extent.
+def resizeChildConditions (p : Program) (f : BlockValues) (c old : Slot) : Option Bool := do
+    let e ← p.entryRecord
+    let ch ← e.child
+    let root ← f.history.live e.root
+    let live ← f.history.live c
+    let (proj,_) ← p.ownedProjections.find? (·.2 == c)
+    let fields ← root.fields
+    let kOld ← localSymbol p f.store old
+    return (ch.slot == c && decide (p.receiver = some .exclusive) && f.history.pending.isNone &&
+      decide (f.history.installed c = some (root.identity, proj, live.identity)) &&
+      decide (f.history.related c = some (root.identity, ch.cap)) &&
+      decide (fields.cells[ch.cap]? = some (some (.symbol kOld))))
+
+def resizeChildAdmitted (p : Program) (f : BlockValues) (c old : Slot) : Bool :=
+  (resizeChildConditions p f c old).getD false
+
 def frameTargets (p : Program) (f : BlockValues) : Term → Option (List Fact)
   | .branchValue id yes no => do
     let sig ← p.scalarSignature
     let d ← executedOperand f id
     guard (d.value.ty == sig.result && CInt.fits sig.result d.value.z)
     return [⟨if d.value.z == 0 then no else yes,f.store⟩]
+  | .resizeChild c t a old new yes no =>
+    if resizeChildAdmitted p f c old then successors p f.store (.resizeChild c t a old new yes no) else none
   | t => successors p f.store t
 
 private theorem frameTargets_project {p f t ns n} (ok : frameTargets p f t = some ns)
@@ -3425,7 +3595,160 @@ private theorem frameTargets_project {p f t ns n} (ok : frameTargets p f t = som
     simp only [List.mem_singleton] at member
     subst n
     by_cases h : d.value.z = 0 <;> simp [successors,h]
+  | resizeChild c t a old new yes no =>
+    by_cases adm : resizeChildAdmitted p f c old = true
+    · simp only [frameTargets, adm, if_true] at ok
+      exact ⟨_,ok,member⟩
+    · simp [frameTargets, adm] at ok
   | _ => exact ⟨_,ok,member⟩
+
+
+-- M3 (receiver child reallocation): the store, frame, window and discharge guarantees.
+theorem resizeChild_outcomes {p s c t a old new fresh failed}
+    (run : resizeChildStores p s c t a old new = some (fresh,failed)) :
+    ∃ i k fs rows rk, ownerInstance s[c]? = some i ∧ designated p s a = some i ∧
+      localSymbol p s new = some k ∧ c ≠ t ∧ (s[t]?).any vacant = true ∧
+      permitted s c false = true ∧ permitted s t false = true ∧
+      p.slots[old]? = some .extent ∧ p.slots[t]? = some .owner ∧
+      p.factsSlot = some fs ∧ s[fs]? = some (.facts rows) ∧ operandRow p s (.value new) = some rk ∧
+      pathEntails (pathContext p s rows) (rowSub (rowConst p 1) rk) = true ∧
+      fresh = ((relocate s c none).set c .empty).set t (.bytes (some i) k 0) ∧ failed = s.set t .null := by
+  unfold resizeChildStores at run
+  simp only [bind,Option.bind_eq_some] at run
+  obtain ⟨i,hc,run⟩ := run
+  · obtain ⟨fs,hfs,rest⟩ := run
+    split at rest
+    · rename_i rows hrows
+      simp only [Option.bind_eq_some] at rest
+      obtain ⟨k,hk,rk,hrk,_,g,done⟩ := rest
+      simp only [guard,failure] at g
+      split at g
+      · rename_i cond
+        simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at cond
+        obtain ⟨⟨⟨⟨⟨⟨⟨da,ct⟩,vt⟩,pc⟩,pt⟩,so⟩,st⟩,pe⟩ := cond
+        simp only [pure,Option.some.injEq,Prod.mk.injEq] at done
+        exact ⟨i,k,fs,rows,rk,hc,da,hk,ct,vt,pc,pt,so,st,hfs,hrows,hrk,pe,done.1.symm,done.2.symm⟩
+      · simp at g
+    · simp at rest
+
+-- Failure leaves every binding other than the temporary exactly as it was.
+theorem resizeChild_failure_preserves {p s c t a old new fresh failed}
+    (run : resizeChildStores p s c t a old new = some (fresh,failed)) (j : Slot) (other : j ≠ t) :
+    failed[j]? = s[j]? := by
+  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,eq⟩ := resizeChild_outcomes run
+  subst eq
+  exact List.getElem?_set_ne (Ne.symm other)
+
+-- The frame admits a child resize only under its history conditions, then as the store does.
+theorem resizeChild_frame {p f c t a old new yes no fs}
+    (ok : frameTargets p f (.resizeChild c t a old new yes no) = some fs) :
+    resizeChildAdmitted p f c old = true ∧ successors p f.store (.resizeChild c t a old new yes no) = some fs := by
+  by_cases adm : resizeChildAdmitted p f c old = true
+  · simp only [frameTargets, adm, if_true] at ok
+    exact ⟨adm, ok⟩
+  · simp [frameTargets, adm] at ok
+
+-- What admission establishes: an exclusive receiver's premised child, no replacement pending, the
+-- child's current lifetime installed at its member and related to the extent member, and `old`
+-- denoting exactly the symbol that extent member holds (the child's captured extent).
+theorem resizeChild_admitted {p f c old} (adm : resizeChildAdmitted p f c old = true) :
+    ∃ e ch root live proj fields kOld, p.entryRecord = some e ∧ e.child = some ch ∧ ch.slot = c ∧
+      p.receiver = some .exclusive ∧ f.history.pending = none ∧
+      f.history.live e.root = some root ∧ f.history.live c = some live ∧
+      (∃ z, p.ownedProjections.find? (·.2 == c) = some (proj,z)) ∧
+      root.fields = some fields ∧ localSymbol p f.store old = some kOld ∧
+      f.history.installed c = some (root.identity, proj, live.identity) ∧
+      f.history.related c = some (root.identity, ch.cap) ∧
+      fields.cells[ch.cap]? = some (some (.symbol kOld)) := by
+  unfold resizeChildAdmitted resizeChildConditions at adm
+  cases he : p.entryRecord with
+  | none => simp [he] at adm
+  | some e =>
+  cases hc : e.child with
+  | none => simp [he,hc] at adm
+  | some ch =>
+  cases hr : f.history.live e.root with
+  | none => simp [he,hc,hr] at adm
+  | some root =>
+  cases hl : f.history.live c with
+  | none => simp [he,hc,hr,hl] at adm
+  | some live =>
+  cases hp : p.ownedProjections.find? (·.2 == c) with
+  | none => simp [he,hc,hr,hl,hp] at adm
+  | some pz =>
+  obtain ⟨proj,z⟩ := pz
+  cases hf : root.fields with
+  | none => simp [he,hc,hr,hl,hp,hf] at adm
+  | some fields =>
+  cases hk : localSymbol p f.store old with
+  | none => simp [he,hc,hr,hl,hp,hf,hk] at adm
+  | some kOld =>
+  simp [he,hc,hr,hl,hp,hf,hk,Option.isNone_iff_eq_none] at adm
+  obtain ⟨⟨⟨⟨⟨h1,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩ := adm
+  refine ⟨e,ch,root,live,proj,fields,kOld,?_,?_,?_,?_,?_,?_,?_,⟨z,?_⟩,?_,?_,?_,?_,?_⟩
+  all_goals first | rfl | assumption
+
+-- While a replacement is pending, a block containing any effect other than a move, a value store
+-- or a scalar computation is not executed.
+theorem pending_window {p point ops} (resizes : p.resizesChild = true) (pend : point.history.pending.isSome = true)
+    (op : Effect) (mem : op ∈ ops) (outside : pendingAllows op = false) :
+    evaluateEffects p point ops = none := by
+  unfold evaluateEffects
+  have : ops.all pendingAllows = false := by
+    cases h : ops.all pendingAllows
+    · rfl
+    · have := (List.all_eq_true.mp h) op mem
+      rw [outside] at this
+      exact Bool.noConfusion this
+  simp [resizes,pend,this]
+
+-- The discharge: with a replacement pending, a value store's bookkeeping succeeds only for its
+-- captured extent stored into the receiver's extent member while the child member's slot holds
+-- exactly the replacement lifetime from exactly the recorded instance; it then records the
+-- installation and the relation, and clears the pending replacement.
+theorem discharge {p f h backing member k rel inst pend pr}
+    (pending : f.history.pending = some pr)
+    (ok : storeValueBookkeeping p f h backing member k = some (rel,inst,pend)) :
+    pend = none ∧ ∃ e c live proj z i n, p.entryRecord = some e ∧ e.child = some c ∧ c.slot = pr.child ∧
+      member = c.cap ∧ backing = e.root ∧ f.history.live pr.child = some live ∧
+      live.identity = pr.replacement ∧ p.ownedProjections.find? (·.2 == pr.child) = some (proj,z) ∧
+      f.store[pr.child]? = some (.bytes (some i) k n) ∧ i = pr.inst ∧
+      rel pr.child = some (pr.receiver, member) ∧ inst pr.child = some (pr.receiver, proj, pr.replacement) ∧
+      (∀ j, j ≠ pr.child → rel j = h.related j ∧ inst j = h.installed j) := by
+  unfold storeValueBookkeeping at ok
+  rw [pending] at ok
+  simp only [bind,Option.bind_eq_some] at ok
+  obtain ⟨e,he,c,hc,live,hl,⟨proj,z⟩,hp,rest⟩ := ok
+  split at rest
+  · rename_i i key n hs
+    simp only [Option.bind_eq_some] at rest
+    obtain ⟨_,g,done⟩ := rest
+    simp only [guard,failure] at g
+    split at g
+    · rename_i cond
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at cond
+      obtain ⟨⟨⟨⟨⟨h1,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩ := cond
+      subst h4
+      simp only [pure,Option.some.injEq,Prod.mk.injEq] at done
+      obtain ⟨r1,r2,r3⟩ := done
+      subst r1 r2 r3
+      refine ⟨rfl,e,c,live,proj,z,i,n,he,hc,h1,h2,h3,hl,h5,hp,hs,h6,by simp,by simp,?_⟩
+      intro j ne; simp [ne]
+    · simp at g
+  · simp at rest
+
+-- With no replacement pending, a value store's relation and installation are as before M3.
+theorem bookkeeping_idle {p f h backing member k} (idle : f.history.pending = none) :
+    storeValueBookkeeping p f h backing member k = some (h.related, h.installed, h.pending) := by
+  simp [storeValueBookkeeping, idle]
+
+-- The positive request: the path facts entail `new ≥ 1` at the resize.
+theorem resizeChild_positive {p s c t a old new fresh failed}
+    (run : resizeChildStores p s c t a old new = some (fresh,failed)) :
+    ∃ fs rows rk, p.factsSlot = some fs ∧ s[fs]? = some (.facts rows) ∧
+      operandRow p s (.value new) = some rk ∧ pathEntails (pathContext p s rows) (rowSub (rowConst p 1) rk) = true := by
+  obtain ⟨_,_,fs,rows,rk,_,_,_,_,_,_,_,_,_,hfs,hrows,hrk,pe,_⟩ := resizeChild_outcomes run
+  exact ⟨fs,rows,rk,hfs,hrows,hrk,pe⟩
 
 def nextPoint (p : Program) (point : ExecutionPoint) (outcome : Nat) : Option ExecutionPoint := do
   let block ← p.blocks[point.pc]?
@@ -3449,7 +3772,7 @@ theorem nextPoint_resource_edge {p point i after}
     cases hf : evaluateEffects p point block.ops with
     | none => simp [nextPoint, hb, hf] at ok
     | some f =>
-      have effects := observed_fold p block.ops _ _ hf
+      have effects := observed_fold p block.ops _ _ (evaluateEffects_fold hf)
       cases ht : frameTargets p f block.term with
       | none => simp [nextPoint, hb, hf, successorWithHistory, ht] at ok
       | some targets =>
@@ -3808,7 +4131,8 @@ theorem nextPoint_history {p point i after} (inv : AllocationHistory → Prop)
   simp only [bind,Option.bind_eq_some] at ok
   obtain ⟨b,_,fr,run,_,_,_,_,last⟩ := ok
   cases last
-  exact onEdge _ _ _ (updates_preserved p b.ops _ _ inv onEffect initial run)
+  exact onEdge _ _ _ (updates_preserved p b.ops _ _ inv onEffect initial (evaluateEffects_fold run))
+
 
 private theorem install_live (got : (installObject h slot object).live i = some a) :
     ∃ b, h.live i = some b ∧ b.identity = a.identity := by
@@ -3842,7 +4166,109 @@ theorem resource_valid {p f op s h}
   have legacy := And.intro (AllocationHistory.afterEffect_bounded v.1 op)
     (AllocationHistory.unique_effect v.2 v.1 op)
   cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_valid v |
-    obtain ⟨_,_,rfl⟩ := out; exact install_valid v
+    obtain ⟨_,_,rfl⟩ := out; exact install_valid v | obtain ⟨_,_,_,_,rfl⟩ := out; exact install_valid v
+
+-- M3: the history a resource transition records, and that no history but a value store's changes
+-- the pending replacement (constructive: no `Exists.choose`).
+theorem executionHistory_pending {p f e h} (ran : executionHistory p f e = some h)
+    (other : ∀ a b c d, e ≠ .storeValue a b c d) : h.pending = f.history.pending := by
+  cases e
+  case storeValue a b c d => exact False.elim (other a b c d rfl)
+  all_goals simp only [executionHistory, Option.map_eq_some', bind, Option.bind_eq_some, pure,
+    Option.some.injEq] at ran
+  all_goals first
+    | (subst ran; first | rfl | exact AllocationHistory.afterEffect_pending _ _)
+    | (obtain ⟨_,_,rfl⟩ := ran; rfl)
+    | (obtain ⟨_,_,rfl⟩ := ran; exact AllocationHistory.afterEffect_pending _ _)
+    | (obtain ⟨_,_,_,_,rfl⟩ := ran; exact AllocationHistory.afterEffect_pending _ _)
+    | (obtain ⟨_,_,_,_,_,_,rfl⟩ := ran; exact AllocationHistory.afterEffect_pending _ _)
+    | (obtain ⟨_,_,_,_,_,_,_,_,rfl⟩ := ran; exact AllocationHistory.afterEffect_pending _ _)
+    | (rw [← ran]; exact AllocationHistory.afterEffect_pending _ _)
+
+theorem transition_history {p f e s h} (ran : resourceTransition p f e = some (s,h)) :
+    executionHistory p f e = some h := by
+  unfold resourceTransition at ran
+  cases ha : apply p f.store e with
+  | none => rw [ha] at ran; exact absurd ran (by simp [bind,Option.bind])
+  | some n =>
+    rw [ha] at ran
+    cases hx : executionHistory p f e with
+    | none => rw [hx] at ran; exact absurd ran (by simp [bind,Option.bind])
+    | some x =>
+      rw [hx] at ran
+      simp only [bind,Option.bind,pure,Option.some.injEq,Prod.mk.injEq] at ran
+      rw [ran.2]
+
+-- M3: no effect but a value store changes the pending replacement.
+theorem resource_pending {p f e s h} (ran : resourceTransition p f e = some (s,h))
+    (other : ∀ a b c d, e ≠ .storeValue a b c d) : h.pending = f.history.pending :=
+  executionHistory_pending (transition_history ran) other
+
+-- M3, legacy preservation: with no replacement pending, an effect leaves none pending.
+theorem resource_idle {p f e s h} (ran : resourceTransition p f e = some (s,h))
+    (idle : f.history.pending = none) : h.pending = none := by
+  have hist := transition_history ran
+  cases e
+  case storeValue a b c d =>
+    simp only [executionHistory,bind,Option.bind_eq_some] at hist
+    obtain ⟨⟨r,k⟩,_,rest⟩ := hist
+    obtain ⟨⟨rel,inst,pend⟩,bk,eq⟩ := rest
+    rw [bookkeeping_idle idle] at bk
+    simp only [Option.some.injEq, Prod.mk.injEq] at bk
+    obtain ⟨_,_,rfl⟩ := bk
+    simp only [pure,Option.some.injEq] at eq
+    rw [← eq]
+    obtain ⟨rel0,hrel⟩ := relateExtent_form p f.store (storeHistory f.history (writeBacking f.store a) c r)
+      (writeBacking f.store a) b c k
+    rw [hrel]
+    exact idle
+  all_goals exact (executionHistory_pending hist (fun _ _ _ _ h => Effect.noConfusion h)).trans idle
+
+-- A program that does not resize its child never has a replacement pending on any edge from a
+-- point with none pending: the window guard and the discharge are inert for it.
+theorem legacy_idle_edge {p point i after} (legacy : p.resizesChild = false)
+    (idle : point.history.pending = none) (ok : nextPoint p point i = some after) :
+    after.history.pending = none := by
+  unfold nextPoint at ok
+  simp only [bind,Option.bind_eq_some] at ok
+  obtain ⟨b,hb,fr,run,_,_,_,_,last⟩ := ok
+  cases last
+  have mid : fr.history.pending = none :=
+    updates_preserved p b.ops _ _ (fun h => h.pending = none) (fun _ _ _ _ ran i => resource_idle ran i) idle
+      (evaluateEffects_fold run)
+  have other : ∀ c t a o n y z, b.term ≠ .resizeChild c t a o n y z := by
+    intro c t a o n y z eq
+    have : p.resizesChild = true := by
+      unfold Program.resizesChild
+      rw [List.any_eq_true]
+      exact ⟨b, List.mem_of_getElem? hb, by simp [eq]⟩
+    simp [this] at legacy
+  show (fr.history.afterEdge p i b.term).pending = none
+  rw [AllocationHistory.afterEdge_pending_other _ _ _ _ other]
+  exact mid
+
+theorem legacy_reach_idle {p s incoming point} (legacy : p.resizesChild = false)
+    (idle : incoming.pending = none) (reach : InvocationReach p s incoming point) :
+    point.history.pending = none := by
+  induction reach with
+  | start => exact idle
+  | edge _ run ih => exact legacy_idle_edge legacy ih run
+
+-- A program that does not resize its child has its effects evaluated exactly as before M3.
+theorem evaluateEffects_legacy {p point ops} (legacy : p.resizesChild = false) :
+    evaluateEffects p point ops = ops.foldlM (fun (frame : BlockValues) op => executeInstruction p frame op)
+      ⟨point.store,point.history,point.definitions.filter (fun defn => defn.2.pc != point.pc),
+       definitionBase p.blocks point.pc,point.visit,point.pc,point.invocation⟩ := by
+  unfold evaluateEffects
+  simp [legacy]
+
+-- With none pending, a block's effects are evaluated exactly as before M3.
+theorem evaluateEffects_idle {p point ops} (idle : point.history.pending = none) :
+    evaluateEffects p point ops = ops.foldlM (fun (frame : BlockValues) op => executeInstruction p frame op)
+      ⟨point.store,point.history,point.definitions.filter (fun defn => defn.2.pc != point.pc),
+       definitionBase p.blocks point.pc,point.visit,point.pc,point.invocation⟩ := by
+  unfold evaluateEffects
+  simp [idle]
 
 theorem instruction_valid {p f op out} (ran : executeInstruction p f op = some out)
     (v : f.history.Valid) : out.history.Valid := by
@@ -3871,7 +4297,7 @@ theorem nextPoint_stays_retired {p point i after name}
       have out := (resourceTransition_projects ran).2
       have legacy := AllocationHistory.retired_effect old op
       cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_retired old |
-        obtain ⟨_,_,rfl⟩ := out; exact install_retired old)
+        obtain ⟨_,_,rfl⟩ := out; exact install_retired old | obtain ⟨_,_,_,_,rfl⟩ := out; exact install_retired old)
     (fun _ t j old => AllocationHistory.retired_edge old t j) expired ok
 
 
@@ -4339,6 +4765,12 @@ private def parseTerm (p : Program) : List String → Option Term
            p.sizeBits.any ([32,64].contains ·) &&
            p.shape.all fun g => c != g.parent && !(members g).contains t)
     return .resize c t a k failure (← natural yes) (← natural no)
+  | ["resize_child",ch,tmp,via,old,new,loc,yes,no] => do
+    -- M3: a borrowed receiver's child resized through an allocator (validated by entryComposes).
+    let [c,t,a,o,n] ← [ch,tmp,via,old,new].mapM natural | none
+    guard (location loc && c != t && hasKind p c .owner && hasKind p t .owner && hasKind p a .allocator &&
+           hasKind p o .extent && hasKind p n .extent)
+    return .resizeChild c t a o n (← natural yes) (← natural no)
   | ["try_replace",ch,tmp,via,bytes,loc,yes,no] => do
     guard (location loc && p.intent != .construct)
     let c ← natural ch
@@ -4448,6 +4880,11 @@ def entryComposes (p : Program) : Bool :=
       p.blocks.all fun b =>
         (match b.term with
          | .compare _ l r _ _ => p.factsSlot.isSome && operandOk l && operandOk r
+         | .resizeChild c t a old new _ _ =>
+           -- M3: an exclusive receiver's premised child, through an allocator, into a local owner.
+           p.receiver == some .exclusive && p.factsSlot.isSome && e.child.any (·.slot == c) && c != t &&
+           p.slots[t]? == some .owner && p.slots[a]? == some .allocator &&
+           p.slots[old]? == some .extent && p.slots[new]? == some .extent
          | _ => true) &&
         b.ops.all fun op => match op with
           | .valueArith _ v a b d => p.factsSlot.isSome && p.slots[v]? == some .extent && symbolFree d &&
@@ -4490,6 +4927,10 @@ def entryComposes (p : Program) : Bool :=
       b.ops.all fun op => match op with
         | .borrow .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
         | .storeMember .. | .loadValue .. | .storeValue .. | .valueArith .. | .valueScale .. | .valueSet .. => true
+        -- M3: only installing a resize's replacement (from its temporary) into the premised child member.
+        | .move src dst => e.child.any (·.slot == dst) && p.blocks.any fun b' => match b'.term with
+          | .resizeChild c t .. => c == dst && t == src
+          | _ => false
         | .setNull d => e.child.any (·.slot == d)
         | .releaseMember src .. => e.child.any (fun c => c.slot == src && c.nullable)
         | _ => false)
@@ -4732,6 +5173,7 @@ private def dests : Term → List Nat
   | .branchValue _ yes no => [yes,no]
   | .edges targets => targets
   | .resize _ _ _ _ _ yes no | .createSized _ _ _ yes no _ | .create _ _ yes no | .present _ yes no | .replace _ _ _ _ yes no => [yes,no]
+  | .resizeChild _ _ _ _ _ yes no => [yes,no]
   | .query _ yes no | .compare _ _ _ yes no | .createValue _ _ _ yes no _ => [yes,no]
   | .ret _ | .impossible => []
 
@@ -4764,6 +5206,14 @@ theorem resource_successor_target {p s t fs f} (ok : successors p s t = some fs)
       simpa [dests] using List.mem_map_of_mem (f := Fact.pc) member
   | replace c t a x yes no =>
     cases h : replacement p s c t a x with
+    | none => simp [successors,h] at ok
+    | some pair =>
+      rcases pair with ⟨a,b⟩
+      simp [successors,h] at ok
+      cases ok
+      simpa [dests] using List.mem_map_of_mem (f := Fact.pc) member
+  | resizeChild c t a old new yes no =>
+    cases h : resizeChildStores p s c t a old new with
     | none => simp [successors,h] at ok
     | some pair =>
       rcases pair with ⟨a,b⟩
@@ -5492,6 +5942,8 @@ private def decodeLine (functionBoundary : Bool) (s : DecodeState) (line : List 
 private def finishStructure (p : Program) : Bool :=
   !p.blocks.isEmpty && p.blocks.all (fun b => (dests b.term).all (· < p.blocks.length)) &&
   (p.allocatorInstances.isEmpty || instanceProfile p) && entryComposes p && exportComposes p &&
+  -- M3: a child resize only in an exclusive borrowed receiver (its premises checked by entryComposes).
+  (!p.resizesChild || (p.receiver == some .exclusive && p.entryRecord.isSome)) &&
   (p.exitRecord.isNone || p.blocks.zipIdx.all fun (b,pc) => (dests b.term).all (pc < ·)) &&
   (!p.localStorage ||
     (p.intent == .construct && p.relations.isEmpty && p.prefixes.isEmpty &&
@@ -7051,7 +7503,8 @@ def DefinedAt (g : Graph) (env : Nat → Int) (id : Nat) : Prop :=
 def NumericalTerm (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Term → Prop
   | .create .. => CreationAt p g env pc
   | .replace child _ _ count .. => ReplacementAt p g env pc child count
-  | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue .. => False
+  | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue ..
+  | .resizeChild .. => False
   | .edges _ | .ret _ | .present .. => True
 
 def NumericalAt (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Prop :=
@@ -7077,7 +7530,8 @@ private def termCertificate (p : Program) (g : Graph) (ctx : Context) (pc : Nat)
     (t : Term) → Option (Evidence (∀ env, Holds ctx env → NumericalTerm p g env pc t))
   | .create .. => creation p g ctx pc
   | .replace child _ _ count .. => request p g ctx pc child count
-  | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue .. => none
+  | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue ..
+  | .resizeChild .. => none
   | .edges _ | .ret _ | .present .. => some ⟨fun _ _ => True.intro⟩
 
 private def checkNumbers (p : Program) (g : Graph) (ctx : Context) (pc : Nat) (b : Block) :
@@ -7352,7 +7806,8 @@ private def constructDests (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
   | .present .. =>
     return (← successors p s.store term).map
       (fun f => (f.pc,ctx,prior,some {s with store := f.store}))
-  | .branchValue .. | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ | .query .. | .compare .. | .createValue .. => none
+  | .branchValue .. | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ | .query .. | .compare .. | .createValue ..
+  | .resizeChild .. => none
 
 private def stepContinue (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
     (prior : List Nat) (entry : Option Snapshot) (b : Block) : Option (List Pending) := do
@@ -8873,7 +9328,7 @@ theorem successor_known (arithmetic : NumericalTerm p g env pc term)
   | ret | impossible => simp [successors] at run
   | branchValue => exact False.elim arithmetic
   | createSized | resize => exact False.elim arithmetic
-  | query | compare | createValue => exact False.elim arithmetic
+  | query | compare | createValue | resizeChild => exact False.elim arithmetic
   | edges _ =>
     cases run
     obtain ⟨_,_,rfl⟩ := List.mem_map.mp mem
@@ -9395,6 +9850,8 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .compare .. => instances && (p.exitRecord.isSome || p.factsSlot.isSome)
       | .ret .null | .ret (.exported _) | .query .. | .createValue .. => instances && p.exitRecord.isSome
       | .resize .. => !p.localEntries.isEmpty && p.integerRecord.isNone && sized
+      -- M3: a record provider's child resize (its premises checked by entryComposes).
+      | .resizeChild .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
       | _ => false
     guard admitted
   return p
@@ -9563,7 +10020,7 @@ def childReleasePost (s : Store) (h : AllocationHistory) (child invocation pc : 
     out.invocation = invocation ∧ out.pc = pc
 
 theorem childReleaseReturn {p s h b invocation pc}
-    (entry : ChildReleaseEntry p s h b)
+    (entry : ChildReleaseEntry p s h b) (legacy : p.resizesChild = false)
     (body : p.blocks[pc]? = some ⟨[.destroy b.child (some b.allocation.allocator)],.ret .plain⟩) :
     OutcomePath .void p [] (fun _ => True) (childReleasePost s h b.child invocation pc)
       ⟨pc,0,s,h,[],invocation⟩ := by
@@ -9600,6 +10057,8 @@ theorem childReleaseReturn {p s h b invocation pc}
       pure,Option.pure_def]
     rfl
   have run : evaluateEffects p q [op] = some out := by
+    unfold evaluateEffects
+    rw [if_neg (by simp [legacy])]
     change (executeInstruction p start op >>= pure) = some out
     simp [exec]
   apply OutcomePath.done (kind := .void) (frame := out) (result := ())
@@ -9657,7 +10116,7 @@ def writePost (kind : ReturnKind) (s : Store) (h : AllocationHistory) (backing :
       ⟨place.record,old.cells.set place.member (some (.int v))⟩ ∧ outcomeValue kind r = expectedValue kind v ∧ f.invocation = invocation ∧ f.pc = pc
 
 theorem scalarStoreReturn {kind : ReturnKind} {p : Program} {s h arg backing place old z invocation pc}
-    (entry : WriteEntry p s h arg backing place old)
+    (entry : WriteEntry p s h arg backing place old) (legacy : p.resizesChild = false)
     (fits : CInt.fits place.ty z = true)
     (sig : p.scalarSignature = some ⟨[],place.ty⟩)
     (body : p.blocks[pc]? = some ⟨[.defineScalar (.literal place.ty z),
@@ -9691,7 +10150,9 @@ theorem scalarStoreReturn {kind : ReturnKind} {p : Program} {s h arg backing pla
   have second : executeInstruction p g (.storeMember arg place k) = some out := by
     simp [executeInstruction,scalarResult,resourceTransition,executionHistory,apply,stored,g,start,atBacking,out]
   have run : evaluateEffects p q [.defineScalar expr,.storeMember arg place k] = some out := by
-    simp only [evaluateEffects,List.foldlM]
+    unfold evaluateEffects
+    rw [if_neg (by simp [legacy])]
+    simp only [List.foldlM]
     change (executeInstruction p start (.defineScalar expr) >>= _) = _
     rw [first]
     simp [second]
@@ -9778,7 +10239,7 @@ def entryStarts (p : Program) : List ExecutionPoint :=
     -- Each entry symbol ranges over its member's type (size_t width) (M2b).
     let ranged := entryRanged p e
     let base : AllocationHistory :=
-      ⟨0, 0, fun i => if i = e.root then some (entryRoot e layout) else none, fun _ => none, fun _ => none⟩
+      ⟨0, 0, fun i => if i = e.root then some (entryRoot e layout) else none, fun _ => none, fun _ => none, none⟩
     match e.child with
     | none => [⟨0,0,ranged record,base,[],0⟩]
     | some c =>
@@ -9977,7 +10438,26 @@ def borrowChild (p : Program) (f : BlockValues) (e : EntryRecord) : Bool :=
        | _, _ => false)
     | _ => false
 
-def borrowHolds (p : Program) (f : BlockValues) : Bool :=
+-- M3: the receiver's owned child, by its current lifetime (not the entry lifetime): live from the
+-- premised instance (an owner, or a resize's replacement carrying its captured extent), not lent,
+-- installed in this record lifetime at its member, and related to the declared extent member.
+def borrowChildCurrent (p : Program) (f : BlockValues) (e : EntryRecord) : Bool :=
+  match e.child with
+  | none => true
+  | some c =>
+    match f.store[c.slot]? with
+    | some .null => c.nullable
+    | some (.owner (some i)) | some (.bytes (some i) _ _) =>
+      i == e.inst && permitted f.store c.slot false &&
+      (match f.history.live c.slot, p.ownedProjections.find? (·.2 == c.slot) with
+       | some child, some (proj,_) =>
+         decide (f.history.installed c.slot = some (.incoming e.root, proj, child.identity)) &&
+         decide (f.history.related c.slot = some (.incoming e.root, c.cap))
+       | _, _ => false)
+    | _ => false
+
+-- The legacy receiver exit invariant (M1-M2d), unchanged: the owned child is the entry child.
+def borrowHoldsLegacy (p : Program) (f : BlockValues) : Bool :=
   match p.entryRecord, p.integerRecord, p.receiver with
   | some e, some layout, some mode =>
     let entry := entryRoot e layout
@@ -9999,6 +10479,41 @@ def borrowHolds (p : Program) (f : BlockValues) : Bool :=
     (let s := f.store.set e.root .empty
      (match e.child with | some c => s.set c.slot .empty | none => s).all vacant)
   | _, _, _ => false
+
+-- The receiver exit invariant of a program that resizes its child (M3): as the legacy one, with
+-- "the entry child" replaced by "the child's current lifetime, installed in this record lifetime
+-- at its member and related to its extent member", and no replacement pending.
+def borrowHoldsReplacing (p : Program) (f : BlockValues) : Bool :=
+  match p.entryRecord, p.integerRecord, p.receiver with
+  | some e, some layout, some mode =>
+    let entry := entryRoot e layout
+    (match f.store[e.root]?, f.history.live e.root with
+     | some (.bytes (some a) k _), some live =>
+       a == e.inst && k == e.key && permitted f.store e.root false &&
+       decide (live.identity = entry.identity) && decide (live.evidence = entry.evidence) &&
+       (match live.fields, entry.fields with
+        | some object, some initial =>
+          object.declaration == layout.declaration &&
+          e.descriptor.all (fun (m,st) => decide (object.cells[m]? = some (some (.descriptor st))) &&
+            designated p f.store st == some e.inst) &&
+          (match mode with
+           | .shared => decide (object.cells = initial.cells)
+           | .exclusive => true)
+        | _, _ => false)
+     | _, _ => false) &&
+    borrowChildCurrent p f e && f.history.pending.isNone &&
+    (let s := f.store.set e.root .empty
+     (match e.child with | some c => s.set c.slot .empty | none => s).all vacant)
+  | _, _, _ => false
+
+-- The exit invariant checked at every return of a borrowed provider: the legacy invariant for
+-- every program that does not resize its child (so each such program is judged exactly as before
+-- M3), and the generalized one for a program that does.
+def borrowHolds (p : Program) (f : BlockValues) : Bool :=
+  if p.resizesChild then borrowHoldsReplacing p f else borrowHoldsLegacy p f
+
+theorem borrowHolds_legacy {p f} (h : p.resizesChild = false) : borrowHolds p f = borrowHoldsLegacy p f := by
+  simp [borrowHolds, h]
 
 -- A borrowed provider is checked from every premised entry state with this return.
 def borrowedProviderInvocation (p : Program) := checkOutcomes .void p [] (fun f _ => borrowHolds p f)
@@ -10026,17 +10541,17 @@ theorem borrowedProviderInvocation_sound {p fuel q} (ok : borrowedProviderInvoca
     OutcomePath .void p [] (fun _ => True) (fun f _ => borrowHolds p f = true) q :=
   checkOutcomes_sound ok
 
--- What a borrowed return gives back: the record in its entry lifetime and evidence,
+-- The legacy invariant (the pre-M3 statements, verbatim). What a borrowed return gives back: the record in its entry lifetime and evidence,
 -- unlent, with its declaration and its descriptor designating the instance; the
 -- child as `borrowChild` states; and nothing else live.
-theorem borrowHolds_receiver {f : BlockValues} (ok : borrowHolds p f = true) :
+theorem borrowHoldsLegacy_receiver {f : BlockValues} (ok : borrowHoldsLegacy p f = true) :
     ∃ e layout mode a k z live object, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
       p.receiver = some mode ∧ f.store[e.root]? = some (.bytes (some a) k z) ∧ a = e.inst ∧ k = e.key ∧
       f.history.live e.root = some live ∧ live.identity = .incoming e.root ∧
       live.evidence = (entryRoot e layout).evidence ∧ live.fields = some object ∧
       object.declaration = layout.declaration ∧ permitted f.store e.root false = true ∧
       borrowChild p f e = true := by
-  unfold borrowHolds at ok
+  unfold borrowHoldsLegacy at ok
   split at ok
   · rename_i e layout mode he hl hm
     simp only [Bool.and_eq_true] at ok
@@ -10055,12 +10570,12 @@ theorem borrowHolds_receiver {f : BlockValues} (ok : borrowHolds p f = true) :
   · simp at ok
 
 -- A shared receiver is given back with every cell exactly as at entry.
-theorem borrowHolds_shared_unchanged {f : BlockValues} (ok : borrowHolds p f = true)
+theorem borrowHoldsLegacy_shared_unchanged {f : BlockValues} (ok : borrowHoldsLegacy p f = true)
     (shared : p.receiver = some .shared) :
     ∃ e layout live object initial, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
       f.history.live e.root = some live ∧ live.fields = some object ∧
       (entryRoot e layout).fields = some initial ∧ object.cells = initial.cells := by
-  unfold borrowHolds at ok
+  unfold borrowHoldsLegacy at ok
   split at ok
   · rename_i e layout mode he hl hm
     rw [shared] at hm
@@ -10078,6 +10593,99 @@ theorem borrowHolds_shared_unchanged {f : BlockValues} (ok : borrowHolds p f = t
       · simp at rest
     · simp at root
   · simp at ok
+
+-- The generalized invariant (M3): the same, with the child by its current lifetime. What a borrowed return gives back: the record in its entry lifetime and evidence,
+-- unlent, with its declaration and its descriptor designating the instance; the
+-- child as `borrowChild` states; and nothing else live.
+theorem borrowHoldsReplacing_receiver {f : BlockValues} (ok : borrowHoldsReplacing p f = true) :
+    ∃ e layout mode a k z live object, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
+      p.receiver = some mode ∧ f.store[e.root]? = some (.bytes (some a) k z) ∧ a = e.inst ∧ k = e.key ∧
+      f.history.live e.root = some live ∧ live.identity = .incoming e.root ∧
+      live.evidence = (entryRoot e layout).evidence ∧ live.fields = some object ∧
+      object.declaration = layout.declaration ∧ permitted f.store e.root false = true ∧
+      borrowChildCurrent p f e = true ∧ f.history.pending = none := by
+  unfold borrowHoldsReplacing at ok
+  split at ok
+  · rename_i e layout mode he hl hm
+    simp only [Bool.and_eq_true] at ok
+    obtain ⟨⟨⟨root, child⟩, pend⟩, _⟩ := ok
+    split at root
+    · rename_i a k z live hs hlive
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at root
+      obtain ⟨⟨⟨⟨⟨ha, hk⟩, hperm⟩, hid⟩, hev⟩, rest⟩ := root
+      split at rest
+      · rename_i object initial hf hi
+        simp only [Bool.and_eq_true, beq_iff_eq] at rest
+        exact ⟨e, layout, mode, a, k, z, live, object, he, hl, hm, hs, ha, hk, hlive,
+          by simpa [entryRoot] using hid, hev, hf, rest.1.1, hperm, child,
+          by simpa [Option.isNone_iff_eq_none] using pend⟩
+      · simp at rest
+    · simp at root
+  · simp at ok
+
+-- A shared receiver is given back with every cell exactly as at entry.
+theorem borrowHoldsReplacing_shared_unchanged {f : BlockValues} (ok : borrowHoldsReplacing p f = true)
+    (shared : p.receiver = some .shared) :
+    ∃ e layout live object initial, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
+      f.history.live e.root = some live ∧ live.fields = some object ∧
+      (entryRoot e layout).fields = some initial ∧ object.cells = initial.cells := by
+  unfold borrowHoldsReplacing at ok
+  split at ok
+  · rename_i e layout mode he hl hm
+    rw [shared] at hm
+    cases hm
+    simp only [Bool.and_eq_true] at ok
+    obtain ⟨⟨⟨root, _⟩, _⟩, _⟩ := ok
+    split at root
+    · rename_i a k z live hs hlive
+      simp only [Bool.and_eq_true] at root
+      obtain ⟨_, rest⟩ := root
+      split at rest
+      · rename_i object initial hf hi
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at rest
+        exact ⟨e, layout, live, object, initial, he, hl, hlive, hf, hi, rest.2⟩
+      · simp at rest
+    · simp at root
+  · simp at ok
+
+-- The receiver exit invariant as checked (`borrowHolds`): the legacy conclusion for a program that
+-- does not resize its child, the generalized one for a program that does.
+theorem borrowHolds_receiver {f : BlockValues} (ok : borrowHolds p f = true) :
+    ∃ e layout mode a k z live object, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
+      p.receiver = some mode ∧ f.store[e.root]? = some (.bytes (some a) k z) ∧ a = e.inst ∧ k = e.key ∧
+      f.history.live e.root = some live ∧ live.identity = .incoming e.root ∧
+      live.evidence = (entryRoot e layout).evidence ∧ live.fields = some object ∧
+      object.declaration = layout.declaration ∧ permitted f.store e.root false = true ∧
+      (if p.resizesChild then borrowChildCurrent p f e = true ∧ f.history.pending = none
+       else borrowChild p f e = true) := by
+  unfold borrowHolds at ok
+  by_cases r : p.resizesChild = true
+  · rw [if_pos r] at ok
+    obtain ⟨e, layout, mode, a, k, z, live, object, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ :=
+      borrowHoldsReplacing_receiver ok
+    exact ⟨e, layout, mode, a, k, z, live, object, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, by simpa [r] using h13⟩
+  · rw [if_neg r] at ok
+    obtain ⟨e, layout, mode, a, k, z, live, object, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ :=
+      borrowHoldsLegacy_receiver ok
+    exact ⟨e, layout, mode, a, k, z, live, object, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, by simpa [r] using h13⟩
+
+-- A shared receiver is given back with every cell exactly as at entry, under either invariant.
+theorem borrowHolds_shared_unchanged {f : BlockValues} (ok : borrowHolds p f = true)
+    (shared : p.receiver = some .shared) :
+    ∃ e layout live object initial, p.entryRecord = some e ∧ p.integerRecord = some layout ∧
+      f.history.live e.root = some live ∧ live.fields = some object ∧
+      (entryRoot e layout).fields = some initial ∧ object.cells = initial.cells := by
+  unfold borrowHolds at ok
+  split at ok
+  · exact borrowHoldsReplacing_shared_unchanged ok shared
+  · exact borrowHoldsLegacy_shared_unchanged ok shared
+
+-- No provider that resizes its child returns with a replacement pending.
+theorem borrowHolds_no_pending {f : BlockValues} (ok : borrowHolds p f = true) (r : p.resizesChild = true) :
+    f.history.pending = none := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := borrowHolds_receiver ok
+  rw [if_pos r] at h
+  exact h.2
 
 /-! ### Exported-record construction (factory route)
 
@@ -11184,7 +11792,8 @@ private def symbolicTerm (p : Program) (pc : Nat) : Term → Bool
   | .create .. => (p.scalarCreations.lookup pc).isSome
   | .replace .. => (p.scalarRequests.lookup pc).isSome
   | .edges _ => (p.scalarBranches.lookup pc).isSome
-  | .branchValue .. | .resize .. | .createSized .. | .query .. | .compare .. | .createValue .. => false
+  | .branchValue .. | .resize .. | .createSized .. | .query .. | .compare .. | .createValue ..
+  | .resizeChild .. => false
   | .ret _ | .present .. | .impossible => true
 
 private def compatibleElementUnits (p : Program) : Bool :=
@@ -11211,7 +11820,8 @@ private def literalEffect : Effect → Bool
 
 private def literalTerm : Term → Bool
   | .resize .. | .createSized .. | .present .. | .ret _ => true
-  | .branchValue .. | .replace .. | .edges _ | .create .. | .impossible | .query .. | .compare .. | .createValue .. => false
+  | .branchValue .. | .replace .. | .edges _ | .create .. | .impossible | .query .. | .compare .. | .createValue ..
+  | .resizeChild .. => false
 
 -- A manually assembled Program must carry the same final point check as
 -- the parser inserts for a resize_size header in a serialized CFG.
