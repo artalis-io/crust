@@ -228,7 +228,8 @@ def inventory():
              note="N3 architectural boundary: no lowering, audit or kernel dependency, direct or transitive"),
         dict(id="contracts/native-correspondence-frozen-reference", tier="self-contained", group="contracts",
              needs=["build", "llvm"],
-             run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit}",
+             run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit} "
+                 "--kernel {kernel}",
              note="the Python checker's reporting-only trace decides exactly as the frozen reference revision"),
         dict(id="contracts/configuration-identity", tier="self-contained", group="contracts",
              needs=["lean", "build", "llvm"],
