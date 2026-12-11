@@ -228,6 +228,12 @@ struct EntryRecord {
     std::vector<EntryRelation> relations = {};
     std::optional<std::pair<unsigned,unsigned>> descriptor = {}; // member ordinal, referenced storage
     std::optional<EntryChild> child = {};
+    // M4: relations declared as exit obligations (opt-in), over the members' current values; the
+    // scalar member bounding the child's initialized prefix; whether the resize interface preserves
+    // the initialized prefix (R5).
+    std::vector<EntryRelation> exitRelations = {};
+    std::optional<unsigned> initialized = {};
+    bool prefixPreserved = false;
 };
 // The successful exit of an exported-record construction: the premises a
 // consumed-record provider takes at entry (descriptor member, owned child and

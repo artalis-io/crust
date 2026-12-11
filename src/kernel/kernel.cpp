@@ -64,11 +64,15 @@ struct AllocationRecord {
     // composition, whose transport keeps the extent evidence of the Lean reference
     // (which records none for such an acquisition); standalone checks never read it.
     bool scalarLocal = false;
+    // M4 (Lean prefixBounds): symbols S with at least the first min(S) bytes of this lifetime
+    // initialized; and, for a resize's replacement, its captured extent symbol.
+    std::optional<std::vector<unsigned>> prefixBounds = {};
+    std::optional<unsigned> captured = {};
     bool operator<(const AllocationRecord& other) const {
-        return std::tie(allocator,extent,alignment,cells,pointers,descriptors,incarnation,installed,entryExtent,related,token,symbols,functions,scalarLocal) <
+        return std::tie(allocator,extent,alignment,cells,pointers,descriptors,incarnation,installed,entryExtent,related,token,symbols,functions,scalarLocal,prefixBounds,captured) <
                std::tie(other.allocator,other.extent,other.alignment,other.cells,other.pointers,other.descriptors,
                         other.incarnation,other.installed,other.entryExtent,other.related,other.token,other.symbols,other.functions,
-                        other.scalarLocal);
+                        other.scalarLocal,other.prefixBounds,other.captured);
     }
 };
 // M3: a pending replacement of a borrowed receiver's owned child (Lean `PendingReplacement`): the
@@ -681,6 +685,9 @@ State entryState(const Program& p) {
             child.installed = std::make_tuple(record.incarnation,p.ownedFields.at(c.slot).first,p.ownedFields.at(c.slot).second);
             child.entryExtent = true;
             child.related = std::make_pair(record.incarnation,c.cap);
+            if (e.initialized)  // M4: the declared initialized-prefix premise
+                for (const auto& sc : e.scalars)
+                    if (sc.member == *e.initialized) child.prefixBounds = std::vector<unsigned>{sc.symbol};
             initial.allocations.emplace(c.slot,std::move(child));
         }
         initial.allocations.emplace(e.root,std::move(record));
@@ -931,7 +938,6 @@ std::string closeProbe(std::istream& in) {
     }
     return closeRows(rows) ? "infeasible" : "undecided";
 }
-
 namespace {
 std::vector<State> entryStates(const Program& p) {
     std::vector<State> states{entryState(p)};
@@ -1118,6 +1124,7 @@ Result step(const Program& p, const Instruction& i, State& current,
                 auto& replacement = current.allocations.at(pr.child);
                 replacement.installed = std::make_tuple(pr.receiver, field.first, field.second);
                 replacement.related = std::make_pair(pr.receiver, *member);
+                if (replacement.prefixBounds) replacement.prefixBounds->push_back(static_cast<unsigned>(value));
                 current.pending.reset();
             }
             return {};
@@ -1645,6 +1652,66 @@ Result borrowedReturn(const Program& p, const State& current, const Bindings& st
                 return {"CR008", "borrowed receiver's child extent is no longer related to its extent member"};
         }
     }
+    // M4 (Lean exitObligations): the declared exit relations and initialized-prefix bound, over the
+    // members' current values, entailed by the path facts at this return.
+    if (!e.exitRelations.empty() || e.initialized) {
+        const auto ctx = pathContext(p, current);
+        if (!ctx) return {"CR008", "declared exit obligations without path facts"};
+        const auto& record = root->second;
+        const auto symbolRow = [&](unsigned k) {
+            const auto bytes = literalBytes(p, static_cast<int>(k));
+            return bytes ? rowConst(p, static_cast<__int128>(*bytes)) : rowUnit(p, k);
+        };
+        const auto memberRow = [&](unsigned m) -> std::optional<Row> {
+            if (const auto sym = record.symbols.find(m); sym != record.symbols.end()) return symbolRow(sym->second);
+            if (const auto cell = record.cells.find(m); cell != record.cells.end())
+                return rowConst(p, static_cast<__int128>(cell->second));
+            return std::nullopt;
+        };
+        const auto entails = [&](const std::vector<Row>& c, const std::optional<Row>& goal) {
+            return goal && pathEntails(c, *goal);
+        };
+        for (const auto& r : e.exitRelations) {
+            const auto ra = memberRow(r.a), rb = memberRow(r.b);
+            const auto goal = ra && rb ? rowSub(*ra, *rb) : std::nullopt;
+            bool holds;
+            if (!r.ifPositive) holds = entails(*ctx, goal);
+            else {
+                const auto rx = memberRow(*r.ifPositive);
+                if (!rx) holds = false;
+                else {
+                    // Lean exitRelationHolds: `x ≥ 1` joins the path facts, and the context (with
+                    // conditional entry relations activated under it) is rebuilt.
+                    const auto positive = rowSub(rowConst(p, 1), *rx);
+                    std::optional<std::vector<Row>> extended;
+                    if (positive) {
+                        State assumed = current;
+                        assumed.facts.insert(assumed.facts.begin(), *positive);
+                        extended = pathContext(p, assumed);
+                    }
+                    holds = pathEntails(*ctx, *rx) || (extended && entails(*extended, goal));
+                }
+            }
+            if (!holds) return {"CR008", "declared exit relation not established over the members' current values"};
+        }
+        if (e.initialized) {
+            const auto rl = memberRow(*e.initialized);
+            bool holds = false;
+            if (rl && e.child) {
+                const auto& c = *e.child;
+                if (state[c.slot] == knownNull) holds = pathEntails(*ctx, *rl);
+                else if (const auto child = current.allocations.find(c.slot);
+                         child != current.allocations.end() && child->second.prefixBounds &&
+                         !child->second.prefixBounds->empty()) {  // an empty list is no evidence
+                    std::vector<unsigned> bounds = *child->second.prefixBounds;
+                    if (child->second.captured) bounds.push_back(*child->second.captured);
+                    holds = std::all_of(bounds.begin(), bounds.end(), [&](unsigned k) {
+                        return entails(*ctx, rowSub(*rl, symbolRow(k))); });
+                }
+            }
+            if (!holds) return {"CR008", "declared initialized prefix not established at return"};
+        }
+    }
     return {};
 }
 
@@ -1709,6 +1776,18 @@ Result checkInstructionForms(const Program& p) {
                 (r.ifPositive && !scalarMembers.count(*r.ifPositive)) ||
                 !seenRelations.emplace(r.a, r.b, r.ifPositive ? static_cast<long>(*r.ifPositive) : -1L).second)
                 return {"CR900","invalid entry relation"};
+        // M4 (Lean entryComposes): exit relations over declared scalars without repetition, with path
+        // facts; the initialized-prefix member a declared scalar with a child; R5 only with a resize.
+        std::set<std::tuple<unsigned,unsigned,long>> seenExit;
+        for (const auto& r : e.exitRelations)
+            if (!scalarMembers.count(r.a) || !scalarMembers.count(r.b) || r.a == r.b || !p.factsSlot ||
+                (r.ifPositive && !scalarMembers.count(*r.ifPositive)) ||
+                !seenExit.emplace(r.a, r.b, r.ifPositive ? static_cast<long>(*r.ifPositive) : -1L).second)
+                return {"CR900","invalid exit relation"};
+        if (e.initialized && (!scalarMembers.count(*e.initialized) || !e.child || !p.factsSlot))
+            return {"CR900","invalid initialized-prefix premise"};
+        if (e.prefixPreserved && !resizesChild(p))
+            return {"CR900","prefix preservation without a child resize"};
         // Value loads and stores of a record provider (M2b): through the record root, into or from a
         // scalar local, at an unsigned size_t-width member; only with declared entry scalars.
         for (const auto& b : p.blocks)
@@ -2885,6 +2964,9 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                     out.prefixes[slot].reset();
                     AllocationRecord record{resizeInstance, 0, std::nullopt, {}};
                     record.entryExtent = true;  // the captured extent is the request's symbol
+                    record.captured = static_cast<unsigned>(resizeKey);
+                    // M4: under R5 the replacement inherits the child's prefix evidence; otherwise none.
+                    if (p.entryRecord->prefixPreserved) record.prefixBounds = current.allocations.at(slot).prefixBounds;
                     record.incarnation = out.nextIncarnation++;
                     out.pending = PendingReplacement{root, slot, retired, record.incarnation, resizeInstance};
                     out.allocations[destination] = std::move(record);
@@ -3440,6 +3522,12 @@ std::string dump(const Program& p) {
                 if (r.ifPositive) out << "entry_relation le_if_positive " << *r.ifPositive << ' ' << r.a << ' ' << r.b << '\n';
                 else out << "entry_relation le " << r.a << ' ' << r.b << '\n';
             }
+            for (const auto& r : e->exitRelations) {
+                if (r.ifPositive) out << "exit_relation le_if_positive " << *r.ifPositive << ' ' << r.a << ' ' << r.b << '\n';
+                else out << "exit_relation le " << r.a << ' ' << r.b << '\n';
+            }
+            if (e->initialized) out << "entry_initialized " << *e->initialized << '\n';
+            if (e->prefixPreserved) out << "resize_preserves_prefix\n";
             for (const auto& [ordinal, kind] : p.providerInputs) out << "provider_input " << ordinal << ' ' << kind << '\n';
             if (p.factsSlot) out << "path_facts " << *p.factsSlot << '\n';
             for (const auto& [ordinal, local, symbol] : p.inputValues)

@@ -652,6 +652,13 @@ structure EntryRecord where
   -- Symbolic scalar entry values (M2b): member and its entry symbol slot.
   scalars : List (Nat × Slot) := []
   relations : List EntryRelation := []
+  -- M4: relations declared as exit obligations (opt-in), checked over the members' current symbols
+  -- at every return; the scalar member whose value bounds the child's initialized prefix (entry
+  -- premise and exit obligation); and whether the resize interface preserves the initialized prefix
+  -- (R5: the first min(old, new) bytes keep the original's contents).
+  exitRelations : List EntryRelation := []
+  initialized : Option Nat := none
+  prefixPreserved : Bool := false
   deriving DecidableEq, Repr
 
 -- The successful exit of an exported-record construction (factory route): the
@@ -2379,6 +2386,10 @@ structure AllocationHistory where
   -- operand is written, moved or retired.
   related : Slot → Option (AllocationName × Nat) := fun _ => none
   pending : Option PendingReplacement := none
+  -- M4: initialized-prefix evidence per allocation lifetime: symbols S such that at least the first
+  -- min(S) bytes of that lifetime are initialized. A resize's replacement inherits its child's S
+  -- only under R5, and the discharge adds the replacement's captured extent.
+  prefixBounds : AllocationName → Option (List Slot) := fun _ => none
 
 namespace AllocationHistory
 variable {h : AllocationHistory} {a : LiveAllocation} {new : Option LiveAllocation}
@@ -2386,7 +2397,7 @@ variable {h : AllocationHistory} {a : LiveAllocation} {new : Option LiveAllocati
 def entry (s : Store) (fields : InitializedFields) : AllocationHistory :=
   ⟨0, 0, fun slot =>
     if (s[slot]?).any owner then some ⟨.incoming slot, (fields slot).map TypedObject.record, none⟩ else none,
-   fun _ => none, fun _ => none, none⟩
+   fun _ => none, fun _ => none, none, fun _ => none⟩
 
 private def set (h : AllocationHistory) (slot : Slot) (a : Option LiveAllocation) :=
   {h with live := fun i => if i = slot then a else h.live i,
@@ -2414,6 +2425,10 @@ def retire (h : AllocationHistory) (slot : Slot) := h.set slot none
 -- The pending replacement updated; every live, installed and related entry is unchanged.
 def withPending (h : AllocationHistory) (q : Option PendingReplacement) : AllocationHistory :=
   {h with pending := q}
+
+-- The initialized-prefix evidence updated; every live, installed and related entry is unchanged.
+def withPrefix (h : AllocationHistory) (b : AllocationName → Option (List Slot)) : AllocationHistory :=
+  {h with prefixBounds := b}
 
 def move (h : AllocationHistory) (src dst : Slot) := (h.retire src).set dst (h.live src)
 
@@ -2508,11 +2523,17 @@ def afterEdge (h : AllocationHistory) (p : Program) (outcome : Nat) : Term → A
   | .resizeChild c t _ _ _ _ _ =>
     -- M3: success retires the child lifetime, makes `t`'s fresh, and records the pending replacement.
     if outcome = 0 then
-      ((h.retire c).fresh t).withPending (do
+      (((h.retire c).fresh t).withPending (do
         let e ← p.entryRecord
         let root ← h.live e.root
         let old ← h.live c
-        return ⟨root.identity, c, old.identity, .created h.next, e.inst⟩)
+        return ⟨root.identity, c, old.identity, .created h.next, e.inst⟩)).withPrefix
+        -- M4: under R5 the replacement inherits the child's prefix evidence; otherwise it has none.
+        (fun n => if n = .created h.next then (do
+            let e ← p.entryRecord
+            guard e.prefixPreserved
+            let old ← h.live c
+            h.prefixBounds old.identity) else h.prefixBounds n)
     else h
 
 theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect op).Bounded := by
@@ -2526,10 +2547,11 @@ theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect o
     | exact forget_bounded prior
 
 theorem withPending_bounded {q} (prior : h.Bounded) : (h.withPending q).Bounded := prior
+theorem withPrefix_bounded {b} (prior : h.Bounded) : (h.withPrefix b).Bounded := prior
 
 theorem afterEdge_bounded (prior : h.Bounded) (t : Term) (i) : (h.afterEdge p i t).Bounded := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
-  all_goals first | exact prior | exact withPending_bounded (fresh_bounded (retire_bounded prior)) |
+  all_goals first | exact prior | exact withPrefix_bounded (withPending_bounded (fresh_bounded (retire_bounded prior))) |
     apply fresh_bounded prior | apply fresh_bounded (retire_bounded prior) |
     split <;> first | exact prior | apply retire_bounded prior
 
@@ -2551,11 +2573,11 @@ theorem resizeChild_success_history {h : AllocationHistory} {p c t a old new yes
     (∀ pr, h'.pending = some pr → ∃ e root old, p.entryRecord = some e ∧ h.live e.root = some root ∧
       h.live c = some old ∧ pr = ⟨root.identity, c, old.identity, .created h.next, e.inst⟩) := by
   refine ⟨?_,?_,fun i y hy => fresh_distinct prior hy,?_,?_⟩
-  · simp [afterEdge, withPending, fresh, retire, set, ct]
-  · exact ⟨⟨.created h.next, none, none⟩, by simp [afterEdge, withPending, fresh, retire, set], rfl, rfl⟩
-  · simp [afterEdge, withPending, fresh, retire, set]
+  · simp [afterEdge, withPending, withPrefix, fresh, retire, set, ct]
+  · exact ⟨⟨.created h.next, none, none⟩, by simp [afterEdge, withPending, withPrefix, fresh, retire, set], rfl, rfl⟩
+  · simp [afterEdge, withPending, withPrefix, fresh, retire, set]
   · intro pr hp
-    simp only [afterEdge, if_true, withPending, bind, Option.bind_eq_some, pure, Option.some.injEq] at hp
+    simp only [afterEdge, if_true, withPending, withPrefix, bind, Option.bind_eq_some, pure, Option.some.injEq] at hp
     obtain ⟨e,he,root,hr,old,ho,rfl⟩ := hp
     exact ⟨e,root,old,he,hr,ho,rfl⟩
 
@@ -2571,6 +2593,17 @@ theorem afterEdge_pending_other (h : AllocationHistory) (p : Program) (i : Nat) 
 -- (the discharge) changes it.
 theorem afterEffect_pending (h : AllocationHistory) (op : Effect) : (h.afterEffect op).pending = h.pending := by
   cases op <;> (try cases ‹Bool›) <;> rfl
+
+-- M4: on success the replacement's prefix evidence is the child's under R5, and none otherwise;
+-- every other lifetime's is unchanged. (On failure the history is unchanged: resizeChild_failure_history.)
+theorem resizeChild_success_prefix (h : AllocationHistory) (p c t a old new yes no) (n : AllocationName) :
+    (h.afterEdge p 0 (.resizeChild c t a old new yes no)).prefixBounds n =
+      if n = .created h.next then (do
+        let e ← p.entryRecord
+        guard e.prefixPreserved
+        let o ← h.live c
+        h.prefixBounds o.identity) else h.prefixBounds n := by
+  simp only [afterEdge, if_true, withPrefix]
 
 end AllocationHistory
 
@@ -3178,6 +3211,21 @@ def storeValueBookkeeping (p : Program) (f : BlockValues) (h : AllocationHistory
             fun j => if j = pr.child then some (pr.receiver, proj, pr.replacement) else h.installed j,
             none)
 
+-- M4: the discharge adds the replacement's captured extent `k` to its prefix evidence (the first
+-- min(S ∪ {k}) bytes); with no replacement pending, the evidence is unchanged.
+def dischargePrefix (f : BlockValues) (h : AllocationHistory) (k : Slot) : AllocationName → Option (List Slot) :=
+  match f.history.pending with
+  | none => h.prefixBounds
+  | some pr => fun n => if n = pr.replacement then (h.prefixBounds n).map (· ++ [k]) else h.prefixBounds n
+
+-- M4: the discharge adds the replacement's captured extent to its evidence and changes no other.
+theorem dischargePrefix_pending {f h k pr} (pending : f.history.pending = some pr) (n : AllocationName) :
+    dischargePrefix f h k n = if n = pr.replacement then (h.prefixBounds n).map (· ++ [k]) else h.prefixBounds n := by
+  simp [dischargePrefix, pending]
+
+theorem dischargePrefix_idle {f h k} (idle : f.history.pending = none) : dischargePrefix f h k = h.prefixBounds := by
+  simp [dischargePrefix, idle]
+
 def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option AllocationHistory :=
   match op with
   | .storeRoot slot receiver field ty align rhs =>
@@ -3199,7 +3247,7 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
     let backing := writeBacking f.store slot
     let h := relateExtent p f.store (storeHistory f.history backing member r) backing record member k
     let (rel, inst, pend) ← storeValueBookkeeping p f h backing member k
-    return {h with related := rel, installed := inst, pending := pend}
+    return {h with related := rel, installed := inst, pending := pend, prefixBounds := dischargePrefix f h k}
   | .storeFunction slot record member id =>
     (storeFunctionRecord p f slot record member id).map (installRecord f.history (writeBacking f.store slot))
   | .destroy src via => do
@@ -3296,8 +3344,8 @@ private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory
   | .storeDescriptor slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | .storeFunction slot .. => ∃ record, h = installRecord f.history (writeBacking f.store slot) record
   | .storeValue slot _ member _ =>
-    ∃ record rel inst pend, h = {storeHistory f.history (writeBacking f.store slot) member record with
-      related := rel, installed := inst, pending := pend}
+    ∃ record rel inst pend pre, h = {storeHistory f.history (writeBacking f.store slot) member record with
+      related := rel, installed := inst, pending := pend, prefixBounds := pre}
   | other => h = f.history.afterEffect other
 
 -- A value store's history is the member store's, with only the relation updated.
@@ -3322,7 +3370,7 @@ private theorem resourceTransition_projects (ran : resourceTransition p f e = so
     obtain ⟨rel0,hrel⟩ := relateExtent_form p f.store (storeHistory f.history (writeBacking f.store owner) member r)
       (writeBacking f.store owner) record member k
     simp only [pure,Option.some.injEq] at eq
-    exact ⟨r,rel,inst,pend,by rw [← eq, hrel]⟩
+    exact ⟨r,rel,inst,pend,_,by rw [← eq, hrel]⟩
   all_goals simp [executionHistory] at hist
   all_goals first | exact hist.symm | exact ⟨hist.choose,hist.choose_spec.2.symm⟩ |
     obtain ⟨_,_,eq⟩ := Option.bind_eq_some.mp hist; exact (Option.some.inj eq).symm |
@@ -4166,7 +4214,7 @@ theorem resource_valid {p f op s h}
   have legacy := And.intro (AllocationHistory.afterEffect_bounded v.1 op)
     (AllocationHistory.unique_effect v.2 v.1 op)
   cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_valid v |
-    obtain ⟨_,_,rfl⟩ := out; exact install_valid v | obtain ⟨_,_,_,_,rfl⟩ := out; exact install_valid v
+    obtain ⟨_,_,rfl⟩ := out; exact install_valid v | obtain ⟨_,_,_,_,_,rfl⟩ := out; exact install_valid v
 
 -- M3: the history a resource transition records, and that no history but a value store's changes
 -- the pending replacement (constructive: no `Exists.choose`).
@@ -4297,7 +4345,7 @@ theorem nextPoint_stays_retired {p point i after name}
       have out := (resourceTransition_projects ran).2
       have legacy := AllocationHistory.retired_effect old op
       cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_retired old |
-        obtain ⟨_,_,rfl⟩ := out; exact install_retired old | obtain ⟨_,_,_,_,rfl⟩ := out; exact install_retired old)
+        obtain ⟨_,_,rfl⟩ := out; exact install_retired old | obtain ⟨_,_,_,_,_,rfl⟩ := out; exact install_retired old)
     (fun _ t j old => AllocationHistory.retired_edge old t j) expired ok
 
 
@@ -4858,6 +4906,15 @@ def entryComposes (p : Program) : Bool :=
        | .le a b => declared a && declared b && a != b
        | .leIfPositive x a b => declared x && declared a && declared b && a != b) &&
      e.relations.eraseDups.length == e.relations.length &&
+     -- M4: exit relations over declared scalars, without repetition, with path facts; the
+     -- initialized-prefix member a declared scalar of a record with a child; R5 only with a resize.
+     e.exitRelations.all (fun r => match r with
+       | .le a b => declared a && declared b && a != b
+       | .leIfPositive x a b => declared x && declared a && declared b && a != b) &&
+     e.exitRelations.eraseDups.length == e.exitRelations.length &&
+     (e.exitRelations.isEmpty || p.factsSlot.isSome) &&
+     e.initialized.all (fun m => declared m && e.child.isSome && p.factsSlot.isSome) &&
+     (!e.prefixPreserved || p.resizesChild) &&
      -- Path arithmetic (M2c): one facts slot; each declared `size` formal bound once to a scalar
      -- local and a fresh symbol (no entry symbol, literal, token or record key); each checked
      -- result a symbol slot of its own, with scalar operands; comparisons only with path facts.
@@ -5643,6 +5700,24 @@ private def headerEntry (p : Program) (line : List String) : Option Program := d
     guard (p.slots.isEmpty && p.blocks.isEmpty)
     let [z,x,y] ← [c,a,b].mapM natural | none
     return {p with entryRecord := some {e with relations := e.relations ++ [.leIfPositive z x y]}}
+  | ["exit_relation", "le", a, b] => do
+    let e ← p.entryRecord
+    guard (p.slots.isEmpty && p.blocks.isEmpty)
+    let [x,y] ← [a,b].mapM natural | none
+    return {p with entryRecord := some {e with exitRelations := e.exitRelations ++ [.le x y]}}
+  | ["exit_relation", "le_if_positive", c, a, b] => do
+    let e ← p.entryRecord
+    guard (p.slots.isEmpty && p.blocks.isEmpty)
+    let [z,x,y] ← [c,a,b].mapM natural | none
+    return {p with entryRecord := some {e with exitRelations := e.exitRelations ++ [.leIfPositive z x y]}}
+  | ["entry_initialized", member] => do
+    let e ← p.entryRecord
+    guard (p.slots.isEmpty && p.blocks.isEmpty && e.initialized.isNone && e.child.isSome)
+    return {p with entryRecord := some {e with initialized := some (← natural member)}}
+  | ["resize_preserves_prefix"] => do
+    let e ← p.entryRecord
+    guard (p.slots.isEmpty && p.blocks.isEmpty && !e.prefixPreserved)
+    return {p with entryRecord := some {e with prefixPreserved := true}}
   | ["path_facts", slot] => do
     guard (p.entryRecord.isSome && p.factsSlot.isNone && p.slots.isEmpty && p.blocks.isEmpty)
     return {p with factsSlot := some (← natural slot)}
@@ -5736,7 +5811,9 @@ private def decodeHeader (functionBoundary : Bool) (s : DecodeState) (line : Lis
                  head == some "allocator_instance" || head == some "size_bits" then headerScalar functionBoundary p line
       else if head == some "entry_record" || head == some "entry_descriptor" || head == some "entry_child" ||
               head == some "receiver" || head == some "provider_input" || head == some "entry_scalar" ||
-              head == some "entry_relation" || head == some "path_facts" || head == some "input_value" then
+              head == some "entry_relation" || head == some "path_facts" || head == some "input_value" ||
+              head == some "exit_relation" || head == some "entry_initialized" ||
+              head == some "resize_preserves_prefix" then
         headerEntry p line
       else if head == some "first_member" || head == some "initialized_through" || head == some "resize_size" ||
               head == some "view_index" || head == some "metadata_result" || head == some "prefix_result" ||
@@ -10239,7 +10316,8 @@ def entryStarts (p : Program) : List ExecutionPoint :=
     -- Each entry symbol ranges over its member's type (size_t width) (M2b).
     let ranged := entryRanged p e
     let base : AllocationHistory :=
-      ⟨0, 0, fun i => if i = e.root then some (entryRoot e layout) else none, fun _ => none, fun _ => none, none⟩
+      ⟨0, 0, fun i => if i = e.root then some (entryRoot e layout) else none, fun _ => none, fun _ => none, none,
+       fun _ => none⟩
     match e.child with
     | none => [⟨0,0,ranged record,base,[],0⟩]
     | some c =>
@@ -10247,7 +10325,10 @@ def entryStarts (p : Program) : List ExecutionPoint :=
       let installed : AllocationHistory := {base with
         live := fun i => if i = c.slot then some ⟨.incoming c.slot, none, none⟩ else base.live i
         installed := fun i => if i = c.slot then field.map (fun f => (.incoming e.root, f, .incoming c.slot)) else none
-        related := fun i => if i = c.slot then some (.incoming e.root, c.cap) else none}
+        related := fun i => if i = c.slot then some (.incoming e.root, c.cap) else none
+        -- M4: the declared initialized-prefix premise: the first (entry value of that member) bytes.
+        prefixBounds := fun n => if n = .incoming c.slot then
+          (e.initialized.bind (e.scalars.lookup ·)).map ([·]) else none}
       let live : ExecutionPoint := ⟨0,0,ranged (record.set c.slot (.owner (some e.inst))),installed,[],0⟩
       if c.nullable then [live, ⟨0,0,ranged (record.set c.slot .null),base,[],0⟩] else [live]
   | _, _ => []
@@ -10506,26 +10587,323 @@ def borrowHoldsReplacing (p : Program) (f : BlockValues) : Bool :=
      (match e.child with | some c => s.set c.slot .empty | none => s).all vacant)
   | _, _, _ => false
 
--- The exit invariant checked at every return of a borrowed provider: the legacy invariant for
--- every program that does not resize its child (so each such program is judged exactly as before
--- M3), and the generalized one for a program that does.
+-- M4: rows for the current value of a scalar member of the receiver record (its symbol, or a
+-- constant), and for a symbol.
+def symbolRow (p : Program) (k : Slot) : GraphArithmetic.Row :=
+  match p.literals.lookup k with
+  | some n => rowConst p n
+  | none => rowUnit p k
+
+def memberRow (p : Program) (f : BlockValues) (e : EntryRecord) (m : Nat) : Option GraphArithmetic.Row := do
+  let root ← f.history.live e.root
+  let fields ← root.fields
+  match fields.cells[m]? with
+  | some (some (.symbol k)) => some (symbolRow p k)
+  | some (some (.int v)) => some (rowConst p v.z)
+  | _ => none
+
+-- The path facts at a return.
+def exitFacts (p : Program) (f : BlockValues) : Option (List GraphArithmetic.Row) := do
+  let fs ← p.factsSlot
+  let some (.facts rows) := f.store[fs]? | none
+  return rows
+
+-- A declared exit relation over the members' current values, in the existing context of the path
+-- facts (`pathContext`: ranges, entry relations, conditional ones when activated): `a ≤ b`
+-- entailed; `x > 0 ⇒ a ≤ b` when `x ≤ 0` is entailed, or `a ≤ b` is entailed in the context of the
+-- facts with `x ≥ 1` added (so conditional entry relations are activated under that assumption).
+def exitRelationHolds (p : Program) (f : BlockValues) (e : EntryRecord) (rows : List GraphArithmetic.Row) :
+    EntryRelation → Bool
+  | .le a b => (do
+      let ra ← memberRow p f e a
+      let rb ← memberRow p f e b
+      return pathEntails (pathContext p f.store rows) (rowSub ra rb)).getD false
+  | .leIfPositive x a b => (do
+      let rx ← memberRow p f e x
+      let ra ← memberRow p f e a
+      let rb ← memberRow p f e b
+      return pathEntails (pathContext p f.store rows) rx ||
+        pathEntails (pathContext p f.store (rowSub (rowConst p 1) rx :: rows)) (rowSub ra rb)).getD false
+
+-- The prefix bounds of the receiver's current child: its current lifetime's evidence S (a nonempty
+-- list: at least the first min(S) bytes are initialized; no list, or an empty one, is no evidence),
+-- and for a replacement also its captured extent.
+def childBounds (p : Program) (f : BlockValues) (c : EntryChild) : Option (List GraphArithmetic.Row) := do
+  let live ← f.history.live c.slot
+  let bounds ← f.history.prefixBounds live.identity
+  guard (!bounds.isEmpty)
+  let own := match f.store[c.slot]? with
+    | some (.bytes (some _) k _) => [symbolRow p k]
+    | _ => []
+  return bounds.map (symbolRow p) ++ own
+
+-- The declared initialized-prefix obligation: the member's current value is at most every bound of
+-- the current child (so at most min(S)); with a null child, the member is entailed to be 0.
+def prefixHolds (p : Program) (f : BlockValues) (e : EntryRecord) (rows : List GraphArithmetic.Row) : Bool :=
+  let ctx := pathContext p f.store rows
+  match e.initialized with
+  | none => true
+  | some m => (do
+      let rl ← memberRow p f e m
+      let c ← e.child
+      match f.store[c.slot]? with
+      | some .null => return pathEntails ctx rl
+      | some (.owner (some _)) | some (.bytes (some _) _ _) =>
+        let rows ← childBounds p f c
+        return rows.all fun r => pathEntails ctx (rowSub rl r)
+      | _ => none).getD false
+
+-- Every bound is valid evidence of the child's current lifetime: its nonempty list, and for a
+-- replacement its captured extent.
+theorem childBounds_current {p f c bs} (h : childBounds p f c = some bs) :
+    ∃ live S, f.history.live c.slot = some live ∧ f.history.prefixBounds live.identity = some S ∧ S ≠ [] ∧
+      bs = S.map (symbolRow p) ++ (match f.store[c.slot]? with
+        | some (.bytes (some _) k _) => [symbolRow p k]
+        | _ => []) := by
+  unfold childBounds at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨live, hl, S, hS, _, g, rfl⟩ := h
+  refine ⟨live, S, hl, hS, ?_, rfl⟩
+  intro empty
+  subst empty
+  simp [guard, failure] at g
+
+def Program.declaresExit (p : Program) : Bool :=
+  p.entryRecord.any fun e => !e.exitRelations.isEmpty || e.initialized.isSome
+
+-- M4: the declared exit obligations at a return (none declared: true).
+def exitObligations (p : Program) (f : BlockValues) : Bool :=
+  match p.entryRecord with
+  | none => true
+  | some e =>
+    if e.exitRelations.isEmpty && e.initialized.isNone then true else
+    match exitFacts p f with
+    | none => false
+    | some rows => e.exitRelations.all (exitRelationHolds p f e rows) && prefixHolds p f e rows
+
+-- The receiver exit invariant: the legacy invariant for every program that does not resize its
+-- child (so each such program is judged exactly as before M3), and the generalized one for a
+-- program that does.
 def borrowHolds (p : Program) (f : BlockValues) : Bool :=
   if p.resizesChild then borrowHoldsReplacing p f else borrowHoldsLegacy p f
+
+-- M4: the predicate checked at every return of a borrowed provider: the receiver exit invariant and
+-- the declared exit obligations. Kept apart from `borrowHolds`, whose theorems (and their axioms)
+-- are unchanged; for a program that declares no exit obligation it is `borrowHolds` itself.
+def borrowedExit (p : Program) (f : BlockValues) : Bool :=
+  borrowHolds p f && exitObligations p f
+
+theorem exitObligations_undeclared {p f} (h : p.declaresExit = false) : exitObligations p f = true := by
+  unfold exitObligations
+  cases he : p.entryRecord with
+  | none => rfl
+  | some e =>
+    simp only [Program.declaresExit, he, Option.any_some, Bool.or_eq_false_iff, Bool.not_eq_false'] at h
+    have hi : e.initialized = none := by
+      cases hh : e.initialized with
+      | none => rfl
+      | some _ => rw [hh] at h; exact Bool.noConfusion h.2
+    simp [h.1, hi]
 
 theorem borrowHolds_legacy {p f} (h : p.resizesChild = false) : borrowHolds p f = borrowHoldsLegacy p f := by
   simp [borrowHolds, h]
 
+-- A program that declares no exit obligation is judged exactly by the M3 invariant.
+theorem borrowedExit_undeclared {p f} (h : p.declaresExit = false) : borrowedExit p f = borrowHolds p f := by
+  simp [borrowedExit, exitObligations_undeclared h]
+
+theorem borrowedExit_holds {p f} (ok : borrowedExit p f = true) : borrowHolds p f = true :=
+  (Bool.and_eq_true_iff.mp ok).1
+
+theorem borrowedExit_obligations {p f} (ok : borrowedExit p f = true) : exitObligations p f = true :=
+  (Bool.and_eq_true_iff.mp ok).2
+
+-- M4 soundness: an entailed goal holds under every valuation satisfying the context, so each
+-- declared exit relation and the prefix bound hold of the members' current values on that path.
+theorem dot_rowSub (x y : List Int) (env : Nat → Int) (same : x.length = y.length) :
+    CInt.Affine.dot (rowSub x y) env = CInt.Affine.dot x env - CInt.Affine.dot y env := by
+  induction x generalizing y env with
+  | nil => cases y with
+    | nil => simp [rowSub, rowAdd, rowScale, CInt.Affine.dot]
+    | cons _ _ => exact Nat.noConfusion same
+  | cons a xs ih => cases y with
+    | nil => exact Nat.noConfusion same
+    | cons b ys =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at same
+      have := ih ys (fun n => env (n+1)) same
+      simp only [rowSub, rowAdd, rowScale] at this ⊢
+      simp only [List.map_cons, List.zipWith_cons_cons, CInt.Affine.dot] at this ⊢
+      rw [this]; simp only [Int.add_mul, Int.neg_mul, Int.one_mul]; omega
+
+theorem dot_replicate_zero (n : Nat) (env : Nat → Int) : CInt.Affine.dot (List.replicate n 0) env = 0 := by
+  induction n generalizing env with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ, CInt.Affine.dot, ih]
+
+theorem value_rowConst (p : Program) (c : Int) (env : Nat → Int) : GraphArithmetic.value (rowConst p c) env = c := by
+  simp [GraphArithmetic.value, rowConst, CInt.Affine.dot, dot_replicate_zero]
+
+theorem value_rowSub {x y : GraphArithmetic.Row} (env : Nat → Int) (same : x.length = y.length) :
+    GraphArithmetic.value (rowSub x y) env = GraphArithmetic.value x env - GraphArithmetic.value y env := dot_rowSub x y _ same
+
+theorem rowConst_length (p : Program) (c : Int) : (rowConst p c).length = p.slots.length + 1 := by
+  simp [rowConst]
+theorem rowUnit_length (p : Program) (k : Slot) : (rowUnit p k).length = p.slots.length + 1 := by
+  simp [rowUnit]
+theorem symbolRow_length (p : Program) (k : Slot) : (symbolRow p k).length = p.slots.length + 1 := by
+  unfold symbolRow; split <;> simp [rowConst_length, rowUnit_length]
+
+theorem memberRow_length {p f e m r} (h : memberRow p f e m = some r) : r.length = p.slots.length + 1 := by
+  unfold memberRow at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨_,_,_,_,h⟩ := h
+  split at h
+  · cases h; exact symbolRow_length p _
+  · cases h; exact rowConst_length p _
+  · cases h
+
+-- The premises a valuation must satisfy at a return: the path facts, the ranges and entry
+-- relations, and each conditional entry relation as an implication (`pathContext_sound`).
+def ExitPremises (p : Program) (s : Store) (rows : List GraphArithmetic.Row) (env : Nat → Int) : Prop :=
+  GraphArithmetic.Holds (rows ++ rangeRows p s ++ relationRows p) env ∧
+  ∀ cr ∈ conditionalRows p, GraphArithmetic.value cr.1 env ≤ 0 → GraphArithmetic.value cr.2 env ≤ 0
+
+theorem exitRelation_le_sound {p f e rows a b} (ok : exitRelationHolds p f e rows (.le a b) = true) :
+    ∃ ra rb, memberRow p f e a = some ra ∧ memberRow p f e b = some rb ∧
+      ∀ env, ExitPremises p f.store rows env → GraphArithmetic.value ra env ≤ GraphArithmetic.value rb env := by
+  unfold exitRelationHolds at ok
+  cases ha : memberRow p f e a with
+  | none => simp [ha] at ok
+  | some ra =>
+  cases hb : memberRow p f e b with
+  | none => simp [ha, hb] at ok
+  | some rb =>
+  simp only [ha, hb, bind, Option.bind, pure, Option.getD] at ok
+  refine ⟨ra, rb, rfl, rfl, fun env premises => ?_⟩
+  have := pathEntails_sound ok (pathContext_sound premises.1 premises.2)
+  rw [value_rowSub env ((memberRow_length ha).trans (memberRow_length hb).symm)] at this
+  omega
+
+theorem exitRelation_conditional_sound {p f e rows x a b}
+    (ok : exitRelationHolds p f e rows (.leIfPositive x a b) = true) :
+    ∃ rx ra rb, memberRow p f e x = some rx ∧ memberRow p f e a = some ra ∧ memberRow p f e b = some rb ∧
+      ∀ env, ExitPremises p f.store rows env → 1 ≤ GraphArithmetic.value rx env →
+        GraphArithmetic.value ra env ≤ GraphArithmetic.value rb env := by
+  unfold exitRelationHolds at ok
+  cases hx : memberRow p f e x with
+  | none => simp [hx] at ok
+  | some rx =>
+  cases ha : memberRow p f e a with
+  | none => simp [hx, ha] at ok
+  | some ra =>
+  cases hb : memberRow p f e b with
+  | none => simp [hx, ha, hb] at ok
+  | some rb =>
+  simp only [hx, ha, hb, bind, Option.bind, pure, Option.getD] at ok
+  refine ⟨rx, ra, rb, rfl, rfl, rfl, fun env premises pos => ?_⟩
+  rcases Bool.or_eq_true_iff.mp ok with nonpos | conditional
+  · have := pathEntails_sound nonpos (pathContext_sound premises.1 premises.2); omega
+  · have assume : GraphArithmetic.value (rowSub (rowConst p 1) rx) env ≤ 0 := by
+      rw [value_rowSub env ((rowConst_length p 1).trans (memberRow_length hx).symm)]
+      have := value_rowConst p 1 env
+      omega
+    have base : GraphArithmetic.Holds ((rowSub (rowConst p 1) rx :: rows) ++ rangeRows p f.store ++ relationRows p) env := by
+      intro r mem
+      simp only [List.cons_append, List.mem_cons] at mem
+      rcases mem with rfl | inner
+      · exact assume
+      · exact premises.1 r inner
+    have := pathEntails_sound conditional (pathContext_sound base premises.2)
+    rw [value_rowSub env ((memberRow_length ha).trans (memberRow_length hb).symm)] at this
+    omega
+
+theorem prefix_sound {p f e rows m} (ok : prefixHolds p f e rows = true) (declared : e.initialized = some m) :
+    ∃ rl c, memberRow p f e m = some rl ∧ e.child = some c ∧
+      ((f.store[c.slot]? = some .null ∧ ∀ env, ExitPremises p f.store rows env → GraphArithmetic.value rl env ≤ 0) ∨
+       ∃ bs, childBounds p f c = some bs ∧ ∀ r ∈ bs, ∀ env, ExitPremises p f.store rows env → GraphArithmetic.value rl env ≤ GraphArithmetic.value r env) := by
+  unfold prefixHolds at ok
+  rw [declared] at ok
+  cases hl : memberRow p f e m with
+  | none => simp [hl] at ok
+  | some rl =>
+  cases hc : e.child with
+  | none => simp [hl, hc] at ok
+  | some c =>
+  simp only [hl, hc, bind, Option.bind] at ok
+  refine ⟨rl, c, rfl, rfl, ?_⟩
+  split at ok
+  · rename_i hs
+    simp only [pure, Option.getD] at ok
+    exact .inl ⟨hs, fun env premises => pathEntails_sound ok (pathContext_sound premises.1 premises.2)⟩
+  · rename_i i hs
+    cases hb : childBounds p f c with
+    | none => simp [hb] at ok
+    | some bs =>
+      simp only [hb, pure, Option.getD, List.all_eq_true] at ok
+      refine .inr ⟨bs, rfl, fun r mem env premises => ?_⟩
+      have := pathEntails_sound (ok r mem) (pathContext_sound premises.1 premises.2)
+      have len : rl.length = r.length := by
+        rw [memberRow_length hl]
+        unfold childBounds at hb
+        simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at hb
+        obtain ⟨_,_,_,_,_,_,rfl⟩ := hb
+        rcases List.mem_append.mp mem with h | h
+        · obtain ⟨_,_,rfl⟩ := List.mem_map.mp h; exact (symbolRow_length p _).symm
+        · split at h <;> simp at h
+          subst h; exact (symbolRow_length p _).symm
+      rw [value_rowSub env len] at this
+      omega
+  · rename_i i k n hs
+    cases hb : childBounds p f c with
+    | none => simp [hb] at ok
+    | some bs =>
+      simp only [hb, pure, Option.getD, List.all_eq_true] at ok
+      refine .inr ⟨bs, rfl, fun r mem env premises => ?_⟩
+      have := pathEntails_sound (ok r mem) (pathContext_sound premises.1 premises.2)
+      have len : rl.length = r.length := by
+        rw [memberRow_length hl]
+        unfold childBounds at hb
+        simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at hb
+        obtain ⟨_,_,_,_,_,_,rfl⟩ := hb
+        rcases List.mem_append.mp mem with h | h
+        · obtain ⟨_,_,rfl⟩ := List.mem_map.mp h; exact (symbolRow_length p _).symm
+        · split at h <;> simp at h
+          subst h; exact (symbolRow_length p _).symm
+      rw [value_rowSub env len] at this
+      omega
+  · simp at ok
+
+-- What a declared program's accepted return establishes: a context of facts holding on the path
+-- (`exitContext`), under which every declared exit relation and the prefix obligation hold.
+theorem exitObligations_declared {p f e} (ok : exitObligations p f = true) (he : p.entryRecord = some e)
+    (declared : p.declaresExit = true) :
+    ∃ rows, exitFacts p f = some rows ∧ (∀ r ∈ e.exitRelations, exitRelationHolds p f e rows r = true) ∧
+      prefixHolds p f e rows = true := by
+  unfold exitObligations at ok
+  rw [he] at ok
+  simp only [Program.declaresExit, he, Option.any_some] at declared
+  have nd : (e.exitRelations.isEmpty && e.initialized.isNone) = false := by
+    cases h1 : e.exitRelations.isEmpty <;> cases h2 : e.initialized <;> simp_all
+  dsimp only at ok
+  rw [nd] at ok
+  simp only [Bool.false_eq_true, if_false] at ok
+  cases hc : exitFacts p f with
+  | none => simp [hc] at ok
+  | some rows =>
+    simp only [hc, Bool.and_eq_true, List.all_eq_true] at ok
+    exact ⟨rows, rfl, ok.1, ok.2⟩
+
 -- A borrowed provider is checked from every premised entry state with this return.
-def borrowedProviderInvocation (p : Program) := checkOutcomes .void p [] (fun f _ => borrowHolds p f)
+def borrowedProviderInvocation (p : Program) := checkOutcomes .void p [] (fun f _ => borrowedExit p f)
 
 -- An int-result borrowed provider (M2a): the same exit predicate at every return,
 -- independent of the returned value.
 def borrowedScalarProviderInvocation (p : Program) :=
-  checkOutcomes .scalar p [] (fun f _ => borrowHolds p f)
+  checkOutcomes .scalar p [] (fun f _ => borrowedExit p f)
 
 theorem borrowedScalarProviderInvocation_sound {p fuel q}
     (ok : borrowedScalarProviderInvocation p fuel q = true) :
-    OutcomePath .scalar p [] (fun _ => True) (fun f _ => borrowHolds p f = true) q :=
+    OutcomePath .scalar p [] (fun _ => True) (fun f _ => borrowedExit p f = true) q :=
   checkOutcomes_sound ok
 
 -- An int-result consumed-record provider (M2a): every return discharges everything.
@@ -10538,7 +10916,7 @@ theorem safeScalarProviderInvocation_sound {p fuel q} (ok : safeScalarProviderIn
 -- Soundness: every path of a checked borrowed provider ends in a normal return whose
 -- actual exit store and history satisfy `borrowHolds`.
 theorem borrowedProviderInvocation_sound {p fuel q} (ok : borrowedProviderInvocation p fuel q = true) :
-    OutcomePath .void p [] (fun _ => True) (fun f _ => borrowHolds p f = true) q :=
+    OutcomePath .void p [] (fun _ => True) (fun f _ => borrowedExit p f = true) q :=
   checkOutcomes_sound ok
 
 -- The legacy invariant (the pre-M3 statements, verbatim). What a borrowed return gives back: the record in its entry lifetime and evidence,
@@ -12167,7 +12545,7 @@ def borrowExitsReport (p : Program) : List String :=
     | none => ["{\"state\":\"unreached\"}"]
     | some fs => fs.map fun f =>
       "{\"state\":" ++ canonState p p.slots.length f.store f.history ++ ",\"holds\":" ++
-        (if borrowHolds p f then "true" else "false") ++ "}"
+        (if borrowedExit p f then "true" else "false") ++ "}"
   lines.eraseDups ++ ["{\"verdict\":\"" ++ verdict ++ "\"}"]
 
 def composeExitsReport (f c : Program) : List String :=

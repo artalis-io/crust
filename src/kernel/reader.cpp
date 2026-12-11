@@ -138,6 +138,27 @@ Result parse(std::istream &stream, Program &output) {
           (conditional && !number(w[2],x)) || !number(w[w.size()-2],r.a) || !number(w[w.size()-1],r.b)) return bad();
       if (conditional) r.ifPositive = x;
       parsed.entryRecord->relations.push_back(r);
+    } else if (w[0] == "exit_relation") {
+      // exit_relation le A B | exit_relation le_if_positive X A B (members; M4)
+      EntryRelation r{};
+      unsigned x;
+      const bool conditional = w.size() == 5 && w[1] == "le_if_positive";
+      if (!parsed.entryRecord || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          !((w.size() == 4 && w[1] == "le") || conditional) ||
+          (conditional && !number(w[2],x)) || !number(w[w.size()-2],r.a) || !number(w[w.size()-1],r.b)) return bad();
+      if (conditional) r.ifPositive = x;
+      parsed.entryRecord->exitRelations.push_back(r);
+    } else if (w[0] == "entry_initialized") {
+      // entry_initialized MEMBER (M4): the child's first MEMBER bytes are initialized, at entry and exit
+      unsigned m;
+      if (!parsed.entryRecord || !parsed.entryRecord->child || parsed.entryRecord->initialized ||
+          !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 2 || !number(w[1],m)) return bad();
+      parsed.entryRecord->initialized = m;
+    } else if (w[0] == "resize_preserves_prefix") {
+      // resize_preserves_prefix (M4, R5)
+      if (!parsed.entryRecord || parsed.entryRecord->prefixPreserved || !parsed.slots.empty() ||
+          !parsed.blocks.empty() || w.size() != 1) return bad();
+      parsed.entryRecord->prefixPreserved = true;
     } else if (w[0] == "path_facts") {
       // path_facts SLOT (M2c)
       unsigned slot;
