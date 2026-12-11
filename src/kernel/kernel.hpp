@@ -310,4 +310,6 @@ Result borrowExits(const Program& p, std::string& report);
 std::string dump(const Program&);
 // Qualification probe of the native elimination (M2c): see kernel.cpp closeProbe.
 std::string closeProbe(std::istream&);
+// Qualification probe of the entailment's two attempts: see kernel.cpp entailsProbe.
+std::string entailsProbe(std::istream&);
 }

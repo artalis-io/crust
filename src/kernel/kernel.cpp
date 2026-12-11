@@ -821,8 +821,12 @@ bool pathEntails(const std::vector<Row>& ctx, const Row& r) {
     if (!negated) return false;
     std::vector<Row> premises{*negated};
     premises.insert(premises.end(), ctx.begin(), ctx.end());
-    const auto substituted = substitute(ctx.size() + 1, std::move(premises));
-    return substituted && closeRows(*substituted);
+    // Primary (M2d): equality substitution, then elimination.
+    const auto substituted = substitute(ctx.size() + 1, premises);
+    if (substituted && closeRows(*substituted)) return true;
+    // Fallback (Lean pathEntails): plain elimination over the original premises, under the same
+    // premise, per-step pair and coefficient limits. At most these two bounded attempts.
+    return closeRows(premises);
 }
 std::optional<unsigned> entrySymbolOf(const Program& p, unsigned member) {
     if (!p.entryRecord) return std::nullopt;
@@ -938,6 +942,52 @@ std::string closeProbe(std::istream& in) {
     }
     return closeRows(rows) ? "infeasible" : "undecided";
 }
+// Qualification probe of the entailment (pathEntails): the first row is the goal, the rest the
+// premises. Which attempt establishes it: the constant goal or the primary (substitution) attempt
+// ("primary"), only the plain-elimination fallback ("fallback"), or neither ("undecided").
+std::string entailsProbe(std::istream& in) {
+    std::stringstream copy;
+    copy << in.rdbuf();
+    std::vector<Row> rows;
+    {
+        std::string text = copy.str(), line;
+        std::istringstream lines(text);
+        while (std::getline(lines, line)) {
+            std::istringstream one(line + "\n");
+            Row row;
+            std::string word;
+            std::istringstream words(line);
+            while (words >> word) {
+                __int128 v = 0;
+                const bool negative = word[0] == '-';
+                const size_t start = negative ? 1 : 0;
+                if (start == word.size()) return "malformed";
+                for (size_t k = start; k < word.size(); ++k) {
+                    if (word[k] < '0' || word[k] > '9') return "malformed";
+                    if (__builtin_mul_overflow(v, (__int128)10, &v) ||
+                        __builtin_add_overflow(v, (__int128)(negative ? -(word[k] - '0') : word[k] - '0'), &v))
+                        return "malformed";
+                }
+                row.push_back(v);
+            }
+            if (row.empty()) continue;
+            if (!rows.empty() && row.size() != rows.front().size()) return "malformed";
+            rows.push_back(std::move(row));
+        }
+    }
+    if (rows.empty()) return "malformed";
+    const Row goal = rows.front();
+    const std::vector<Row> ctx(rows.begin() + 1, rows.end());
+    if (!goal.empty() && constTail(goal) && goal[0] <= 0) return "primary";
+    const auto negated = negatedGoal(goal);
+    if (!negated) return "undecided";
+    std::vector<Row> premises{*negated};
+    premises.insert(premises.end(), ctx.begin(), ctx.end());
+    const auto substituted = substitute(ctx.size() + 1, premises);
+    if (substituted && closeRows(*substituted)) return "primary";
+    return closeRows(premises) ? "fallback" : "undecided";
+}
+
 namespace {
 std::vector<State> entryStates(const Program& p) {
     std::vector<State> states{entryState(p)};

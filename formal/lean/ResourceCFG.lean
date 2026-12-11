@@ -1027,11 +1027,17 @@ def substitute : Nat → List GraphArithmetic.Row → List GraphArithmetic.Row
     | some next => substitute fuel next
     | none => rows
 
+-- The primary attempt (M2d) eliminates after equality substitution. When it establishes nothing, a
+-- fallback eliminates over the original premises: substitution can make rows denser, so that one
+-- elimination step exceeds its pair limit where plain elimination does not. Both attempts are
+-- bounded by `GraphArithmetic.close`'s premise (96), per-step pair (1024) and coefficient limits, so
+-- the total reasoning is at most two bounded eliminations; each conclusion is a checked certificate.
 def pathEntails (ctx : GraphArithmetic.Context) (r : GraphArithmetic.Row) : Bool :=
   (match r with
    | c :: cs => cs.all (· == 0) && decide (c ≤ 0)
    | [] => false) ||
-  GraphArithmetic.close (substitute (ctx.length + 1) (negatedGoal r :: ctx))
+  GraphArithmetic.close (substitute (ctx.length + 1) (negatedGoal r :: ctx)) ||
+  GraphArithmetic.close (negatedGoal r :: ctx)
 
 private theorem dot_substitute (x p : List Int) (t : Int) (env : Nat → Int) (same : x.length = p.length) :
     CInt.Affine.dot (x.zipWith (fun a b => a - t * b) p) env = CInt.Affine.dot x env - t * CInt.Affine.dot p env := by
@@ -1101,26 +1107,30 @@ theorem substitute_holds {fuel} {rows : List GraphArithmetic.Row} {env : Nat →
 
 theorem pathEntails_sound {ctx r env} (h : pathEntails ctx r = true) (valid : GraphArithmetic.Holds ctx env) :
     GraphArithmetic.value r env ≤ 0 := by
+  -- The negated goal holds whenever the goal fails; every infeasibility certificate refutes it.
+  have negated : 0 < GraphArithmetic.value r env → GraphArithmetic.Holds (negatedGoal r :: ctx) env := by
+    intro pos row member
+    rcases List.mem_cons.mp member with eq | inside
+    · subst row
+      cases r with
+      | nil => simp [GraphArithmetic.value, CInt.Affine.dot] at pos
+      | cons c cs =>
+        simp [negatedGoal, GraphArithmetic.value, CInt.Affine.dot, GraphArithmetic.dot_neg] at pos ⊢
+        omega
+    · exact valid _ inside
   unfold pathEntails at h
-  rcases Bool.or_eq_true_iff.mp h with constant | infeasible
-  · cases r with
-    | nil => simp at constant
-    | cons c cs =>
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at constant
-      simp [GraphArithmetic.value, CInt.Affine.dot, CInt.Affine.dot_zero cs _ constant.1, constant.2]
+  rcases Bool.or_eq_true_iff.mp h with primary | plain
+  · rcases Bool.or_eq_true_iff.mp primary with constant | infeasible
+    · cases r with
+      | nil => simp at constant
+      | cons c cs =>
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at constant
+        simp [GraphArithmetic.value, CInt.Affine.dot, CInt.Affine.dot_zero cs _ constant.1, constant.2]
+    · rcases (show 0 < GraphArithmetic.value r env ∨ GraphArithmetic.value r env ≤ 0 by omega) with pos | nonpos
+      · exact absurd (substitute_holds (negated pos)) (GraphArithmetic.close_sound infeasible)
+      · exact nonpos
   · rcases (show 0 < GraphArithmetic.value r env ∨ GraphArithmetic.value r env ≤ 0 by omega) with pos | nonpos
-    · exfalso
-      apply GraphArithmetic.close_sound infeasible (env := env)
-      apply substitute_holds
-      intro row member
-      rcases List.mem_cons.mp member with eq | inside
-      · subst row
-        cases r with
-        | nil => simp [GraphArithmetic.value, CInt.Affine.dot] at pos
-        | cons c cs =>
-          simp [negatedGoal, GraphArithmetic.value, CInt.Affine.dot, GraphArithmetic.dot_neg] at pos ⊢
-          omega
-      · exact valid _ inside
+    · exact absurd (negated pos) (GraphArithmetic.close_sound plain)
     · exact nonpos
 
 -- The facts available at a point: path facts, symbol ranges, unconditional relations, and each
@@ -12608,6 +12618,29 @@ def main (args : List String) : IO UInt32 := do
     let rows := rows.map (·.filterMap id)
     if rows.any (·.length ≠ (rows.head?.map List.length).getD 0) then IO.println "malformed"; return 2
     if GraphArithmetic.close rows then IO.println "infeasible"; return 0
+    IO.println "undecided"
+    return 1
+  | ["entails-rows",path] => do
+    -- The entailment probe (native crust-ir --entails-rows): the first row is the goal, the rest the
+    -- premises; which attempt of `pathEntails` establishes it.
+    let token (w : String) : Option Int :=
+      let digits := if w.startsWith "-" then w.drop 1 else w
+      if !digits.isEmpty && digits.toList.all Char.isDigit then w.toInt? else none
+    let rows := ((← IO.FS.readFile path).splitOn "\n").filterMap fun line =>
+      let ws := (line.splitOn " ").filter (· ≠ "")
+      if ws.isEmpty then none else some (ws.map token)
+    if rows.any (·.any Option.isNone) then IO.println "malformed"; return 2
+    let rows := rows.map (·.filterMap id)
+    if rows.isEmpty || rows.any (·.length ≠ (rows.head?.map List.length).getD 0) then
+      IO.println "malformed"; return 2
+    let goal := rows.head!
+    let ctx := rows.tail
+    let constant := match goal with
+      | c :: cs => cs.all (· == 0) && decide (c ≤ 0)
+      | [] => false
+    if constant || GraphArithmetic.close (substitute (ctx.length + 1) (negatedGoal goal :: ctx)) then
+      IO.println "primary"; return 0
+    if GraphArithmetic.close (negatedGoal goal :: ctx) then IO.println "fallback"; return 0
     IO.println "undecided"
     return 1
   | ["borrow-exits",path] => do
