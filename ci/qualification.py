@@ -173,6 +173,12 @@ def inventory():
              note="reassigned scalar locals and multiplication or division by constants (M2d): exact boundaries, "
                   "truncation, zero divisors, definite initialization, stale facts, branch-specific assignments and "
                   "seeded small-domain cases against brute force; kernel and Lean verdicts and return states agree"),
+        dict(id="contracts/receiver-resize-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/receiver_resize/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="receiver child reallocation (M3): success, failure, growth and repeated resizes; refusals for "
+                  "replacement authorization, unrelated owners, incomplete sequences, extent-symbol consistency, "
+                  "the replacement window, positivity, designation and legacy profiles; kernel and Lean verdicts "
+                  "and return states agree"),
         dict(id="contracts/path-arithmetic-elimination", tier="self-contained", group="contracts",
              needs=["lean", "build"],
              run="python3 tests/contracts/path_arithmetic/elimination.py --kernel {kernel} --lean {lean} "
@@ -278,6 +284,13 @@ def inventory():
              note="checked arithmetic fixtures (M2c), both routes, concrete runs under the unsigned-overflow "
                   "sanitizer, corruptions refused by both correspondence checkers with identical traces; not "
                   "production evidence"),
+        dict(id="contracts/receiver-resize", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/receiver_resize/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
+                 "--results {results}/receiver_resize",
+             note="receiver child reallocation fixtures (M3), both routes; concrete runs with the reallocation "
+                  "succeeding and failing (injected) under ASan and the unsigned-overflow sanitizer; corruptions "
+                  "refused by both correspondence checkers with identical traces; not production evidence"),
         dict(id="contracts/entry-scalars", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/entry_scalars/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "

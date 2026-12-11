@@ -1,0 +1,2 @@
+{"pool_realloc": {"function": "pool_realloc", "linkage": "external", "effect": "allocator_resize", "evidence": "assumed",
+  "parameter": {"descriptor": 0, "base": 1, "old_size": 2, "new_size": 3}}}
