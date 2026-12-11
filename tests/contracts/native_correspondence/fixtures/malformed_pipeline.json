@@ -1,0 +1,1145 @@
+[
+ {
+  "case": "typed_instances pool_mixed",
+  "function": "pool_mixed",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 int:32:0:4 long:64:8:8 ptr:64:16:8 ptr:64:24:8\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nblock 0\n  allocator_require 0 0 @7\n  try_alloc_sized 1 0 2 @7 1 1\nblock 1\n  present 1 @8 3 2\nblock 2\n  define_int 0 @9\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  store_pointer 1 0 3 192 null @10\n  store_pointer 1 0 2 128 nonnull @11\n  define_int 5 @12\n  store_member 1 0 1 long 64 64 5 2 @12\n  define_int 3 @13\n  store_member 1 0 0 int 32 0 5 4 @13\n  shared 1 3 @14\n  load_member 3 0 0 int 32 0 @14\n  end 3 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 5 9 5 10 @15\n  return_value 5 7\nblock 6\nnot_equal_int default 4294967295 byte_source scalar_byte_read move u 34 view_resume exclusive block\n  return\n",
+  "includes": [
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "pool_mixed",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/typed_instances/fixtures/pool_mixed.c",
+  "suite": "typed_instances"
+ },
+ {
+  "case": "typed_instances pool_reacquire",
+  "function": "pool_reacquire",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 16 8 64 int:32:0:4 int:32:4:4 ptr:64:8:8\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 16\nextent_literal 3 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 symbol\nslot 4 store_pointer\nblock 0\n  allocator_require 0 0 @7\n  try_alloc_sized 1 0 2 @7 1 1\nblock 1\n  present 1 @8 3 2\nblock 2\n  define_int 0 @9\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 1 @10\n  store_member 1 0 0 int 32 0 5 0 @10\n  define_int 16 @11\n  define_int 0 @11\n  release_sized 1 0 5 2 5 3 @11\n  allocator_require 0 0 @12\n  try_alloc_sized 1 0 3 @12 6 6\nblock 6\n  present 1 @13 8 7\nblock 7\n  define_int 0 @14\n  return_value 7 0\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 4 @15\n  store_member 1 0 0 int 32 0 10 0 @15\n  shared 1 4 @16\n  load_member 4 0 0 int 32 0 @16\n  end 4 @16\n  define_int 16 @17\n  define_int 0 @17\n  release_sized 1 0 10 5 10 6 @17\n  return_value 10 3\nblock 11\n  return\n",
+  "includes": [
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "pool_reacquire",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/typed_instances/fixtures/pool_reacquire.c",
+  "suite": "typed_instances"
+ },
+ {
+  "case": "typed_instances uninitialized_read",
+  "function": "uninitialized_read",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 int:32:0:4 long:64:8:8 ptr:64:16:8 ptr:64:24:8\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nblock 0\n  allocator_require 0 0 @6\n  try_alloc_sized 1 0 2 @6 1 1\nblock 1\n  present 1 @7 3 2\nblock 2\n  define_int 0 @8\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 1 @9\n  store_member 1 0 1 long 64 64 5 0 @9\n  shared 1 3 @10\n  load_member 3 0 0 int 32 0 @10\n  end 3 @10\n  define_int 32 @11\n  define_int 0 @11\n  release_sized 1 0 5 5 5 6 @11\n  return_value 5 3\nblock 6\n  return\n ",
+  "includes": [
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "uninitialized_read",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/typed_instances/fixtures/uninitialized_read.c",
+  "suite": "typed_instances"
+ },
+ {
+  "case": "typed_instances short_extent",
+  "function": "short_extent",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 int:32:0:4 long:64:8:8 ptr:64:16:8 ptr:64:24:8\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 8\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nblock 0\n  allocator_require 0 0 @7\n  try_alloc_sized 1 0 2 @7 1 1\nblock 1\n  present 1 @8 3 2\nblock 2\n  define_int 0 @9\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\nargument_int  edges 5\nblock 5\n  define_int 1 @10\n  store_member 1 0 0 int 32 0 5 0 @10\n  shared 1 3 @11\n  load_member 3 0 0 int 32 0 @11\n  end 3 @11\n  define_int 8 @12\n  define_int 0 @12\n  release_sized 1 0 5 5 5 6 @12\n  return_value 5 3\nblock 6\n  return\n",
+  "includes": [
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "short_extent",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/typed_instances/fixtures/short_extent.c",
+  "suite": "typed_instances"
+ },
+ {
+  "case": "typed_instances no_alignment",
+  "function": "no_alignment",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 int:32:0:4 long:64:8:8 ptr:64:16:8 ptr:64:24:8\nallocator_instance 0\nsize_bits 64\nsize_bits 64\nextent_literal 2 32\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nblock 0\n  allocator_require 0 0 @7\n  try_alloc_sized 1 0 2 @7 1 1\nblock 1\n  present 1 @8 3 2\nblock 2\n  define_int 0 @9\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  store_pointer 1 0 3 192 null @10\n  store_pointer 1 0 2 128 nonnull @11\n  define_int 5 @12\n  store_member 1 0 1 long 64 64 5 2 @12\n  define_int 3 @13\n  store_member 1 0 0 int 32 0 5 4 @13\n  shared 1 3 @14\n  load_member 3 0 0 int 32 0 @14\n  end 3 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 5 9 5 10 @15\n  return_value 5 7\nblock 6\n  return\n",
+  "includes": [
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "no_alignment",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/typed_instances/fixtures/no_alignment.c",
+  "suite": "typed_instances"
+ },
+ {
+  "case": "descriptor_fields copied_before_release",
+  "function": "copied_before_release",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 int:32:8:4 desc:64:16:8 ptr:64:24:8\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 5 8\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nslot 4 owner\nslot 5 symbol\nblock 0\n  allocator_require 0 0 @6\n  try_alloc_sized 1 0 2 @6 1 1\nblock 1\n  present 1 @7 3 2\nblock 2\n  define_int 0 @8\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  store_descriptor 1 0 0 0 0 @9\n  shared 1 3 @10\n  load_descriptor 3 0 0 0 0 @10\n  end 3 @10\n  allocator_require 0 0 @11\n  try_alloc_sized 4 0 5 @11 6 6\nblock 6\n  define_int 32\n  define_int 0 @12\n  release_sized 1 0 6 0 6 1 @12\n  present 4 @13 8 7\nblock 7\n  define_int 0 @14\n  return_value 7 0\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 8 @15\n  define_int 0 @15\n  release_sized 4 0 10 0 10 1 @15\n  define_int 5 @16\n  return_value 10 3\nblock 11\n  return\n",
+  "includes": [
+   "tests/contracts/descriptor_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "copied_before_release",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/descriptor_fields/fixtures/copied_before_release.c",
+  "suite": "descriptor_fields"
+ },
+ {
+  "case": "descriptor_fields overwrite_restored",
+  "function": "overwrite_restored",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 int:32:8:4 desc:64:16:8 ptr:64:24:8\nallocator_alignment 0 16\nallocator_instance 0\nallocator_instance 1\nsize_bits 64\nextent_literal 3 32\nslot 0 allocator\nslot 1 allocator\nslot 2 owner\nslot 3 symbol\nslot 4 loan\nblock 0\n  allocator_require 0 0 @6\n  try_alloc_sized 2 0 3 @6 1 1\nblock 1\n  present 2 @7 3 2\nblock 2\n  define_int 0 @8\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  store_descriptor 2 0 0 0 1 @9\n  store_descriptor 2 0 0 0 0 @10\n  shared 2 4 @11\n  load_descriptor 4 0 0 0 0 @11\n  end 4 @11\n  define_int 32 @11\n  define_int 0 @11\n  release_sized 2 0 5 5 5 6 @11\n  define_int 6 @12\n  return_value 5 8\nblock 6\n  return\n\n",
+  "includes": [
+   "tests/contracts/descriptor_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "overwrite_restored",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     },
+     {
+      "allocator": 1
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/descriptor_fields/fixtures/overwrite_restored.c",
+  "suite": "descriptor_fields"
+ },
+ {
+  "case": "owned_fields acquire_release",
+  "function": "acquire_release",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 3\nowned_field 3 0 2\nallocator_alignment 0 16\nallocator_instance 0 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nblock 0\n  allocator_require 0 0 @6\n  try_alloc_sized 1 0 2 @6 1 1\nblock 1\n  present 1 @7 3 2\nblock 2\n  define_int 0 @8\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_require 0 0 @9\n  try_alloc_sized 3 0 4 field 1 0 2 @9 6 6\nblock 6\n  present 3 @10 8 7\nblock 7\n  define_int 32 @11\n  define_int 0 @11\n  release_sized 1 0 7 0 7 1 @11\n  define_int 2 @12\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 16 @14\n  define_int 0 @14\n  release_sized 3 0 10 0 10 1 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 10 3 10 4 @15\n  define_int 1 @16\n  return_value 10 6\nblock 11\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "acquire_release",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/acquire_release.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields two_children",
+  "function": "two_children",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 own:64:24:8\naggregate_storage 2 default 4 6\nowned_field 4 0 2\nowned_field 6 0 3\nallocator_alignment 0 16\nallocator_instance 0\nallocator_instance 1\nsize_bits 64\nextent_literal 3 32\nextent_literal 5 16\nextent_literal 7 8\nslot 0 allocator\nslot 1 allocator\nslot 2 owner\nslot 3 symbol\nslot 4 owner\nslot 5 symbol\nslot 6 owner\nslot 7 symbol\nblock 0\n  allocator_require 0 0 @7\n  try_alloc_sized 2 0 3 @7 1 1\nblock 1\n  present 2 @8 3 2\nblock 2\n  define_int 0 @9\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_require 0 0 @10\n  try_alloc_sized 4 0 5 field 2 0 2 @10 6 6\nblock 6\n  present 4 @11 8 7\nblock 7\n  define_int 32 @12\n  define_int 0 @12\n  release_sized 2 0 7 0 7 1 @12\n  define_int 0 @13\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  allocator_require 1 1 @15\n  try_alloc_sized 6 1 7 field 2 0 3 @15 11 11\nblock 11\n  present 6 @16 13 12\nblock 12\n  define_int 16 @17\n  define_int 0 @17\n  release_sized 4 0 12 0 12 1 @17\n  define_int 32 @18\n  define_int 0 @18\n  release_sized 2 0 12 3 12 4 @18\n  define_int 0 @19\n  return_value 12 6\nblock 13\n  edges 15\nblock 14\nalloc  edges 15\nblock 15\n  define_int 8 @21\n  define_int 0 @21\n  release_sized 6 1 15 0 15 1 @21\n  define_int 16 @22\n  define_int 0 @22\n  release_sized 4 0 15 3 15 4 @22\n  define_int 32 @23\n  define_int 0 @23\n  release_sized 2 0 15 6 15 7 @23\n  define_int 2 @24\n  return_value 15 9\nblock 16\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "two_children",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     },
+     {
+      "allocator": 1
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/two_children.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields install_local",
+  "function": "install_local",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 5\nowned_field 5 0 2\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nslot 5 owner\nblock 0\n  allocator_require 0 0 @6\n  try_alloc_sized 1 0 2 @6 1 1\nblock 1\n  present 1 @7 3 2\nblock 2\n  define_int 0 @8\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\nextent_literal  edges 5\nblock 5\n  allocator_require 0 0 @9\n  try_alloc_sized 3 0 4 @9 6 6\nblock 6\n  present 3 @10 8 7\nblock 7\n  define_int 32 @11\n  define_int 0 @11\n  release_sized 1 0 7 0 7 1 @11\n  define_int 0 @12\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  move 3 5 @14\n  define_int 16 @15\n  define_int 0 @15\n  release_sized 5 0 10 1 10 2 @15\n  define_int 32 @16\n  define_int 0 @16\n  release_sized 1 0 10 4 10 5 @16\n  define_int 3 @17\n  return_value 10 7\nblock 11\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "install_local",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/install_local.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields overwrite_live",
+  "function": "overwrite_live",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 3\nowned_field 3 0 2\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nextent_literal 5 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nslot 5 symbol\nblock 0\n  allocator_require 0 0 @5\n  try_alloc_sized 1 0 2 @5 1 1\nblock 1\n  present 1 @6 3 2\nblock 2\n  define_int 0 @7\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_require 0 0 @8\n  try_alloc_sized 3 0 4 field 1 0 2 @8 6 6\nblock 6\n  present 3 @9 8 7\nblock 7\n  define_int 32 @10\n  define_int 0 @10\n  release_sized 1 0 7 0 7 1 @10\n  define_int 0 @11\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  allocator_require 0 0 @13\n  try_alloc_sized 3 0 5 field 1 0 2 @13 11 11\nblock 11\n  present 3 @14 12 13\nblock 12\n  define_int 16\n  define_int 0 @15\n  release_sized 3 0 12 0 12 1 @15\n  edges 14\nblock 13\n  edges 14\nblock 14\n  define_int 32 @16\n  define_int 0 @16\n  release_sized 1 0 14 0 14 1 @16\n  define_int 1 @17\n  return_value 14 3\nblock 15\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "overwrite_live",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/overwrite_live.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields double_release",
+  "function": "double_release",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 3\nowned_field 3 0 2\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nblock 0\n  allocator_require 0 0 @5\n  try_alloc_sized 1 0 2 @5 1 1\nblock 1\n  present 1 @6 3 2\nblock 2\n  define_int 0 @7\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\n  edges 5\nblock 5\n  allocator_require 0 0 @8\n  try_alloc_sized 3 0 4 field 1 0 2 @8 6 6\nblock 6\n  present 3 @9 8 7\nblock 7\n  define_int 32 @10\n  define_int 0 @10\n  release_sized 1 0 7 0 7 1 @10\n  define_int 0 @11\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 16 @13\n  define_int 0 @13\n  release_sized 3 0 10 0 10 1 @13\n  define_int 16 @14\n  define_int 0 @14\n  release_sized 3 0 10 3 10 4 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 10 6 10 7 @15\n  define_int 1 @16\n  return_value 10 9\nblock 11\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "double_release",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/double_release.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields stale_reacquire",
+  "function": "stale_reacquire",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 3\nowned_field 3 0 2\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nextent_literal 5 32\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nslot 5 symbol\nblock 0\n  allocator_require 0 0 @5\n  try_alloc_sized 1 0 2 @5 1 1\nblock 1\n  present 1 @6 3 2\nblock 2\n  define_int 0 @7\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_require 0 0 @8\n  try_alloc_sized 3 0 4 field 1 0 2 @8 6 6\nblock 6\n  present 3 @9 8 7\nblock 7\n  define_int 32 @10\n  define_int 0 @10\n  release_sized 1 0 7 0 7 1 @10\n  define_int 0 @11\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 16 @13\n  define_int 0 @13\n  release_sized 3 0 10 0 10 1 @13\n  set_null 3 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 10 4 10 5 @15\n  allocator_require 0 0 @16\n  try_alloc_sized 1 0 5 @16 11 11\nblock 11\n  present 1 @17 13 12\nblock 12\n  define_int 0 @18\n  return_value 12 0\nblock 13\n  edges 15\nblock 14\n  edges 15\nblock 15\n  present 3 @19 16 17\nblock 16\n  define_int 32 @20\n  define_int 0 @20\n  release_sized 1 0 16 0 16 1 @20\n  define_int 2 @21\n  return_value 0x10 3\nblock 17\n  edges 19\nblock 18\n  edges 19\nblock 19\n  define_int 32 @23\n  define_int 0 @23\n  release_sized 1 0 19 0 19 1 @23\n  define_int 1 @24\n  return_value 19 3\nblock 20\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "stale_reacquire",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/stale_reacquire.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields extracted_leak",
+  "function": "extracted_leak",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 3\nowned_field 3 0 2\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner x\nslot 4 symbol\nslot 5 owner\nblock 0\n  allocator_require 0 0 @5\n  try_alloc_sized 1 0 2 @5 1 1\nblock 1\n  present 1 @6 3 2\nblock 2\n  define_int 0 @7\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_require 0 0 @8\n  try_alloc_sized 3 0 4 field 1 0 2 @8 6 6\nblock 6\n  present 3 @9 8 7\nblock 7\n  define_int 32 @10\n  define_int 0 @10\n  release_sized 1 0 7 0 7 1 @10\n  define_int 0 @11\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  move 3 5 @13\n  set_null 3 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 10 2 10 3 @15\n  present 5 @16 12 11\nblock 11\n  define_int 3 @17\n  return_value 11 0\nblock 12\n  edges 14\nblock 13\n  edges 14\nblock 14\n  define_int 1 @18\n  return_value 14 0\nblock 15\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "extracted_leak",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/extracted_leak.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields extracted_leak",
+  "function": "extracted_leak",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 3\nowned_field 3 0 2\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nslot 5 owner\nblock 0\n  allocator_require 0 0 @5\n  try_alloc_sized 1 0 2 @5 1 1\nblock 1\n  present 1 @6 3 2\nblock 2\n  define_int 0 @7\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5 member\nblock 5\n  allocator_require 0 0 @8\n  try_alloc_sized 3 0 4 field 1 0 2 @8 6 6\nblock 6\n  present 3 @9 8 7\nblock 7\n  define_int 32 @10\n  define_int 0 @10\n  release_sized 1 0 7 0 7 1 @10\n  define_int 0 @11\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  move 3 5 @13\n  set_null 3 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 10 2 10 3 @15\n  present 5 @16 12 11\nblock 11\n  define_int 3 @17\n  return_value 11 0\nblock 12\n  edges 14\nblock 13\n  edges 14\nblock 14\n  define_int 1 @18\n  return_value 14 0\nblock 15\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "extracted_leak",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/extracted_leak.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "owned_fields extracted_leak",
+  "function": "extracted_leak",
+  "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 desc:64:0:8 long:64:8:8 own:64:16:8 ptr:64:24:8\naggregate_storage 1 default 3\nowned_field 3 0 2\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 32\nextent_literal 4 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nslot 5 owner\nblock 0\n  allocator_require 0 0 @5\n  try_alloc_sized 1 0 2 @5 1 1\nblock 1\n  present 1 @6 3 2\nblock 2\n  define_int 0 @7\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_require 0 0 @8\n  try_alloc_sized 3 0 4 field 1 0 2 @8 6 6\nblock 6\n  present 3 @9 8 7\nblock 7\n  define_int 32 @10\n  define_int 0 @10\n  release_sized 1 0 7 0 7 1 @10\n  define_int 0 @11\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nexit_relation 0\nblock 10\n  move 3 5 @13\n  set_null 3 @14\n  define_int 32 @15\n  define_int 0 @15\n  release_sized 1 0 10 2 10 3 @15\n  present 5 @16 12 11\nblock 11\n  define_int 3 @17\n  return_value 11 0\nblock 12\n  edges 14\nblock 13\n  edges 14\nblock 14\n  define_int 1 @18\n  return_value 14 0\nblock 15\n  return\n",
+  "includes": [
+   "tests/contracts/owned_fields/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "extracted_leak",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/owned_fields/fixtures/extracted_leak.c",
+  "suite": "owned_fields"
+ },
+ {
+  "case": "consumed_records arena_destroy",
+  "function": "arena_destroy",
+  "graph": "crust-ir 1\nscalar_function void 32\ntyped_record 0 48 8 64 ulong:64:16:8 desc:64:24:8 own:64:32:8 int:32:40:4\naggregate_drop 1 0 3\nowned_field 3 0 2\nentry_record 1 0 2 8\nentry_descriptor 1 0\nentry_child 3 0 nullable\nallocator_instance 0\nsize_bits 64\nextent_literal 2 48\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 loan\nslot 5 loan\nslot 6 loan\nblock 0\n  present 3 @6 2 1\nblock 1\n  shared 1 4 @7\n  load_descriptor 4 0 1 192 0 @7\n  end 4 @7\n  define_int 48 @7\n  define_int 0 @7\n  release_sized 1 0 1 3 1 4 @7\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\n  edges 4\nblock 4\n  shared 1 5 @10\n  load_descriptor 5 0 1 192 0 @10\n  end 5 @10\n  define_int 0 @10\n  release_sized 3 0 member 0 0 ulong 64 128 4 3 @10\n  shared 1 6 @11\n  load_descriptor 6 0 1 192 0 @11\n  end 6 @11\n  define_int 48 @11\n  define_int 0 @11\n  release_sized 1 0 4 8 4 9 @11\n  return\n",
+  "includes": [
+   "tests/contracts/consumed_records/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "arena_get",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 8,
+     "copy": "none",
+     "descriptor": 1,
+     "size": 0
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "arena_put",
+    "linkage": "external",
+    "parameter": {
+     "base": 0,
+     "descriptor": 2,
+     "size": 1
+    }
+   },
+   {
+    "effects": [
+     {
+      "consume": 0
+     }
+    ],
+    "entry": {
+     "alignment": 8,
+     "container": "arena_buf",
+     "descriptor": "arena",
+     "extent": "cap",
+     "first_member": "base",
+     "nullable": true,
+     "owned": "payload"
+    },
+    "evidence": "definition",
+    "function": "arena_destroy",
+    "linkage": "external",
+    "permissions": [
+     {
+      "parameter": 0,
+      "permission": "owned"
+     }
+    ],
+    "result": {
+     "void": true
+    }
+   }
+  ],
+  "source": "tests/contracts/consumed_records/fixtures/arena_destroy.c",
+  "suite": "consumed_records"
+ },
+ {
+  "case": "exported_records leak_partial",
+  "function": "leak_partial",
+  "graph": "crust-ir 1\nscalar_function pointer 32\ntyped_record 0 56 8 64 fn:64:0:8 fn:64:8:8 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8 ulong:64:48:8\naggregate_result 1 0 7\nowned_field 7 0 3\nexit_record 1 0 2 8\nexit_descriptor 2 0\nexit_child 7 5\nowned_extent 7 0 5\ntoken 4 64\ndesignator 0 pool_data\ndesignator 1 pool_drop\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 56\nextent_literal 6 64\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 extent\nslot 4 symbol\nslot 5 extent\nslot 6 symbol\nslot 7 owner\nblock 0\n  query 0 @8 2 1\nblock 1\n  export_null @8\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  allocator_require 0 0 @10\n  try_alloc_sized 1 0 2 @10 5 5\nblock 5\n  present 1 @11 7 6\nblock 6\n  export_null @11\n  return\nblock 7\n  edges 9\nblock 8\n  edges 9\n  edges 9\nblock 9\n  value_input 3 4 @12\n  value_set 5 6 @13\n  compare_branch gt v:3 c:0 @14 10 12\nblock 10\n  compare_branch gt v:5 v:3 @14 11 12\nblock 11\n  value_set 5 3 @15\n  edges 13\nblock 12\n  edges 13\nblock 13\n  store_function 1 0 0 0 0 @16\n  store_function 1 0 1 64 1 @17\n  store_descriptor 1 0 2 128 0 @18\n  allocator_require 0 0 @19\n  try_alloc_sized 7 0 5 field 1 0 3 @19 14 14\nblock 14\n  present 7 @20 16 15\nblock 15\n  export_null @21\n  return\nblock 16\n  edges 18\nblock 17\n  edges 18\nblock 18\n  define_int 0 @23\n  store_member 1 0 4 ulong 64 256 18 0 @23\n  store_value 1 0 5 320 5 @24\n  store_value 1 0 6 384 3 @25\n  export_record 1 @26\n  return\nblock 19\n  return\n",
+  "includes": [
+   "tests/contracts/exported_records/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "descriptor_query",
+    "evidence": "definition",
+    "function": "pool_valid",
+    "linkage": "internal",
+    "parameter": {
+     "descriptor": 0
+    }
+   },
+   {
+    "effect": "exported_record",
+    "evidence": "definition",
+    "function": "leak_partial",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 8,
+     "allocator": 0,
+     "container": "PoolBuf",
+     "descriptor": "alloc",
+     "discarded": [
+      1
+     ],
+     "extent": "cap",
+     "first_member": "base",
+     "input": 2,
+     "owned": "data"
+    }
+   }
+  ],
+  "source": "tests/contracts/exported_records/fixtures/leak_partial.c",
+  "suite": "exported_records"
+ },
+ {
+  "case": "exported_records leak_partial",
+  "function": "leak_partial",
+  "graph": "crust-ir 1\nscalar_function pointer 32\ntyped_record 0 56 8 64 fn:64:0:8 fn:64:8:8 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8 ulong:64:48:8\naggregate_result 1 0 7\nowned_field 7 0 3\nexit_record 1 0 2 8\nexit_descriptor 2 0\nexit_child 7 5\nowned_extent 7 0 5\ntoken 4 64\ndesignator 0 pool_data\ndesignator 1 pool_drop\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 56\nextent_literal 6 64\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 extent\nslot 4 symbol\nslot 5 extent\nslot 6 symbol\nslot 7 owner\nblock 0\n  query 0 @8 2 1\nblock 1\n  export_null @8\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  allocator_require 0 0 @10\n  try_alloc_sized 1 0 2 @10 5 5\nblock 5\n  present 1 @11 7 6\nblock 6\n  export_null @11\n  return\nblock 7\n  edges 9\nblock 8\n  edges 9\nblock 9\n  value_input 3 4 @12\n  value_set 5 6 @13\n  compare_branch gt v:3 c:0 @14 10 12\nblock 10\n  compare_branch gt v:5 v:3 @14 11 12\nblock 11\n  value_set 5 3 @15\n  edges 13\nblock 12\n  edges 13\nblock 13\n  store_function 1 0 0 0 0 @16\n  store_function 1 0 1 64 1 @17\n  store_descriptor 1 0 2 128 0 @18\n  allocator_require 0 0 @19\n  try_alloc_sized 7 0 5 field 1 0 3 @19 14 14\nblock 14\n  present 7 @20 16 15\nblock 15\n  export_null @21\n  return\nblock 16\n  edges 18\nblock 17\n  edges 18\nblock 18\n  define_int 0 @23\n  store_member 1 0 4 ulong 64 256 18 0 @23\n  store_value 1 0 5 320 5 @24\n  store_value 1 0 6 384 3 @25\n  export_record 1 @26\n  return\nblock 19\n  return member\n",
+  "includes": [
+   "tests/contracts/exported_records/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "descriptor_query",
+    "evidence": "definition",
+    "function": "pool_valid",
+    "linkage": "internal",
+    "parameter": {
+     "descriptor": 0
+    }
+   },
+   {
+    "effect": "exported_record",
+    "evidence": "definition",
+    "function": "leak_partial",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 8,
+     "allocator": 0,
+     "container": "PoolBuf",
+     "descriptor": "alloc",
+     "discarded": [
+      1
+     ],
+     "extent": "cap",
+     "first_member": "base",
+     "input": 2,
+     "owned": "data"
+    }
+   }
+  ],
+  "source": "tests/contracts/exported_records/fixtures/leak_partial.c",
+  "suite": "exported_records"
+ },
+ {
+  "case": "exported_records unchecked_limit",
+  "function": "unchecked_limit",
+  "graph": "crust-ir 1\nscalar_function pointer 32\ntyped_record 0 56 8 64 fn:64:0:8 fn:64:8:8 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8 ulong:64:48:8\naggregate_result 1 0 7\nowned_field 7 0 3\nexit_record 1 0 2 8\nexit_descriptor 2 0\nexit_child 7 5\nowned_extent 7 0 5\ntoken 4 64\ndesignator 0 pool_data\ndesignator 1 pool_drop\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 56\nextent_literal 6 64\nslot 0 allocator member\nslot 1 owner\nslot 2 symbol\nslot 3 extent\nslot 4 symbol\nslot 5 extent\nslot 6 symbol\nslot 7 owner\nblock 0\n  query 0 @8 2 1\nblock 1\n  export_null @8\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  allocator_require 0 0 @10\n  try_alloc_sized 1 0 2 @10 5 5\nblock 5\n  present 1 @11 7 6\nblock 6\n  export_null @11\n  return\nblock 7\n  edges 9\nblock 8\n  edges 9\nblock 9\n  value_input 3 4 @12\n  value_set 5 6 @13\n  compare_branch gt v:5 v:3 @14 10 11\nblock 10\n  value_set 5 3 @15\n  edges 12\nblock 11\n  edges 12\nblock 12\n  store_function 1 0 0 0 0 @16\n  store_function 1 0 1 64 1 @17\n  store_descriptor 1 0 2 128 0 @18\n  allocator_require 0 0 @19\n  try_alloc_sized 7 0 5 field 1 0 3 @19 13 13\nblock 13\n  present 7 @20 15 14\nblock 14\n  define_int 56 @21\n  define_int 0 @21\n  release_sized 1 0 14 0 14 1 @21\n  export_null @22\n  return\nblock 15\n  edges 17\nblock 16\n  edges 17\nblock 17\n  define_int 0 @24\n  store_member 1 0 4 ulong 64 256 17 0 @24\n  store_value 1 0 5 320 5 @25\n  store_value 1 0 6 384 3 @26\n  export_record 1 @27\n  return\nblock 18\n  return\n",
+  "includes": [
+   "tests/contracts/exported_records/include",
+   "tests/contracts/typed_instances/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 16,
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "descriptor_query",
+    "evidence": "definition",
+    "function": "pool_valid",
+    "linkage": "internal",
+    "parameter": {
+     "descriptor": 0
+    }
+   },
+   {
+    "effect": "exported_record",
+    "evidence": "definition",
+    "function": "unchecked_limit",
+    "linkage": "external",
+    "parameter": {
+     "alignment": 8,
+     "allocator": 0,
+     "container": "PoolBuf",
+     "descriptor": "alloc",
+     "discarded": [
+      1
+     ],
+     "extent": "cap",
+     "first_member": "base",
+     "input": 2,
+     "owned": "data"
+    }
+   }
+  ],
+  "source": "tests/contracts/exported_records/fixtures/unchecked_limit.c",
+  "suite": "exported_records"
+ },
+ {
+  "case": "sizeof_extents padding",
+  "function": "padding",
+  "graph": "crust-ir 1\nscalar_function int 32\nallocator_instance 0\nsize_bits 64\nextent_literal 2 12\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nblock 0\n  allocator_require 0 0 @8\n  try_alloc_sized 1 0 2 @8 1 1\nblock 1\n  present 1 @9 3 2\nblock 2\n  define_int 1 @10\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 12 @4294967296\n  define_int 0 @11\n  release_sized 1 0 5 0 5 1 @11\n  define_int 0 @12\n  return_value 5 3\nblock 6\n  return\n",
+  "includes": [
+   "tests/contracts/sizeof_extents/interface/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "sx_malloc",
+    "linkage": "external",
+    "parameter": {
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "sx_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "padding",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/sizeof_extents/fixtures/padding.c",
+  "suite": "sizeof_extents"
+ },
+ {
+  "case": "sizeof_extents typedefs",
+  "function": "typedefs",
+  "graph": "crust-ir 1\nscalar_function int 32\nallocator_instance 0\nsize_bits 64\nextent_literal 2 16\nslot 0 allocator\nslot 1 owner x\nslot 2 symbol\nblock 0\n  allocator_require 0 0 @9\n  try_alloc_sized 1 0 2 @9 1 1\nblock 1\n  present 1 @10 3 2\nblock 2\n  define_int 1 @11\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 16 @12\n  define_int 0 @12\n  release_sized 1 0 5 0 5 1 @12\n  define_int 0 @13\n  return_value 5 3\nblock 6\n  return\n",
+  "includes": [
+   "tests/contracts/sizeof_extents/interface/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "sx_malloc",
+    "linkage": "external",
+    "parameter": {
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "sx_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "typedefs",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/sizeof_extents/fixtures/typedefs.c",
+  "suite": "sizeof_extents"
+ },
+ {
+  "case": "sizeof_extents padding_ignored",
+  "function": "padding_ignored",
+  "graph": "crust-ir 1\nscalar_function int 32\nallocator_instance 0\nsize_bits 64\nextent_literal 2 12\nslot 0 allocator x\nslot 1 owner\nslot 2 symbol\nblock 0\n  allocator_require 0 0 @8\n  try_alloc_sized 1 0 2 @8 1 1\nblock 1\n  present 1 @9 3 2\nblock 2\n  define_int 1 @10\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 6 @11\n  define_int 0 @11\n  release_sized 1 0 5 0 5 1 @11\n  define_int 0 @12\n  return_value 5 3\nblock 6\n  return\n",
+  "includes": [
+   "tests/contracts/sizeof_extents/interface/include"
+  ],
+  "rows": [
+   {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "sx_malloc",
+    "linkage": "external",
+    "parameter": {
+     "copy": "same_instance",
+     "descriptor": 0,
+     "size": 1
+    }
+   },
+   {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "sx_free",
+    "linkage": "external",
+    "parameter": {
+     "base": 1,
+     "descriptor": 0,
+     "size": 2
+    }
+   },
+   {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "padding_ignored",
+    "linkage": "external",
+    "parameter": [
+     {
+      "allocator": 0
+     }
+    ]
+   }
+  ],
+  "source": "tests/contracts/sizeof_extents/fixtures/padding_ignored.c",
+  "suite": "sizeof_extents"
+ }
+]

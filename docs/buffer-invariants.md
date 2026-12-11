@@ -297,3 +297,38 @@ is now split in two.
   refuses it, because the reader runs first in every route.
 - `resize_child 4`, the mutation that exposed the original failure, is a
   permanent control: both the reader and the checker must reject it.
+
+## 10. Malformed graphs and the pipeline (M4 closure)
+
+The control's current-vocabulary pass found **23 graphs that the native
+reader rejects as malformed, but the standalone Python correspondence checker
+accepts**. The checker binds a graph to its source; it is not a total parser
+of the graph format.
+
+All 23 are stored as permanent controls in
+`tests/contracts/native_correspondence/fixtures/malformed_pipeline.json` and
+`contracts/malformed-graph-pipeline`.
+
+**Native reader validation is an explicit prerequisite of every route that
+issues verification evidence:**
+
+- `crust verify` re-reads the lowered graph through the native reader before
+  the linked kernel. `native_verified` requires every phase.
+- The Python/Lean route runs the native kernel (`crust-ir`) on the lowered
+  graph and requires `native-invocation-checked` before any verified status.
+  It then replays the graph in Lean.
+- `crust correspond --graph`, the only route that accepts an external graph,
+  is a qualification instrument and issues no verification status.
+
+No route bypasses the reader, so none of the 23 can produce evidence.
+
+**One decoder difference.**
+- The native reader rejects any blank line; the Lean decoder skips blank
+  lines.
+- Two of the 23 differ from their originals only by an added blank line. The
+  Lean decoder judges each exactly as the normalized graph: one accepted (the
+  original verified program) and one rejected.
+- Every other malformation is rejected by both decoders.
+
+Standalone checker hardening is deferred as a separately tracked
+defense-in-depth item; the frozen checker is not modified.

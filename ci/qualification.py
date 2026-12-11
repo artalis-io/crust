@@ -241,6 +241,13 @@ def inventory():
              run="python3 tests/contracts/native_correspondence/frozen_reference.py --clang {clang} --audit {audit} "
                  "--kernel {kernel}",
              note="the Python checker's reporting-only trace decides exactly as the frozen reference revision"),
+        dict(id="contracts/malformed-graph-pipeline", tier="self-contained", group="contracts",
+             needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/native_correspondence/malformed_pipeline.py --kernel {kernel} --crust {crust} "
+                 "--lean {lean} --modules {modules} --clang {clang} --audit {audit}",
+             note="the 23 reader-malformed graphs the standalone Python checker accepts: rejected by the native reader "
+                  "every evidence route requires; Lean judges blank-line-only variants as the normalized graph; the "
+                  "correspondence instrument issues no status"),
         dict(id="contracts/configuration-identity", tier="self-contained", group="contracts",
              needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/derived_alignment/relocation.py --crust {crust} --driver {driver} "
