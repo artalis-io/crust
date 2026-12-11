@@ -40,12 +40,13 @@ TIERS = ("self-contained", "external", "platform")
 PINS = {
     "keel": {"repository": "https://github.com/artalis-io/keel", "revision": "10fad338355998829987d9dd51244799fd4ef087"},
     # The Keel revision for the production integrations (the published allocator alignment
-    # contract of PR #583, and buf_on_data's length guard of PR #590), qualified by Keel CI run
-    # 48337929716. Previously e987b54d (Keel CI run 47679504782), whose receipts are kept.
+    # contract of PR #583, buf_on_data's length guard of PR #590, and the published realloc
+    # contract of PR #595), qualified by Keel CI run 48557507528. Previously cab77b02 (Keel CI run
+    # 48337929716) and e987b54d (Keel CI run 47679504782), whose receipts are kept.
     # Used only by the production alignment and borrowed-provider integrations; the general
     # Keel pin above is unchanged.
     "keel-alignment": {"repository": "https://github.com/artalis-io/keel",
-                       "revision": "cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e"},
+                       "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"},
     "bitnet": {"repository": "https://github.com/artalis-io/bitnet.c", "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"},
     "otto": {"repository": "https://github.com/artalis-io/otto", "revision": "ad177d22752cb8f30dc4666496984e4056c52397"},
     "llvm": {"version": "22.1.8"},

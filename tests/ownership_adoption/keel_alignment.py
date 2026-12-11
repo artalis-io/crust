@@ -1,9 +1,10 @@
 """Keel production integration under the published allocator alignment contract.
 
 Runs on the unmodified Keel source at the pinned `keel-alignment` revision
-`cab77b02` (Keel CI run 48337929716; PR #590 added buf_on_data's length guard).
-The alignment contract was merged in PR #583 (`e987b54d`, Keel CI run
-47679504782), the previous pin, whose receipts are kept.
+`ee63966` (Keel CI run 48557507528; PR #595 published the full realloc contract,
+documentation only). Previous pins, whose receipts are kept: `cab77b02` (Keel CI run
+48337929716; PR #590 added buf_on_data's length guard) and `e987b54d` (Keel CI run
+47679504782; PR #583 merged the alignment contract).
 
 1. **Configuration.** Keel's own build configures the allocation alignment
    with `make alloc-alignment`, which writes `build/alloc_config/<n>`. The
@@ -54,7 +55,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-PIN = "cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e"
+PIN = "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+PREVIOUS_PINS = ["cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e"]  # version-2 receipts kept, recorded in the provenance
 HISTORICAL_REVISION = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"  # the version-1 receipts' revision
 CONFIGURED_SHA256 = "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
 SOURCE = "src/protocols/http/http_body_reader_buffer.c"
@@ -361,7 +363,10 @@ if PIN != HISTORICAL_REVISION:
               "previous": {"revision": HISTORICAL_REVISION,
                            "files": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
                                      for p in sorted([*COMMITTED.glob("*.receipt.json"),
-                                                      *(COMMITTED / "v2" / HISTORICAL_REVISION[:12]).glob("*.json")])}}}
+                                                      *(COMMITTED / "v2" / HISTORICAL_REVISION[:12]).glob("*.json")])}},
+              "earlier_pins": [{"revision": r, "files": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+                                                         for p in sorted((COMMITTED / "v2" / r[:12]).glob("*.json"))}}
+                               for r in PREVIOUS_PINS]}
     migration = VERSIONED / "provenance.json"
 if writable:
     if historical_ok or PIN != HISTORICAL_REVISION:

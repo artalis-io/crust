@@ -1,0 +1,900 @@
+{
+ "keel_configuration": {
+  "allocator_guarantee": 16,
+  "header_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+  "include_directory": "<keel>/build/alloc_config/8",
+  "origin": "probed alignof(max_align_t)",
+  "platform": "darwin-libsystem",
+  "value": 8
+ },
+ "lean_compose_run": "accepted",
+ "native": {
+  "alignment_binding": [
+   {
+    "configuration_header": {
+     "path": "<keel>/build/alloc_config/8/keel/alloc_config.h",
+     "sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+    },
+    "configuration_identity": {
+     "components": {
+      "compiler": {
+       "llvm": "22.1.8",
+       "target": "arm64-apple-darwin25.6.0"
+      },
+      "dependencies": [
+       {
+        "path": "keel/alloc_config.h",
+        "root": 0,
+        "sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+       },
+       {
+        "path": "keel/allocator.h",
+        "root": 1,
+        "sha256": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c"
+       },
+       {
+        "path": "keel/http_body_reader.h",
+        "root": 1,
+        "sha256": "86b97bd5db080b3d4614f1901121c50393fa39de67fb3cb51490a7503519ae35"
+       },
+       {
+        "path": "allocator_validate.h",
+        "root": 2,
+        "sha256": "c104fcf79a9bb9347c4a9661a3cf93214b9e92f41e70d3b34a98c218dc261424"
+       },
+       {
+        "path": "protocols/http/http_body_reader_buffer.c",
+        "root": 2,
+        "sha256": "8723c4479a12717b86672fc13d70d6af2e09c15b518f16381627c2a7b092426f"
+       },
+       {
+        "path": "__stddef_header_macro.h",
+        "root": 3,
+        "sha256": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc"
+       },
+       {
+        "path": "__stddef_max_align_t.h",
+        "root": 3,
+        "sha256": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f"
+       },
+       {
+        "path": "__stddef_null.h",
+        "root": 3,
+        "sha256": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69"
+       },
+       {
+        "path": "__stddef_offsetof.h",
+        "root": 3,
+        "sha256": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f"
+       },
+       {
+        "path": "__stddef_ptrdiff_t.h",
+        "root": 3,
+        "sha256": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43"
+       },
+       {
+        "path": "__stddef_size_t.h",
+        "root": 3,
+        "sha256": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad"
+       },
+       {
+        "path": "__stddef_wchar_t.h",
+        "root": 3,
+        "sha256": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001"
+       },
+       {
+        "path": "stddef.h",
+        "root": 3,
+        "sha256": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+       },
+       {
+        "path": "stdint.h",
+        "root": 3,
+        "sha256": "f43783466c93f77a6464274ebf18f9e4cc46f0d90770ddee2993c6cf39f7514f"
+       },
+       {
+        "path": "Availability.h",
+        "root": 4,
+        "sha256": "d39d74d343b5f3dc147525c5f4ba99c1ae9133bccc57eb6205a74d0ba99d92cb"
+       },
+       {
+        "path": "AvailabilityInternal.h",
+        "root": 4,
+        "sha256": "ccfbc22a9626cc963bf432c2345e1771a742a375f6c69a4ae8bd26d167bcc496"
+       },
+       {
+        "path": "AvailabilityInternalLegacy.h",
+        "root": 4,
+        "sha256": "c870957de1ab12b504c5d3d54f894630dee0aac25acd29946438aa6729005a31"
+       },
+       {
+        "path": "AvailabilityVersions.h",
+        "root": 4,
+        "sha256": "b21562cab2207b5b73707fce43d311eee4a34a82ea545af78938b14edc4bae2e"
+       },
+       {
+        "path": "_bounds.h",
+        "root": 4,
+        "sha256": "3d9f049f5fac54421170fa34a845b244dce7b83a3c68ddd589909df759854700"
+       },
+       {
+        "path": "_string.h",
+        "root": 4,
+        "sha256": "18ce21b76c6876087aae9053dcdb81182adbdb0405afc82f36d8edc000c06b3a"
+       },
+       {
+        "path": "_strings.h",
+        "root": 4,
+        "sha256": "76b984c39538b145bcb8a930538e07ce446e9d4ace00916d6110c775151d800e"
+       },
+       {
+        "path": "_types.h",
+        "root": 4,
+        "sha256": "532c4b0f11274f6b10875db65e154e6cedaa20fdd189f5f40a8780c9a4c39449"
+       },
+       {
+        "path": "_types/_intmax_t.h",
+        "root": 4,
+        "sha256": "215f90a4efdca4991735be55a1ff701964dde07d8b4a8382ec8ed41ecbf5f115"
+       },
+       {
+        "path": "_types/_uint16_t.h",
+        "root": 4,
+        "sha256": "adf29323b0ecb87cbc43ac3ff25c096de7a214ceb90007c2828616151c66ad37"
+       },
+       {
+        "path": "_types/_uint32_t.h",
+        "root": 4,
+        "sha256": "951131475ec815813c8ff40d5e875029cd968334fd3a42d5a65fbe7851d1718c"
+       },
+       {
+        "path": "_types/_uint64_t.h",
+        "root": 4,
+        "sha256": "a5692cddb9c42d1b55ebcd6fa445b212c4b0c46db4583aaf3293ed6386d3d0d6"
+       },
+       {
+        "path": "_types/_uint8_t.h",
+        "root": 4,
+        "sha256": "0a5c0353c8410f5e502db7971d987ac83a9ec3148905f10984c78152f541de68"
+       },
+       {
+        "path": "_types/_uintmax_t.h",
+        "root": 4,
+        "sha256": "0b154b16a3945edff78f00321d90a662d522e197c08e7de3b68f0ea44ae0d042"
+       },
+       {
+        "path": "arm/_types.h",
+        "root": 4,
+        "sha256": "4f0bde85f9a41cc7d30fff22ebd7e8f4eb206a55a926eda012a2e7481e3524fa"
+       },
+       {
+        "path": "arm/types.h",
+        "root": 4,
+        "sha256": "b9eccd5a3feb3a62e22e42936656c8822e7e3e8708d759b1512deee05f682f0d"
+       },
+       {
+        "path": "machine/_types.h",
+        "root": 4,
+        "sha256": "f27264f8fdec9f164b4fc2b556f666ed7c5c0e5b88fd9f23db0b731ffa6cf864"
+       },
+       {
+        "path": "machine/types.h",
+        "root": 4,
+        "sha256": "76e7c59451d996fe674a6fc7e518366609a95875c9b9aec9fd590a3ac138dddd"
+       },
+       {
+        "path": "secure/_common.h",
+        "root": 4,
+        "sha256": "b1d2144ca87b151923029abde3e69b2430f2b39304837e2183b9019fc50a6e96"
+       },
+       {
+        "path": "secure/_string.h",
+        "root": 4,
+        "sha256": "66ece2d83b7528b0eb85a1f82c8aab0465cbd074397ea1aa6155706a0244cc67"
+       },
+       {
+        "path": "secure/_strings.h",
+        "root": 4,
+        "sha256": "d635b58e48cb88db18226bab8a3588505d07dcae8820d2244902242f9406c65e"
+       },
+       {
+        "path": "stddef.h",
+        "root": 4,
+        "sha256": "1e871643e931a1fe9ba76c2cc55dd32aa1a4b4cdf4584901b65b6203db321d2b"
+       },
+       {
+        "path": "stdint.h",
+        "root": 4,
+        "sha256": "9d070aad02d9f2ba1f2248d093b4194b62cf8d363778c737d1110f4736e5ed3c"
+       },
+       {
+        "path": "string.h",
+        "root": 4,
+        "sha256": "4b1b9c05bfe370d423d7a6bf9e74b189bcc7f59c1cd97f23d6d94f2f3df6a4bc"
+       },
+       {
+        "path": "sys/_posix_availability.h",
+        "root": 4,
+        "sha256": "452bff9ae32655a49b65802e29b21c67a546be1446553f908ef9850a694746bd"
+       },
+       {
+        "path": "sys/_pthread/_pthread_types.h",
+        "root": 4,
+        "sha256": "741433612525badf767d48b1924d4c7ba564ccc5c1bab5cb7045c238850fa86b"
+       },
+       {
+        "path": "sys/_symbol_aliasing.h",
+        "root": 4,
+        "sha256": "327a4fcaf7a1b000cfcf9bef670fea8b6e2fbb5bb7ee520186b5c0ffeec3e3a5"
+       },
+       {
+        "path": "sys/_types.h",
+        "root": 4,
+        "sha256": "863c4f07045775002b63b7e616742d9f746e4a02da4441442d8fe1138bbd0ff9"
+       },
+       {
+        "path": "sys/_types/_int16_t.h",
+        "root": 4,
+        "sha256": "e40d40ad59c6dc98577b2c7cfdba1121ebfee17b29e093cbd10b7936df496d8e"
+       },
+       {
+        "path": "sys/_types/_int32_t.h",
+        "root": 4,
+        "sha256": "77127195e57f1690402377ddd72e3dcda684ddf591346f08ef4772dddcbbc281"
+       },
+       {
+        "path": "sys/_types/_int64_t.h",
+        "root": 4,
+        "sha256": "a2427b34e5e83996bd28d83cec920cf3b82a366af90e767234557bd11fa33a18"
+       },
+       {
+        "path": "sys/_types/_int8_t.h",
+        "root": 4,
+        "sha256": "607f6beede0251eb801e763493df26fd45d46eb951e4ff9cac17f1ac951b8cc0"
+       },
+       {
+        "path": "sys/_types/_intptr_t.h",
+        "root": 4,
+        "sha256": "b2a7ba9b9b2d357d75e59114874658f893b23ea6d1357815b027d8189075daba"
+       },
+       {
+        "path": "sys/_types/_null.h",
+        "root": 4,
+        "sha256": "3e021525d2a711070e9c78ea2791e020ef6105c51121d8496d617f89a83d2f92"
+       },
+       {
+        "path": "sys/_types/_size_t.h",
+        "root": 4,
+        "sha256": "3e1bcf6c23ad00e0fe2b5a4683e687299baf51cf26b0a4ebc73db6140378acc2"
+       },
+       {
+        "path": "sys/_types/_ssize_t.h",
+        "root": 4,
+        "sha256": "58eb3bdea24b27e6b5fb45e203e476faf2510b5c0aa81a0b45c17b528aa9c192"
+       },
+       {
+        "path": "sys/_types/_u_int16_t.h",
+        "root": 4,
+        "sha256": "9dabbd8280c28416a5ba115355678d2540588df1a7251bd9b4a13e30c309a71b"
+       },
+       {
+        "path": "sys/_types/_u_int32_t.h",
+        "root": 4,
+        "sha256": "196cba7a865c086bba457758d3b2605a4c1299c54a758366b7d420a585895f1d"
+       },
+       {
+        "path": "sys/_types/_u_int64_t.h",
+        "root": 4,
+        "sha256": "d096eee54a5acc2c3cd5cf71256d69198ada8f8d82cdb0a717bc8ed65650ad93"
+       },
+       {
+        "path": "sys/_types/_u_int8_t.h",
+        "root": 4,
+        "sha256": "7505dbbdf3ecca2b8e585871ad81c0e67a3cb63c97c47abe73fe262e071a3ebb"
+       },
+       {
+        "path": "sys/_types/_uintptr_t.h",
+        "root": 4,
+        "sha256": "f435cf25e4f06dace9c1884c066392bafd204c6d71f16696e71acde5912bc81f"
+       },
+       {
+        "path": "sys/cdefs.h",
+        "root": 4,
+        "sha256": "ac1a889ee7e6f3025e01be9981d26751489b9e63e926035201cae07ab9e6576f"
+       }
+      ],
+      "flags": [
+       "--no-default-config",
+       "-std=c11",
+       "-nostdinc",
+       "-fno-modules",
+       "-pedantic-errors",
+       "-Werror",
+       "-Wno-gnu-zero-variadic-macro-arguments"
+      ],
+      "preprocessed_sha256": "d7367d86eff3a0075c08f533fd6a20938c30741e17a78dfbef40024c8a2bf5d7",
+      "roots": [
+       {
+        "role": "user",
+        "state": "present"
+       },
+       {
+        "role": "user",
+        "state": "present"
+       },
+       {
+        "role": "user",
+        "state": "present"
+       },
+       {
+        "role": "system",
+        "state": "present"
+       },
+       {
+        "role": "system",
+        "state": "present"
+       }
+      ],
+      "version": 2
+     },
+     "sha256": "ab537a26774dda7140ffc73a48dcc05d7f02f67a013a30002ea24f246db18a78",
+     "version": 2
+    },
+    "constant": "KL_ALLOC_ALIGNMENT",
+    "function": "kl_malloc",
+    "include": "keel/allocator.h",
+    "mechanisms": {
+     "constant_expression": 8,
+     "preprocessor": 8
+    },
+    "provenance": {
+     "library": "keel (github.com/artalis-io/keel)",
+     "qualification": "Keel CI run 48557507528 at that revision (PR #595); alignment contract published in PR #583 (e987b54d), configured header unchanged",
+     "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+    },
+    "target": "arm64-apple-darwin25.6.0",
+    "value": 8
+   }
+  ],
+  "composition": {
+   "report": [
+    {
+     "consumer": "n/a",
+     "exit": "null",
+     "producer": {
+      "live": [],
+      "slots": [
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-"
+      ]
+     },
+     "transport": "n/a",
+     "transported": null
+    },
+    {
+     "consumer": "n/a",
+     "exit": "null",
+     "producer": {
+      "live": [],
+      "slots": [
+       "-",
+       "n",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-"
+      ]
+     },
+     "transport": "n/a",
+     "transported": null
+    },
+    {
+     "consumer": "n/a",
+     "exit": "null",
+     "producer": {
+      "live": [],
+      "slots": [
+       "-",
+       "-",
+       "-",
+       "value:4",
+       "range:0:0",
+       "value:6",
+       "-",
+       "-"
+      ]
+     },
+     "transport": "n/a",
+     "transported": null
+    },
+    {
+     "consumer": "n/a",
+     "exit": "null",
+     "producer": {
+      "live": [],
+      "slots": [
+       "-",
+       "-",
+       "-",
+       "value:4",
+       "range:1:1023",
+       "value:4",
+       "-",
+       "-"
+      ]
+     },
+     "transport": "n/a",
+     "transported": null
+    },
+    {
+     "consumer": "n/a",
+     "exit": "null",
+     "producer": {
+      "live": [],
+      "slots": [
+       "-",
+       "-",
+       "-",
+       "value:4",
+       "range:1024:18446744073709551615",
+       "value:6",
+       "-",
+       "-"
+      ]
+     },
+     "transport": "n/a",
+     "transported": null
+    },
+    {
+     "consumer": "accepted",
+     "exit": "exported",
+     "producer": {
+      "live": [
+       {
+        "cells": [
+         "fn:0",
+         "fn:1",
+         "fn:2",
+         "fn:3",
+         "desc:0",
+         null,
+         "int:0",
+         "sym:6",
+         "sym:4"
+        ],
+        "evidence": {
+         "a": 0,
+         "g": 8,
+         "x": 72
+        },
+        "installed": null,
+        "native": {
+         "entry_extent": false,
+         "incarnation": 0,
+         "scalar_local": false,
+         "token": null,
+         "x": 72
+        },
+        "related": null,
+        "slot": 1
+       },
+       {
+        "cells": null,
+        "evidence": null,
+        "installed": [
+         1,
+         0,
+         5
+        ],
+        "native": {
+         "entry_extent": false,
+         "incarnation": 1,
+         "scalar_local": true,
+         "token": null,
+         "x": 1024
+        },
+        "related": [
+         1,
+         7
+        ],
+        "slot": 7
+       }
+      ],
+      "slots": [
+       "-",
+       "bytes:0:2:0",
+       "-",
+       "value:4",
+       "range:0:0",
+       "value:6",
+       "-",
+       "bytes:0:6:0"
+      ]
+     },
+     "transport": "accepted",
+     "transported": {
+      "live": [
+       {
+        "cells": [
+         "desc:0",
+         null,
+         "int:0",
+         "sym:12",
+         "sym:10"
+        ],
+        "evidence": {
+         "a": 0,
+         "g": 8,
+         "x": 72
+        },
+        "installed": null,
+        "native": {
+         "entry_extent": false,
+         "incarnation": 0,
+         "scalar_local": false,
+         "token": null,
+         "x": 72
+        },
+        "related": null,
+        "slot": 1
+       },
+       {
+        "cells": null,
+        "evidence": null,
+        "installed": [
+         1,
+         0,
+         1
+        ],
+        "native": {
+         "entry_extent": true,
+         "incarnation": 1,
+         "scalar_local": false,
+         "token": null,
+         "x": 0
+        },
+        "related": [
+         1,
+         3
+        ],
+        "slot": 3
+       }
+      ],
+      "slots": [
+       "-",
+       "bytes:0:2:0",
+       "-",
+       "bytes:0:12:0",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "range:0:0",
+       "-",
+       "-",
+       "-"
+      ]
+     }
+    },
+    {
+     "consumer": "accepted",
+     "exit": "exported",
+     "producer": {
+      "live": [
+       {
+        "cells": [
+         "fn:0",
+         "fn:1",
+         "fn:2",
+         "fn:3",
+         "desc:0",
+         null,
+         "int:0",
+         "sym:4",
+         "sym:4"
+        ],
+        "evidence": {
+         "a": 0,
+         "g": 8,
+         "x": 72
+        },
+        "installed": null,
+        "native": {
+         "entry_extent": false,
+         "incarnation": 0,
+         "scalar_local": false,
+         "token": null,
+         "x": 72
+        },
+        "related": null,
+        "slot": 1
+       },
+       {
+        "cells": null,
+        "evidence": null,
+        "installed": [
+         1,
+         0,
+         5
+        ],
+        "native": {
+         "entry_extent": false,
+         "incarnation": 1,
+         "scalar_local": true,
+         "token": 4,
+         "x": 0
+        },
+        "related": [
+         1,
+         7
+        ],
+        "slot": 7
+       }
+      ],
+      "slots": [
+       "-",
+       "bytes:0:2:0",
+       "-",
+       "value:4",
+       "range:1:1023",
+       "value:4",
+       "-",
+       "bytes:0:4:0"
+      ]
+     },
+     "transport": "accepted",
+     "transported": {
+      "live": [
+       {
+        "cells": [
+         "desc:0",
+         null,
+         "int:0",
+         "sym:10",
+         "sym:10"
+        ],
+        "evidence": {
+         "a": 0,
+         "g": 8,
+         "x": 72
+        },
+        "installed": null,
+        "native": {
+         "entry_extent": false,
+         "incarnation": 0,
+         "scalar_local": false,
+         "token": null,
+         "x": 72
+        },
+        "related": null,
+        "slot": 1
+       },
+       {
+        "cells": null,
+        "evidence": null,
+        "installed": [
+         1,
+         0,
+         1
+        ],
+        "native": {
+         "entry_extent": false,
+         "incarnation": 1,
+         "scalar_local": false,
+         "token": 10,
+         "x": 0
+        },
+        "related": [
+         1,
+         3
+        ],
+        "slot": 3
+       }
+      ],
+      "slots": [
+       "-",
+       "bytes:0:2:0",
+       "-",
+       "bytes:0:10:0",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "range:1:1023",
+       "-",
+       "-",
+       "-"
+      ]
+     }
+    },
+    {
+     "consumer": "accepted",
+     "exit": "exported",
+     "producer": {
+      "live": [
+       {
+        "cells": [
+         "fn:0",
+         "fn:1",
+         "fn:2",
+         "fn:3",
+         "desc:0",
+         null,
+         "int:0",
+         "sym:6",
+         "sym:4"
+        ],
+        "evidence": {
+         "a": 0,
+         "g": 8,
+         "x": 72
+        },
+        "installed": null,
+        "native": {
+         "entry_extent": false,
+         "incarnation": 0,
+         "scalar_local": false,
+         "token": null,
+         "x": 72
+        },
+        "related": null,
+        "slot": 1
+       },
+       {
+        "cells": null,
+        "evidence": null,
+        "installed": [
+         1,
+         0,
+         5
+        ],
+        "native": {
+         "entry_extent": false,
+         "incarnation": 1,
+         "scalar_local": true,
+         "token": null,
+         "x": 1024
+        },
+        "related": [
+         1,
+         7
+        ],
+        "slot": 7
+       }
+      ],
+      "slots": [
+       "-",
+       "bytes:0:2:0",
+       "-",
+       "value:4",
+       "range:1024:18446744073709551615",
+       "value:6",
+       "-",
+       "bytes:0:6:0"
+      ]
+     },
+     "transport": "accepted",
+     "transported": {
+      "live": [
+       {
+        "cells": [
+         "desc:0",
+         null,
+         "int:0",
+         "sym:12",
+         "sym:10"
+        ],
+        "evidence": {
+         "a": 0,
+         "g": 8,
+         "x": 72
+        },
+        "installed": null,
+        "native": {
+         "entry_extent": false,
+         "incarnation": 0,
+         "scalar_local": false,
+         "token": null,
+         "x": 72
+        },
+        "related": null,
+        "slot": 1
+       },
+       {
+        "cells": null,
+        "evidence": null,
+        "installed": [
+         1,
+         0,
+         1
+        ],
+        "native": {
+         "entry_extent": true,
+         "incarnation": 1,
+         "scalar_local": false,
+         "token": null,
+         "x": 0
+        },
+        "related": [
+         1,
+         3
+        ],
+        "slot": 3
+       }
+      ],
+      "slots": [
+       "-",
+       "bytes:0:2:0",
+       "-",
+       "bytes:0:12:0",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "-",
+       "range:1024:18446744073709551615",
+       "-",
+       "-",
+       "-"
+      ]
+     }
+    },
+    {
+     "verdict": "accepted"
+    }
+   ],
+   "scope": "native composition, source-bound to one configured translation unit by the independent composition binding"
+  },
+  "composition_binding": {
+   "consumer_alignment": 8,
+   "container": "KlHttpBufReader",
+   "first_member": "base",
+   "members": {
+    "descriptor": "alloc",
+    "extent": "cap",
+    "owned": "data"
+   },
+   "producer_alignment": 8,
+   "same_translation_unit": true
+  },
+  "contracts_sha256": "7357e5cd64852a1119ded93a931c154627990b02ac65068161c1738f7da2f305",
+  "lean_replay": {
+   "performed": false
+  },
+  "source_sha256": "8723c4479a12717b86672fc13d70d6af2e09c15b518f16381627c2a7b092426f",
+  "status": "native_verified",
+  "verdict": {
+   "kind": "source-bound abstract provider composition",
+   "not_established": [
+    "verified direct C call sequence",
+    "verified indirect dispatch",
+    "complete production lifecycle"
+   ]
+  }
+ },
+ "reference_binding": {
+  "consumer_alignment": 8,
+  "container": "KlHttpBufReader",
+  "first_member": "base",
+  "members": {
+   "descriptor": "alloc",
+   "extent": "cap",
+   "owned": "data"
+  },
+  "producer_alignment": 8,
+  "same_translation_unit": true
+ }
+}

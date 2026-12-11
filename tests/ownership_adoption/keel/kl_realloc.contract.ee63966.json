@@ -1,0 +1,200 @@
+{
+ "schema": "crust.allocator-resize-contract/1",
+ "library": "keel (github.com/artalis-io/keel)",
+ "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+ "provenance": {
+  "pull_request": 595,
+  "merged": "2026-12-10T13:32:55Z",
+  "signature": "good signature (EdDSA key F0F8DBD206844EC1)",
+  "qualification": "Keel CI run 48557507528 (push to main at this revision): success; CodeQL, Docs, OpenSSF Scorecard and TLA+ models succeeded; Benchmark run 48557507344 failed before benchmarking (apt-get: 'Unable to locate package wrk'), an environment failure, not a benchmark result"
+ },
+ "published_text": {
+  "path": "include/keel/allocator.h",
+  "git_blob": "11a79d20b9e0bf6d7e6b68789494cb09ec836ca2"
+ },
+ "interface": {
+  "function": "kl_realloc",
+  "linkage": "external",
+  "effect": "allocator_resize",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "base": 1,
+   "old_size": 2,
+   "new_size": 3
+  }
+ },
+ "premises": [
+  {
+   "id": "R1",
+   "name": "failure preserves",
+   "lines": [
+    [
+     28,
+     30
+    ],
+    [
+     147,
+     148
+    ]
+   ],
+   "published": "Failure: it returns NULL and leaves the original block allocated and unchanged (its contents, its size and its alignment), still owned by the caller, who releases it as before, with old_size.",
+   "crust": "resize_child's failure edge: every binding, lifetime, installation, relation and evidence unchanged; the temporary is null"
+  },
+  {
+   "id": "R2",
+   "name": "the original lifetime ends",
+   "lines": [
+    [
+     25,
+     27
+    ],
+    [
+     134,
+     135
+    ]
+   ],
+   "published": "The original allocation has ended, even when the returned pointer equals ptr: the caller must not access, resize or free it, and no pointer into it kept from before the call stays valid.",
+   "crust": "resize_child's success edge retires the child's lifetime and vacates its slot; the result's lifetime is fresh, independent of numerical pointer identity"
+  },
+  {
+   "id": "R3",
+   "name": "same allocator instance",
+   "lines": [
+    [
+     24,
+     25
+    ],
+    [
+     35,
+     37
+    ],
+    [
+     138,
+     139
+    ]
+   ],
+   "published": "The block belongs to the same allocator and is owned by the caller, who releases it through that allocator with size new_size. ... The same allocator means the same ops and the same ctx. A KlAllocator is copied by value, so a copy with the same ops and ctx is the same allocator",
+   "crust": "the result's instance is the one the allocator operand designates, which must be the child's instance; a by-value copy is CRust's `copy: same_instance` designation"
+  },
+  {
+   "id": "R4",
+   "name": "extent",
+   "lines": [
+    [
+     21,
+     22
+    ],
+    [
+     147,
+     147
+    ]
+   ],
+   "published": "Success: it returns a pointer to a block of at least new_size usable bytes, aligned to KL_ALLOC_ALIGNMENT",
+   "crust": "the result captures new_size's symbol as its extent (a lower bound of the usable bytes: sound); it carries no alignment evidence and no initialized prefix"
+  }
+ ],
+ "caller_obligations_checked_by_crust": [
+  {
+   "obligation": "ptr is a live block of this allocator",
+   "lines": [
+    [
+     19,
+     20
+    ],
+    [
+     140,
+     141
+    ]
+   ],
+   "check": "the child is the receiver's live, installed child from the designated instance"
+  },
+  {
+   "obligation": "old_size is the block's exact current size",
+   "lines": [
+    [
+     19,
+     20
+    ],
+    [
+     142,
+     143
+    ]
+   ],
+   "check": "OLD denotes exactly the symbol of the child's extent member, to which the child is related"
+  },
+  {
+   "obligation": "new_size > 0",
+   "lines": [
+    [
+     33,
+     34
+    ],
+    [
+     144,
+     146
+    ]
+   ],
+   "check": "the path facts entail NEW >= 1"
+  }
+ ],
+ "outside": [
+  {
+   "what": "content preservation (first min(old_size,new_size) bytes)",
+   "lines": [
+    [
+     22,
+     24
+    ],
+    [
+     135,
+     136
+    ]
+   ],
+   "status": "published; not modelled by M3: no initialized-prefix evidence on success"
+  },
+  {
+   "what": "realloc(ctx, NULL, 0, new_size)",
+   "lines": [
+    [
+     31,
+     32
+    ],
+    [
+     140,
+     141
+    ]
+   ],
+   "status": "published; not used: M3 resizes only a non-null installed child"
+  },
+  {
+   "what": "new_size == 0",
+   "lines": [
+    [
+     33,
+     34
+    ],
+    [
+     144,
+     146
+    ]
+   ],
+   "status": "outside the published contract; excluded by the positivity check"
+  },
+  {
+   "what": "alignment of the result",
+   "lines": [
+    [
+     21,
+     22
+    ],
+    [
+     147,
+     147
+    ]
+   ],
+   "status": "published; not carried as evidence by M3"
+  }
+ ],
+ "evidence_class": "R1-R4 are published obligations of every Keel allocator, taken by CRust as assumed premises of kl_realloc. They are not mechanically verified of any allocator. Keel's tests/allocator_contract.h exercises the default allocator, failure-injecting and size-tracking wrappers and kl_uefi_allocator against them: test evidence about those allocators, on which no CRust result depends."
+}

@@ -1,0 +1,42 @@
+{
+ "alignment_provenance": {
+  "library": "keel (github.com/artalis-io/keel)",
+  "qualification": "Keel CI run 48557507528 at that revision (PR #595); alignment contract published in PR #583 (e987b54d), configured header unchanged",
+  "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+ },
+ "configuration_identity": [
+  "ab537a26774dda7140ffc73a48dcc05d7f02f67a013a30002ea24f246db18a78"
+ ],
+ "configured_header_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+ "earlier_pins": [
+  {
+   "files": {
+    "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/composition.receipt.json": "039c07374261e52e5bb0d5eacef697a95950abba2a1ef1ea94202e2fc4300651",
+    "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/destroy.receipt.json": "31d5524b0ec6814061140981c23feb9dd86a15879660c15bd32e4901ae4ed0af",
+    "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/factory.receipt.json": "4853378e910792e16e164635c428b61886f198976501de1036c17327234bc37f",
+    "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/provenance.json": "d6af213710cbce52afb1e18a1a208793cb0e96dd318229e95502107e8b37fa52"
+   },
+   "revision": "cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e"
+  }
+ ],
+ "keel_revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+ "keel_tree": "b9c3bd6068e881727ae253275e140f00727666e1",
+ "previous": {
+  "files": {
+   "tests/ownership_adoption/keel/alignment/composition.receipt.json": "bb70655c69c9ed6c99787116bb1e33513131750942c6ec013a049be41be06711",
+   "tests/ownership_adoption/keel/alignment/destroy.receipt.json": "9b000e059351cdfd9e81fe39960487a6d3953fdd007dae269aaecd5cca83650b",
+   "tests/ownership_adoption/keel/alignment/factory.receipt.json": "dff1e43527ca3d9730f203dc8a2b6e3b63bdd1954823df7dc527444e1a63acf6",
+   "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/composition.receipt.json": "21095cfa1bb161f2cd376d50586bf1830b98d90e79102d218f2c607b3236d0d0",
+   "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/destroy.receipt.json": "9b000e059351cdfd9e81fe39960487a6d3953fdd007dae269aaecd5cca83650b",
+   "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/factory.receipt.json": "16c72d48787472fac9237f8db9a1c3b64471a31dedcdf5f964306c4077f6a75f",
+   "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/migration.json": "b61db07302b73f538f739112cccdbdc115806af907354b8cc71e70f44fd36f3f"
+  },
+  "revision": "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
+ },
+ "receipts": {
+  "composition.receipt.json": "958e37bf9983fbc428a7cce5b0c648209d08d24d79834c10edd30f29a99c42ad",
+  "destroy.receipt.json": "31d5524b0ec6814061140981c23feb9dd86a15879660c15bd32e4901ae4ed0af",
+  "factory.receipt.json": "723d4e9cc122ccc34a32de08ee252af107996ae4ca42bd1609c1624bd031b7a2"
+ },
+ "schema": "crust.receipt-provenance/1"
+}

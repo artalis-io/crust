@@ -1,7 +1,7 @@
 """Keel borrowed-receiver providers: `buf_on_complete` and `buf_on_error`.
 
 Runs on the unmodified Keel source at the pinned `keel-alignment` revision
-`cab77b02` (`src/protocols/http/http_body_reader_buffer.c`; previously `e987b54d`), configured by
+`ee63966` (`src/protocols/http/http_body_reader_buffer.c`; previously `cab77b02` and `e987b54d`), configured by
 Keel's own `make alloc-alignment`. Both functions are `(void)self;`.
 
 1. **Verification, both routes.** Each function is verified under its
@@ -36,7 +36,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PIN = "cab77b023a8a17e7292eb7d7d8ed6d7c5fd8a97e"
+PIN = "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
 CONFIGURED_SHA256 = "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
 SOURCE = "src/protocols/http/http_body_reader_buffer.c"
 PROVIDERS = ("buf_on_complete", "buf_on_error")
@@ -206,7 +206,7 @@ with tempfile.TemporaryDirectory() as work:
     # production verification and discharges no obligation.
     SIGNATURE = [{"parameter": 1, "kind": "byte_source"}, {"parameter": 2, "kind": "size"}]
     # M2b adds entry values for len, cap and max_size with their relations; with M2c's comparisons and
-    # checked arithmetic, the body is refused first at the byte source's use in memcpy (line 39 at cab77b02, after
+    # checked arithmetic, the body is refused first at the byte source's use in memcpy (line 39 at cab77b02 and ee63966, after
     # the length guard of PR #590; line 32 at e987b54d; M5).
     SCALARS = dict(ENTRY, scalars=["len", "cap", "max_size"],
                    relations=[{"le": ["len", "cap"]}, {"le": ["len", "max_size"], "if_positive": "max_size"}])
