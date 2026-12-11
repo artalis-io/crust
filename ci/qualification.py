@@ -180,6 +180,11 @@ def inventory():
                   "replacement authorization, unrelated owners, incomplete sequences, extent-symbol consistency, "
                   "the replacement window, positivity, designation and legacy profiles; kernel and Lean verdicts "
                   "and return states agree"),
+        dict(id="contracts/buffer-invariants-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/buffer_invariants/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="buffer-state invariants (M4): opt-in exit relations over current member values, restoration, "
+                  "stale facts, the conditional maximum, multiple returns, the initialized prefix across resizes "
+                  "with and without R5; kernel and Lean verdicts and return states agree"),
         dict(id="contracts/path-arithmetic-elimination", tier="self-contained", group="contracts",
              needs=["lean", "build"],
              run="python3 tests/contracts/path_arithmetic/elimination.py --kernel {kernel} --lean {lean} "
@@ -190,6 +195,11 @@ def inventory():
              run="python3 tests/contracts/path_arithmetic/size_types.py --clang {clang}",
              note="size_t's canonical type on four target ABIs (LP64, LLP64, ILP32): the evidence that the "
                   "correspondence rule's canonical-type identity accepts and refuses as required"),
+        dict(id="contracts/entailment-fallback", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/path_arithmetic/fallback.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="the entailment's plain-elimination fallback: the production-derived 1450/840-pair case, primary-only "
+                  "and fallback-only successes, dual refusals, reasoning-limit controls and a seeded small-domain "
+                  "comparison against brute force; kernel and Lean agree"),
         dict(id="contracts/graph-constants", tier="self-contained", group="contracts", needs=["lean", "build"],
              run="python3 tests/contracts/path_arithmetic/constants.py --kernel {kernel} --lean {lean} "
                  "--modules {modules}",
@@ -293,6 +303,14 @@ def inventory():
              note="receiver child reallocation fixtures (M3), both routes; concrete runs with the reallocation "
                   "succeeding and failing (injected) under ASan and the unsigned-overflow sanitizer; corruptions "
                   "refused by both correspondence checkers with identical traces; not production evidence"),
+        dict(id="contracts/buffer-invariants", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             run="python3 tests/contracts/buffer_invariants/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
+                 "--results {results}/buffer_invariants",
+             note="buffer-state invariant fixtures (M4), both routes: exit relations, the initialized prefix with "
+                  "and without R5, the checked compound addition; concrete runs with the reallocation succeeding "
+                  "and failing (injected); corruptions refused by both correspondence checkers with identical "
+                  "traces; not production evidence"),
         dict(id="contracts/entry-scalars", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/entry_scalars/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
