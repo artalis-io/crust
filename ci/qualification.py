@@ -392,6 +392,14 @@ def inventory():
                  "--crust {crust} --kernel {kernel} --lean {lean} --system {system} --results {results}/keel_borrowed",
              note="Keel buf_on_complete and buf_on_error as borrowed-receiver providers (keel-alignment pin), both "
                   "routes, return states, production controls, buf_on_data refusal; macOS configuration"),
+        dict(id="platform/production-keel-closure", tier="platform", group="production",
+             evidence="production-composition", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/keel_closure.py --root {keel_alignment} --driver {driver} "
+                 "--crust {crust} --kernel {kernel} --lean {lean} --clang {clang} --audit {audit} --system {system} "
+                 "--results {results}/keel_closure",
+             note="L1: source-bound abstract contract closure of Keel's buffered reader (keel-alignment pin): factory, "
+                  "buf_on_data (append closure), buf_on_complete, buf_on_error, buf_destroy; both routes, production "
+                  "controls; no call sequence, dispatch or lifecycle; macOS configuration"),
         dict(id="platform/production-keel-alignment", tier="platform", group="production",
              evidence="production-function", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/keel_alignment.py --root {keel_alignment} --driver {driver} "

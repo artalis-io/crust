@@ -509,6 +509,46 @@ Previous inventory (admitted after `99b0e1f`): 5 receipts, 2 providers,
 What the composition establishes, and what stays assumed, is set out in
 [production/buffer-reader-lifecycle-assessment.md](production/buffer-reader-lifecycle-assessment.md) §3.
 
+## L1 contract closure (2026-12-12, for review)
+
+[contract-closure.md](contract-closure.md). This adds evidence of a distinct
+kind. It changes no count in the table above.
+
+| Kind | Count |
+|---|---|
+| Source-bound abstract contract closures | **9 edges**, all `native_verified`. Each has a reference binding equal to the native one, and a Lean `closure-exits` report identical to the native report. |
+| Inductive contract closure | **1** (`append_closure`, Lean) |
+| Verified synthetic drivers | 0 |
+| Verified direct C call sequences, indirect dispatch, complete lifecycles | 0, 0, 0 (unchanged) |
+
+New checks:
+
+- `contracts/contract-closure-graphs` (self-contained, 20 cases).
+- `platform/production-keel-closure` (Darwin, evidence class
+  `production-composition`; receipt
+  `tests/ownership_adoption/keel/closure/ee63966dcffc/closure.receipt.json`).
+
+**Qualification record.**
+
+- Focused composition qualification: **12/12**. The checks were the closure,
+  composition, native correspondence and native route checks, and
+  `platform/production-keel-{closure,alignment,borrowed}`.
+- **Release-tier run 1: 106/107, failed.** `platform/lean-model-cache-security`
+  stopped with `StopIteration`. The run was given a partial copy of Lean 4.19.0
+  (`/private/tmp/crust-lean-419`, the same version and commit) that has none of
+  the toolchain's Lake `.olean` files, which that check hashes. All other 106
+  checks passed. The toolchain path was an error in the run's invocation; L1
+  was not involved.
+- **Release-tier run 2: 107/107.** Same snapshot (identical manifest), the
+  installed toolchain, and fresh pinned clones, clean before and after. The
+  build succeeded. Production-function: 6 passed.
+
+**Record discrepancy, not altered.** The table above still reads "8 of 19"
+buffer-reader obligations discharged. That predates M5: after M5, D1–D6 are
+discharged by the `buf_on_data` receipt (D5 under explicit trusted caller
+premises), as the M5 review recorded (14 of 19). L1 changes no obligation's
+status. The row is left as written, pending your decision on correcting it.
+
 ## `native_verified` activation (2026-12-07)
 
 See [native-verified.md](native-verified.md).
