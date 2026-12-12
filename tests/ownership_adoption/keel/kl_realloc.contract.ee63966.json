@@ -21,7 +21,8 @@
    "descriptor": 0,
    "base": 1,
    "old_size": 2,
-   "new_size": 3
+   "new_size": 3,
+   "preserves": "prefix"
   }
  },
  "premises": [
@@ -92,6 +93,22 @@
    ],
    "published": "Success: it returns a pointer to a block of at least new_size usable bytes, aligned to KL_ALLOC_ALIGNMENT",
    "crust": "the result captures new_size's symbol as its extent (a lower bound of the usable bytes: sound); it carries no alignment evidence and no initialized prefix"
+  },
+  {
+   "id": "R5",
+   "name": "content preservation",
+   "lines": [
+    [
+     22,
+     24
+    ],
+    [
+     135,
+     136
+    ]
+   ],
+   "published": "The first min(old_size, new_size) bytes hold what the original held there; bytes past old_size are indeterminate.",
+   "crust": "resize_preserves_prefix (M4): a replacement inherits the child's initialized-prefix evidence, bounded by its captured extent (the first min(old prefix, new_size) bytes stay initialized); no byte past the old prefix is claimed, and byte values are not modelled"
   }
  ],
  "caller_obligations_checked_by_crust": [
@@ -139,20 +156,6 @@
   }
  ],
  "outside": [
-  {
-   "what": "content preservation (first min(old_size,new_size) bytes)",
-   "lines": [
-    [
-     22,
-     24
-    ],
-    [
-     135,
-     136
-    ]
-   ],
-   "status": "published; not modelled by M3: no initialized-prefix evidence on success"
-  },
   {
    "what": "realloc(ctx, NULL, 0, new_size)",
    "lines": [

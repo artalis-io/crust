@@ -1,0 +1,112 @@
+[
+    {
+        "function": "kl_malloc",
+        "linkage": "external",
+        "effect": "allocator_acquire",
+        "evidence": "assumed",
+        "parameter": {
+            "descriptor": 0,
+            "size": 1,
+            "copy": "same_instance"
+        }
+    },
+    {
+        "function": "kl_free",
+        "linkage": "external",
+        "effect": "allocator_release",
+        "evidence": "assumed",
+        "parameter": {
+            "descriptor": 0,
+            "base": 1,
+            "size": 2
+        }
+    },
+    {
+        "function": "kl_realloc",
+        "linkage": "external",
+        "effect": "allocator_resize",
+        "evidence": "assumed",
+        "parameter": {
+            "descriptor": 0,
+            "base": 1,
+            "old_size": 2,
+            "new_size": 3,
+            "preserves": "prefix"
+        }
+    },
+    {
+        "function": "buf_on_data",
+        "linkage": "internal",
+        "evidence": "definition",
+        "permissions": [
+            {
+                "parameter": 0,
+                "permission": "exclusive"
+            }
+        ],
+        "effects": [],
+        "result": {
+            "scalar": true
+        },
+        "entry": {
+            "container": "KlHttpBufReader",
+            "first_member": "base",
+            "alignment": 8,
+            "descriptor": "alloc",
+            "owned": "data",
+            "nullable": false,
+            "extent": "cap",
+            "scalars": [
+                "len",
+                "cap",
+                "max_size"
+            ],
+            "relations": [
+                {
+                    "le": [
+                        "len",
+                        "cap"
+                    ]
+                },
+                {
+                    "le": [
+                        "len",
+                        "max_size"
+                    ],
+                    "if_positive": "max_size"
+                }
+            ],
+            "exit_relations": [
+                {
+                    "le": [
+                        "len",
+                        "cap"
+                    ]
+                },
+                {
+                    "le": [
+                        "len",
+                        "max_size"
+                    ],
+                    "if_positive": "max_size"
+                }
+            ],
+            "initialized": "len"
+        },
+        "inputs": [
+            {
+                "parameter": 1,
+                "kind": "byte_source",
+                "region": {
+                    "length": 2
+                },
+                "disjoint": true,
+                "unshared": true
+            },
+            {
+                "parameter": 2,
+                "kind": "size"
+            }
+        ]
+    }
+]

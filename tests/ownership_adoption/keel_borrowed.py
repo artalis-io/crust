@@ -1,4 +1,4 @@
-"""Keel borrowed-receiver providers: `buf_on_complete` and `buf_on_error`.
+"""Keel borrowed-receiver providers: `buf_on_complete`, `buf_on_error` and `buf_on_data`.
 
 Runs on the unmodified Keel source at the pinned `keel-alignment` revision
 `ee63966` (`src/protocols/http/http_body_reader_buffer.c`; previously `cab77b02` and `e987b54d`), configured by
@@ -20,8 +20,21 @@ Keel's own `make alloc-alignment`. Both functions are `(void)self;`.
      consuming);
    - `buf_destroy` under a borrowed contract is rejected: it releases the lent
      record.
-4. **`buf_on_data` assessment:** its refusal under the borrowed-receiver
-   effect, recorded precisely. Nothing is implemented for it.
+4. **`buf_on_data` (M5):** the complete unmodified function, verified by both
+   routes under its published contract (`keel/buf_on_data.json`): an exclusive
+   loan of the record; the entry scalars `len`, `cap`, `max_size` with their
+   relations (E8, E9); the non-null child (E5: the factory installs a live child
+   of at least one byte or returns NULL, and `buf_on_data` keeps the old child
+   when the reallocation fails); the initialized prefix `len` (E10); both exit
+   relations and the initialized prefix as exit obligations; `kl_realloc`
+   under its published contract record (`keel/kl_realloc.contract.ee63966.json`,
+   R1-R5, each premise's published sentence found in the pinned header), with
+   content preservation (R5); and the byte source `data` with its trusted caller
+   premises (a readable, initialized region of `len` bytes, valid throughout the
+   call; non-overlap; no interfering writer), declared in the contract and not
+   established. Controls: the same function without R5, with a nullable child,
+   and without each byte-source premise is refused by both routes identically;
+   the earlier contracts' refusals are kept.
 
 Receipts are produced only for functions that verify. With `--write`, they are
 written as the committed ones; otherwise they are compared with them. This is
@@ -40,6 +53,8 @@ PIN = "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
 CONFIGURED_SHA256 = "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
 SOURCE = "src/protocols/http/http_body_reader_buffer.c"
 PROVIDERS = ("buf_on_complete", "buf_on_error")
+FULL = "buf_on_data"  # M5: the complete function, under keel/buf_on_data.json
+ALLOCATOR_HEADER = "include/keel/allocator.h"
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 HISTORICAL_REVISION = "e987b54dd1d05cc5d1a0ef4205b417a663a341c8"
@@ -127,8 +142,29 @@ with tempfile.TemporaryDirectory() as work:
     (work / "Run.lean").write_text("import ResourceCFG\n")
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": str(model)}
 
+    # The published kl_realloc contract record: its interface is the one buf_on_data's contract uses,
+    # and every premise it binds is published, verbatim, in the pinned header.
+    record = json.loads((HERE / "keel/kl_realloc.contract.ee63966.json").read_text())
+    blob = subprocess.run(["git", "-C", str(root), "rev-parse", f"HEAD:{ALLOCATOR_HEADER}"], capture_output=True,
+                          text=True).stdout.strip()
+    header_lines = (root / ALLOCATOR_HEADER).read_text().splitlines()
+
+    def flat(lines):
+        return " ".join(" ".join(x.strip().lstrip("/*").split()) for x in lines)
+    unbound = [x["id"] for x in record["premises"]
+               if not all(" ".join(part.split()) in " ".join(flat(header_lines[a - 1:b]) for a, b in x["lines"])
+                          for part in x["published"].split(" ... "))]
+    full_rows = json.loads((HERE / f"keel/{FULL}.json").read_text())
+    check("kl_realloc: the contract record is the pinned header's (blob), its interface is the one "
+          f"{FULL}'s contract uses, with content preservation (R5), and each premise's published sentence is in "
+          "its recorded lines",
+          blob == record["published_text"]["git_blob"] and record["interface"] in full_rows and
+          record["interface"]["parameter"].get("preserves") == "prefix" and
+          "R5" in [x["id"] for x in record["premises"]] and not unbound,
+          {"blob": blob, "unbound": unbound})
+
     # 1-2. The borrowed-receiver providers, both routes, and their exit states.
-    for function in PROVIDERS:
+    for function in PROVIDERS + (FULL,):
         published = HERE / f"keel/{function}.json"
         p, n = python_route(function, published), native_route(function, published)
         lean = p.get("witness", {}).get("verdict") if isinstance(p.get("witness"), dict) else None
@@ -163,6 +199,8 @@ with tempfile.TemporaryDirectory() as work:
         check(f"{function}: native and Lean return states identical, and the borrowed-return check holds of each "
               f"({len(lean_exits) - 1} states)", same and holds, {"native": native_exits[-1:], "lean": lean_exits[-1:]})
         receipts[function] = {"python": p, "native": n}
+        if function == FULL:
+            continue
 
         # 3. Controls on the production source.
         exclusive = contract(work, function, [{"parameter": 0, "permission": "exclusive"}], [])
@@ -199,8 +237,46 @@ with tempfile.TemporaryDirectory() as work:
           "operation outside an exclusive receiver's authority" in (n4.get("reason") or ""),
           {"python": (p4.get("reason") or "")[:120], "native": (n4.get("reason") or "")[:120]})
 
-    # 4. buf_on_data under the borrowed-receiver effect: the precise refusal.
+    # 4. buf_on_data (M5): controls on the complete function. Each changes one element of the published
+    # contract; both routes must refuse it, identically.
+    def variant(label, edit):
+        rows = json.loads(json.dumps(full_rows))
+        edit(rows)
+        path = work / f"{FULL}.{hashlib.sha256(label.encode()).hexdigest()[:12]}.json"
+        path.write_text(json.dumps(rows))
+        return path
+
+    def source_without(key):
+        def edit(rows):
+            del rows[-1]["inputs"][0][key]
+        return edit
+
+    def no_r5(rows):
+        del next(r for r in rows if r["function"] == "kl_realloc")["parameter"]["preserves"]
+
+    def nullable(rows):
+        rows[-1]["entry"]["nullable"] = True
+
     assessment = {}
+    for label, edit, status, fragment in (
+            ("without R5 (kl_realloc's replacement keeps no prefix evidence)", no_r5, "rejected",
+             "copy into a child without initialized-prefix evidence (a gap)"),
+            ("a nullable child (no initialized bytes when the child is null)", nullable, "rejected",
+             "declared initialized prefix not established"),
+            ("no source region premise (the byte source is only a pointer value)", source_without("region"),
+             "unsupported", "provider formal data outside its admitted use (line 39)"),
+            ("no non-overlap premise", source_without("disjoint"), "unsupported", ""),
+            ("no interference premise", source_without("unshared"), "unsupported", "")):
+        path = variant(label, edit)
+        p5, n5 = python_route(FULL, path), native_route(FULL, path)
+        assessment[label] = {"python": p5.get("status"), "native": n5.get("status"),
+                             "reason": first_diagnostic(p5.get("reason")),
+                             "native_reason": first_diagnostic(n5.get("reason"))}
+        check(f"control: {FULL} {label} is refused by both routes, identically",
+              p5.get("status") == n5.get("status") == status and fragment in assessment[label]["reason"] and
+              assessment[label]["reason"] == assessment[label]["native_reason"], assessment[label])
+
+    # The earlier contracts (no byte-source premises): the precise refusals, kept.
     # The M2a provider signature admits buf_on_data's declaration (receiver, byte source, size, int);
     # its body is then refused at the first use of a declared formal. Signature admission is not
     # production verification and discharges no obligation.
@@ -259,4 +335,4 @@ for name, content in summary["receipts"].items():
         check(f"receipt {name} equals the committed receipt", path.exists() and path.read_text() == text)
 if failures:
     raise SystemExit(f"{len(failures)} Keel borrowed-receiver checks failed")
-print("Keel buf_on_complete and buf_on_error: verified as borrowed-receiver providers by both routes")
+print("Keel buf_on_complete, buf_on_error and buf_on_data: verified as borrowed-receiver providers by both routes")
