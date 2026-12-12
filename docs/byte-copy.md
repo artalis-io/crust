@@ -145,7 +145,7 @@ line into nested operands, as native already did.
 headers after the provider inputs they name. Without that, the kernel refused
 the round-tripped graph. Semantics are unchanged.
 
-**Source suite** (`contracts/byte-copy`, Darwin: the SDK's `string.h`):
+**Source suite** (`platform/byte-copy`, Darwin: the SDK's `string.h`):
 - 14 cases with identical verdicts from both routes, and 4 corruptions refused
   by both checkers with identical traces;
 - concrete runs under ASan and the unsigned-overflow sanitizer, with the
@@ -238,7 +238,7 @@ No absence of abnormal termination is claimed. In particular, the obligation
 value is compiler-determined. For a heap allocation it is commonly unknown,
 in which case the check never aborts. That is not claimed either.
 
-**Controls** (`contracts/byte-copy`):
+**Controls** (`platform/byte-copy`):
 - the plain `memcpy` (the fortifying macro undefined): verified;
 - `__builtin_object_size` of another expression: refused (unsupported);
 - type 1: refused (unsupported);
@@ -287,3 +287,12 @@ before the kernel. Kernel semantics are unchanged.
 - **The fortified-form tightening** (lowering and both checkers; three new
   controls) was requalified separately over every contracts check and both
   Keel production checks.
+
+**Hosted qualification record.** The first hosted run of the M5 commits
+(48949372639) failed its `formal` job. The runner exits with status 2 when a
+selected check is blocked, and the source suite was registered as a
+`self-contained` check restricted to Darwin, so it was blocked on Linux. Its
+85 other checks passed, with 0 failed.
+
+The suite is now registered in the `platform` tier as `platform/byte-copy`,
+like the other Darwin-only properties. Its command and content are unchanged.

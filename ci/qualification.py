@@ -323,7 +323,7 @@ def inventory():
                   "and without R5, the checked compound addition; concrete runs with the reallocation succeeding "
                   "and failing (injected); corruptions refused by both correspondence checkers with identical "
                   "traces; not production evidence"),
-        dict(id="contracts/byte-copy", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+        dict(id="platform/byte-copy", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/byte_copy/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
