@@ -185,6 +185,11 @@ def inventory():
              note="buffer-state invariants (M4): opt-in exit relations over current member values, restoration, "
                   "stale facts, the conditional maximum, multiple returns, the initialized prefix across resizes "
                   "with and without R5; kernel and Lean verdicts and return states agree"),
+        dict(id="contracts/byte-copy-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/byte_copy/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="symbolic byte copy (M5): destination and source bounds, wrap, the initialized prefix's "
+                  "contiguity and extension, the replacement window and authority; kernel and Lean verdicts and "
+                  "return states agree"),
         dict(id="contracts/path-arithmetic-elimination", tier="self-contained", group="contracts",
              needs=["lean", "build"],
              run="python3 tests/contracts/path_arithmetic/elimination.py --kernel {kernel} --lean {lean} "
@@ -318,6 +323,16 @@ def inventory():
                   "and without R5, the checked compound addition; concrete runs with the reallocation succeeding "
                   "and failing (injected); corruptions refused by both correspondence checkers with identical "
                   "traces; not production evidence"),
+        dict(id="contracts/byte-copy", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/byte_copy/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
+                 "--system {system} --results {results}/byte_copy",
+             note="symbolic byte copy fixtures (M5), both routes: memcpy into the receiver's owned child from a "
+                  "byte source with declared caller premises; concrete runs with a source of exactly the declared "
+                  "length, the reallocation succeeding and failing (injected), under ASan and the unsigned-overflow "
+                  "sanitizer; corruptions refused by both correspondence checkers with identical traces; macOS SDK "
+                  "headers (fortified memcpy) only; not production evidence"),
         dict(id="contracts/entry-scalars", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/entry_scalars/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
