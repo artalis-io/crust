@@ -2646,7 +2646,9 @@ Result checkInstructionForms(const Program& p) {
 }
 
 // A successful return's state immediately before its export instruction.
-struct CapturedExit { State state; Op op; };
+// A captured exit: the state reaching an export or a borrowed return, and (L1) a borrowed return's
+// int value (none for a void return or an export).
+struct CapturedExit { State state; Op op; std::optional<std::int64_t> value = {}; };
 
 static Result analyze(const Program& p, std::string* witness, std::optional<std::int64_t> expected = {},
                       const std::vector<State>* starts = nullptr, std::vector<CapturedExit>* exits = nullptr) {
@@ -2831,7 +2833,14 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             if (p.receiver) {
                 // A borrowed receiver is given back at every return: checked on the actual
                 // exit state, never assumed from the entry.
-                if (exits) exits->push_back({current, Op::End});  // the state reaching this return
+                if (exits) {  // the state reaching this return, with its int value (L1 closure reports)
+                    std::optional<std::int64_t> value;
+                    if (const auto* literal = std::get_if<std::int64_t>(&block.scalarReturn)) value = *literal;
+                    else if (const auto* site = std::get_if<DefinitionSite>(&block.scalarReturn))
+                        if (const auto d = current.definitions.find({site->block,site->instruction});
+                            d != current.definitions.end()) value = d->second;
+                    exits->push_back({current, Op::End, value});
+                }
                 auto returned = borrowedReturn(p, current, state);
                 if (!returned.code.empty()) { returned.line = block.line; return explain(std::move(returned), witness); }
                 auto rest = state;
@@ -3580,6 +3589,193 @@ Result compose(const Program& p, const Program& c, std::string& report) {
     out << "{\"verdict\":\"" << (verdict.code.empty() ? "accepted" : "rejected") << "\"}\n";
     report = out.str();
     return verdict;
+}
+
+// ---- Contract closure (L1): the port of Lean `section ContractClosure` and `closureExitsReport` ----
+namespace {
+// Lean `entryMatchesEntry`: a borrowed producer's declarations against the consumer's.
+bool entryMatchesEntry(const Program& p, const Program& c) {
+    if (!p.entryRecord || !p.integerRecord || !c.entryRecord || !c.integerRecord) return false;
+    const auto &e = *p.entryRecord; const auto &e2 = *c.entryRecord;
+    const auto &lp = *p.integerRecord; const auto &lc = *c.integerRecord;
+    if (lp.bytes != lc.bytes || lp.alignment != lc.alignment || e2.alignment == 0 || e.alignment % e2.alignment) return false;
+    for (const auto& m : lc.members)
+        if (std::none_of(lp.members.begin(), lp.members.end(),
+                         [&](const RecordMember& x) { return x.offset == m.offset && sameKind(x, m); })) return false;
+    if (e2.descriptor) {
+        if (!e.descriptor) return false;
+        const auto a = memberOffset(lp, e.descriptor->first);
+        if (!a || a != memberOffset(lc, e2.descriptor->first)) return false;
+    }
+    if (!e2.child) return !e.child;
+    if (!e.child) return false;
+    const auto a = memberOffset(lp, e.child->cap);
+    const auto o = ownedOffset(p, e.child->slot);
+    return a && a == memberOffset(lc, e2.child->cap) && o && o == ownedOffset(c, e2.child->slot);
+}
+std::optional<unsigned> producerRoot(const Program& p) {
+    if (p.exitRecord) return p.exitRecord->root;
+    if (p.entryRecord) return p.entryRecord->root;
+    return {};
+}
+std::optional<unsigned> producerChild(const Program& p) {
+    if (p.exitRecord) return p.exitRecord->child ? std::optional<unsigned>(p.exitRecord->child->first) : std::nullopt;
+    if (p.entryRecord) return p.entryRecord->child ? std::optional<unsigned>(p.entryRecord->child->slot) : std::nullopt;
+    return {};
+}
+// Lean `.bytes (some _) k _`: an allocator-tagged binding with a known extent key and a prefix.
+std::optional<unsigned> bytesKey(const State& s, unsigned slot) {
+    const int b = s.bindings[slot];
+    if (b < firstAllocatorTag || b >= firstParkedTag) return {};
+    if (s.extents[slot] == unknownExtent || !s.prefixes[slot]) return {};
+    return static_cast<unsigned>(s.extents[slot]);
+}
+bool ownerBinding(const State& s, unsigned slot) {
+    const int b = s.bindings[slot];
+    return b >= firstAllocatorTag && b < firstParkedTag && !bytesKey(s, slot);
+}
+struct Closure {
+    const Program& p; const Program& c; const State& f;
+    std::optional<std::vector<Row>> ctx;
+    Closure(const Program& p_, const Program& c_, const State& f_) : p(p_), c(c_), f(f_), ctx(pathContext(p_, f_)) {}
+    Row symbolRow(unsigned k) const {
+        const auto bytes = literalBytes(p, static_cast<int>(k));
+        return bytes ? rowConst(p, static_cast<__int128>(*bytes)) : rowUnit(p, k);
+    }
+    bool entails(const std::optional<Row>& goal) const { return ctx && goal && pathEntails(*ctx, *goal); }
+    // Lean `closureRow`: the consumer member's value row at the producer's return.
+    std::optional<Row> row(unsigned m) const {
+        const auto root = producerRoot(p);
+        if (!root || !p.integerRecord || !c.integerRecord) return {};
+        const auto i = ordinalAt(*c.integerRecord, *p.integerRecord, m);
+        const auto live = f.allocations.find(*root);
+        if (!i || live == f.allocations.end()) return {};
+        if (const auto y = live->second.symbols.find(*i); y != live->second.symbols.end()) return symbolRow(y->second);
+        if (const auto v = live->second.cells.find(*i); v != live->second.cells.end())
+            return rowConst(p, static_cast<__int128>(v->second));
+        return {};
+    }
+    // Lean `closureBounds` (`childBounds`): the current child's nonempty prefix bounds, and its own
+    // captured key when its binding is sized.
+    std::optional<std::vector<Row>> bounds() const {
+        const auto cs = producerChild(p);
+        if (!cs) return {};
+        const auto child = f.allocations.find(*cs);
+        if (child == f.allocations.end() || !child->second.prefixBounds || child->second.prefixBounds->empty()) return {};
+        std::vector<Row> out;
+        for (unsigned k : *child->second.prefixBounds) out.push_back(symbolRow(k));
+        if (const auto k = bytesKey(f, *cs)) out.push_back(symbolRow(*k));
+        return out;
+    }
+    bool scalar(unsigned m) const {
+        const auto r = row(m);
+        if (!r) return false;
+        const __int128 max = (((__int128)1) << (c.sizeBits ? c.sizeBits : 64)) - 1;
+        return entails(rowSub(rowConst(p, 0), *r)) && entails(rowSub(*r, rowConst(p, max)));
+    }
+    bool relation(const EntryRelation& r) const {
+        const auto ra = row(r.a), rb = row(r.b);
+        const auto goal = ra && rb ? rowSub(*ra, *rb) : std::nullopt;
+        if (!r.ifPositive) return ra && rb && entails(goal);
+        const auto rx = row(*r.ifPositive);
+        if (!rx || !ra || !rb) return false;
+        if (entails(*rx)) return true;
+        const auto positive = rowSub(rowConst(p, 1), *rx);
+        if (!positive) return false;
+        State assumed = f;
+        assumed.facts.insert(assumed.facts.begin(), *positive);
+        const auto extended = pathContext(p, assumed);
+        return extended && goal && pathEntails(*extended, *goal);
+    }
+    bool prefix(unsigned m) const {
+        const auto rl = row(m);
+        if (!rl) return false;
+        if (entails(*rl)) return true;
+        const auto bs = bounds();
+        return bs && std::all_of(bs->begin(), bs->end(), [&](const Row& b) { return entails(rowSub(*rl, b)); });
+    }
+    // Lean `closureChild` / `childPositive`.
+    bool child() const {
+        const auto& e2 = *c.entryRecord;
+        const auto cs = producerChild(p);
+        if (!e2.child || !cs) return !e2.child && !cs;
+        if (f.bindings[*cs] == knownNull) return e2.child->nullable;
+        if (const auto k = bytesKey(f, *cs)) {
+            const auto bytes = literalBytes(p, static_cast<int>(*k));
+            const auto range = f.ranges.find(*k);
+            const bool positive = (bytes && *bytes > 0) || (range != f.ranges.end() && range->second.first > 0);
+            return positive || entails(rowSub(rowConst(p, 1), symbolRow(*k)));
+        }
+        if (ownerBinding(f, *cs)) {
+            if (p.exitRecord) return false;
+            const auto live = f.allocations.find(*cs);
+            const auto entry = entryState(p);
+            const auto initial = entry.allocations.find(*cs);
+            return live != f.allocations.end() && initial != entry.allocations.end() &&
+                live->second.incarnation == initial->second.incarnation;
+        }
+        return false;
+    }
+    bool all() const {
+        const auto& e2 = *c.entryRecord;
+        return std::all_of(e2.scalars.begin(), e2.scalars.end(), [&](const EntryScalar& x) { return scalar(x.member); }) &&
+            std::all_of(e2.relations.begin(), e2.relations.end(), [&](const EntryRelation& r) { return relation(r); }) &&
+            (!e2.initialized || prefix(*e2.initialized)) && child();
+    }
+    std::string line(const std::string& label, unsigned slots) const {
+        const auto& e2 = *c.entryRecord;
+        std::ostringstream o;
+        o << "{\"return\":\"" << label << "\",\"state\":" << canonical(p, f, slots) << ",\"E5\":" << (child() ? "true" : "false")
+          << ",\"E8\":[";
+        for (size_t i = 0; i < e2.scalars.size(); ++i) o << (i ? "," : "") << (scalar(e2.scalars[i].member) ? "true" : "false");
+        o << "],\"E9\":[";
+        for (size_t i = 0; i < e2.relations.size(); ++i) o << (i ? "," : "") << (relation(e2.relations[i]) ? "true" : "false");
+        o << "],\"E10\":" << (!e2.initialized ? "null" : prefix(*e2.initialized) ? "true" : "false") << '}';
+        return o.str();
+    }
+};
+}  // namespace
+
+Result closure(const Program& p, const Program& c, std::string& report) {
+    std::ostringstream out;
+    const bool factory = p.pointerResult && exitMatchesEntry(p, c);
+    const bool borrowedProducer = !p.pointerResult && p.receiver && entryMatchesEntry(p, c);
+    if (!c.entryRecord || !(factory || borrowedProducer)) {
+        report = "{\"verdict\":\"unsupported\"}\n";
+        return {"CR900", "closure outside the admitted producer, consumer or declaration profile"};
+    }
+    std::vector<CapturedExit> exits;
+    const auto produced = analyze(p, nullptr, {}, nullptr, &exits);
+    const unsigned slots = static_cast<unsigned>(p.slots.size());
+    std::vector<std::string> lines;
+    std::set<std::string> distinct;
+    bool closed = true;
+    for (const auto& x : exits) {
+        std::string line;
+        if (factory) {
+            if (x.op == Op::ExportNull) line = "{\"return\":\"null\",\"state\":" + canonical(p, x.state, slots) + "}";
+            else if (x.op == Op::ExportRecord) {
+                const Closure k(p, c, x.state);
+                closed = closed && k.all();
+                line = k.line("exported", slots);
+            } else continue;
+        } else {
+            if (x.op != Op::End) continue;
+            const Closure k(p, c, x.state);
+            closed = closed && k.all();
+            line = k.line(p.voidResult ? "void" : x.value ? std::to_string(*x.value) : "unknown", slots);
+        }
+        if (distinct.insert(line).second) lines.push_back(line);
+    }
+    for (const auto& l : lines) out << l << '\n';
+    const bool producerOk = produced.code.empty();
+    out << "{\"producer\":\"" << (producerOk ? "accepted" : "rejected") << "\"}\n";
+    const bool accepted = producerOk && closed && !exits.empty();
+    out << "{\"verdict\":\"" << (accepted ? "accepted" : "rejected") << "\"}\n";
+    report = out.str();
+    if (!producerOk) return produced.code.rfind("CR9", 0) == 0 ? produced : Result{produced.code, "producer: " + produced.message, produced.line};
+    if (!accepted) return {"CR008", "a producer return does not meet the consumer's entry premises"};
+    return {};
 }
 
 std::string dump(const Program& p) {

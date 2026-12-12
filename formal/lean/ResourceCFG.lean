@@ -12074,6 +12074,524 @@ theorem composition_outcomes {fuel cfuel q} (run : checkComposition p c fuel cfu
 
 end Composition
 
+/-! ### Contract closure (L1)
+
+A provider's actual return states are compared with a provider's entry premises
+(another's, or its own): the entry scalars (E8), the entry relations (E9), the
+initialized prefix (E10), the owned child's nullability and positive extent (E5),
+each over the producer's own path facts at that return, member by member through
+the configured layouts. The structural premises (E1-E7) are the producer's own
+exit check (`checkExport` of a factory, `borrowedExit` of a borrowed provider),
+with the consumer's declarations at the same offsets. No resource transition,
+effect, axiom or simulation theory is added; the consumer is not re-run.
+
+This is abstract contract composition: that the C program makes the calls, with
+the same receiver and nothing intervening, is not established. See
+docs/contract-closure.md. -/
+section ContractClosure
+variable {p c : Program} {f : BlockValues}
+
+-- The member of layout `lp` at the offset of `lc`'s member `m`, with the same kind.
+def layoutMember (lp lc : IntegerRecordLayout) (m : Nat) : Option Nat := do
+  let mc ← lc.members[m]?
+  lp.members.findIdx? (fun x => x.offset == mc.offset && decide (x.kind = mc.kind))
+
+-- The producer's record: a factory's exported root, or a borrowed provider's lent receiver;
+-- and the slot of its owned child.
+def producerRoot (p : Program) : Option Slot :=
+  match p.exitRecord, p.entryRecord with
+  | some e, _ => some e.root
+  | none, some e => some e.root
+  | none, none => none
+
+def producerChild (p : Program) : Option Slot :=
+  match p.exitRecord, p.entryRecord with
+  | some e, _ => e.child.map (·.1)
+  | none, some e => e.child.map (·.slot)
+  | none, none => none
+
+-- The value row, at the producer's return `f`, of the consumer's member `m` (consumer ordinal).
+def closureRow (p c : Program) (f : BlockValues) (m : Nat) : Option GraphArithmetic.Row := do
+  let lp ← p.integerRecord
+  let lc ← c.integerRecord
+  let root ← producerRoot p
+  let m' ← layoutMember lp lc m
+  memberRow p f ⟨root, 0, 0, 0, none, none, [], [], [], none, false⟩ m'
+
+-- The prefix bounds of the producer's current child (M4 evidence; `childBounds`).
+def closureBounds (p : Program) (f : BlockValues) : Option (List GraphArithmetic.Row) := do
+  let cs ← producerChild p
+  childBounds p f ⟨cs, 0, false⟩
+
+-- The facts and context of a return: its path facts (none recorded: no facts, which only
+-- weakens what is assumed).
+def closureFacts (p : Program) (f : BlockValues) : List GraphArithmetic.Row := (exitFacts p f).getD []
+
+def sizeMax (c : Program) : Int := 2 ^ (c.sizeBits.getD 64) - 1
+
+-- E8: every consumer scalar has a value at the return, within size_t.
+def closureScalar (p c : Program) (f : BlockValues) (m : Nat) : Bool :=
+  let ctx := pathContext p f.store (closureFacts p f)
+  (do
+    let r ← closureRow p c f m
+    return pathEntails ctx (rowSub (rowConst p 0) r) && pathEntails ctx (rowSub r (rowConst p (sizeMax c)))).getD false
+
+-- E9: one consumer entry relation over the members' values at the return.
+def closureRelation (p c : Program) (f : BlockValues) : EntryRelation → Bool
+  | .le a b =>
+    let ctx := pathContext p f.store (closureFacts p f)
+    (do
+      let ra ← closureRow p c f a
+      let rb ← closureRow p c f b
+      return pathEntails ctx (rowSub ra rb)).getD false
+  | .leIfPositive x a b =>
+    let rows := closureFacts p f
+    (do
+      let rx ← closureRow p c f x
+      let ra ← closureRow p c f a
+      let rb ← closureRow p c f b
+      return pathEntails (pathContext p f.store rows) rx ||
+        pathEntails (pathContext p f.store (rowSub (rowConst p 1) rx :: rows)) (rowSub ra rb)).getD false
+
+-- E10: the consumer's initialized member is at most 0 (no byte is claimed), or at most every
+-- prefix bound of the producer's current child.
+def closurePrefix (p c : Program) (f : BlockValues) (m : Nat) : Bool :=
+  let ctx := pathContext p f.store (closureFacts p f)
+  match closureRow p c f m with
+  | none => false
+  | some rl => pathEntails ctx rl || (match closureBounds p f with
+    | some bs => bs.all fun b => pathEntails ctx (rowSub rl b)
+    | none => false)
+
+-- E5: a null child only where the consumer admits one; a live child's captured extent positive:
+-- a factory's or a replacement's captured symbol, positive by its range or entailed `≥ 1`; or the
+-- producer's own entry child, in its entry lifetime, whose extent is that entry's premised K > 0
+-- (carried, not re-established).
+def childPositive (p : Program) (f : BlockValues) (cs : Slot) (nullable : Bool) : Bool :=
+  match f.store[cs]? with
+  | some .null => nullable
+  | some (.bytes (some _) k _) =>
+    positiveKey p f.store k ||
+      pathEntails (pathContext p f.store (closureFacts p f)) (rowSub (rowConst p 1) (symbolRow p k))
+  | some (.owner (some _)) => p.exitRecord.isNone && (f.history.live cs).any (fun l => decide (l.identity = .incoming cs))
+  | _ => false
+
+def closureChild (p c : Program) (f : BlockValues) : Bool :=
+  match c.entryRecord with
+  | none => false
+  | some e' => match e'.child, producerChild p with
+    | none, none => true
+    | some ch, some cs => childPositive p f cs ch.nullable
+    | _, _ => false
+
+-- The values premises of consumer `c` at the producer's return `f`.
+def closureAt (p c : Program) (f : BlockValues) : Bool :=
+  match c.entryRecord with
+  | none => false
+  | some e' =>
+    e'.scalars.all (fun x => closureScalar p c f x.1) && e'.relations.all (closureRelation p c f) &&
+    e'.initialized.all (closurePrefix p c f) && closureChild p c f
+
+-- A borrowed producer's declarations agree with the consumer's: the same record size and
+-- alignment, the producer's premised alignment a multiple of the consumer's, every member the
+-- consumer models present at the same offset with the same kind, and the descriptor, owned and
+-- extent members at the same offsets.
+def entryMatchesEntry (p c : Program) : Bool :=
+  match p.entryRecord, p.integerRecord, c.entryRecord, c.integerRecord with
+  | some e, some lp, some e', some lc =>
+    lp.bytes == lc.bytes && lp.alignment == lc.alignment && e'.alignment > 0 && e.alignment % e'.alignment == 0 &&
+    lc.members.all (fun m => lp.members.any (fun m' => m'.offset == m.offset && decide (m'.kind = m.kind))) &&
+    (match e'.descriptor with
+     | none => true
+     | some (m',_) => e.descriptor.any fun (m,_) => (memberOffset lp m).isSome && memberOffset lp m == memberOffset lc m') &&
+    (match e'.child with
+     | none => e.child.isNone
+     | some c' => e.child.any fun ch =>
+         (memberOffset lp ch.cap).isSome && memberOffset lp ch.cap == memberOffset lc c'.cap &&
+         (ownedOffset p ch.slot).isSome && ownedOffset p ch.slot == ownedOffset c c'.slot)
+  | _, _, _, _ => false
+
+-- At a borrowed producer's return: its own exit check and the consumer's values premises.
+def borrowedClosure (p c : Program) (f : BlockValues) : Bool := borrowedExit p f && closureAt p c f
+
+-- At a factory's return: NULL with nothing live, or an export passing the factory's exit check
+-- and the consumer's values premises.
+def factoryClosure (p c : Program) (f : BlockValues) : Exit → Bool
+  | .null => f.store.all vacant
+  | .exported r => checkExport p f r && closureAt p c f
+  | _ => false
+
+-- The return kind of a borrowed provider.
+def providerKind (p : Program) : ReturnKind := if p.voidResult then .void else .scalar
+
+-- The closure verdicts: from every premised entry state of a borrowed producer, and from the
+-- initial state of a factory.
+def borrowedClosureVerdict (p c : Program) : Bool :=
+  let fuel := p.blocks.length + 1
+  entryMatchesEntry p c && p.receiver.isSome && !(entryStarts p).isEmpty &&
+  (entryStarts p).all fun q => checkOutcomes (providerKind p) p [] (fun f _ => borrowedClosure p c f) fuel q
+
+def factoryStart (p : Program) : ExecutionPoint :=
+  ExecutionPoint.mk 0 0 (initialStore p) (AllocationHistory.entry (initialStore p) (fun _ => none)) [] 0
+
+def factoryClosureVerdict (p c : Program) : Bool :=
+  p.pointerResult && exitMatchesEntry p c && checkProducer p (factoryClosure p c) (p.blocks.length + 1) (factoryStart p)
+
+/-! #### Soundness of the closure check -/
+
+-- The consumer's values premises, stated of member values: `val m` is the value of the consumer's
+-- member `m`, `bounds` the values of the child's prefix bounds (M4: at least min of them bytes are
+-- initialized; none: no evidence).
+def RelationValues (val : Nat → Option Int) : EntryRelation → Prop
+  | .le a b => ∃ za zb, val a = some za ∧ val b = some zb ∧ za ≤ zb
+  | .leIfPositive x a b => ∃ zx za zb, val x = some zx ∧ val a = some za ∧ val b = some zb ∧ (1 ≤ zx → za ≤ zb)
+
+structure ClosureView where
+  member : Nat → Option Int
+  bounds : Option (List Int)
+
+def ViewMeets (e' : EntryRecord) (bound : Int) (v : ClosureView) : Prop :=
+  (∀ x ∈ e'.scalars, ∃ z, v.member x.1 = some z ∧ 0 ≤ z ∧ z ≤ bound) ∧
+  (∀ r ∈ e'.relations, RelationValues v.member r) ∧
+  (∀ m, e'.initialized = some m → ∃ z, v.member m = some z ∧ (z ≤ 0 ∨ ∃ bs, v.bounds = some bs ∧ ∀ b ∈ bs, z ≤ b))
+
+-- The view of the producer's return `f` in the consumer's member space, under valuation `env`.
+def viewAt (p c : Program) (f : BlockValues) (env : Nat → Int) : ClosureView :=
+  ⟨fun m => (closureRow p c f m).map (GraphArithmetic.value · env),
+   (closureBounds p f).map (·.map (GraphArithmetic.value · env))⟩
+
+theorem closureRow_length {m r} (h : closureRow p c f m = some r) : r.length = p.slots.length + 1 := by
+  unfold closureRow at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨_, _, _, _, _, _, _, _, h⟩ := h
+  exact memberRow_length h
+
+theorem closureBounds_length {bs} (h : closureBounds p f = some bs) : ∀ b ∈ bs, b.length = p.slots.length + 1 := by
+  unfold closureBounds at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨cs, _, h⟩ := h
+  obtain ⟨_, _, _, _, _, rfl⟩ := childBounds_current h
+  intro b mem
+  rcases List.mem_append.mp mem with m | m
+  · obtain ⟨_, _, rfl⟩ := List.mem_map.mp m; exact symbolRow_length p _
+  · split at m <;> simp at m
+    subst m; exact symbolRow_length p _
+
+theorem closureScalar_sound {m} (ok : closureScalar p c f m = true) :
+    ∃ r, closureRow p c f m = some r ∧ ∀ env, ExitPremises p f.store (closureFacts p f) env →
+      0 ≤ GraphArithmetic.value r env ∧ GraphArithmetic.value r env ≤ sizeMax c := by
+  unfold closureScalar at ok
+  cases hr : closureRow p c f m with
+  | none => simp [hr] at ok
+  | some r =>
+    simp only [hr, bind, Option.bind, pure, Option.getD, Bool.and_eq_true] at ok
+    refine ⟨r, rfl, fun env premises => ?_⟩
+    have valid := pathContext_sound premises.1 premises.2
+    have lo := pathEntails_sound ok.1 valid
+    have hi := pathEntails_sound ok.2 valid
+    rw [value_rowSub env ((rowConst_length p 0).trans (closureRow_length hr).symm), value_rowConst] at lo
+    rw [value_rowSub env ((closureRow_length hr).trans (rowConst_length p _).symm), value_rowConst] at hi
+    exact ⟨Int.le_of_sub_nonpos lo, Int.le_of_sub_nonpos hi⟩
+
+theorem closureRelation_sound {r} (ok : closureRelation p c f r = true) (env : Nat → Int)
+    (premises : ExitPremises p f.store (closureFacts p f) env) :
+    RelationValues (viewAt p c f env).member r := by
+  cases r with
+  | le a b =>
+    unfold closureRelation at ok
+    cases ha : closureRow p c f a with
+    | none => simp [ha] at ok
+    | some ra =>
+    cases hb : closureRow p c f b with
+    | none => simp [ha, hb] at ok
+    | some rb =>
+    simp only [ha, hb, bind, Option.bind, pure, Option.getD] at ok
+    have := pathEntails_sound ok (pathContext_sound premises.1 premises.2)
+    rw [value_rowSub env ((closureRow_length ha).trans (closureRow_length hb).symm)] at this
+    exact ⟨GraphArithmetic.value ra env, GraphArithmetic.value rb env, by simp [viewAt, ha], by simp [viewAt, hb], by omega⟩
+  | leIfPositive x a b =>
+    unfold closureRelation at ok
+    cases hx : closureRow p c f x with
+    | none => simp [hx] at ok
+    | some rx =>
+    cases ha : closureRow p c f a with
+    | none => simp [hx, ha] at ok
+    | some ra =>
+    cases hb : closureRow p c f b with
+    | none => simp [hx, ha, hb] at ok
+    | some rb =>
+    simp only [hx, ha, hb, bind, Option.bind, pure, Option.getD] at ok
+    refine ⟨GraphArithmetic.value rx env, GraphArithmetic.value ra env, GraphArithmetic.value rb env,
+      by simp [viewAt, hx], by simp [viewAt, ha], by simp [viewAt, hb], fun pos => ?_⟩
+    rcases Bool.or_eq_true_iff.mp ok with nonpos | conditional
+    · have := pathEntails_sound nonpos (pathContext_sound premises.1 premises.2); omega
+    · have assume : GraphArithmetic.value (rowSub (rowConst p 1) rx) env ≤ 0 := by
+        rw [value_rowSub env ((rowConst_length p 1).trans (closureRow_length hx).symm)]
+        have := value_rowConst p 1 env
+        omega
+      have base : GraphArithmetic.Holds ((rowSub (rowConst p 1) rx :: closureFacts p f) ++ rangeRows p f.store ++
+          relationRows p) env := by
+        intro r mem
+        simp only [List.cons_append, List.mem_cons] at mem
+        rcases mem with rfl | inner
+        · exact assume
+        · exact premises.1 r inner
+      have := pathEntails_sound conditional (pathContext_sound base premises.2)
+      rw [value_rowSub env ((closureRow_length ha).trans (closureRow_length hb).symm)] at this
+      omega
+
+theorem closurePrefix_sound {m} (ok : closurePrefix p c f m = true) (env : Nat → Int)
+    (premises : ExitPremises p f.store (closureFacts p f) env) :
+    ∃ z, (viewAt p c f env).member m = some z ∧
+      (z ≤ 0 ∨ ∃ bs, (viewAt p c f env).bounds = some bs ∧ ∀ b ∈ bs, z ≤ b) := by
+  unfold closurePrefix at ok
+  have valid := pathContext_sound premises.1 premises.2
+  cases hl : closureRow p c f m with
+  | none => simp [hl] at ok
+  | some rl =>
+    refine ⟨GraphArithmetic.value rl env, by simp [viewAt, hl], ?_⟩
+    simp only [hl] at ok
+    rcases Bool.or_eq_true_iff.mp ok with zero | bounded
+    · exact .inl (pathEntails_sound zero valid)
+    · cases hb : closureBounds p f with
+      | none => simp [hb] at bounded
+      | some bs =>
+        simp only [hb, List.all_eq_true] at bounded
+        refine .inr ⟨bs.map (GraphArithmetic.value · env), by simp [viewAt, hb], fun z mem => ?_⟩
+        obtain ⟨b, inb, rfl⟩ := List.mem_map.mp mem
+        have := pathEntails_sound (bounded b inb) valid
+        rw [value_rowSub env ((closureRow_length hl).trans (closureBounds_length hb b inb).symm)] at this
+        omega
+
+-- An accepted closure: under every valuation satisfying the producer's path premises at the
+-- return, the return's member values meet the consumer's values premises (E8-E10).
+theorem closureAt_meets {e'} (ok : closureAt p c f = true) (he : c.entryRecord = some e') (env : Nat → Int)
+    (premises : ExitPremises p f.store (closureFacts p f) env) :
+    ViewMeets e' (sizeMax c) (viewAt p c f env) := by
+  unfold closureAt at ok
+  rw [he] at ok
+  simp only [Bool.and_eq_true, List.all_eq_true] at ok
+  obtain ⟨⟨⟨sc, rel⟩, pre⟩, _⟩ := ok
+  refine ⟨fun x mem => ?_, fun r mem => closureRelation_sound (rel r mem) env premises, fun m hm => ?_⟩
+  · obtain ⟨r, hr, bounds⟩ := closureScalar_sound (sc x mem)
+    obtain ⟨lo, hi⟩ := bounds env premises
+    exact ⟨GraphArithmetic.value r env, by simp [viewAt, hr], lo, hi⟩
+  · rw [hm] at pre
+    exact closurePrefix_sound pre env premises
+
+theorem childPositive_sound {cs nullable} (ok : childPositive p f cs nullable = true) :
+    (f.store[cs]? = some .null ∧ nullable = true) ∨
+    (∃ a k n, f.store[cs]? = some (.bytes (some a) k n) ∧
+      (positiveKey p f.store k = true ∨ ∀ env, ExitPremises p f.store (closureFacts p f) env →
+        1 ≤ GraphArithmetic.value (symbolRow p k) env)) ∨
+    (∃ a live, f.store[cs]? = some (.owner (some a)) ∧ p.exitRecord = none ∧ f.history.live cs = some live ∧
+      live.identity = .incoming cs) := by
+  unfold childPositive at ok
+  cases hs : f.store[cs]? with
+  | none => simp [hs] at ok
+  | some b =>
+    rw [hs] at ok
+    cases b with
+    | null => exact .inl ⟨rfl, ok⟩
+    | bytes a k n =>
+      cases a with
+      | none => simp at ok
+      | some a =>
+        simp only at ok
+        rcases Bool.or_eq_true_iff.mp ok with pos | ent
+        · exact .inr (.inl ⟨a, k, n, rfl, .inl pos⟩)
+        · refine .inr (.inl ⟨a, k, n, rfl, .inr fun env premises => ?_⟩)
+          have := pathEntails_sound ent (pathContext_sound premises.1 premises.2)
+          rw [value_rowSub env ((rowConst_length p 1).trans (symbolRow_length p k).symm), value_rowConst] at this
+          omega
+    | owner a =>
+      cases a with
+      | none => simp at ok
+      | some a =>
+        simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at ok
+        obtain ⟨none_, live_ok⟩ := ok
+        cases hl : f.history.live cs with
+        | none => simp [hl] at live_ok
+        | some live =>
+          simp only [hl, Option.any_some, decide_eq_true_eq] at live_ok
+          exact .inr (.inr ⟨a, live, rfl, none_, rfl, live_ok⟩)
+    | _ => simp at ok
+
+-- E5 of an accepted closure, at the return: the child is null only where the consumer admits it;
+-- otherwise a captured symbol positive by its range or entailed `≥ 1`, or the producer's own entry
+-- child in its entry lifetime (a borrowed producer), whose positive extent is that entry's premise.
+theorem closureAt_child {e'} (ok : closureAt p c f = true) (he : c.entryRecord = some e') :
+    (producerChild p = none ∧ e'.child = none) ∨
+    ∃ cs ch, producerChild p = some cs ∧ e'.child = some ch ∧ childPositive p f cs ch.nullable = true := by
+  unfold closureAt at ok
+  rw [he] at ok
+  simp only [Bool.and_eq_true] at ok
+  have child := ok.2
+  unfold closureChild at child
+  rw [he] at child
+  cases hc : e'.child with
+  | none =>
+    cases hp : producerChild p with
+    | none => exact .inl ⟨rfl, rfl⟩
+    | some _ => simp [hc, hp] at child
+  | some ch =>
+    cases hp : producerChild p with
+    | none => simp [hc, hp] at child
+    | some cs => simp only [hc, hp] at child; exact .inr ⟨cs, ch, rfl, rfl, child⟩
+
+/-! #### Returns, and the inductive append closure -/
+
+-- One modeled return of `p` reached from `q`: a return point, or a successor's return.
+inductive Returns (kind : ReturnKind) (p : Program) : ExecutionPoint → BlockValues → kind.Evidence → Prop where
+  | here {q f r} : evaluateOutcomeAt kind p q [] = some (f, r) → allNextPoints p q = none → Returns kind p q f r
+  | next {q q' f r} {ns : List ExecutionPoint} : allNextPoints p q = some ns → q' ∈ ns → Returns kind p q' f r →
+      Returns kind p q f r
+
+theorem OutcomePath.returns {kind p allowed post q f r} (path : OutcomePath kind p [] allowed post q)
+    (ret : Returns kind p q f r) : post f r := by
+  induction path with
+  | done _ hr ok term =>
+    cases ret with
+    | here hr' _ => rw [hr] at hr'; cases hr'; exact ok
+    | next hs _ _ => rw [term] at hs; cases hs
+  | step _ hs _ ih =>
+    cases ret with
+    | here _ term => rw [hs] at term; cases term
+    | next hs' mem rest =>
+      rw [hs] at hs'; cases hs'
+      simp only [List.mem_singleton] at mem; subst mem; exact ih rest
+  | branches _ hs _ ih =>
+    cases ret with
+    | here _ term => rw [hs] at term; cases term
+    | next hs' mem rest => rw [hs] at hs'; cases hs'; exact ih _ mem rest
+
+-- One modeled return of a factory reached from `q`.
+inductive FactoryReturns (p : Program) : ExecutionPoint → BlockValues → Exit → Prop where
+  | here {q f x} : factoryOutcome p q = some (f, x) → allNextPoints p q = none → FactoryReturns p q f x
+  | next {q q' f x} {ns : List ExecutionPoint} : allNextPoints p q = some ns → q' ∈ ns → FactoryReturns p q' f x →
+      FactoryReturns p q f x
+
+theorem FactoryPath.returns {p post q f x} (path : FactoryPath p post q) (ret : FactoryReturns p q f x) :
+    post f x := by
+  induction path with
+  | done hr ok term =>
+    cases ret with
+    | here hr' _ => rw [hr] at hr'; cases hr'; exact ok
+    | next hs _ _ => rw [term] at hs; cases hs
+  | branches hs _ ih =>
+    cases ret with
+    | here _ term => rw [hs] at term; cases term
+    | next hs' mem rest => rw [hs] at hs'; cases hs'; exact ih _ mem rest
+
+theorem borrowedClosure_returns {kind q fr r} (ok : checkOutcomes kind p [] (fun f _ => borrowedClosure p c f)
+    (p.blocks.length + 1) q = true) (ret : Returns kind p q fr r) : borrowedClosure p c fr = true :=
+  (checkOutcomes_sound ok).returns ret
+
+theorem borrowedClosureVerdict_returns {q fr r} (ok : borrowedClosureVerdict p c = true) (start : q ∈ entryStarts p)
+    (ret : Returns (providerKind p) p q fr r) :
+    entryMatchesEntry p c = true ∧ borrowedExit p fr = true ∧ closureAt p c fr = true := by
+  unfold borrowedClosureVerdict at ok
+  simp only [Bool.and_eq_true, List.all_eq_true] at ok
+  obtain ⟨⟨⟨decl, _⟩, _⟩, all⟩ := ok
+  have run := all q start
+  have bc : borrowedClosure p c fr = true := borrowedClosure_returns run ret
+  simp only [borrowedClosure, Bool.and_eq_true] at bc
+  exact ⟨decl, bc.1, bc.2⟩
+
+theorem factoryClosureVerdict_returns {fr x} (ok : factoryClosureVerdict p c = true)
+    (ret : FactoryReturns p (factoryStart p) fr x) :
+    exitMatchesEntry p c = true ∧
+    ((x = .null ∧ fr.store.all vacant = true) ∨
+     ∃ r, x = .exported r ∧ checkExport p fr r = true ∧ MeetsEntry p c fr r ∧ closureAt p c fr = true) := by
+  unfold factoryClosureVerdict at ok
+  simp only [Bool.and_eq_true] at ok
+  obtain ⟨⟨_, compat⟩, run⟩ := ok
+  have post := (checkProducer_sound run).returns ret
+  refine ⟨compat, ?_⟩
+  cases x <;> simp only [factoryClosure] at post
+  case null => exact .inl ⟨rfl, post⟩
+  case exported r =>
+    simp only [Bool.and_eq_true] at post
+    exact .inr ⟨r, rfl, post.1, factory_exit_meets_entry compat post.1, post.2⟩
+  all_goals simp at post
+
+-- The view the factory's export gives the consumer `c`: one of its modeled exports, under a
+-- valuation satisfying the factory's path premises there.
+def FactoryView (p c : Program) (v : ClosureView) : Prop :=
+  ∃ f r env, FactoryReturns p (factoryStart p) f (.exported r) ∧
+    ExitPremises p f.store (closureFacts p f) env ∧ v = viewAt p c f env
+
+-- The entry valuation agrees with the caller's view: each entry symbol is that member's value.
+def EntryAgrees (p : Program) (env : Nat → Int) (v : ClosureView) : Prop :=
+  ∀ e, p.entryRecord = some e → ∀ x ∈ e.scalars, v.member x.1 = some (env x.2)
+
+-- One modeled invocation of the borrowed provider `p` from the caller's view `v`: a premised entry
+-- state, a modeled return `f` with its return evidence `r` (for an int result, its value: 0 and -1
+-- are distinct steps), and a valuation satisfying the path premises there whose entry symbols are
+-- `v`'s values; the next view is the return's.
+def ProviderStep (p : Program) (v : ClosureView) (r : (providerKind p).Evidence)
+    (v' : ClosureView) : Prop :=
+  ∃ q f env, q ∈ entryStarts p ∧ Returns (providerKind p) p q f r ∧
+    ExitPremises p f.store (closureFacts p f) env ∧ EntryAgrees p env v ∧ v' = viewAt p p f env
+
+-- A finite chain of invocations from `v`, each from the previous one's view.
+def Chain (p : Program) : ClosureView →
+    List ((providerKind p).Evidence × ClosureView) → Prop
+  | _, [] => True
+  | v, (r, v') :: rest => ProviderStep p v r v' ∧ Chain p v' rest
+
+-- Every invocation of a chain is a modeled invocation from the view before it.
+theorem Chain.steps {a : Program} : ∀ {v chain}, Chain a v chain → ∀ x ∈ chain, ∃ u, ProviderStep a u x.1 x.2
+  | _, [], _, _, mem => by cases mem
+  | v, (r, v') :: rest, ⟨step, tail⟩, x, mem => by
+    rcases List.mem_cons.mp mem with rfl | later
+    · exact ⟨v, step⟩
+    · exact Chain.steps tail x later
+
+-- What one modeled invocation of `a` gives its next caller: the return passes `a`'s exit check
+-- and, for each consumer `d` whose closure is accepted, its declarations match and the return's
+-- view meets `d`'s values premises.
+theorem ProviderStep.closes {a d : Program} {u r v' e'} (step : ProviderStep a u r v')
+    (ok : borrowedClosureVerdict a d = true) (hd : d.entryRecord = some e') :
+    ∃ f env, ExitPremises a f.store (closureFacts a f) env ∧ v' = viewAt a a f env ∧ borrowedExit a f = true ∧
+      entryMatchesEntry a d = true ∧ ViewMeets e' (sizeMax d) (viewAt a d f env) := by
+  obtain ⟨q, f, env, start, ret, prem, _, rfl⟩ := step
+  obtain ⟨decl, exit, closed⟩ := borrowedClosureVerdict_returns ok start ret
+  exact ⟨f, env, prem, rfl, exit, decl, closureAt_meets closed hd env prem⟩
+
+-- Inductive append closure (L1). For every finite sequence of modeled invocations of the borrowed
+-- provider `a`, starting from a factory export and each from the previous one's view, whatever each
+-- returned (for an int result, 0 and -1 are distinct steps): the view before every invocation meets
+-- `a`'s entry values premises (E8-E10), so each invocation is within `a`'s verified contract; and at
+-- every return, `a`'s exit check holds and each listed consumer's (`next`) declarations match and
+-- values premises are met. By induction on the sequence: the factory's export meets them (its
+-- closure), and each return does (the self-closure at every return of `a`).
+-- Contract closure only: it does not establish that the C program makes these calls, with this
+-- receiver and nothing intervening, nor that any call is permitted after a given return value.
+theorem append_closure {fac a : Program} {e : EntryRecord} (he : a.entryRecord = some e)
+    (factoryOk : factoryClosureVerdict fac a = true) (selfOk : borrowedClosureVerdict a a = true)
+    (next : List Program) (nextOk : ∀ d ∈ next, borrowedClosureVerdict a d = true)
+    {v0 : ClosureView} (init : FactoryView fac a v0) :
+    ∀ chain, Chain a v0 chain →
+      ViewMeets e (sizeMax a) v0 ∧
+      ∀ x ∈ chain, ViewMeets e (sizeMax a) x.2 ∧
+        ∀ d ∈ next, ∀ e', d.entryRecord = some e' → ∃ f env, ExitPremises a f.store (closureFacts a f) env ∧
+          x.2 = viewAt a a f env ∧ borrowedExit a f = true ∧ entryMatchesEntry a d = true ∧
+          ViewMeets e' (sizeMax d) (viewAt a d f env) := by
+  intro chain links
+  obtain ⟨f0, r0, env0, ret0, prem0, rfl⟩ := init
+  refine ⟨?_, fun x mem => ?_⟩
+  · obtain ⟨_, out⟩ := factoryClosureVerdict_returns factoryOk ret0
+    rcases out with ⟨bad, _⟩ | ⟨r, _, _, _, ok⟩
+    · cases bad
+    · exact closureAt_meets ok he env0 prem0
+  · obtain ⟨u, step⟩ := Chain.steps links x mem
+    refine ⟨?_, fun d dm e' hd => step.closes (nextOk d dm) hd⟩
+    obtain ⟨_, _, _, same, _, _, meets⟩ := step.closes selfOk he
+    rw [same]; exact meets
+
+end ContractClosure
+
 
 
 theorem safeInvocation_sound {p fuel q} (ok : safeInvocation p fuel q = true) :
@@ -12884,6 +13402,58 @@ def composeExitsReport (f c : Program) : List String :=
               (if safeProviderInvocation c cfuel q then "accepted" else "rejected") ++ "\"}"
         | _ => "{\"exit\":\"other\"}"
       lines.eraseDups ++ ["{\"verdict\":\"" ++ verdict ++ "\"}"]
+
+-- L1 (`closure-exits`): each return of the producer, with its return value (a factory's: null or
+-- exported; a borrowed provider's: its int value, or void) and, for an export or a borrowed return,
+-- whether each of the consumer's values premises holds there; then the producer's own verdict and
+-- the closure verdict.
+def evidenceLabel : (k : ReturnKind) → k.Evidence → String
+  | .scalar, r => toString r.value.z
+  | .void, _ => "void"
+
+def closureOutcomes (p : Program) : Nat → ExecutionPoint → Option (List (BlockValues × String))
+  | 0, _ => none
+  | fuel+1, point =>
+    if atReturn p point then (evaluateOutcomeAt (providerKind p) p point []).map fun (f, r) => [(f, evidenceLabel _ r)]
+    else do
+      let next ← allNextPoints p point
+      guard !next.isEmpty
+      let outcomes ← next.mapM (closureOutcomes p fuel)
+      return outcomes.flatten
+
+def jsonBool (b : Bool) : String := if b then "true" else "false"
+
+def closureLine (p c : Program) (f : BlockValues) (label : String) : String :=
+  let head := "{\"return\":\"" ++ label ++ "\",\"state\":" ++ canonState p p.slots.length f.store f.history
+  match c.entryRecord with
+  | none => head ++ "}"
+  | some e' =>
+    head ++ ",\"E5\":" ++ jsonBool (closureChild p c f) ++
+      ",\"E8\":[" ++ ",".intercalate (e'.scalars.map fun x => jsonBool (closureScalar p c f x.1)) ++ "]" ++
+      ",\"E9\":[" ++ ",".intercalate (e'.relations.map fun r => jsonBool (closureRelation p c f r)) ++ "]" ++
+      ",\"E10\":" ++ (match e'.initialized with | none => "null" | some m => jsonBool (closurePrefix p c f m)) ++ "}"
+
+def closureExitsReport (p c : Program) : List String :=
+  let fuel := p.blocks.length + 1
+  if p.pointerResult then
+    let producer := checkFactory p fuel (factoryStart p)
+    let lines := match producerOutcomes p fuel (factoryStart p) with
+      | none => []
+      | some outs => outs.map fun (gx : BlockValues × Exit) => match gx.2 with
+        | Exit.exported _ => closureLine p c gx.1 "exported"
+        | Exit.null => "{\"return\":\"null\",\"state\":" ++ canonState p p.slots.length gx.1.store gx.1.history ++ "}"
+        | _ => "{\"return\":\"other\"}"
+    lines.eraseDups ++ ["{\"producer\":\"" ++ (if producer then "accepted" else "rejected") ++ "\"}",
+      "{\"verdict\":\"" ++ (if factoryClosureVerdict p c then "accepted" else "rejected") ++ "\"}"]
+  else
+    let starts := entryStarts p
+    let run := if p.voidResult then borrowedProviderInvocation p fuel else borrowedScalarProviderInvocation p fuel
+    let producer := !starts.isEmpty && starts.all run
+    let lines := starts.flatMap fun s => match closureOutcomes p fuel s with
+      | none => ["{\"return\":\"unreached\"}"]
+      | some outs => outs.map fun (g, l) => closureLine p c g l
+    lines.eraseDups ++ ["{\"producer\":\"" ++ (if producer then "accepted" else "rejected") ++ "\"}",
+      "{\"verdict\":\"" ++ (if borrowedClosureVerdict p c then "accepted" else "rejected") ++ "\"}"]
 end CRust.ResourceCFG
 
 open CRust.ResourceCFG in
@@ -12975,6 +13545,19 @@ def main (args : List String) : IO UInt32 := do
       return 0
     IO.println "rejected"
     return 1
+  | ["closure-exits",producerFile,consumerFile] => do
+    -- L1 contract closure: a factory's or a borrowed provider's returns against a provider's entry
+    -- premises (native crust-ir --closure).
+    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let factory := f.pointerResult && exitMatchesEntry f c
+    let borrowed := !f.pointerResult && f.receiver.isSome && entryMatchesEntry f c
+    if c.entryRecord.isNone || !(factory || borrowed) then
+      IO.println "{\"verdict\":\"unsupported\"}"
+      return 2
+    let lines := closureExitsReport f c
+    for line in lines do IO.println line
+    return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
   | ["compose",factoryFile,consumerFile] => do
     let some f := decodeFunctionGraph (← IO.FS.readFile factoryFile) | IO.println "unsupported"; return 2
     let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2

@@ -24,6 +24,25 @@ int main(int argc, char** argv) {
     std::cerr << result.code << ' ' << result.line << ' ' << result.message << '\n';
     return result.code.substr(0, 3) == "CR9" ? 2 : 1;
   }
+  if (argc == 4 && std::string(argv[1]) == "--closure") {
+    // L1 contract closure: exit 0 accepted, 1 rejected, 2 unsupported.
+    crust::Program producer, consumer;
+    std::ifstream a(argv[2]), b(argv[3]);
+    if (!a || !b) { std::cerr << "CR900 0 unreadable closure input\n"; return 2; }
+    auto parsed = crust::parse(a, producer);
+    if (parsed.code.empty()) parsed = crust::parse(b, consumer);
+    if (!parsed.code.empty()) {
+      std::cout << "{\"verdict\":\"unsupported\"}\n";
+      std::cerr << parsed.code << ' ' << parsed.line << ' ' << parsed.message << '\n';
+      return 2;
+    }
+    std::string report;
+    const auto result = crust::closure(producer, consumer, report);
+    std::cout << report;
+    if (result.code.empty()) return 0;
+    std::cerr << result.code << ' ' << result.line << ' ' << result.message << '\n';
+    return result.code.substr(0, 3) == "CR9" ? 2 : 1;
+  }
   if (argc == 2 && std::string(argv[1]) == "--close-rows") {
     const auto verdict = crust::closeProbe(std::cin);
     std::cout << verdict << '\n';
@@ -58,7 +77,7 @@ int main(int argc, char** argv) {
     expected = value;
   }
   if (!expected && argc != 1 && !emitWitness && !ownershipOnly && !roundTrip) {
-    std::cerr << "usage: crust-ir [--ownership|--witness|--dump|--expect-return INTEGER|--compose PRODUCER CONSUMER]\n";
+    std::cerr << "usage: crust-ir [--ownership|--witness|--dump|--expect-return INTEGER|--compose PRODUCER CONSUMER|--closure PRODUCER CONSUMER]\n";
     return 2;
   }
   std::string witness;

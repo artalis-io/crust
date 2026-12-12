@@ -314,6 +314,10 @@ Result compose(const Program& producer, const Program& consumer, std::string& re
 // `borrow-exits`: the canonical state at every reached return of a borrowed-receiver
 // provider, each with whether the borrowed-return check holds, then a verdict.
 Result borrowExits(const Program& p, std::string& report);
+// L1 contract closure (`closure-exits`): each return of a factory or a borrowed-receiver
+// provider `producer`, with whether each of `consumer`'s entry values premises (E5, E8-E10) holds
+// there, then the producer's own verdict and the closure verdict.
+Result closure(const Program& producer, const Program& consumer, std::string& report);
 std::string dump(const Program&);
 // Qualification probe of the native elimination (M2c): see kernel.cpp closeProbe.
 std::string closeProbe(std::istream&);
