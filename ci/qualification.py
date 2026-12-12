@@ -225,6 +225,11 @@ def inventory():
              run="python3 tests/contracts/infrastructure_failures.py --clang {clang} --audit {audit} --kernel {kernel} "
                  "--driver {driver} --lean {lean}",
              note="model or toolchain identity failures and internal errors are unsupported, never rejected"),
+        dict(id="contracts/contract-closure-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/contract_closure/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="L1 contract closure: a producer's returns against a consumer's entry values premises (E5, E8-E10), "
+                  "native crust-ir --closure against Lean closure-exits at every return, on the committed Keel ee63966 "
+                  "graphs and mutations; qualification evidence, not production evidence"),
         dict(id="contracts/composition-graphs", tier="self-contained", group="contracts", needs=["lean"],
              run="python3 tests/contracts/exported_records/composition_graphs.py --lean {lean} --modules {modules}",
              note="checked provider composition; hand-written producer/consumer pairs judged by Lean compose-run"),
