@@ -134,7 +134,7 @@ let captured : ScalarDefinition := ⟨v,.field {slot} ⟨alloc.identity,h.conten
 let f : BlockValues := ⟨s,h,[({key},captured)],{key+1},{visit},{pc},invocation⟩
 have observed : apply pg s (.readField {slot} spec.field) = some s := readable
 have step : executeInstruction pg ⟨s,h,[],{key},{visit},{pc},invocation⟩ (.readField {slot} spec.field) = some f := by
-  simp [executeInstruction,scalarResult,resourceTransition,applyWithHistory,readStampedField,
+  simp [executeInstruction,scalarResult,resourceTransition,copyTransition,applyWithHistory,readStampedField,
         binding,ha,load,observed,AllocationHistory.afterEffect,guard,captured,f]
 have eval : evaluateEffects pg ⟨{pc},{visit},s,h,[],invocation⟩ [.readField {slot} spec.field] = some f := by
   simpa [evaluateEffects,Program.resizesChild,pg,List.foldlM] using step

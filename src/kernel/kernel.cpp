@@ -201,6 +201,7 @@ const char* name(Op op) {
     case Op::LoadValue: return "load_value";
     case Op::ValueArith: return "value_arith";
     case Op::ValueScale: return "value_scale";
+    case Op::CopyBytes: return "copy_bytes";
     case Op::StoreFunction: return "store_function";
     case Op::ExportRecord: return "export_record";
     }
@@ -247,6 +248,7 @@ bool accepts(Op op, Kind a, Kind b) {
     case Op::StoreValue: return a == Kind::Owner && b == Kind::Extent;
     case Op::LoadValue: return a == Kind::Loan && b == Kind::Extent;
     case Op::ValueArith: case Op::ValueScale: return a == Kind::Extent && b == Kind::Symbol;
+    case Op::CopyBytes: return a == Kind::Owner && b == Kind::Extent;
     case Op::StoreFunction: case Op::ExportRecord: return a == Kind::Owner;
     }
     return false;
@@ -506,6 +508,15 @@ Result validate(const Program& p) {
             if (i.op == Op::ArgumentInt || i.op == Op::CallLocal || i.op == Op::DefineInt || i.op == Op::NotEqualInt || i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized || i.op == Op::AllocatorCopy || i.op == Op::AllocatorRequire || i.op == Op::AllocatorInvalidate || i.op == Op::LoadMember || i.op == Op::StoreMember || i.op == Op::StorePointer || i.op == Op::TestPointer || i.op == Op::StoreDescriptor || i.op == Op::LoadDescriptor || i.op == Op::StoreRoot || i.op == Op::LoadRoot ||
                 i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue || i.op == Op::StoreFunction ||
                 i.op == Op::LoadValue || i.op == Op::ValueArith || i.op == Op::ValueScale) continue; // Operand schema validated on entry.
+            if (i.op == Op::CopyBytes) {
+                // M5: the child an owner, the offset, length and end locals extent slots (admitted by the
+                // exclusive receiver's authority, with the source premises, in the entry composition).
+                if (!kind(i.a, Kind::Owner) || !kind(i.b, Kind::Extent) || !i.arith ||
+                    !kind(static_cast<unsigned>(i.arith->first.second), Kind::Extent) ||
+                    !kind(static_cast<unsigned>(i.arith->second.second), Kind::Extent))
+                    return {"CR900", "invalid copy operands", i.line};
+                continue;
+            }
             if (i.op == Op::ExportRecord) {
                 if (!p.exitRecord || i.a != p.exitRecord->root || i.b || &i != &block.instructions.back() || !block.successors.empty())
                     return {"CR900", "record export must terminate a returning block", i.line};
@@ -1047,6 +1058,69 @@ Result step(const Program& p, const Instruction& i, State& current,
         current.facts.push_back(*above);
         current.ranges[i.b] = {0, p.sizeBits >= 64 ? UINT64_MAX : (std::uint64_t{1} << p.sizeBits) - 1};
         current.extents[i.a] = static_cast<int>(i.b);
+        return {};
+    }
+    if (i.op == Op::CopyBytes) {
+        // M5 (Lean apply .copyBytes, copyObligations): an exclusive receiver's premised child, live and
+        // not lent; declared source premises; no replacement pending; end = off + n, n <= L, end <= cap
+        // and off <= every prefix bound, entailed by the path facts. The prefix evidence then stays the old
+        // one when end is entailed at most every old bound, and otherwise becomes [end].
+        const auto& e = p.entryRecord;
+        const unsigned src = static_cast<unsigned>(*i.literal);
+        if (!e || !e->child || p.receiver != ReceiverMode::Exclusive || e->child->slot != i.a ||
+            current.bindings[i.a] < firstAllocatorTag || current.bindings[i.a] >= firstParkedTag ||
+            borrowed(current.bindings, i.a))
+            return {"CR003", "copy requires the exclusive receiver's live, unlent owned child", i.line};
+        const auto region = p.sourceRegions.find(src);
+        if (region == p.sourceRegions.end() || !p.sourceDisjoint.count(src) || !p.sourceUnshared.count(src))
+            return {"CR008", "copy from a byte source without its declared region, disjointness and exclusivity premises", i.line};
+        if (current.pending) return {"CR003", "copy while a child replacement is pending", i.line};
+        const auto length = std::find_if(p.inputValues.begin(), p.inputValues.end(),
+                                         [&](const auto& v) { return v[0] == region->second; });
+        const auto ro = operandRow(p, current, {true, i.arith->first.second});
+        const auto rn = operandRow(p, current, {true, i.arith->second.second});
+        const auto re = operandRow(p, current, {true, i.b});
+        const int k = current.extents[i.b];
+        auto child = current.allocations.find(i.a);
+        if (length == p.inputValues.end() || !ro || !rn || !re || k == unknownExtent || child == current.allocations.end())
+            return {"CR001", "copy of an unassigned value or an unbound source length", i.line};
+        if (!child->second.prefixBounds || child->second.prefixBounds->empty())
+            return {"CR008", "copy into a child without initialized-prefix evidence (a gap)", i.line};
+        const auto symbolRow = [&](unsigned s) {
+            const auto bytes = literalBytes(p, static_cast<int>(s));
+            return bytes ? rowConst(p, static_cast<__int128>(*bytes)) : rowUnit(p, s);
+        };
+        std::optional<Row> cap;
+        std::vector<Row> bounds;
+        for (unsigned s : *child->second.prefixBounds) bounds.push_back(symbolRow(s));
+        if (child->second.captured) {
+            cap = symbolRow(*child->second.captured);
+            bounds.push_back(*cap);
+        } else {
+            const auto root = current.allocations.find(e->root);
+            if (root == current.allocations.end() ||
+                child->second.related != std::make_optional(std::make_pair(root->second.incarnation, e->child->cap)))
+                return {"CR008", "copy into a child whose extent is not related to its extent member", i.line};
+            const auto& record = root->second;
+            if (const auto sym = record.symbols.find(e->child->cap); sym != record.symbols.end()) cap = symbolRow(sym->second);
+            else if (const auto cell = record.cells.find(e->child->cap); cell != record.cells.end())
+                cap = rowConst(p, static_cast<__int128>(cell->second));
+            if (!cap) return {"CR008", "copy into a child with no current extent value", i.line};
+        }
+        const auto ctx = pathContext(p, current);
+        if (!ctx) return {"CR008", "copy without path facts", i.line};
+        const auto entails = [&](const std::optional<Row>& goal) { return goal && pathEntails(*ctx, *goal); };
+        const auto sum = rowCombine(1, *ro, 1, *rn);
+        if (!sum || !entails(rowSub(*re, *sum)) || !entails(rowSub(*sum, *re)))
+            return {"CR008", "copy end is not the checked offset plus length", i.line};
+        if (!entails(rowSub(*rn, rowUnit(p, length->at(2)))))
+            return {"CR008", "copy length not established within the source's declared extent", i.line};
+        if (!entails(rowSub(*re, *cap)))
+            return {"CR008", "copy end not established within the destination's extent", i.line};
+        if (!std::all_of(bounds.begin(), bounds.end(), [&](const Row& b) { return entails(rowSub(*ro, b)); }))
+            return {"CR008", "copy offset not established within the initialized prefix (a gap)", i.line};
+        const bool stronger = std::all_of(bounds.begin(), bounds.end(), [&](const Row& b) { return entails(rowSub(*re, b)); });
+        if (!stronger) child->second.prefixBounds = std::vector<unsigned>{static_cast<unsigned>(k)};
         return {};
     }
     if (i.op == Op::ValueScale) {
@@ -1838,6 +1912,11 @@ Result checkInstructionForms(const Program& p) {
             return {"CR900","invalid initialized-prefix premise"};
         if (e.prefixPreserved && !resizesChild(p))
             return {"CR900","prefix preservation without a child resize"};
+        // M5 (Lean entryComposes): each declared source region's length is a `size` formal bound to a local.
+        for (const auto& region : p.sourceRegions)
+            if (std::none_of(p.inputValues.begin(), p.inputValues.end(),
+                             [&](const auto& v) { return v[0] == region.second; }))
+                return {"CR900","source region length without a bound size formal"};
         // Value loads and stores of a record provider (M2b): through the record root, into or from a
         // scalar local, at an unsigned size_t-width member; only with declared entry scalars.
         for (const auto& b : p.blocks)
@@ -1927,7 +2006,11 @@ Result checkInstructionForms(const Program& p) {
                         i.a == child->slot;
                     // M3: installing a child resize's replacement (from its temporary) into the child member.
                     const bool install = installsReplacement(p, i);
-                    if (!general && !childNull && !childRelease && !install)
+                    // M5: a copy into the premised child from a byte source with all three premises.
+                    const unsigned src = i.literal ? static_cast<unsigned>(*i.literal) : 0;
+                    const bool copy = i.op == Op::CopyBytes && child && i.a == child->slot && p.factsSlot &&
+                        p.sourceRegions.count(src) && p.sourceDisjoint.count(src) && p.sourceUnshared.count(src);
+                    if (!general && !childNull && !childRelease && !install && !copy)
                         return {"CR900","operation outside an exclusive receiver's authority",i.line};
                 }
         }
@@ -2325,7 +2408,8 @@ Result checkInstructionForms(const Program& p) {
                         if (entryComposition && p.entryRecord && !p.entryRecord->scalars.empty() &&
                             (i.op == Op::LoadValue || i.op == Op::StoreValue)) return false;
                         if (entryComposition && p.factsSlot &&
-                            (i.op == Op::ValueArith || i.op == Op::ValueScale || i.op == Op::ValueSet)) return false;
+                            (i.op == Op::ValueArith || i.op == Op::ValueScale || i.op == Op::ValueSet ||
+                             i.op == Op::CopyBytes)) return false;
                         return i.op != Op::DefineInt && i.op != Op::NotEqualInt && i.op != Op::ReadField && i.op != Op::DestroySizedValue; }))
                 return {"CR900", "unsupported instruction in shared-entry profile", block.line};
         }
@@ -2386,8 +2470,9 @@ Result checkInstructionForms(const Program& p) {
             const bool slice = i.op == Op::ScalarSlice || i.op == Op::ScalarSliceRead;
             const bool bytes = i.op == Op::ScalarByteRead || i.op == Op::ScalarByteWrite;
             const bool valueOperand = i.op == Op::ValueInput || i.op == Op::ValueSet || i.op == Op::StoreValue ||
-                                      i.op == Op::LoadValue || i.op == Op::ValueArith || i.op == Op::ValueScale;
-            if (i.op < Op::Alloc || i.op > Op::ValueScale || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
+                                      i.op == Op::LoadValue || i.op == Op::ValueArith || i.op == Op::ValueScale ||
+                                      i.op == Op::CopyBytes;
+            if (i.op < Op::Alloc || i.op > Op::CopyBytes || (i.op != Op::CallLocal && !i.arguments.empty()) || (i.op == Op::ExportNull && i.a) ||
                 (!binary(i.op) && !slice && !bytes && !valueOperand && i.op != Op::StoreDescriptor && i.op != Op::LoadDescriptor && i.b) ||
                 (!slice && !bytes && i.endTerm) || (!slice && i.lengthTerm) ||
                 (i.op != Op::ScalarSliceRead && i.indexTerm))
@@ -2405,7 +2490,7 @@ Result checkInstructionForms(const Program& p) {
                 }
             }
             if (i.literal.has_value() != (i.op == Op::DefineInt || i.op == Op::StorePointer || i.op == Op::StoreFunction ||
-                                          i.op == Op::LoadValue) ||
+                                          i.op == Op::LoadValue || i.op == Op::CopyBytes) ||
                 (i.op == Op::DefineInt && (i.a || !signature || !fits(signature,*i.literal))) ||
                 (i.op == Op::StorePointer && *i.literal != 0 && *i.literal != 1))
                 return {"CR900", "invalid scalar definition", i.line};
@@ -3579,6 +3664,10 @@ std::string dump(const Program& p) {
             if (e->initialized) out << "entry_initialized " << *e->initialized << '\n';
             if (e->prefixPreserved) out << "resize_preserves_prefix\n";
             for (const auto& [ordinal, kind] : p.providerInputs) out << "provider_input " << ordinal << ' ' << kind << '\n';
+            // M5: source premises name declared provider formals, so they follow the provider inputs.
+            for (const auto& [src, len] : p.sourceRegions) out << "source_region " << src << ' ' << len << '\n';
+            for (unsigned src : p.sourceDisjoint) out << "source_disjoint " << src << '\n';
+            for (unsigned src : p.sourceUnshared) out << "source_unshared " << src << '\n';
             if (p.factsSlot) out << "path_facts " << *p.factsSlot << '\n';
             for (const auto& [ordinal, local, symbol] : p.inputValues)
                 out << "input_value " << ordinal << ' ' << local << ' ' << symbol << '\n';
@@ -3703,6 +3792,11 @@ std::string dump(const Program& p) {
                 out << "  " << (i.op == Op::ValueScale ? (i.mul ? "value_mul " : "value_div ") :
                                 i.add ? "value_add " : "value_sub ") << i.a << ' ' << operand(i.arith->first) << ' '
                     << operand(i.arith->second) << ' ' << i.b << " @" << i.line << '\n';
+                continue;
+            }
+            if (i.op == Op::CopyBytes) {  // M5: copy_bytes CHILD OFF N END SRC
+                out << "  copy_bytes " << i.a << ' ' << i.arith->first.second << ' ' << i.arith->second.second << ' '
+                    << i.b << ' ' << *i.literal << " @" << i.line << '\n';
                 continue;
             }
             if (i.op == Op::LoadValue) {

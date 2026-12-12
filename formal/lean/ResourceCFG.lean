@@ -462,6 +462,8 @@ inductive PointerValue | null | nonnull
 
 -- A target-width unsigned comparison or arithmetic operand: a scalar local or a constant.
 inductive Operand | value (s : Slot) | const (n : Nat) deriving DecidableEq, Repr
+-- The derived decidable equality of this many constructors needs more than the default budget.
+set_option maxHeartbeats 1000000 in
 inductive Effect
   | alloc (atSlot : Slot) | move (src dst : Slot) | destroy (src : Slot) (via : Family)
   | callLocal (entry : Nat) (arguments : List CallArgument)
@@ -520,6 +522,9 @@ inductive Effect
   -- M2d: `a * k` (checked: the product is established representable) or `a / k` (the exact
   -- unsigned quotient), `k` a positive constant; the fresh symbol `d` is defined by it.
   | valueScale (mul : Bool) (v : Slot) (a : Operand) (k : Nat) (d : Slot)
+  -- M5: `memcpy(child + off, source, n)` into the receiver's owned child, from the byte-source formal
+  -- `src` (an ordinal); `off`, `n` and `end` are scalar locals, `end` the checked `off + n`.
+  | copyBytes (child off n endv : Slot) (src : Nat)
   | storeFunction (owner : Slot) (record member id : Nat)
   deriving DecidableEq, Repr
 inductive Exit | scalar (value : CInt.Expr) | plain | null | package (parent : Slot) | projected (src : Slot) (via : Family)
@@ -720,6 +725,13 @@ structure Program where
   -- locals denoting fresh symbols (ordinal, local, symbol).
   factsSlot : Option Slot := none
   inputValues : List (Nat × Slot × Slot) := []
+  -- M5: trusted caller premises of a byte-source formal, each declared separately: a readable region,
+  -- initialized and valid throughout the invocation, of at least the value of a declared `size`
+  -- formal (source ordinal, length ordinal); no overlap with the receiver's record or owned child in
+  -- any lifetime; no interfering writes during the invocation.
+  sourceRegions : List (Nat × Nat) := []
+  sourceDisjoint : List Nat := []
+  sourceUnshared : List Nat := []
   -- Exported-record construction: a pointer result (NULL or the export), input
   -- tokens with their conversion width, owned-field extent members and the exit.
   pointerResult : Bool := false
@@ -1273,6 +1285,17 @@ def apply (p : Program) (s : Store) : Effect → Option Store
     let result := if add then rowAdd ra rb else rowSub ra rb
     let defs := [rowSub (rowUnit p d) result, rowSub result (rowUnit p d)]
     return ((s.set d (.range 0 (2 ^ bits - 1))).set v (.value d)).set f (.facts (rows ++ defs))
+  | .copyBytes c _ _ _ _ => do
+    -- M5: the store-level authority of a copy into the receiver's owned child: an exclusive
+    -- receiver's premised child, live (an owner, or an installed replacement), not lent. Every
+    -- other obligation is established on the history (`copyObligations`); no binding changes.
+    let e ← p.entryRecord
+    let ch ← e.child
+    let live : Bool := match s[c]? with
+      | some (.owner (some _)) | some (.bytes (some _) _ _) => true
+      | _ => false
+    guard (p.receiver == some .exclusive && ch.slot == c && live && permitted s c false)
+    return s
   | .valueScale mul v a k d => do
     -- M2d: multiplication by a constant (checked) or division by a positive constant (exact).
     let f ← p.factsSlot
@@ -1493,6 +1516,20 @@ theorem valueArith_store {p : Program} {s s' : Store} {add : Bool} {v d : Slot} 
 -- Soundness of checked arithmetic (M2c): an admitted operation's obligation holds for every
 -- valuation satisfying the facts at that point; so its mathematical result lies in
 -- `[0, 2^bits − 1]` and the C operation does not wrap.
+-- M5: a copy changes no binding.
+theorem copyBytes_store {p s c o n d x s'} (ok : apply p s (.copyBytes c o n d x) = some s') : s' = s := by
+  unfold apply at ok
+  cases he : p.entryRecord with
+  | none => simp [he] at ok
+  | some e =>
+    cases hc : e.child with
+    | none => simp [he, hc] at ok
+    | some ch =>
+      simp only [he, hc, bind, Option.bind, pure, guard, failure] at ok
+      split at ok
+      · exact Option.noConfusion ok
+      · exact (Option.some.inj ok).symm
+
 theorem valueArith_obligation {p s add v a b d s'} (ok : apply p s (.valueArith add v a b d) = some s') :
     ∃ f rows bits ra rb, p.factsSlot = some f ∧ s[f]? = some (.facts rows) ∧ p.sizeBits = some bits ∧
       operandRow p s a = some ra ∧ operandRow p s b = some rb ∧
@@ -2517,7 +2554,7 @@ def afterEffect (h : AllocationHistory) : Effect → AllocationHistory
     h.forgetContents
   | .loadValue .. | .valueArith .. | .valueScale .. | .borrow .. | .finish .. | .setNull .. | .checkMetadata .. | .sliceRead .. | .slice .. |
     .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .scalarEval _ | .scalarLoad .. | .bindView .. | .park .. | .resume .. | .access _ false | .readField .. |
-    .byteAccess _ _ _ false | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. => h
+    .byteAccess _ _ _ false | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .copyBytes .. => h
 
 -- The ordinal is the outcome of the resource transition, not its target PC.
 -- Successful and failed allocation may legally share a CFG destination.
@@ -3236,6 +3273,84 @@ theorem dischargePrefix_pending {f h k pr} (pending : f.history.pending = some p
 theorem dischargePrefix_idle {f h k} (idle : f.history.pending = none) : dischargePrefix f h k = h.prefixBounds := by
   simp [dischargePrefix, idle]
 
+-- M4: rows for the current value of a scalar member of the receiver record (its symbol, or a
+-- constant), and for a symbol.
+def symbolRow (p : Program) (k : Slot) : GraphArithmetic.Row :=
+  match p.literals.lookup k with
+  | some n => rowConst p n
+  | none => rowUnit p k
+
+def memberRow (p : Program) (f : BlockValues) (e : EntryRecord) (m : Nat) : Option GraphArithmetic.Row := do
+  let root ← f.history.live e.root
+  let fields ← root.fields
+  match fields.cells[m]? with
+  | some (some (.symbol k)) => some (symbolRow p k)
+  | some (some (.int v)) => some (rowConst p v.z)
+  | _ => none
+
+-- The path facts at a return.
+def exitFacts (p : Program) (f : BlockValues) : Option (List GraphArithmetic.Row) := do
+  let fs ← p.factsSlot
+  let some (.facts rows) := f.store[fs]? | none
+  return rows
+
+-- M5: the obligations of `memcpy(child + off, src, n)` with `end` the checked `off + n`, over the
+-- path facts at that point, and the child's prefix evidence after it.
+--   * the source: a declared readable region of at least the declared length formal's value
+--     (`n ≤ L`), declared disjoint from the receiver's record and child, and unshared;
+--   * `end = off + n` (both directions; `end` is the checked sum's symbol, so `off + n` is
+--     representable);
+--   * the destination: the child's current lifetime, with its capacity (its captured extent: a
+--     replacement's captured symbol, or the entry child's related extent member), `end ≤ cap`;
+--   * no gap: `off ≤ s` for every prefix bound of the child's lifetime (nonempty), and for a
+--     replacement `off ≤` its captured extent;
+-- After it, the first `end` bytes are initialized: the evidence stays the old one when `end` is
+-- entailed at most every old bound (stronger), and otherwise becomes `[end]`.
+-- M5: the capacity of the copy's destination, the child's current lifetime: a replacement's captured
+-- extent (which is also its own prefix bound), or the entry child's extent member, to which it is
+-- related.
+def copyCapacity (p : Program) (f : BlockValues) (e : EntryRecord) (ch : EntryChild) (c : Slot) :
+    Option (GraphArithmetic.Row × List GraphArithmetic.Row) :=
+  match f.store[c]? with
+  | some (.bytes (some _) kc _) => some (symbolRow p kc, [symbolRow p kc])
+  | some (.owner (some _)) => do
+    let root ← f.history.live e.root
+    guard (decide (f.history.related c = some (root.identity, ch.cap)))
+    let rc ← memberRow p f e ch.cap
+    some (rc, [])
+  | _ => none
+
+-- M5: the copy's entailments: `end = off + n`; `n ≤ L` (the declared source length); `end ≤ cap`;
+-- `off ≤ b` for every prefix bound `b` (no gap).
+def copyChecks (ctx : GraphArithmetic.Context) (ro rn re cap lb : GraphArithmetic.Row)
+    (bs : List GraphArithmetic.Row) : Bool :=
+  pathEntails ctx (rowSub re (rowAdd ro rn)) && pathEntails ctx (rowSub (rowAdd ro rn) re) &&
+  pathEntails ctx (rowSub rn lb) && pathEntails ctx (rowSub re cap) && bs.all fun b => pathEntails ctx (rowSub ro b)
+
+def copyObligations (p : Program) (f : BlockValues) (c off n endv : Slot) (src : Nat) :
+    Option (AllocationName → Option (List Slot)) := do
+  let e ← p.entryRecord
+  let ch ← e.child
+  let rows ← exitFacts p f
+  let lenOrd ← p.sourceRegions.lookup src
+  guard (p.sourceDisjoint.contains src && p.sourceUnshared.contains src && ch.slot == c &&
+         f.history.pending.isNone)
+  let (_, _, lsym) ← p.inputValues.find? (·.1 == lenOrd)
+  let ro ← operandRow p f.store (.value off)
+  let rn ← operandRow p f.store (.value n)
+  let re ← operandRow p f.store (.value endv)
+  let k ← localSymbol p f.store endv
+  let live ← f.history.live c
+  let bounds ← f.history.prefixBounds live.identity
+  guard (!bounds.isEmpty)
+  let (cap, own) ← copyCapacity p f e ch c
+  let ctx := pathContext p f.store rows
+  let bs := bounds.map (symbolRow p) ++ own
+  guard (copyChecks ctx ro rn re cap (rowUnit p lsym) bs)
+  let stronger := bs.all fun b => pathEntails ctx (rowSub re b)
+  return fun name => if name = live.identity then (if stronger then some bounds else some [k])
+                     else f.history.prefixBounds name
+
 def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option AllocationHistory :=
   match op with
   | .storeRoot slot receiver field ty align rhs =>
@@ -3282,9 +3397,19 @@ def executionHistory (p : Program) (f : BlockValues) (op : Effect) : Option Allo
 @[simp] private theorem readField_history (p f src place) :
     executionHistory p f (.readField src place) = some f.history := rfl
 
+-- M5: a copy's history: its obligations (`copyObligations`) and the child's prefix evidence after it.
+-- Kept apart from `executionHistory`, whose meaning (and the axioms of theorems stating it) is unchanged.
+def copyTransition (p : Program) (f : BlockValues) (op : Effect) (h : AllocationHistory) : Option AllocationHistory :=
+  match op with
+  | .copyBytes c off n endv src => do
+    let pre ← copyObligations p f c off n endv src
+    return {h with prefixBounds := pre}
+  | _ => some h
+
 def resourceTransition (p : Program) (frame : BlockValues) (op : Effect) := do
   let next ← apply p frame.store op
   let history ← executionHistory p frame op
+  let history ← copyTransition p frame op history
   return (next,history)
 
 theorem sizedRelease_uses_executed_operand {id : Nat}
@@ -3356,6 +3481,7 @@ private def memoryOutcome (f : BlockValues) (op : Effect) (h : AllocationHistory
   | .storeValue slot _ member _ =>
     ∃ record rel inst pend pre, h = {storeHistory f.history (writeBacking f.store slot) member record with
       related := rel, installed := inst, pending := pend, prefixBounds := pre}
+  | .copyBytes .. => ∃ pre, h = {f.history with prefixBounds := pre}
   | other => h = f.history.afterEffect other
 
 -- A value store's history is the member store's, with only the relation updated.
@@ -3369,10 +3495,18 @@ theorem relateExtent_form (p : Program) (s : Store) (h : AllocationHistory) (b :
 private theorem resourceTransition_projects (ran : resourceTransition p f e = some (s,h)) :
     apply p f.store e = some s ∧ memoryOutcome f e h := by
   obtain ⟨_,hs,rest⟩ := Option.bind_eq_some.mp ran
-  obtain ⟨_,hist,last⟩ := Option.bind_eq_some.mp rest
+  obtain ⟨_,hist,rest2⟩ := Option.bind_eq_some.mp rest
+  obtain ⟨_,copy,last⟩ := Option.bind_eq_some.mp rest2
   cases last
   refine ⟨hs,?_⟩
   cases e
+  case copyBytes c o n d x =>
+    simp only [executionHistory, AllocationHistory.afterEffect, Option.some.injEq] at hist
+    subst hist
+    simp only [copyTransition, bind, Option.bind_eq_some, pure, Option.some.injEq] at copy
+    obtain ⟨pre,_,eq⟩ := copy
+    exact ⟨pre, eq.symm⟩
+  all_goals (simp only [copyTransition, Option.some.injEq] at copy; subst copy)
   case storeValue owner record member v =>
     simp only [executionHistory,bind,Option.bind_eq_some] at hist
     obtain ⟨⟨r,k⟩,_,rest⟩ := hist
@@ -4153,12 +4287,14 @@ theorem observed_legacy_history {p before op after}
     (pointer : ∀ s r m v, op ≠ .storePointer s r m v)
     (descriptor : ∀ s r m d, op ≠ .storeDescriptor s r m d)
     (value : ∀ s r m v, op ≠ .storeValue s r m v) (function : ∀ s r m i, op ≠ .storeFunction s r m i)
+    (copy : ∀ c o n d x, op ≠ .copyBytes c o n d x)
     (ran : executeInstruction p before op = some after) :
     after.history = before.history.afterEffect op := by
   have observed := observed_memory ran
   cases op <;> first | exact observed | exact False.elim (legacy _ _ _ rfl) | exact False.elim (root _ _ _ _ _ _ rfl) |
     exact False.elim (pointer _ _ _ _ rfl) | exact False.elim (descriptor _ _ _ _ rfl) |
-    exact False.elim (value _ _ _ _ rfl) | exact False.elim (function _ _ _ _ rfl)
+    exact False.elim (value _ _ _ _ rfl) | exact False.elim (function _ _ _ _ rfl) |
+    exact False.elim (copy _ _ _ _ _ rfl)
 
 private theorem updates_preserved (p : Program) (ops : List Effect) (frame after : BlockValues)
     (inv : AllocationHistory → Prop)
@@ -4224,7 +4360,8 @@ theorem resource_valid {p f op s h}
   have legacy := And.intro (AllocationHistory.afterEffect_bounded v.1 op)
     (AllocationHistory.unique_effect v.2 v.1 op)
   cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_valid v |
-    obtain ⟨_,_,rfl⟩ := out; exact install_valid v | obtain ⟨_,_,_,_,_,rfl⟩ := out; exact install_valid v
+    obtain ⟨_,_,rfl⟩ := out; exact install_valid v | obtain ⟨_,_,_,_,_,rfl⟩ := out; exact install_valid v |
+    obtain ⟨_,rfl⟩ := out; exact v
 
 -- M3: the history a resource transition records, and that no history but a value store's changes
 -- the pending replacement (constructive: no `Exists.choose`).
@@ -4244,28 +4381,33 @@ theorem executionHistory_pending {p f e h} (ran : executionHistory p f e = some 
     | (rw [← ran]; exact AllocationHistory.afterEffect_pending _ _)
 
 theorem transition_history {p f e s h} (ran : resourceTransition p f e = some (s,h)) :
-    executionHistory p f e = some h := by
+    ∃ w, executionHistory p f e = some w ∧ copyTransition p f e w = some h := by
   unfold resourceTransition at ran
-  cases ha : apply p f.store e with
-  | none => rw [ha] at ran; exact absurd ran (by simp [bind,Option.bind])
-  | some n =>
-    rw [ha] at ran
-    cases hx : executionHistory p f e with
-    | none => rw [hx] at ran; exact absurd ran (by simp [bind,Option.bind])
-    | some x =>
-      rw [hx] at ran
-      simp only [bind,Option.bind,pure,Option.some.injEq,Prod.mk.injEq] at ran
-      rw [ran.2]
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq, Prod.mk.injEq] at ran
+  obtain ⟨_, _, w, hw, h2, hc, _, rfl⟩ := ran
+  exact ⟨w, hw, hc⟩
+
+-- M5: a copy changes only the prefix evidence.
+theorem copyTransition_pending {p f e w h} (ok : copyTransition p f e w = some h) : h.pending = w.pending := by
+  unfold copyTransition at ok
+  split at ok
+  · simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at ok
+    obtain ⟨_, _, rfl⟩ := ok
+    rfl
+  · cases ok; rfl
 
 -- M3: no effect but a value store changes the pending replacement.
 theorem resource_pending {p f e s h} (ran : resourceTransition p f e = some (s,h))
-    (other : ∀ a b c d, e ≠ .storeValue a b c d) : h.pending = f.history.pending :=
-  executionHistory_pending (transition_history ran) other
+    (other : ∀ a b c d, e ≠ .storeValue a b c d) : h.pending = f.history.pending := by
+  obtain ⟨w, hist, copy⟩ := transition_history ran
+  exact (copyTransition_pending copy).trans (executionHistory_pending hist other)
 
 -- M3, legacy preservation: with no replacement pending, an effect leaves none pending.
 theorem resource_idle {p f e s h} (ran : resourceTransition p f e = some (s,h))
     (idle : f.history.pending = none) : h.pending = none := by
-  have hist := transition_history ran
+  obtain ⟨w, hist, copy⟩ := transition_history ran
+  rw [copyTransition_pending copy]
+  clear copy
   cases e
   case storeValue a b c d =>
     simp only [executionHistory,bind,Option.bind_eq_some] at hist
@@ -4355,7 +4497,8 @@ theorem nextPoint_stays_retired {p point i after name}
       have out := (resourceTransition_projects ran).2
       have legacy := AllocationHistory.retired_effect old op
       cases op <;> first | exact out.symm ▸ legacy | obtain ⟨_,rfl⟩ := out; exact install_retired old |
-        obtain ⟨_,_,rfl⟩ := out; exact install_retired old | obtain ⟨_,_,_,_,_,rfl⟩ := out; exact install_retired old)
+        obtain ⟨_,_,rfl⟩ := out; exact install_retired old | obtain ⟨_,_,_,_,_,rfl⟩ := out; exact install_retired old |
+        obtain ⟨_,rfl⟩ := out; exact old)
     (fun _ t j old => AllocationHistory.retired_edge old t j) expired ok
 
 
@@ -4925,6 +5068,8 @@ def entryComposes (p : Program) : Bool :=
      (e.exitRelations.isEmpty || p.factsSlot.isSome) &&
      e.initialized.all (fun m => declared m && e.child.isSome && p.factsSlot.isSome) &&
      (!e.prefixPreserved || p.resizesChild) &&
+     -- M5: each declared source region's length is a `size` formal bound to a scalar local.
+     p.sourceRegions.all (fun (_, b) => p.inputValues.any (·.1 == b)) &&
      -- Path arithmetic (M2c): one facts slot; each declared `size` formal bound once to a scalar
      -- local and a fresh symbol (no entry symbol, literal, token or record key); each checked
      -- result a symbol slot of its own, with scalar operands; comparisons only with path facts.
@@ -4994,6 +5139,10 @@ def entryComposes (p : Program) : Bool :=
       b.ops.all fun op => match op with
         | .borrow .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
         | .storeMember .. | .loadValue .. | .storeValue .. | .valueArith .. | .valueScale .. | .valueSet .. => true
+        -- M5: a copy into the premised child from a byte source with all three declared premises.
+        | .copyBytes c o n d x => e.child.any (·.slot == c) && p.factsSlot.isSome &&
+          (p.sourceRegions.lookup x).isSome && p.sourceDisjoint.contains x && p.sourceUnshared.contains x &&
+          p.slots[o]? == some .extent && p.slots[n]? == some .extent && p.slots[d]? == some .extent
         -- M3: only installing a resize's replacement (from its temporary) into the premised child member.
         | .move src dst => e.child.any (·.slot == dst) && p.blocks.any fun b' => match b'.term with
           | .resizeChild c t .. => c == dst && t == src
@@ -5569,6 +5718,11 @@ private def entryValueInstruction (p : Program) (line : List String) : Option Ef
       let .const c ← factoryOperand b | none
       return .valueScale (op == "value_mul") w (← factoryOperand a) c k
     return .valueArith (op == "value_add") w (← factoryOperand a) (← factoryOperand b) k
+  | ["copy_bytes", child, off, n, endv, src, loc] => do
+    -- M5: memcpy(CHILD + OFF, SRC, N), END the checked OFF + N (validated by entryComposes).
+    let [c,o,k,d,x] ← [child,off,n,endv,src].mapM natural | none
+    guard (location loc && hasKind p c .owner && hasKind p o .extent && hasKind p k .extent && hasKind p d .extent)
+    return .copyBytes c o k d x
   | ["store_value", owner, rec, mem, bitoff, v, loc] => do
     let [arg,record,member,a] ← [owner,rec,mem,v].mapM natural | none
     let m ← r.members[member]?
@@ -5728,6 +5882,22 @@ private def headerEntry (p : Program) (line : List String) : Option Program := d
     let e ← p.entryRecord
     guard (p.slots.isEmpty && p.blocks.isEmpty && !e.prefixPreserved)
     return {p with entryRecord := some {e with prefixPreserved := true}}
+  | ["source_region", src, len] => do
+    guard (p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty)
+    let [a,b] ← [src,len].mapM natural | none
+    guard (p.providerInputs.contains (a, "byte_source") && p.providerInputs.contains (b, "size") &&
+           (p.sourceRegions.lookup a).isNone)
+    return {p with sourceRegions := p.sourceRegions ++ [(a,b)]}
+  | ["source_disjoint", src] => do
+    guard (p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty)
+    let a ← natural src
+    guard (p.providerInputs.contains (a, "byte_source") && !p.sourceDisjoint.contains a)
+    return {p with sourceDisjoint := p.sourceDisjoint ++ [a]}
+  | ["source_unshared", src] => do
+    guard (p.entryRecord.isSome && p.slots.isEmpty && p.blocks.isEmpty)
+    let a ← natural src
+    guard (p.providerInputs.contains (a, "byte_source") && !p.sourceUnshared.contains a)
+    return {p with sourceUnshared := p.sourceUnshared ++ [a]}
   | ["path_facts", slot] => do
     guard (p.entryRecord.isSome && p.factsSlot.isNone && p.slots.isEmpty && p.blocks.isEmpty)
     return {p with factsSlot := some (← natural slot)}
@@ -5823,7 +5993,8 @@ private def decodeHeader (functionBoundary : Bool) (s : DecodeState) (line : Lis
               head == some "receiver" || head == some "provider_input" || head == some "entry_scalar" ||
               head == some "entry_relation" || head == some "path_facts" || head == some "input_value" ||
               head == some "exit_relation" || head == some "entry_initialized" ||
-              head == some "resize_preserves_prefix" then
+              head == some "resize_preserves_prefix" || head == some "source_region" ||
+              head == some "source_disjoint" || head == some "source_unshared" then
         headerEntry p line
       else if head == some "first_member" || head == some "initialized_through" || head == some "resize_size" ||
               head == some "view_index" || head == some "metadata_result" || head == some "prefix_result" ||
@@ -5999,7 +6170,7 @@ private def decodeLine (functionBoundary : Bool) (s : DecodeState) (line : List 
   else if s.inBlock && head == some "export_record" then
     if s.exported.isNone then (fun e => {s with exported := some e}) <$> factoryExport s.p line else none
   else if s.inBlock && (head == some "load_value" || head == some "value_add" || head == some "value_sub" ||
-      head == some "value_mul" || head == some "value_div" ||
+      head == some "value_mul" || head == some "value_div" || head == some "copy_bytes" ||
       ((head == some "store_value" || head == some "value_set") && s.p.entryRecord.isSome)) then
     pushOp s <$> entryValueInstruction s.p line
   else if s.inBlock && (head == some "value_input" || head == some "value_set" ||
@@ -7842,7 +8013,7 @@ private def recordEffect (p : Program) (g : Graph) (ctx : Context)
       fields := if src == root.parent then [] else s.fields}
   | .scalarEval _ | .borrow .. | .finish _ | .access .. => pure ()
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .setExtent .. | .bindView .. | .park _ | .resume _ => none
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. => none
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. | .copyBytes .. => none
   return result
 
 private def roomAt (g : Graph) (ctx : Context) (s : Snapshot) (claim : Nat × Nat × Nat) : Bool :=
@@ -9336,6 +9507,11 @@ theorem effect_keys (ok : KnownStore d s)
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, rfl⟩ := valueScale_store run
     exact known_set (known_set (known_set ok (by simp [KnownBinding,bindingKey]))
       (by simp [KnownBinding,bindingKey])) (by simp [KnownBinding,bindingKey])
+  | copyBytes c o n d x =>
+    -- A copy changes no binding (its effect is on the history's prefix evidence).
+    have same : next = s := copyBytes_store run
+    subst same
+    exact ok
   | loadValue v loan record member k =>
     -- A loaded value names an entry symbol: the local carries no arithmetic key.
     simp only [apply] at run
@@ -9884,6 +10060,9 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       providerInputs := p.providerInputs
       factsSlot := p.factsSlot
       inputValues := p.inputValues
+      sourceRegions := p.sourceRegions
+      sourceDisjoint := p.sourceDisjoint
+      sourceUnshared := p.sourceUnshared
       pointerResult := p.pointerResult
       tokens := p.tokens
       ownedExtents := p.ownedExtents
@@ -9927,6 +10106,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .storeValue .. => instances && (p.exitRecord.isSome || p.entryRecord.any fun e => !e.scalars.isEmpty)
       | .loadValue .. => instances && p.entryRecord.any fun e => !e.scalars.isEmpty
       | .valueArith .. | .valueScale .. => instances && p.factsSlot.isSome
+      | .copyBytes .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
       | _ => false)
     let admitted : Bool := match b.term with
       | .ret (.scalar _) | .ret .plain => true
@@ -10140,7 +10320,7 @@ theorem childReleaseReturn {p s h b invocation pc}
       childName,allocation,authority,out,AllocationHistory.afterEffect,guard]
   have exec : executeInstruction p start op = some out := by
     have value : scalarResult p start op = some none := rfl
-    simp only [executeInstruction,resourceTransition,value,release,history,bind,Option.some_bind,
+    simp only [executeInstruction,resourceTransition,copyTransition,value,release,history,bind,Option.some_bind,
       pure,Option.pure_def]
     rfl
   have run : evaluateEffects p q [op] = some out := by
@@ -10220,7 +10400,7 @@ theorem scalarStoreReturn {kind : ReturnKind} {p : Program} {s h arg backing pla
   let d : ScalarDefinition := ⟨v,.expression expr,k,0,pc,invocation⟩
   let g : BlockValues := {start with definitions := [(k,d)],cursor := k+1}
   have first : executeInstruction p start (.defineScalar expr) = some g := by
-    simp [executeInstruction,resourceTransition,scalarResult,executionHistory,apply,CInt.eval,
+    simp [executeInstruction,resourceTransition,copyTransition,scalarResult,executionHistory,apply,CInt.eval,
       CInt.checked,expr,d,v,g,start,fits,AllocationHistory.afterEffect]
   have atBacking : writeBacking s arg = backing := by simp [writeBacking,permission]
   have access : checkedRecord p g (writeBacking g.store arg) place = some (live,layout) := by
@@ -10235,7 +10415,7 @@ theorem scalarStoreReturn {kind : ReturnKind} {p : Program} {s h arg backing pla
       CInt.representable_cast fits,fields,decl,len,guard,updatedCells]
   let out : BlockValues := {g with history := storeHistory h backing place.member record, cursor := k+2}
   have second : executeInstruction p g (.storeMember arg place k) = some out := by
-    simp [executeInstruction,scalarResult,resourceTransition,executionHistory,apply,stored,g,start,atBacking,out]
+    simp [executeInstruction,scalarResult,resourceTransition,copyTransition,executionHistory,apply,stored,g,start,atBacking,out]
   have run : evaluateEffects p q [.defineScalar expr,.storeMember arg place k] = some out := by
     unfold evaluateEffects
     rw [if_neg (by simp [legacy])]
@@ -10597,27 +10777,6 @@ def borrowHoldsReplacing (p : Program) (f : BlockValues) : Bool :=
      (match e.child with | some c => s.set c.slot .empty | none => s).all vacant)
   | _, _, _ => false
 
--- M4: rows for the current value of a scalar member of the receiver record (its symbol, or a
--- constant), and for a symbol.
-def symbolRow (p : Program) (k : Slot) : GraphArithmetic.Row :=
-  match p.literals.lookup k with
-  | some n => rowConst p n
-  | none => rowUnit p k
-
-def memberRow (p : Program) (f : BlockValues) (e : EntryRecord) (m : Nat) : Option GraphArithmetic.Row := do
-  let root ← f.history.live e.root
-  let fields ← root.fields
-  match fields.cells[m]? with
-  | some (some (.symbol k)) => some (symbolRow p k)
-  | some (some (.int v)) => some (rowConst p v.z)
-  | _ => none
-
--- The path facts at a return.
-def exitFacts (p : Program) (f : BlockValues) : Option (List GraphArithmetic.Row) := do
-  let fs ← p.factsSlot
-  let some (.facts rows) := f.store[fs]? | none
-  return rows
-
 -- A declared exit relation over the members' current values, in the existing context of the path
 -- facts (`pathContext`: ranges, entry relations, conditional ones when activated): `a ≤ b`
 -- entailed; `x > 0 ⇒ a ≤ b` when `x ≤ 0` is entailed, or `a ≤ b` is entailed in the context of the
@@ -10902,6 +11061,150 @@ theorem exitObligations_declared {p f e} (ok : exitObligations p f = true) (he :
   | some rows =>
     simp only [hc, Bool.and_eq_true, List.all_eq_true] at ok
     exact ⟨rows, rfl, ok.1, ok.2⟩
+
+-- M5: the copy's soundness.
+theorem dot_rowAdd (x y : List Int) (env : Nat → Int) (same : x.length = y.length) :
+    CInt.Affine.dot (rowAdd x y) env = CInt.Affine.dot x env + CInt.Affine.dot y env := by
+  induction x generalizing y env with
+  | nil => cases y with
+    | nil => simp [rowAdd, CInt.Affine.dot]
+    | cons _ _ => exact Nat.noConfusion same
+  | cons a xs ih => cases y with
+    | nil => exact Nat.noConfusion same
+    | cons b ys =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at same
+      have := ih ys (fun n => env (n+1)) same
+      simp only [rowAdd] at this ⊢
+      simp only [List.zipWith_cons_cons, CInt.Affine.dot] at this ⊢
+      rw [this]; simp only [Int.add_mul]; omega
+
+theorem rowAdd_length (x y : GraphArithmetic.Row) (same : x.length = y.length) : (rowAdd x y).length = x.length := by
+  simp [rowAdd, List.length_zipWith, same]
+
+theorem copyChecks_sound {ctx ro rn re cap lb bs env} (ok : copyChecks ctx ro rn re cap lb bs = true)
+    (valid : GraphArithmetic.Holds ctx env) (w : Nat)
+    (lo : ro.length = w) (ln : rn.length = w) (le : re.length = w) (lc : cap.length = w) (ll : lb.length = w)
+    (lbs : ∀ b ∈ bs, b.length = w) :
+    GraphArithmetic.value re env = GraphArithmetic.value ro env + GraphArithmetic.value rn env ∧
+    GraphArithmetic.value rn env ≤ GraphArithmetic.value lb env ∧
+    GraphArithmetic.value re env ≤ GraphArithmetic.value cap env ∧
+    ∀ b ∈ bs, GraphArithmetic.value ro env ≤ GraphArithmetic.value b env := by
+  unfold copyChecks at ok
+  simp only [Bool.and_eq_true, List.all_eq_true] at ok
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := ok
+  have sumlen : (rowAdd ro rn).length = w := by rw [rowAdd_length ro rn (lo.trans ln.symm), lo]
+  have vsum : GraphArithmetic.value (rowAdd ro rn) env = GraphArithmetic.value ro env + GraphArithmetic.value rn env :=
+    dot_rowAdd ro rn _ (lo.trans ln.symm)
+  have a := pathEntails_sound h1 valid
+  have b := pathEntails_sound h2 valid
+  have c := pathEntails_sound h3 valid
+  have d := pathEntails_sound h4 valid
+  rw [value_rowSub env (le.trans sumlen.symm), vsum] at a
+  rw [value_rowSub env (sumlen.trans le.symm), vsum] at b
+  rw [value_rowSub env (ln.trans ll.symm)] at c
+  rw [value_rowSub env (le.trans lc.symm)] at d
+  refine ⟨by omega, by omega, by omega, fun x mem => ?_⟩
+  have e := pathEntails_sound (h5 x mem) valid
+  rw [value_rowSub env (lo.trans (lbs x mem).symm)] at e
+  omega
+theorem operandRow_length {p s o r} (h : operandRow p s o = some r) : r.length = p.slots.length + 1 := by
+  cases o with
+  | const n => cases h; exact rowConst_length p _
+  | value v =>
+    simp only [operandRow, bind, Option.bind_eq_some, guard, failure, pure] at h
+    obtain ⟨_, _, k, _, h⟩ := h
+    split at h
+    · cases h; exact rowConst_length p _
+    · split at h
+      · cases h; exact rowUnit_length p _
+      · cases h
+
+
+theorem copyCapacity_length {p f e ch c cap own} (h : copyCapacity p f e ch c = some (cap, own)) :
+    cap.length = p.slots.length + 1 ∧ ∀ b ∈ own, b.length = p.slots.length + 1 := by
+  unfold copyCapacity at h
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨symbolRow_length p _, fun b mem => by simp at mem; subst mem; exact symbolRow_length p _⟩
+  · simp only [bind, Option.bind_eq_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨_, _, _, _, rc, hrc, rfl, rfl⟩ := h
+    exact ⟨memberRow_length hrc, fun b mem => by simp at mem⟩
+  · cases h
+
+theorem copyObligations_parts {p f c off n endv src pre}
+    (ok : copyObligations p f c off n endv src = some pre) :
+    ∃ e ch rows lenOrd, ∃ v : Nat × Slot, ∃ lsym ro rn re k live bounds cap own,
+      p.entryRecord = some e ∧ e.child = some ch ∧ exitFacts p f = some rows ∧
+      p.sourceRegions.lookup src = some lenOrd ∧
+      (p.sourceDisjoint.contains src && p.sourceUnshared.contains src && ch.slot == c &&
+        f.history.pending.isNone) = true ∧
+      p.inputValues.find? (·.1 == lenOrd) = some (v.1, v.2, lsym) ∧
+      operandRow p f.store (.value off) = some ro ∧ operandRow p f.store (.value n) = some rn ∧
+      operandRow p f.store (.value endv) = some re ∧ localSymbol p f.store endv = some k ∧
+      f.history.live c = some live ∧ f.history.prefixBounds live.identity = some bounds ∧
+      bounds.isEmpty = false ∧ copyCapacity p f e ch c = some (cap, own) ∧
+      copyChecks (pathContext p f.store rows) ro rn re cap (rowUnit p lsym) (bounds.map (symbolRow p) ++ own) = true ∧
+      pre = fun name => if name = live.identity then
+        (if ((bounds.map (symbolRow p) ++ own).all fun b => pathEntails (pathContext p f.store rows) (rowSub re b))
+         then some bounds else some [k]) else f.history.prefixBounds name := by
+  unfold copyObligations at ok
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq, guard, failure] at ok
+  have gt : ∀ {b : Bool} {x : Unit}, (if b = true then some () else none) = some x → b = true := by
+    intro b x h; cases b
+    · exact Option.noConfusion h
+    · rfl
+  obtain ⟨e, he, ch, hc, rows, hr, lenOrd, hl, _, g1, ⟨x, y, lsym⟩, hv, ro, hro, rn, hrn, re, hre, k, hk, live, hlive,
+    bounds, hb, _, g2, ⟨cap, own⟩, hcap, _, g3, rfl⟩ := ok
+  have ne : bounds.isEmpty = false := by
+    have := gt g2; cases h : bounds.isEmpty <;> simp_all
+  exact ⟨e, ch, rows, lenOrd, (x, y), lsym, ro, rn, re, k, live, bounds, cap, own, he, hc, hr, hl, gt g1, hv,
+    hro, hrn, hre, hk, hlive, hb, ne, hcap, gt g3, rfl⟩
+
+-- M5: an admitted copy, under every valuation satisfying the path premises at that point: `end = off + n`,
+-- `n ≤ L` (the declared source length), `end ≤ cap` (the destination's capacity), and `off ≤ b` for every
+-- prefix bound of the child's current lifetime (no gap). Its source premises are declared, no
+-- replacement is pending, and the evidence afterwards is the old evidence or `[end]`.
+theorem copy_sound {p f c off n endv src pre} (ok : copyObligations p f c off n endv src = some pre) :
+    ∃ e ch rows lenOrd lsym ro rn re k live bounds cap own,
+      p.entryRecord = some e ∧ e.child = some ch ∧ ch.slot = c ∧ f.history.pending = none ∧
+      p.sourceRegions.lookup src = some lenOrd ∧ p.sourceDisjoint.contains src = true ∧
+      p.sourceUnshared.contains src = true ∧ (lenOrd, lsym) ∈ p.inputValues.map (fun t => (t.1, t.2.2)) ∧
+      exitFacts p f = some rows ∧ localSymbol p f.store endv = some k ∧
+      f.history.live c = some live ∧ f.history.prefixBounds live.identity = some bounds ∧ bounds ≠ [] ∧
+      copyCapacity p f e ch c = some (cap, own) ∧
+      (∀ env, ExitPremises p f.store rows env →
+        GraphArithmetic.value re env = GraphArithmetic.value ro env + GraphArithmetic.value rn env ∧
+        GraphArithmetic.value rn env ≤ GraphArithmetic.value (rowUnit p lsym) env ∧
+        GraphArithmetic.value re env ≤ GraphArithmetic.value cap env ∧
+        ∀ b ∈ bounds.map (symbolRow p) ++ own, GraphArithmetic.value ro env ≤ GraphArithmetic.value b env) ∧
+      operandRow p f.store (.value off) = some ro ∧ operandRow p f.store (.value n) = some rn ∧
+      operandRow p f.store (.value endv) = some re ∧
+      (pre live.identity = some bounds ∨ pre live.identity = some [k]) := by
+  obtain ⟨e, ch, rows, lenOrd, v, lsym, ro, rn, re, k, live, bounds, cap, own, he, hc, hr, hl, g, hv, hro, hrn,
+    hre, hk, hlive, hb, ne, hcap, checks, rfl⟩ := copyObligations_parts ok
+  simp only [Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none] at g
+  obtain ⟨⟨⟨d, u⟩, slot⟩, pend⟩ := g
+  have mem : (lenOrd, lsym) ∈ p.inputValues.map (fun t => (t.1, t.2.2)) := by
+    have := List.mem_of_find?_eq_some hv
+    have key := List.find?_some hv
+    simp only [beq_iff_eq] at key
+    exact List.mem_map.mpr ⟨_, this, by simp [key]⟩
+  have w := p.slots.length + 1
+  obtain ⟨lc, lown⟩ := copyCapacity_length hcap
+  refine ⟨e, ch, rows, lenOrd, lsym, ro, rn, re, k, live, bounds, cap, own, he, hc, slot, pend, hl, d, u, mem,
+    hr, hk, hlive, hb, fun h => by simp [h] at ne, hcap, fun env premises => ?_, hro, hrn, hre, ?_⟩
+  have lbs : ∀ b ∈ bounds.map (symbolRow p) ++ own, b.length = p.slots.length + 1 := by
+    intro b mem
+    rcases List.mem_append.mp mem with h | h
+    · obtain ⟨_, _, rfl⟩ := List.mem_map.mp h; exact symbolRow_length p _
+    · exact lown b h
+  · exact copyChecks_sound checks (pathContext_sound premises.1 premises.2) _ (operandRow_length hro)
+      (operandRow_length hrn) (operandRow_length hre) lc (rowUnit_length p lsym) lbs
+  · simp only [if_pos]
+    split
+    · exact .inl rfl
+    · exact .inr rfl
 
 -- A borrowed provider is checked from every premised entry state with this return.
 def borrowedProviderInvocation (p : Program) := checkOutcomes .void p [] (fun f _ => borrowedExit p f)
@@ -12168,7 +12471,7 @@ namespace Consumer
 private def symbolicEffect (g : Program) (e : Effect) : Bool :=
   match e with
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .readField .. | .checkMetadata .. | .setNull _ | .alloc _ | .initialize _ | .bindView .. | .park _ | .resume _ => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. | .copyBytes .. => false
   | .sliceRead .. | .slice .. | .byteAccess .. | .scalarStore .. | .scalarLoad .. => g.intent == .construct
   | .setExtent key _ => g.scalarHeader.any fun row =>
       match row with
@@ -12202,7 +12505,7 @@ private def literalEffect : Effect → Bool
   | .checkMetadata .. => true
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. | .copyBytes .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .access .. | .initialize _ |
     .setExtent .. | .bindView .. | .park _ | .resume _ => true
 
@@ -12254,7 +12557,7 @@ def effectOK (p : Program) (s : Store) : Effect → Bool
       p.sizeBits.any (fun w => n < 2^w)
   | .setNull _ => true
   | .argumentInt _ | .callLocal .. | .storeMember .. | .loadMember .. | .storePointer .. | .testPointer .. | .storeDescriptor .. | .loadDescriptor .. | .storeRoot .. | .loadRoot .. | .defineScalar _ | .destroySized .. | .scalarEval _ | .readField .. | .sliceRead .. | .slice .. | .byteAccess .. | .alloc _ | .scalarStore .. | .scalarLoad .. => false
-  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. => false
+  | .allocatorCopy .. | .allocatorRequire .. | .allocatorInvalidate _ | .releaseSized .. | .releaseMember .. | .valueInput .. | .valueSet .. | .storeValue .. | .storeFunction .. | .loadValue .. | .valueArith .. | .valueScale .. | .copyBytes .. => false
   | .move .. | .destroy .. | .borrow .. | .finish _ | .park _ => true
 
 def opsOK (p : Program) (s : Store) : List Effect → Bool

@@ -34,7 +34,9 @@ using CallArgument = std::variant<DefinitionSite,unsigned>;
 enum class Op { Alloc, Move, Destroy, Shared, Exclusive, End, Read, Write, RegionAlloc, Reset, DestroyWith, Export, ExportWith, ExportNull, ExportAggregate, ExtentSet, ViewBind, ViewPark, ViewResume, InitBytes, ScalarEval, ScalarStore, ScalarLoad, SetNull, ScalarByteRead, ScalarByteWrite, ScalarSlice, ScalarSliceRead, ReadField, DestroySizedValue, DefineInt, StoreMember, LoadMember, StoreRoot, LoadRoot, CallLocal, ArgumentInt, NotEqualInt,
         AllocatorCopy, AllocatorRequire, AllocatorInvalidate, ReleaseSized, StorePointer, TestPointer,
         StoreDescriptor, LoadDescriptor,
-        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord, LoadValue, ValueArith, ValueScale };
+        ValueInput, ValueSet, StoreValue, StoreFunction, ExportRecord, LoadValue, ValueArith, ValueScale, CopyBytes };
+// CopyBytes (M5): memcpy(child + off, source, n): `a` the owned child, `b` the end local (the checked
+// off + n), `arith` the offset and length locals, `literal` the byte-source formal's ordinal.
 // ValueScale (M2d): `a * k` (checked) or `a / k` (exact quotient), `k` a positive constant; `a` is
 // the result local, `b` the fresh result symbol, `arith` the operand and (false, k), `mul` which.
 // ValueArith (M2c): a record provider's checked unsigned addition or subtraction; `a` is the
@@ -284,6 +286,11 @@ struct Program {
     // Path arithmetic (M2c): the facts slot, and each `size` formal's (ordinal, local, symbol).
     std::optional<unsigned> factsSlot = {};
     std::vector<std::array<unsigned,3>> inputValues = {};
+    // M5: trusted caller premises of byte-source formals (ordinals): a readable, initialized region valid
+    // throughout the invocation of at least the value of a declared `size` formal (source -> length
+    // ordinal); no overlap with the receiver's record or owned child; no interfering writes.
+    std::map<unsigned,unsigned> sourceRegions = {};
+    std::set<unsigned> sourceDisjoint = {}, sourceUnshared = {};
     bool pointerResult = false;                       // the function returns a pointer: NULL or an export
     std::map<unsigned,unsigned> tokens = {};          // token symbol slot -> bits of its input conversion
     std::map<unsigned,std::pair<unsigned,unsigned>> ownedExtents = {}; // owned child -> (record, extent member)

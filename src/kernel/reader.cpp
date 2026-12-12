@@ -159,6 +159,28 @@ Result parse(std::istream &stream, Program &output) {
       if (!parsed.entryRecord || parsed.entryRecord->prefixPreserved || !parsed.slots.empty() ||
           !parsed.blocks.empty() || w.size() != 1) return bad();
       parsed.entryRecord->prefixPreserved = true;
+    } else if (w[0] == "source_region" || w[0] == "source_disjoint" || w[0] == "source_unshared") {
+      // source_region SRC LEN | source_disjoint SRC | source_unshared SRC (M5; provider ordinals)
+      unsigned src, len = 0;
+      const bool region = w[0] == "source_region";
+      if (!parsed.entryRecord || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != (region ? 3u : 2u) ||
+          !number(w[1],src) || (region && !number(w[2],len))) return bad();
+      const auto declared = [&](unsigned o, const char* kind) {
+        return std::find(parsed.providerInputs.begin(), parsed.providerInputs.end(),
+                         std::make_pair(o, std::string(kind))) != parsed.providerInputs.end(); };
+      if (!declared(src, "byte_source") || (region && !declared(len, "size"))) return bad();
+      if (region ? !parsed.sourceRegions.emplace(src, len).second
+                 : !(w[0] == "source_disjoint" ? parsed.sourceDisjoint : parsed.sourceUnshared).insert(src).second)
+        return bad();
+    } else if (w[0] == "copy_bytes") {
+      // copy_bytes CHILD OFF N END SRC @L (M5)
+      Instruction i{Op::CopyBytes, 0};
+      std::uint64_t off, n, src;
+      if (w.size() != 7 || !number(w[1],i.a) || !number(w[2],off) || !number(w[3],n) || !number(w[4],i.b) ||
+          !number(w[5],src) || w[6].front() != '@' || !number(std::string_view(w[6]).substr(1),i.line)) return bad();
+      i.arith = std::make_pair(std::make_pair(true, off), std::make_pair(true, n));
+      i.literal = static_cast<std::int64_t>(src);
+      parsed.blocks.back().instructions.push_back(i);
     } else if (w[0] == "path_facts") {
       // path_facts SLOT (M2c)
       unsigned slot;
