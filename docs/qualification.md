@@ -490,10 +490,12 @@ qualification and the standalone native route), **not** these receipts.
 |---|---|---|
 | Production-function receipts | **8** | Keel `stdlib_free`, Keel `buf_destroy`, bitnet.c `bn_platform_aligned_free` and OTTO `trace_destructor` at their recorded pins (Keel `10fad33`); Keel `kl_http_body_reader_buffer` at `e987b54d` under the published alignment contract (`darwin-libsystem`, `KL_ALLOC_ALIGNMENT` = 8); Keel **`buf_on_complete`** and **`buf_on_error`** at `e987b54d` as **shared borrowed-receiver providers**, `verified_with_trust` (Lean replay accepted) and `native_verified`. The exclusive-contract variants are controls, not counted. Keel **`buf_on_data`** at `ee63966` (M5) as an **exclusive borrowed-receiver provider**, the complete unmodified function, `verified_with_trust` (Lean replay accepted) and `native_verified`. Its trusted caller premises are explicit (`kl_realloc` R1–R5 as published allocator obligations; the byte source's region, initialization, lifetime, non-overlap and non-interference; the entry premises E1–E10), and its exit guarantees (`len <= cap`, `max_size > 0 => len <= max_size`, the initialized prefix) are mechanically established; receipt `keel/borrowed/ee63966dcffc/buf_on_data.receipt.json`. The runner's per-check count is unchanged, because the receipt is produced inside `platform/production-keel-borrowed`. |
 | Verified buffer-reader providers | **5** | `buf_destroy`, the factory, `buf_on_complete`, `buf_on_error`, `buf_on_data` (M5) |
-| Buffer-reader obligations discharged | **8 of 19** | X1–X3 and F2–F6. F1 and F7 are partial and uncounted. The borrowed providers and the composition add none. |
-| Source-bound production compositions | **1** | Factory to `buf_destroy`, under explicit trusted premises. `buf_on_complete` and `buf_on_error` are **not** composed with the factory. |
-| Verified direct C call sequences | 0 | |
-| Verified indirect dispatch | 0 | |
+| Buffer-reader obligations discharged | **14 of 19** | X1–X3, F2–F6 and D1–D6 (`buf_on_data`, M5; D5 under explicit trusted caller premises), each under its applicable premises. F1 and F7 are partial and uncounted; C1–C3 are open. Corrected after L1 from "8 of 19", which predated M5's D1–D6. |
+| Source-bound production compositions | **1** | Factory to `buf_destroy`, under explicit trusted premises (transport and consumer re-run). |
+| Source-bound contract-closure edges (L1) | **9** | Abstract contract closure ([contract-closure.md](contract-closure.md)); not actual production calls |
+| Inductive contract closures (L1) | **1** | `append_closure` |
+| Verified actual C call sequences | 0 | |
+| Verified dispatch sites | 0 | |
 | Complete production lifecycles | 0 | |
 
 The two borrowed-receiver receipts rest on explicit premises: the entry
@@ -543,11 +545,10 @@ New checks:
   installed toolchain, and fresh pinned clones, clean before and after. The
   build succeeded. Production-function: 6 passed.
 
-**Record discrepancy, not altered.** The table above still reads "8 of 19"
-buffer-reader obligations discharged. That predates M5: after M5, D1–D6 are
-discharged by the `buf_on_data` receipt (D5 under explicit trusted caller
-premises), as the M5 review recorded (14 of 19). L1 changes no obligation's
-status. The row is left as written, pending your decision on correcting it.
+**Inventory correction (authorized at L1 acceptance).** The current table
+above read "8 of 19" buffer-reader obligations discharged, which predated
+M5's D1–D6. It now reads 14 of 19. The historical milestone records below it
+are unchanged. L1 changes no obligation's status.
 
 ## `native_verified` activation (2026-12-07)
 
