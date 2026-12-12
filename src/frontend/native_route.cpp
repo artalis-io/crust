@@ -285,13 +285,38 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     if (const auto *in = o->get("inputs")) {
       const auto *list = in->getAsArray();
       ok = ok && list && !list->empty();
+      std::set<int64_t> sizeOrdinals;
+      for (size_t k = 0; ok && list && k < list->size(); ++k)
+        if (const auto *x = (*list)[k].getAsObject(); x && x->getString("kind") == llvm::StringRef("size"))
+          if (const auto n = x->getInteger("parameter")) sizeOrdinals.insert(*n);
       for (size_t k = 0; ok && k < list->size(); ++k) {
         const auto *x = (*list)[k].getAsObject();
         const auto kind = x ? x->getString("kind") : std::nullopt;
-        ok = x && keysOf(*x) == std::set<std::string>{"parameter", "kind"} && isInt(x->get("parameter")) &&
+        // M5 (function_effects.SOURCE_PREMISES): a byte source's optional trusted caller premises.
+        std::set<std::string> keys = x ? keysOf(*x) : std::set<std::string>{};
+        const std::set<std::string> base{"parameter", "kind"};
+        bool premisesOk = true;
+        for (const auto &key : keys) {
+          if (base.count(key)) continue;
+          if (key == "region") {
+            const auto *r = x->getObject("region");
+            const auto len = r ? r->getInteger("length") : std::nullopt;
+            premisesOk = premisesOk && r && keysOf(*r) == std::set<std::string>{"length"} && len &&
+                         isInt(r->get("length")) && sizeOrdinals.count(*len);
+          } else if (key == "disjoint" || key == "unshared") {
+            premisesOk = premisesOk && x->getBoolean(key) == std::optional<bool>(true);
+          } else premisesOk = false;
+        }
+        const bool hasPremises = keys.size() > 2;
+        ok = x && keys.count("parameter") && keys.count("kind") && premisesOk && isInt(x->get("parameter")) &&
              x->getInteger("parameter") == static_cast<int64_t>(k + 1) && kind &&
-             (*kind == "size" || *kind == "byte_source");
-        if (ok) inputs.push_back(llvm::json::Object{{"parameter", static_cast<int64_t>(k + 1)}, {"kind", *kind}});
+             (*kind == "size" || *kind == "byte_source") && (!hasPremises || *kind == "byte_source");
+        if (ok) {
+          llvm::json::Object item{{"parameter", static_cast<int64_t>(k + 1)}, {"kind", *kind}};
+          for (const char *key : {"region", "disjoint", "unshared"})
+            if (const auto *v = x->get(key)) item[key] = *v;
+          inputs.push_back(std::move(item));
+        }
       }
     }
     // A borrowed receiver: the caller keeps ownership and lends the record, shared (reads

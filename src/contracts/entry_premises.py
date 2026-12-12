@@ -80,7 +80,8 @@ def exit_ensures(entry):
         lines.append(f"declared initialized prefix: at every normal return, the first R->{m} bytes (its current value) "
                      f"of the current owned child are initialized, from premise E10 and, across a resize, only under "
                      f"the interface's declared content preservation (R5) and up to the replacement's requested extent; "
-                     f"no byte stored during the call is counted")
+                     f"bytes written during the call count only through a checked copy that extends a contiguous prefix "
+                     f"(no gap), up to its end")
     return lines
 
 

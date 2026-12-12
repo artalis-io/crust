@@ -36,6 +36,23 @@ def entry_scalars_valid(entry):
     return True
 
 
+# M5: trusted caller premises a byte-source formal may declare, each separately: a readable region
+# (initialized, valid throughout the invocation) of at least the value of a declared `size` formal;
+# non-overlap with the receiver's record and owned child; no interfering writes.
+SOURCE_PREMISES = ("region", "disjoint", "unshared")
+
+
+def source_premises_valid(x, inputs):
+    if not set(x) & set(SOURCE_PREMISES):
+        return True
+    sizes = {y["parameter"] for y in inputs if isinstance(y, dict) and y.get("kind") == "size"}
+    region = x.get("region")
+    return (x.get("kind") == "byte_source" and
+            ("region" not in x or (isinstance(region, dict) and set(region) == {"length"} and
+                                   type(region["length"]) is int and region["length"] in sizes)) and
+            all(x[k] is True for k in ("disjoint", "unshared") if k in x))
+
+
 def normalize(row):
     if not isinstance(row, dict) or "permissions" not in row:
         return row
@@ -65,10 +82,12 @@ def normalize(row):
         # one-formal void provider is unchanged.
         inputs = row.get("inputs", [])
         valid_entry = valid_entry and isinstance(inputs, list) and all(
-            isinstance(x, dict) and set(x) == {"parameter", "kind"} and type(x["parameter"]) is int and
-            x["kind"] in ("size", "byte_source") for x in inputs) and \
-            [x["parameter"] for x in inputs] == list(range(1, len(inputs) + 1)) and ("inputs" not in row or inputs)
-        signature = {**({"inputs": [{"parameter": x["parameter"], "kind": x["kind"]} for x in inputs]} if inputs else {}),
+            isinstance(x, dict) and {"parameter", "kind"} <= set(x) <= {"parameter", "kind", *SOURCE_PREMISES} and
+            type(x["parameter"]) is int and x["kind"] in ("size", "byte_source") for x in inputs) and \
+            [x["parameter"] for x in inputs] == list(range(1, len(inputs) + 1)) and ("inputs" not in row or inputs) and \
+            all(source_premises_valid(x, inputs) for x in inputs)
+        signature = {**({"inputs": [{k: x[k] for k in ("parameter", "kind", *SOURCE_PREMISES) if k in x}
+                                    for x in inputs]} if inputs else {}),
                      **({"result": "scalar"} if result == {"scalar": True} else {})}
         # A borrowed receiver: the caller keeps ownership and lends the record, shared
         # (reads only) or exclusive; no effect on the receiver is consumed or produced.

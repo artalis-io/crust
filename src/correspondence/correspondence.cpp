@@ -293,6 +293,69 @@ const Value &strip(const Value &start, std::initializer_list<const char *> kinds
   }
 }
 
+// M5 (allocator_correspondence.copy_call): a call of the C library's memcpy, or of its fortified form
+// `__builtin___memcpy_chk(D, S, N, __builtin_object_size(...))` (the same copy, or an abort that never
+// returns; the object-size operand is not evaluated).
+// Structural equality of two AST nodes, ignoring node identities and source locations; a referenced
+// declaration compares by its identity.
+bool sameShape(const Value &a, const Value &b) {
+  if (const auto *x = a.getAsObject()) {
+    const auto *y = b.getAsObject();
+    if (!y) return false;
+    const auto relevant = [](const Object &o) {
+      size_t n = 0;
+      for (const auto &kv : o) if (kv.first != "id" && kv.first != "range" && kv.first != "loc") ++n;
+      return n;
+    };
+    if (relevant(*x) != relevant(*y)) return false;
+    for (const auto &kv : *x) {
+      if (kv.first == "id" || kv.first == "range" || kv.first == "loc") continue;
+      const Value *other = y->get(kv.first);
+      if (!other) return false;
+      if (kv.first == "referencedDecl") {
+        const auto *l = kv.second.getAsObject(), *r = other->getAsObject();
+        if (!l || !r || !l->get("id") || !r->get("id") || *l->get("id") != *r->get("id")) return false;
+      } else if (!sameShape(kv.second, *other)) return false;
+    }
+    return true;
+  }
+  if (const auto *x = a.getAsArray()) {
+    const auto *y = b.getAsArray();
+    if (!y || x->size() != y->size()) return false;
+    for (size_t i = 0; i < x->size(); ++i) if (!sameShape((*x)[i], (*y)[i])) return false;
+    return true;
+  }
+  return a == b;
+}
+std::string calleeName(const Value &callee) {
+  const Value *c = &callee;
+  while ((kindOf(*c) == "ImplicitCastExpr" || kindOf(*c) == "ParenExpr") && G(*c, "inner")) c = &child(*c);
+  if (kindOf(*c) != "DeclRefExpr" || !G(*c, "referencedDecl")) return "";
+  const auto name = GS(K(*c, "referencedDecl"), "name");
+  return name ? std::string(*name) : std::string();
+}
+bool copyCall(const Value &n) {
+  if (kindOf(n) != "CallExpr" || !G(n, "inner")) return false;
+  const auto *in = K(n, "inner").getAsArray();
+  if (!in || in->empty()) return false;
+  const auto name = calleeName((*in)[0]);
+  if (name == "memcpy") return in->size() == 4;
+  if (name != "__builtin___memcpy_chk" || in->size() != 5) return false;
+  // Exactly the configured header's form: __builtin_object_size of the same destination expression, with
+  // type 0 (allocator_correspondence.copy_call). Any other fortified form stays refused.
+  const auto bare = [](const Value *x) {
+    while ((kindOf(*x) == "ImplicitCastExpr" || kindOf(*x) == "ParenExpr") && G(*x, "inner")) x = &child(*x);
+    return x;
+  };
+  const Value *size = bare(&(*in)[4]);
+  if (kindOf(*size) != "CallExpr") return false;
+  const auto *sizeIn = K(*size, "inner").getAsArray();
+  if (!sizeIn || sizeIn->size() != 3 || calleeName((*sizeIn)[0]) != "__builtin_object_size") return false;
+  const Value *kind = bare(&(*sizeIn)[2]);
+  const auto literal = kindOf(*kind) == "IntegerLiteral" ? GS(*kind, "value") : std::nullopt;
+  return literal && *literal == "0" && sameShape(*bare(&(*sizeIn)[1]), *bare(&(*in)[1]));
+}
+
 std::string sha(llvm::StringRef bytes) { return llvm::toHex(llvm::SHA256::hash(llvm::arrayRefFromStringRef(bytes)), true); }
 
 // Python's str.split() and str.splitlines() over ASCII text (the reader refuses
@@ -1007,6 +1070,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       std::set<std::string> inputs;  // declared provider formals (M2a), by declaration id
       std::map<std::string, std::string> inputKind;  // declaration id -> size | byte_source
       std::map<int64_t, std::string> sizeInputs;     // M2c: ordinal -> declaration id of each `size` formal
+      std::map<std::string, int64_t> regionSources;  // M5: byte sources with a declared region: id -> ordinal
+      std::vector<std::vector<std::string>> sourceRows;  // M5: their declared premises, as graph rows
       bool arith = false;                            // M2c: path arithmetic is available
       std::vector<int64_t> scalarMembers;  // symbolic scalar entry members (M2b), by ordinal
       std::vector<std::vector<std::string>> relationRows;  // their declared relations, as graph rows
@@ -1106,8 +1171,18 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           entry.inputs.insert(KS(*params[ordinal], "id"));
           entry.inputKind[KS(*params[ordinal], "id")] = KS(x, "kind");
           if (is(x, "kind", "size")) entry.sizeInputs[static_cast<int64_t>(ordinal)] = KS(*params[ordinal], "id");
+          if (G(x, "region")) entry.regionSources[KS(*params[ordinal], "id")] = static_cast<int64_t>(ordinal);
         }
         need(typed, "provider formal type differs from its contract");
+        // M5: the byte-source premises, exactly as declared (regions, then disjointness, then exclusivity).
+        for (const auto &x : *inputList)
+          if (G(x, "region"))
+            entry.sourceRows.push_back({"source_region", std::to_string(*K(x, "parameter").getAsInteger()),
+                                        std::to_string(*K(K(x, "region"), "length").getAsInteger())});
+        for (const char *flag : {"disjoint", "unshared"})
+          for (const auto &x : *inputList)
+            if (G(x, flag)) entry.sourceRows.push_back({std::string("source_") + flag,
+                                                         std::to_string(*K(x, "parameter").getAsInteger())});
       }
       entry.scalar = scalarResult;
       auto [record, typeName] = resolveContainer(spec, "consumed");
@@ -1152,7 +1227,22 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             for (const auto &c : innerOr(x)) n += discards(c);
             return n;
           };
-          discardedOnly = discardedOnly && countUses(body, decl) == discards(body);
+          // M5: also the source operand of a copy, when its region is declared.
+          std::function<int64_t(const Value &)> copySources = [&](const Value &x) -> int64_t {
+            if (copyCall(x)) {
+              const auto &in = inner(x);
+              const auto &source = strip(in[2], {"BitCast", "LValueToRValue", "NoOp"});
+              int64_t n = entry.regionSources.count(decl) && kindOf(source) == "DeclRefExpr" &&
+                          KS(K(source, "referencedDecl"), "id") == decl;
+              for (size_t i = 0; i < in.size(); ++i)
+                if (i != 2) n += copySources(in[i]);
+              return n;
+            }
+            int64_t n = 0;
+            for (const auto &c : innerOr(x)) n += copySources(c);
+            return n;
+          };
+          discardedOnly = discardedOnly && countUses(body, decl) == discards(body) + copySources(body);
         }
         need(discardedOnly, "provider formal outside its admitted use");
       }
@@ -1662,6 +1752,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         const auto text = KS(c, "value");
         return std::make_pair(pyintJ(K(c, "value")), text.find_first_not_of('0') != std::string::npos);
       };
+      bool macroSites = false;  // M5: a copy's operands lie in a macro's arguments (their expansion line)
       std::function<V(const Value &)> pvalue = [&](const Value &n) -> V {
         need(sized(n), "scalar operand is not size_t");
         const auto &m = strip(n, {"LValueToRValue"});
@@ -1676,7 +1767,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(std::find(entry.scalarMembers.begin(), entry.scalarMembers.end(), idx) != entry.scalarMembers.end() &&
                    tags.contains(owner) && tags.at(owner) == V(entry.typeName),
                "unsupported scalar comparison operand");
-          events.push_back(V{V("vload"), owner, V(idx), V(KS(n, "id")), V(line(m))});
+          events.push_back(V{V("vload"), owner, V(idx), V(KS(n, "id")), V(macroSites ? siteLine(m) : line(m))});
           return V{V("v"), V(KS(n, "id"))};
         }
         if (kindOf(m) == "BinaryOperator" && (KS(m, "opcode") == "+" || KS(m, "opcode") == "-")) {
@@ -2122,6 +2213,30 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           aliases(d, line(dst));
           return false;
         }
+        if (k == "CallExpr" && provider && copyCall(n)) {
+          // M5: memcpy(r->m + OFF, src, N) (allocator_correspondence).
+          need(entry.arith, "unsupported copy: no path facts");
+          const auto &in = inner(n);
+          const auto &dst = strip(in[1], {"BitCast"});
+          const auto &dstIn = innerOr(dst);
+          need(kindOf(dst) == "BinaryOperator" && KS(dst, "opcode") == "+" && dstIn.size() == 2 &&
+                   (qual(dstIn[0]) == "char *" || qual(dstIn[0]) == "signed char *" || qual(dstIn[0]) == "unsigned char *"),
+               "unsupported copy destination");
+          const V token = owned(dstIn[0]);
+          need(!token.isNull(), "a copy destination must be the receiver's owned member");
+          const auto &source = strip(in[2], {"BitCast", "LValueToRValue", "NoOp"});
+          const auto found = kindOf(source) == "DeclRefExpr" ? entry.regionSources.find(KS(K(source, "referencedDecl"), "id"))
+                                                             : entry.regionSources.end();
+          need(found != entry.regionSources.end(), "a copy source must be a byte-source formal with a declared region");
+          macroSites = true;
+          const V off = pvalue(dstIn[1]);
+          const V count = pvalue(in[3]);
+          macroSites = false;
+          need(off[0] == V("v") && count[0] == V("v"), "unsupported copy operand");
+          events.push_back(V{V("arith"), V("add"), off, count, V(KS(n, "id")), V(siteLine(n))});
+          events.push_back(V{V("bytecopy"), token, off, count, V(KS(n, "id")), V(found->second), V(siteLine(n))});
+          return false;
+        }
         if (k == "CallExpr") {
           need(relIds.count(callTarget(n)) && inner(n).size() == 4, "unaccounted call");
           const auto &args = inner(n);
@@ -2327,7 +2442,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                     (borrowing && h == std::vector<std::string>{"receiver", mode}) ||
                     (provider && (h[0] == "provider_input" || h[0] == "entry_scalar" || h[0] == "entry_relation" ||
                                   h[0] == "path_facts" || h[0] == "input_value" || h[0] == "exit_relation" ||
-                                  h[0] == "entry_initialized" || h[0] == "resize_preserves_prefix")));
+                                  h[0] == "entry_initialized" || h[0] == "resize_preserves_prefix" ||
+                                  h[0] == "source_region" || h[0] == "source_disjoint" || h[0] == "source_unshared")));
       std::set<std::string> distinct(instances.begin(), instances.end());
       ok = ok && instances.size() == distinct.size() && instances.size() == formals.size() + (provider ? 1 : 0);
       for (const auto &i : instances) ok = ok && kinds.contains(V(i)) && kinds.at(V(i)) == V("allocator");
@@ -2372,6 +2488,13 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (h[0] == "entry_initialized") initializedRows.push_back(h);
         }
         ok = ok && exitRows == entry.exitRows && initializedRows == entry.initializedRows;
+      }
+      // M5: the byte-source premises, exactly as declared.
+      if (provider) {
+        std::vector<std::vector<std::string>> sourceRows;
+        for (const auto &h : headers)
+          if (h[0] == "source_region" || h[0] == "source_disjoint" || h[0] == "source_unshared") sourceRows.push_back(h);
+        ok = ok && sourceRows == entry.sourceRows;
       }
       // M4 (R5): declared exactly when the program resizes through an interface that preserves the prefix.
       {
@@ -2660,6 +2783,12 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               need(kind == "fn" && x.size() == 7 && x[4] == std::to_string(offset * 8), "function store differs from its declaration");
             });
             events.push_back(V{V("fstore"), V(w[1]), V(idx), V(hw(w, 5)), loc});
+          } else if (provider && entry.arith && op == "copy_bytes") {
+            // M5: copy_bytes CHILD OFF N END SRC @L
+            bool shaped = w.size() == 7 && kinds.contains(V(w[1])) && kinds.at(V(w[1])) == V("owner");
+            for (size_t k2 = 2; shaped && k2 <= 4; ++k2) shaped = kinds.contains(V(w[k2])) && kinds.at(V(w[k2])) == V("extent");
+            need(shaped, "copy differs from its declaration");
+            events.push_back(V{V("bytecopy"), V(w[1]), V{V("v"), V(w[2])}, V{V("v"), V(w[3])}, V(w[4]), pyintV(w[5]), loc});
           } else if (provider && entry.arith &&
                      (op == "value_add" || op == "value_sub" || op == "value_mul" || op == "value_div")) {
             need(w.size() == 6 && kinds.contains(V(w[4])) && kinds.at(V(w[4])) == V("symbol") &&
@@ -2874,6 +3003,14 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         } else if (kind == "vload") {
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && bind(s[3], g[3], "extent").truthy() && s[4] == g[4],
                "value member load differs");
+        } else if (kind == "bytecopy") {
+          for (int k2 = 2; k2 <= 3; ++k2) {
+            const V &x = s[k2], &y = g[k2];
+            need(x[0] == y[0] && x[0] == V("v") && bind(x[1], y[1], "extent").truthy(),
+                 "copy offset or length operand differs");
+          }
+          need(bind(s[1], g[1], "owner").truthy() && bind(s[4], g[4], "extent").truthy() && s[5] == g[5] && s[6] == g[6],
+               "copy destination, source, end or site differs");
         } else if (kind == "vstore") {
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && bind(s[3], g[3], "extent").truthy() && s[4] == g[4],
                "value member store differs");
@@ -2903,6 +3040,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             for (size_t k2 = 1; k2 < std::min<size_t>(3, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
           else if (w[0] == "resize_child")
             for (size_t k2 = 1; k2 < std::min<size_t>(6, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
+          else if (w[0] == "copy_bytes")
+            for (size_t k2 = 1; k2 < std::min<size_t>(5, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
         }
       need(ok, "graph uses a slot with no source operand");
     }
@@ -3437,7 +3576,8 @@ std::vector<std::string> exitEnsures(const llvm::json::Object &entry) {
     lines.push_back("declared initialized prefix: at every normal return, the first R->" + m->str() + " bytes (its "
                     "current value) of the current owned child are initialized, from premise E10 and, across a resize, "
                     "only under the interface's declared content preservation (R5) and up to the replacement's "
-                    "requested extent; no byte stored during the call is counted");
+                    "requested extent; bytes written during the call count only through a checked copy that extends a "
+                    "contiguous prefix (no gap), up to its end");
   return lines;
 }
 

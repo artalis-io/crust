@@ -222,6 +222,41 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     def qual(n):
         return n["type"]["qualType"]
 
+    def copy_call(n):
+        # M5: a call of the C library's memcpy, or of its fortified form `__builtin___memcpy_chk(D, S, N,
+        # __builtin_object_size(...))` (a system header's expansion: the same copy, or an abort that never
+        # returns; the object-size operand is not evaluated).
+        callee = n["inner"][0]
+        while callee.get("kind") in ("ImplicitCastExpr", "ParenExpr") and callee.get("inner"):
+            callee = callee["inner"][0]
+        name = callee.get("referencedDecl", {}).get("name") if callee.get("kind") == "DeclRefExpr" else None
+        if name == "memcpy":
+            return len(n["inner"]) == 4
+        if name == "__builtin___memcpy_chk" and len(n["inner"]) == 5:
+            # Exactly the configured header's form: __builtin_object_size of the same destination expression,
+            # with type 0. Any other fortified form stays refused.
+            def bare(x):
+                while x.get("kind") in ("ImplicitCastExpr", "ParenExpr") and x.get("inner"):
+                    x = x["inner"][0]
+                return x
+
+            def shape(x):
+                if isinstance(x, dict):
+                    return {k: (x[k]["id"] if k == "referencedDecl" else shape(x[k]))
+                            for k in x if k not in ("id", "range", "loc")}
+                if isinstance(x, list):
+                    return [shape(y) for y in x]
+                return x
+            size = bare(n["inner"][4])
+            if size.get("kind") != "CallExpr" or len(size.get("inner", [])) != 3:
+                return False
+            inner = bare(size["inner"][0])
+            kind = bare(size["inner"][2])
+            return (inner.get("referencedDecl", {}).get("name") == "__builtin_object_size" and
+                    kind.get("kind") == "IntegerLiteral" and kind.get("value") == "0" and
+                    shape(bare(size["inner"][1])) == shape(bare(n["inner"][1])))
+        return False
+
     def strip(n, *kinds):
         while n["kind"] == "ParenExpr" or n.get("castKind") in kinds:
             n = child(n)
@@ -395,8 +430,18 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     return uses_of(n, decl)
                 return sum(discards_of(c, decl) for c in n.get("inner", []))
             # M2c: a `size` formal's uses are scalar operands (checked where they occur); a byte source
-            # stays discard-only.
-            need(all(uses_of(body, d) == discards_of(body, d) for d, kind in provider_inputs.items() if kind != "size"),
+            # stays discard-only, except (M5) as the source operand of a copy when its region is declared.
+            regions = {params[x["parameter"]]["id"] for x in spec.get("inputs", []) if "region" in x}
+
+            def copy_sources(n, decl):
+                if n.get("kind") == "CallExpr" and copy_call(n):
+                    source_ = strip(n["inner"][2], "BitCast", "LValueToRValue", "NoOp")
+                    here = int(decl in regions and source_.get("kind") == "DeclRefExpr" and
+                               source_.get("referencedDecl", {}).get("id") == decl)
+                    return here + sum(copy_sources(c, decl) for i, c in enumerate(n.get("inner", [])) if i != 2)
+                return sum(copy_sources(c, decl) for c in n.get("inner", []))
+            need(all(uses_of(body, d) == discards_of(body, d) + copy_sources(body, d)
+                     for d, kind in provider_inputs.items() if kind != "size"),
                  "provider formal outside its admitted use")
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
@@ -764,7 +809,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         def size_formal(d):
             return provider and entry["inputs"].get(d) == "size"
 
-        def pvalue(n):
+        def pvalue(n, at=None):
             # M2c: a record provider's size_t operand, evaluated left to right as lowering does: a
             # nonnegative constant, a `size` formal, a value local, a declared entry scalar member
             # (a value load), or a checked `+`/`-` of operands.
@@ -778,11 +823,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 owner, idx, members = member_of(m)
                 need(idx in entry["scalar_members"] and tags.get(owner) == entry["type_name"],
                      "unsupported scalar comparison operand")
-                events.append(("vload", owner, idx, n["id"], line(m)))
+                events.append(("vload", owner, idx, n["id"], (at or line)(m)))
                 return ("v", n["id"])
             if m["kind"] == "BinaryOperator" and m["opcode"] in ("+", "-"):
-                left = pvalue(m["inner"][0])
-                right = pvalue(m["inner"][1])
+                left = pvalue(m["inner"][0], at)
+                right = pvalue(m["inner"][1], at)
                 events.append(("arith", "add" if m["opcode"] == "+" else "sub", left, right, m["id"], site_line(m)))
                 return ("v", m["id"])
             if m["kind"] == "BinaryOperator" and m["opcode"] in ("*", "/"):
@@ -792,7 +837,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 if m["opcode"] == "*" and k is None:
                     k, other = pconstant(m["inner"][0]), m["inner"][1]
                 need(k is not None and k > 0, "unsupported scalar comparison operand")
-                operand_ = pvalue(other)
+                operand_ = pvalue(other, at)
                 events.append(("arith", "mul" if m["opcode"] == "*" else "div", operand_, ("c", k), m["id"],
                                site_line(m)))
                 return ("v", m["id"])
@@ -1162,6 +1207,29 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     validated.discard(d)  # a descriptor write voids its earlier validity check
                 aliases(d, line(dst))
                 return False
+            if k == "CallExpr" and provider and copy_call(n):
+                # M5: memcpy(r->m + OFF, src, N), its result discarded, exactly as lowering: m the owned
+                # child (a char pointer: byte arithmetic), src the byte-source formal with a declared region;
+                # OFF, then N, then the checked end, then the copy.
+                need(entry["arith"], "unsupported copy: no path facts")
+                args = n["inner"][1:]
+                dst = strip(args[0], "BitCast")
+                need(dst["kind"] == "BinaryOperator" and dst["opcode"] == "+" and
+                     qual(dst["inner"][0]) in ("char *", "signed char *", "unsigned char *"),
+                     "unsupported copy destination")
+                token = owned(dst["inner"][0])
+                need(token is not None, "a copy destination must be the receiver's owned member")
+                src = strip(args[1], "BitCast", "LValueToRValue", "NoOp")
+                ordinal = next((x["parameter"] for x in entry["spec"].get("inputs", [])
+                                if src.get("kind") == "DeclRefExpr" and "region" in x and
+                                params[x["parameter"]]["id"] == src.get("referencedDecl", {}).get("id")), None)
+                need(ordinal is not None, "a copy source must be a byte-source formal with a declared region")
+                off = pvalue(dst["inner"][1], site_line)
+                count = pvalue(args[2], site_line)
+                need(off[0] == "v" and count[0] == "v", "unsupported copy operand")
+                events.append(("arith", "add", off, count, n["id"], site_line(n)))
+                events.append(("bytecopy", token, off, count, n["id"], ordinal, site_line(n)))
+                return False
             if k == "CallExpr":
                 need(call_target(n) in rel_ids and len(n["inner"]) == 4, "unaccounted call")
                 args = n["inner"][1:]
@@ -1290,7 +1358,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                                     "entry_descriptor", "entry_child")) or
              (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
              (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation", "path_facts", "input_value",
-                                    "exit_relation", "entry_initialized", "resize_preserves_prefix")) or
+                                    "exit_relation", "entry_initialized", "resize_preserves_prefix",
+                                    "source_region", "source_disjoint", "source_unshared")) or
              (factory and h[0] in ("aggregate_result", "exit_record", "exit_descriptor", "exit_child", "owned_extent",
                                    "token", "designator"))
              for h in headers) and len(instances) == len(set(instances)) == len(formals) + int(provider) and
@@ -1300,6 +1369,12 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
          (not provider or [h for h in headers if h[:1] == ["provider_input"]] ==
           [["provider_input", str(x["parameter"]), x["kind"]] for x in caller["parameter"].get("inputs", [])]) and
          (not provider or entry_scalars_match(headers, entry, kinds, extents)) and
+         # M5: the byte-source premises, exactly as declared (regions, then disjointness, then exclusivity).
+         (not provider or [h for h in headers if h[:1] in (["source_region"], ["source_disjoint"], ["source_unshared"])] ==
+          [["source_region", str(x["parameter"]), str(x["region"]["length"])]
+           for x in caller["parameter"].get("inputs", []) if "region" in x] +
+          [["source_disjoint", str(x["parameter"])] for x in caller["parameter"].get("inputs", []) if x.get("disjoint")] +
+          [["source_unshared", str(x["parameter"])] for x in caller["parameter"].get("inputs", []) if x.get("unshared")]) and
          # M4 (R5): declared exactly when the program resizes through an interface that preserves the prefix.
          [h for h in headers if h[:1] == ["resize_preserves_prefix"]] ==
          ([["resize_preserves_prefix"]] if z.get("preserves") == "prefix" and
@@ -1430,6 +1505,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                         need(kind == "fn" and len(w) == 7 and w[4] == str(offset * 8), "function store differs from its declaration")
                     idx = member_ops(w, designator)
                     events.append(("fstore", w[1], idx, w[5], loc))
+                elif provider and entry["arith"] and op == "copy_bytes":
+                    # M5: copy_bytes CHILD OFF N END SRC @L
+                    need(len(w) == 7 and kinds.get(w[1]) == "owner" and all(kinds.get(x) == "extent" for x in w[2:5]),
+                         "copy differs from its declaration")
+                    events.append(("bytecopy", w[1], ("v", w[2]), ("v", w[3]), w[4], int(w[5]), loc))
                 elif provider and entry["arith"] and op in ("value_add", "value_sub", "value_mul", "value_div"):
                     need(len(w) == 6 and kinds.get(w[4]) == "symbol" and kinds.get(w[1]) == "extent",
                          "checked arithmetic differs from its declaration")
@@ -1647,6 +1727,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             elif s[0] == "vload":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
                      "value member load differs")
+            elif s[0] == "bytecopy":
+                for x, y in ((s[2], g[2]), (s[3], g[3])):
+                    need(x[0] == y[0] == "v" and bind(x[1], y[1], "extent"), "copy offset or length operand differs")
+                need(bind(s[1], g[1], "owner") and bind(s[4], g[4], "extent") and s[5] == g[5] and s[6] == g[6],
+                     "copy destination, source, end or site differs")
             elif s[0] == "vstore":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
                      "value member store differs")
@@ -1662,7 +1747,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              "store_member", "store_pointer", "store_descriptor", "shared", "set_null", "query", "value_input",
              "value_set", "store_value", "store_function", "export_record", "value_add", "value_sub", "value_mul",
              "value_div") else
-            w[1:3] if w and w[0] == "move" else w[1:6] if w and w[0] == "resize_child" else [])}
+            w[1:3] if w and w[0] == "move" else w[1:6] if w and w[0] == "resize_child" else
+            w[1:5] if w and w[0] == "copy_bytes" else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,
     # and the shape's root is the record owner that holds them.

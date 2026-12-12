@@ -260,6 +260,11 @@ struct ConsumedRecord {
   // `byte_source`), and an int result. The formals are declared only: they bind no slot,
   // value or region, and may only be discarded by a void cast.
   std::vector<std::pair<unsigned,std::string>> inputs = {};
+  // M5: a byte source's trusted caller premises, each declared separately in the contract: a readable,
+  // initialized region valid throughout the invocation of at least the value of a `size` formal (its
+  // ordinal); non-overlap with the receiver's record and owned child; no interfering writes.
+  struct SourcePremises { std::optional<unsigned> length; bool disjoint = false, unshared = false; };
+  std::map<unsigned, SourcePremises> sources = {};
   bool scalar = false;
   // Symbolic scalar entry values (M2b): size_t members holding entry symbols, in contract order,
   // and declared relations between them (a <= b, or x > 0 => a <= b).
@@ -520,6 +525,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const auto extent = clause ? clause->getString("extent") : std::nullopt;
       // Provider signature (M2a): further formals and an int result.
       std::vector<std::pair<unsigned,std::string>> inputs;
+      std::map<unsigned, ConsumedRecord::SourcePremises> sources;
       bool signatureOk = true;
       if (const auto *list = clause ? clause->getArray("inputs") : nullptr) {
         signatureOk = !list->empty();
@@ -527,9 +533,34 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
           const auto *x = (*list)[k].getAsObject();
           const auto ordinal = x ? x->getInteger("parameter") : std::nullopt;
           const auto kind = x ? x->getString("kind") : std::nullopt;
-          signatureOk = x && x->size() == 2 && ordinal && *ordinal == static_cast<int64_t>(k + 1) && kind &&
-                        (*kind == "size" || *kind == "byte_source");
-          if (signatureOk) inputs.emplace_back(static_cast<unsigned>(*ordinal), kind->str());
+          size_t keys = 2;
+          ConsumedRecord::SourcePremises premises;
+          if (x) {
+            // M5: optional byte-source premises (normalized by function_effects / native_route).
+            if (const auto *r = x->getObject("region")) {
+              const auto len = r->getInteger("length");
+              signatureOk = len && *len > 0 && r->size() == 1;
+              if (len) premises.length = static_cast<unsigned>(*len);
+              ++keys;
+            } else if (x->get("region")) signatureOk = false;
+            for (const char *flag : {"disjoint", "unshared"})
+              if (x->get(flag)) {
+                signatureOk = signatureOk && x->getBoolean(flag) == std::optional<bool>(true);
+                (std::string(flag) == "disjoint" ? premises.disjoint : premises.unshared) = true;
+                ++keys;
+              }
+          }
+          signatureOk = signatureOk && x && x->size() == keys && ordinal && *ordinal == static_cast<int64_t>(k + 1) &&
+                        kind && (*kind == "size" || *kind == "byte_source") && (keys == 2 || *kind == "byte_source");
+          if (signatureOk) {
+            inputs.emplace_back(static_cast<unsigned>(*ordinal), kind->str());
+            if (keys > 2) sources[static_cast<unsigned>(*ordinal)] = premises;
+          }
+        }
+        for (const auto &source : sources) {
+          const auto length = source.second.length;
+          signatureOk = signatureOk && (!length || std::any_of(inputs.begin(), inputs.end(), [&](const auto &in) {
+            return in.first == *length && in.second == "size"; }));
         }
       } else if (clause && clause->get("inputs")) signatureOk = false;
       const auto resultKind = clause ? clause->getString("result") : std::nullopt;
@@ -580,6 +611,19 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
             if (const auto *d = dyn_cast<DeclRefExpr>(cast->getSubExpr()->IgnoreParenImpCasts()))
               if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0)
                 return nullptr;
+          // M5: a byte source with a declared region, as the source of a memcpy call (lowered and
+          // checked there): the call's other operands are still examined.
+          if (const auto *call = dyn_cast<CallExpr>(n); call && call->getDirectCallee() &&
+              ((call->getNumArgs() == 3 && call->getDirectCallee()->getBuiltinID() == Builtin::BImemcpy) ||
+               (call->getNumArgs() == 4 && call->getDirectCallee()->getBuiltinID() == Builtin::BI__builtin___memcpy_chk)))
+            if (const auto *src = dyn_cast<DeclRefExpr>(call->getArg(1)->IgnoreParenImpCasts()))
+              if (const auto *pv = dyn_cast<ParmVarDecl>(src->getDecl());
+                  pv && sources.count(pv->getFunctionScopeIndex()) && sources.at(pv->getFunctionScopeIndex()).length) {
+                for (const auto *c : n->children())
+                  if (c != call->getArg(1))
+                    if (const auto *found = stray(c)) return found;
+                return nullptr;
+              }
           if (const auto *d = dyn_cast<DeclRefExpr>(n))
             if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0 &&
                 std::none_of(inputs.begin(), inputs.end(), [&](const auto &in) {
@@ -694,6 +738,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       }
       if (borrowing) entry.borrow = mode->str();
       entry.inputs = inputs;
+      entry.sources = sources;
       entry.scalar = scalarResult;
       parameters.consumedRecord = entry;
       parameters.closedScalar = true;
@@ -1107,6 +1152,83 @@ struct Lower {
     if (prim.preservesPrefix) program.entryRecord->prefixPreserved = true;  // M4: R5, declared by the interface
     return true;
   }
+  // M5: `memcpy(r->m + OFF, src, N);` (its result discarded) in an exclusive record provider with path
+  // facts: m the receiver's owned child, a byte pointer (char, signed or unsigned char: C byte
+  // arithmetic); OFF and N size_t values; src the byte-source formal with a declared region. Lowered as
+  // the operand loads, the checked `value_add END OFF N` and `copy_bytes CHILD OFF N END SRC`.
+  //   The C library's fortified form, `__builtin___memcpy_chk(D, S, N, __builtin_object_size(...))` (a
+  //   system header's expansion of memcpy), is the same copy, or an abort that never returns when N
+  //   exceeds the object size: its fourth operand is an unevaluated object-size query, so it changes no
+  //   normal return.
+  bool memcpyDeclaration(const CallExpr *c) const {
+    const auto *fn = c->getDirectCallee();
+    if (fn && fn->getBuiltinID() == Builtin::BI__builtin___memcpy_chk) {
+      // Exactly the configured header's form: the object-size query of the same destination expression,
+      // with type 0. Any other fortified form stays refused.
+      const auto *size = c->getNumArgs() == 4 ? dyn_cast<CallExpr>(c->getArg(3)->IgnoreParenImpCasts()) : nullptr;
+      if (!size || !size->getDirectCallee() || size->getDirectCallee()->getBuiltinID() != Builtin::BI__builtin_object_size ||
+          size->getNumArgs() != 2 || !ctx.hasSameType(c->getType(), ctx.VoidPtrTy) ||
+          !ctx.hasSameType(c->getArg(2)->getType(), ctx.getSizeType()))
+        return false;
+      const auto *type = dyn_cast<IntegerLiteral>(size->getArg(1)->IgnoreParenImpCasts());
+      llvm::FoldingSetNodeID destination, queried;
+      c->getArg(0)->IgnoreParenImpCasts()->Profile(destination, ctx, true);
+      size->getArg(0)->IgnoreParenImpCasts()->Profile(queried, ctx, true);
+      return type && type->getValue().isZero() && destination == queried;
+    }
+    const auto *ref = dyn_cast<DeclRefExpr>(operand(c->getCallee()));
+    if (!fn || !ref || ref->getDecl() != fn || fn->getBuiltinID() != Builtin::BImemcpy || fn->hasBody() ||
+        fn->getFormalLinkage() != Linkage::External || fn->isVariadic() || fn->getNumParams() != 3 ||
+        c->getNumArgs() != 3) return false;
+    return ctx.hasSameType(fn->getReturnType(), ctx.VoidPtrTy) &&
+           ctx.hasSameType(fn->getParamDecl(0)->getOriginalType(), ctx.VoidPtrTy) &&
+           ctx.hasSameType(fn->getParamDecl(1)->getOriginalType(), ctx.getPointerType(ctx.VoidTy.withConst())) &&
+           ctx.hasSameType(fn->getParamDecl(2)->getOriginalType(), ctx.getSizeType());
+  }
+  bool copyInto(const CallExpr *c) {
+    const auto loc = c->getExprLoc();
+    if (!consumedEntry || !consumedEntry->borrow || *consumedEntry->borrow != "exclusive" || !providerArithmetic() ||
+        !memcpyDeclaration(c))
+      return fail(loc,"unsupported copy: memcpy into an exclusive receiver's owned member with path facts");
+    // The destination: `r->m + OFF`, converted to void * (a bit cast only).
+    const auto *toVoid = dyn_cast<ImplicitCastExpr>(c->getArg(0)->IgnoreParens());
+    const auto *sum = toVoid && toVoid->getCastKind() == CK_BitCast ?
+        dyn_cast<BinaryOperator>(toVoid->getSubExpr()->IgnoreParens()) : nullptr;
+    if (!sum || sum->getOpcode() != BO_Add || !sum->getLHS()->getType()->isPointerType())
+      return fail(loc,"unsupported copy destination: the owned member plus a size_t offset");
+    const QualType pointee = sum->getLHS()->getType()->getPointeeType();
+    if (!pointee->isCharType() || pointee.hasQualifiers() || ctx.getTypeSizeInChars(pointee).getQuantity() != 1)
+      return fail(loc,"unsupported copy destination: byte arithmetic on a char pointer only");
+    const auto child = ownedChild(sum->getLHS());
+    if (!child) return fail(loc,"a copy destination must be the receiver's owned member");
+    // The source: the byte-source formal with a declared region, converted to const void *.
+    const auto *src = dyn_cast<DeclRefExpr>(c->getArg(1)->IgnoreParenImpCasts());
+    const auto *pv = src ? dyn_cast<ParmVarDecl>(src->getDecl()) : nullptr;
+    const auto source = pv ? consumedEntry->sources.find(pv->getFunctionScopeIndex()) : consumedEntry->sources.end();
+    if (source == consumedEntry->sources.end() || !source->second.length ||
+        std::none_of(consumedEntry->inputs.begin(), consumedEntry->inputs.end(), [&](const auto &in) {
+          return in.first == pv->getFunctionScopeIndex() && in.second == "byte_source"; }))
+      return fail(loc,"a copy source must be a byte-source formal with a declared region");
+    // OFF, then N (left to right), then the checked end.
+    const auto off = providerValue(sum->getRHS());
+    if (!off || !off->slot) return fail(loc,"unsupported copy offset: a size_t value");
+    const auto n = providerValue(c->getArg(2));
+    if (!n || !n->slot) return fail(loc,"unsupported copy length: a size_t value");
+    factsSlot();
+    const auto end = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({"copy-end",Kind::Extent});
+    const auto symbol = static_cast<unsigned>(program.slots.size());
+    program.slots.push_back({"copy-end-result",Kind::Symbol});
+    emit(Op::ValueArith,end,symbol,loc);
+    auto &sumOp = program.blocks[current].instructions.back();
+    sumOp.arith = std::make_pair(std::make_pair(true,off->value), std::make_pair(true,n->value));
+    sumOp.add = true;
+    emit(Op::CopyBytes,*child,end,loc);
+    auto &copy = program.blocks[current].instructions.back();
+    copy.arith = std::make_pair(std::make_pair(true,off->value), std::make_pair(true,n->value));
+    copy.literal = static_cast<std::int64_t>(pv->getFunctionScopeIndex());
+    return true;
+  }
   // The restricted failure shape: `if (!x) return K;` with no else, immediately after the resize.
   bool resizeFailureShape(const Stmt *s, const VarDecl *v) const {
     const auto *i = dyn_cast_or_null<IfStmt>(s);
@@ -1278,6 +1400,20 @@ struct Lower {
     if (!literal || literal->getValue().getActiveBits() > ctx.getTypeSize(ctx.getSizeType())) return std::nullopt;
     return literal->getValue().getZExtValue();
   }
+  // M2c: a `size` formal's scalar local and fresh symbol, created once (and the facts slot).
+  unsigned sizeFormalLocal(const ParmVarDecl *pv) {
+    if (!inputLocals.count(pv)) {
+      factsSlot();
+      const auto local = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({pv->getNameAsString(),Kind::Extent});
+      const auto symbol = static_cast<unsigned>(program.slots.size());
+      program.slots.push_back({pv->getNameAsString() + "-entry",Kind::Symbol});
+      program.inputValues.push_back({pv->getFunctionScopeIndex(),local,symbol});
+      inputLocals[pv] = local;
+      valueLocals[pv] = local;
+    }
+    return inputLocals.at(pv);
+  }
   std::optional<CompareOperand> providerValue(const Expr *e) {
     e = e->IgnoreParens();
     if (!ctx.hasSameType(e->getType(), ctx.getSizeType())) return std::nullopt;
@@ -1288,17 +1424,7 @@ struct Lower {
         if (const auto *pv = dyn_cast<ParmVarDecl>(ref->getDecl()); pv && consumedEntry &&
             std::any_of(consumedEntry->inputs.begin(), consumedEntry->inputs.end(), [&](const auto &in) {
               return in.first == pv->getFunctionScopeIndex() && in.second == "size"; })) {
-          if (!inputLocals.count(pv)) {
-            factsSlot();
-            const auto local = static_cast<unsigned>(program.slots.size());
-            program.slots.push_back({pv->getNameAsString(),Kind::Extent});
-            const auto symbol = static_cast<unsigned>(program.slots.size());
-            program.slots.push_back({pv->getNameAsString() + "-entry",Kind::Symbol});
-            program.inputValues.push_back({pv->getFunctionScopeIndex(),local,symbol});
-            inputLocals[pv] = local;
-            valueLocals[pv] = local;
-          }
-          return CompareOperand{true,inputLocals.at(pv)};
+          return CompareOperand{true,sizeFormalLocal(pv)};
         }
         if (const auto *v = dyn_cast<VarDecl>(ref->getDecl()); v && valueLocals.count(v))
           return CompareOperand{true,valueLocals.at(v)};
@@ -1609,12 +1735,45 @@ struct Lower {
     program.aggregate = shape;
     program.voidResult = !e.scalar;
     program.providerInputs = e.inputs;
-    for (const auto &[ordinal, kind] : e.inputs)
-      trust.insert(fn->getNameAsString() + "." + fn->getParamDecl(ordinal)->getNameAsString() + "=crust.provider." +
-                   (kind == "size" ? "size: any size_t value; no bound is assumed"
-                                   : "byte_source: any pointer value; no ownership, initialization, accessible "
-                                     "extent, non-aliasing or length is assumed") +
-                   "; not used, except discarded");
+    for (const auto &[ordinal, kind] : e.inputs) {
+      const auto head = fn->getNameAsString() + "." + fn->getParamDecl(ordinal)->getNameAsString() + "=crust.provider.";
+      const auto source = e.sources.find(ordinal);
+      if (source == e.sources.end()) {
+        trust.insert(head + (kind == "size" ? "size: any size_t value; no bound is assumed"
+                                            : "byte_source: any pointer value; no ownership, initialization, accessible "
+                                              "extent, non-aliasing or length is assumed") +
+                     "; not used, except discarded");
+        continue;
+      }
+      // M5: each declared premise a separate trusted caller premise, from the contract; none is
+      // established here, and none is inferred from a scalar formal's value.
+      const auto &premise = source->second;
+      const std::string trusted = "; a trusted caller premise declared in the contract, not established here";
+      if (premise.length) {
+        const auto lengthName = fn->getParamDecl(*premise.length)->getNameAsString();
+        trust.insert(head + "byte_source.region: a readable region of at least " + lengthName + " bytes (the value of "
+                     "formal " + lengthName + " at entry)" + trusted + "; formal " + lengthName +
+                     " alone establishes no region");
+        trust.insert(head + "byte_source.initialized: the first " + lengthName + " bytes of that region are "
+                     "initialized at entry" + trusted);
+        trust.insert(head + "byte_source.lifetime: the region stays valid throughout the invocation, including "
+                     "across any reallocation of the receiver's owned child; it depends on no allocation lifetime of "
+                     "the receiver" + trusted);
+        program.sourceRegions[ordinal] = *premise.length;
+        // The length formal's scalar local and symbol (input_value), bound once.
+        const FunctionDecl *def = fn->getDefinition() ? fn->getDefinition() : fn;
+        sizeFormalLocal(def->getParamDecl(*premise.length));
+      }
+      if (premise.disjoint) {
+        trust.insert(head + "byte_source.disjoint: the region does not overlap the receiver's record or its owned "
+                     "child in any of their lifetimes" + trusted);
+        program.sourceDisjoint.insert(ordinal);
+      }
+      if (premise.unshared) {
+        trust.insert(head + "byte_source.unshared: no write to the region interferes during the invocation" + trusted);
+        program.sourceUnshared.insert(ordinal);
+      }
+    }
     if (e.borrow) {  // the receiver is lent: every return gives it back (aggregate_borrow)
       program.borrowShape = true;
       program.receiver = *e.borrow == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
@@ -3328,6 +3487,9 @@ struct Lower {
         return lowerCallSite(c).has_value() || fail(c->getExprLoc(),"unsupported void provider call");
       }
       if (const auto *prim = primitive(c,false)) return releaseThrough(c,*prim);
+      if (c->getDirectCallee() && (c->getDirectCallee()->getBuiltinID() == Builtin::BImemcpy ||
+                                   c->getDirectCallee()->getBuiltinID() == Builtin::BI__builtin___memcpy_chk))
+        return copyInto(c);
       if (!libraryCall(c,Builtin::BIfree) || c->getNumArgs()!=1) return fail(loc,"unsupported call effect");
       auto *conv = dyn_cast<ImplicitCastExpr>(c->getArg(0));
       if (consumedMember) {
