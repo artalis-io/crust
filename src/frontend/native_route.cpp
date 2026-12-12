@@ -1,4 +1,4 @@
-// Native configured verification route (N2): `crust verify` and `crust compose`.
+// Native configured verification route (N2): `crust verify`, `crust compose` and (L1) `crust closure`.
 //
 // The ordinary configured verification of an allocator-instance provider, an
 // exported-record construction (factory) or a consumed-record provider, entirely
@@ -994,7 +994,10 @@ const char *ensuresFor(const std::string &effect, unsigned line, bool shared = f
 
 int crust::frontend::runNativeRoute(int argc, char **argv) {
   const auto started = Clock::now();
-  const bool composing = std::string(argv[1]) == "compose";
+  // `crust closure` (L1): a factory's or borrowed provider's returns against a provider's entry premises,
+  // with the same two-function configuration, correspondence and source binding as `compose`.
+  const bool closing = std::string(argv[1]) == "closure";
+  const bool composing = std::string(argv[1]) == "compose" || closing;
   // `crust correspond`: the independent correspondence alone, on a supplied graph.
   // A qualification instrument: it issues no verification status.
   const bool correspondOnly = std::string(argv[1]) == "correspond";
@@ -1086,7 +1089,11 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                               " (outside the native configured route)", "configuration"});
     effects.push_back(effect);
   }
-  if (composing && (effects[0] != "exported_record" || effects[1] != "consumed_record"))
+  if (closing && ((effects[0] != "exported_record" && effects[0] != "borrowed_record") ||
+                  (effects[1] != "borrowed_record" && effects[1] != "consumed_record")))
+    return unsupported({"closure requires an exported-record or borrowed-record producer and a borrowed-record or "
+                        "consumed-record consumer", "configuration"});
+  if (composing && !closing && (effects[0] != "exported_record" || effects[1] != "consumed_record"))
     return unsupported({"composition requires an exported-record producer and a consumed-record consumer", "configuration"});
   timings["configuration_and_contracts"] = since(phase);
   completed("configuration");
@@ -1397,7 +1404,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       for (const auto &row : normalized) {
         const auto *r = row.getAsObject();
         const auto f = r ? r->getString("function") : std::nullopt;
-        if (r && f && *f == o.functions[1 - n]) continue;
+        if (r && f && *f == o.functions[1 - n] && o.functions[1 - n] != o.functions[n]) continue;
         rowsFor.push_back(row);
       }
       text = llvm::formatv("{0}", llvm::json::Value(std::move(rowsFor))).str();
@@ -1472,7 +1479,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     for (const auto &row : normalized) {
       const auto *r = row.getAsObject();
       const auto f = r ? r->getString("function") : std::nullopt;
-      if (composing && r && f && *f == o.functions[1 - n]) continue;
+      if (composing && r && f && *f == o.functions[1 - n] && o.functions[1 - n] != o.functions[n]) continue;
       rows.push_back(row);
     }
     return rows;
@@ -1527,8 +1534,11 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
         }
       }
       if (composing && !correspondenceRefusal) {
-        auto binding = crust::correspondence::compositionBinding(session, rowOf(o.functions[0]), lowered[0].ir,
-                                                                 rowOf(o.functions[1]), lowered[1].ir, normalized);
+        auto binding = closing
+            ? crust::correspondence::closureBinding(session, rowOf(o.functions[0]), lowered[0].ir,
+                                                    rowOf(o.functions[1]), lowered[1].ir, normalized)
+            : crust::correspondence::compositionBinding(session, rowOf(o.functions[0]), lowered[0].ir,
+                                                        rowOf(o.functions[1]), lowered[1].ir, normalized);
         if (binding.refusal) correspondenceRefusal = Refusal{binding.refusal->message, ""};
         else compositionBinding = std::move(*binding.result->getAsObject());
       }
@@ -1621,7 +1631,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     auto row = std::move(*results[0].getAsObject());
     for (auto &kv : row) receipt[kv.first] = std::move(kv.second);
   } else receipt["providers"] = std::move(results);
-  if (composing) receipt["composition_binding"] = std::move(compositionBinding);
+  if (composing) receipt[closing ? "closure_binding" : "composition_binding"] = std::move(compositionBinding);
   timings["receipt"] = since(phase);
   if (failed) {
     const Refusal r{failed->code + " " + std::to_string(failed->line) + " " + failed->message, ""};
@@ -1633,7 +1643,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     // independent composition binding is part of N3.
     phase = Clock::now();
     std::string report;
-    const auto composed = crust::compose(lowered[0].program, lowered[1].program, report);
+    const auto composed = closing ? crust::closure(lowered[0].program, lowered[1].program, report)
+                                  : crust::compose(lowered[0].program, lowered[1].program, report);
     llvm::json::Array lines;
     std::istringstream text(report);
     for (std::string line; std::getline(text, line);) {
@@ -1641,8 +1652,12 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       if (value) lines.push_back(std::move(*value));
       else llvm::consumeError(value.takeError());
     }
-    receipt["composition"] = llvm::json::Object{{"scope", "native composition, source-bound to one configured translation unit by the independent composition binding"},
-                                                {"report", std::move(lines)}};
+    receipt["composition"] = llvm::json::Object{
+        {"scope", closing ? "native contract closure (L1): each producer return against the consumer's entry premises, "
+                            "source-bound to one configured translation unit by the independent closure binding; "
+                            "abstract: no call sequence, dispatch or lifecycle"
+                          : "native composition, source-bound to one configured translation unit by the independent composition binding"},
+        {"report", std::move(lines)}};
     timings["composition"] = since(phase);
     (*receipt.getObject("assurance"))["composition"] = "native composition performed (source-bound)";
     if (!composed.code.empty()) {
@@ -1681,7 +1696,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                          {"note", "the receipt identifies the executable; its qualification is recorded in the "
                                   "qualification log, not established by this receipt"}};
   receipt["verdict"] = llvm::json::Object{
-      {"kind", composing ? "source-bound abstract provider composition" : "individual provider verification"},
+      {"kind", closing ? "source-bound abstract contract closure"
+               : composing ? "source-bound abstract provider composition" : "individual provider verification"},
       {"not_established", llvm::json::Array{"verified direct C call sequence", "verified indirect dispatch",
                                             "complete production lifecycle"}}};
   return finish("native_verified", 0);

@@ -825,7 +825,7 @@ struct Session::Impl {
     return std::nullopt;
   }
   Outcome composition(const Object &pRow, const std::string &pGraph, const Object &cRow, const std::string &cGraph,
-                      const Array &contracts);
+                      const Array &contracts, bool closure = false);
 };
 
 // ------------------------------------------------------------------ check
@@ -3172,8 +3172,11 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
 
 // ------------------------------------------------- composition binding
 
+// `closure` (L1, closure_correspondence.check): a factory or borrowed-record producer, a borrowed-record or
+// consumed-record consumer, each receiver by its declared formal, and the consumer's premised scalars bound
+// to their declarations. Without it, the composition binding exactly as before.
 Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph, const Object &cRow,
-                                   const std::string &cGraph, const Array &contracts) {
+                                   const std::string &cGraph, const Array &contracts, bool closure) {
   Outcome outcome;
   auto need = [&](bool test, const std::string &message) {
     if (!test) refuse(message);
@@ -3182,13 +3185,21 @@ Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph
     const Value pRowV = Object(pRow), cRowV = Object(cRow);
     const auto &pSpec = K(pRowV, "parameter");
     const auto &cSpec = K(cRowV, "parameter");
-    need(is(pRowV, "effect", "exported_record") && is(cRowV, "effect", "consumed_record"),
-         "composition requires an exported-record producer and a consumed-record consumer");
+    const bool exported = is(pRowV, "effect", "exported_record");
+    if (closure)
+      need((exported || is(pRowV, "effect", "borrowed_record")) &&
+               (is(cRowV, "effect", "borrowed_record") || is(cRowV, "effect", "consumed_record")),
+           "closure requires an exported-record or borrowed-record producer and a borrowed-record or consumed-record "
+           "consumer");
+    else
+      need(exported && is(cRowV, "effect", "consumed_record"),
+           "composition requires an exported-record producer and a consumed-record consumer");
     for (const char *key : {"container", "first_member", "descriptor", "owned", "extent"})
       need(K(pSpec, key) == K(cSpec, key), std::string("producer and consumer contracts name different ") + key + " members");
     const auto pa = O(pSpec).getInteger("alignment"), ca = O(cSpec).getInteger("alignment");
     if (!pa || !ca || *ca == 0) structural();
-    need(*pa % *ca == 0, "producer exit alignment below the consumer premise");
+    need(*pa % *ca == 0, closure ? "producer alignment below the consumer premise"
+                                 : "producer exit alignment below the consumer premise");
     // One session is one configured translation unit: the same source, compiler
     // configuration and declarations on both sides.
     auto container = [&](const std::string &name) -> std::pair<const Value *, std::string> {
@@ -3247,12 +3258,32 @@ Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph
     for (const auto &x : inner(cFn))
       if (kindOf(x) == "ParmVarDecl") cParams.push_back(&x);
     const auto pType = qual(pFn);
-    need((llvm::StringRef(pType).starts_with(written + "(") || llvm::StringRef(pType).starts_with(plain + "(")) &&
-             cParams.size() == 1 &&
-             (qual(*cParams[0]) == written || qual(*cParams[0]) == plain ||
-              GS(K(*cParams[0], "type"), "desugaredQualType").value_or(qual(*cParams[0])) == written ||
-              GS(K(*cParams[0], "type"), "desugaredQualType").value_or(qual(*cParams[0])) == plain),
-         "the producer's result and the consumer's receiver are not the container's first member");
+    auto firstPointer = [&](const Value &param) {
+      return qual(param) == written || qual(param) == plain ||
+             GS(K(param, "type"), "desugaredQualType").value_or(qual(param)) == written ||
+             GS(K(param, "type"), "desugaredQualType").value_or(qual(param)) == plain;
+    };
+    if (!closure)
+      need((llvm::StringRef(pType).starts_with(written + "(") || llvm::StringRef(pType).starts_with(plain + "(")) &&
+               cParams.size() == 1 && firstPointer(*cParams[0]),
+           "the producer's result and the consumer's receiver are not the container's first member");
+    else {
+      auto receiver = [&](const Value &fn, const Value &spec, const std::string &name) -> const Value & {
+        std::vector<const Value *> ps;
+        for (const auto &x : inner(fn))
+          if (kindOf(x) == "ParmVarDecl") ps.push_back(&x);
+        const auto index = O(spec).getInteger("receiver").value_or(0);
+        need(0 <= index && static_cast<size_t>(index) < ps.size(),
+             name + " has no receiver formal " + std::to_string(index));
+        return *ps[static_cast<size_t>(index)];
+      };
+      const bool pFirst = exported ? (llvm::StringRef(pType).starts_with(written + "(") ||
+                                      llvm::StringRef(pType).starts_with(plain + "("))
+                                   : firstPointer(receiver(pFn, pSpec, KS(pRowV, "function")));
+      const auto &cParam = receiver(cFn, cSpec, KS(cRowV, "function"));
+      need(pFirst && firstPointer(cParam),
+           "the producer's record and the consumer's receiver are not the container's first member");
+    }
     // The descriptor pointer type of the declared acquisition primitive.
     std::string descriptorPointer;
     for (const auto &row : contracts)
@@ -3269,7 +3300,7 @@ Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph
     for (const auto *f : fields) byName[KS(*f, "name")] = KS(*f, "id");
     VSet ownedIds;
     ownedIds.add(V(byName[KS(pSpec, "owned")]));
-    const auto pLayout = containerLayout(*record, typeName, {descriptorPointer}, ownedIds, true);
+    const auto pLayout = containerLayout(*record, typeName, {descriptorPointer}, ownedIds, !closure || exported);
     const auto cLayout = containerLayout(*record, typeName, {descriptorPointer}, ownedIds, false);
     auto headersOf = [](const std::string &graph) {
       std::map<std::string, std::vector<std::vector<std::string>>> out;
@@ -3277,7 +3308,8 @@ Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph
         refuse("graph text outside the configured alphabet");
       const auto lines = splitlines(graph);
       static const std::set<std::string> wanted{"exit_record", "exit_descriptor", "exit_child", "owned_extent",
-                                                "owned_field", "entry_record", "entry_descriptor", "entry_child"};
+                                                "owned_field", "entry_record", "entry_descriptor", "entry_child",
+                                                "entry_scalar"};
       for (auto l : lines) {
         auto w = words(l);
         if (!w.empty() && wanted.count(w[0])) out[w[0]].push_back(std::vector<std::string>(w.begin() + 1, w.end()));
@@ -3289,9 +3321,10 @@ Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph
       if (m[k].empty() || m[k][0].empty()) structural();
       return m[k][0];
     };
-    const auto pDesc = pyintStr(first0(ph, "exit_descriptor")[0]);
-    const auto &pChildRow = first0(ph, "exit_child");
-    if (pChildRow.size() != 2) structural();
+    const bool pExit = !closure || exported;
+    const auto pDesc = pyintStr(first0(ph, pExit ? "exit_descriptor" : "entry_descriptor")[0]);
+    const auto &pChildRow = first0(ph, pExit ? "exit_child" : "entry_child");
+    if (pExit ? pChildRow.size() != 2 : pChildRow.size() < 2) structural();
     const auto cDesc = pyintStr(first0(ch, "entry_descriptor")[0]);
     const auto &cChildRow = first0(ch, "entry_child");
     if (cChildRow.size() < 2) structural();
@@ -3318,11 +3351,50 @@ Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph
                cLayout.ids[static_cast<size_t>(item.c)] == V(byName[member]),
            std::string("the consumer graph's ") + item.label + " ordinal is not member " + member);
     }
-    outcome.result = Value(Object{{"container", KS(pSpec, "container")}, {"same_translation_unit", true},
-                                  {"first_member", KS(first, "name")},
-                                  {"members", Object{{"descriptor", KS(pSpec, "descriptor")}, {"owned", KS(pSpec, "owned")},
-                                                     {"extent", KS(pSpec, "extent")}}},
-                                  {"producer_alignment", *pa}, {"consumer_alignment", *ca}});
+    Object result{{"container", KS(pSpec, "container")}, {"same_translation_unit", true},
+                  {"first_member", KS(first, "name")},
+                  {"members", Object{{"descriptor", KS(pSpec, "descriptor")}, {"owned", KS(pSpec, "owned")},
+                                     {"extent", KS(pSpec, "extent")}}},
+                  {"producer_alignment", *pa}, {"consumer_alignment", *ca}};
+    if (closure) {
+      // The consumer's premised scalars: its graph's ordinals, in contract order, designate them, and each is
+      // modeled in the producer's layout.
+      std::vector<std::string> scalars;
+      if (const auto *list = O(cSpec).getArray("scalars"))
+        for (const auto &x : *list) scalars.push_back(x.getAsString().value_or("").str());
+      const auto &cScalars = ch["entry_scalar"];
+      need(cScalars.size() == scalars.size(), "the consumer graph's entry scalars are not the contract's");
+      Array names;
+      for (size_t k = 0; k < scalars.size(); ++k) {
+        const auto &name = scalars[k];
+        need(byName.count(name) > 0, "premised scalar " + name + " is not a member of the container");
+        if (cScalars[k].empty()) structural();
+        const auto o = pyintStr(cScalars[k][0]);
+        need(0 <= o && o < static_cast<int64_t>(cLayout.ids.size()) && cLayout.ids[static_cast<size_t>(o)] == V(byName[name]),
+             "the consumer graph's scalar ordinal is not member " + name);
+        bool modeled = false;
+        for (size_t i = 0; i < pLayout.ids.size(); ++i) modeled = modeled || pLayout.ids[i] == V(byName[name]);
+        need(modeled, "premised scalar " + name + " is not modeled in the producer's layout");
+        names.push_back(name);
+      }
+      std::set<std::string> named;
+      if (const auto *list = O(cSpec).getArray("relations"))
+        for (const auto &r : *list) {
+          const auto *o = r.getAsObject();
+          const auto *le = o ? o->getArray("le") : nullptr;
+          if (!le) structural();
+          for (const auto &m : *le) named.insert(m.getAsString().value_or("").str());
+          if (const auto x = o->getString("if_positive")) named.insert(x->str());
+        }
+      if (const auto init = O(cSpec).getString("initialized")) named.insert(init->str());
+      for (const auto &n : named)
+        need(std::find(scalars.begin(), scalars.end(), n) != scalars.end(),
+             "a relation or the initialized prefix names a member that is not a premised scalar");
+      result["scalars"] = std::move(names);
+      result["producer_effect"] = KS(pRowV, "effect");
+      result["consumer_effect"] = KS(cRowV, "effect");
+    }
+    outcome.result = Value(std::move(result));
   } catch (const Explicit &e) {
     outcome.refusal = Refusal{e.message, false};
   } catch (const Structural &) {
@@ -3358,6 +3430,10 @@ Premises Session::premises(const std::string &function, const std::vector<std::s
 Outcome compositionBinding(Session &session, const Object &producerRow, const std::string &producerGraph,
                            const Object &consumerRow, const std::string &consumerGraph, const Array &contracts) {
   return session.impl->composition(producerRow, producerGraph, consumerRow, consumerGraph, contracts);
+}
+Outcome closureBinding(Session &session, const Object &producerRow, const std::string &producerGraph,
+                       const Object &consumerRow, const std::string &consumerGraph, const Array &contracts) {
+  return session.impl->composition(producerRow, producerGraph, consumerRow, consumerGraph, contracts, true);
 }
 
 // ------------------------------------------------------------ public API

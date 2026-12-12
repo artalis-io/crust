@@ -66,6 +66,8 @@ private:
   std::unique_ptr<Impl> impl;
   friend Outcome compositionBinding(Session &, const llvm::json::Object &, const std::string &, const llvm::json::Object &,
                                     const std::string &, const llvm::json::Array &);
+  friend Outcome closureBinding(Session &, const llvm::json::Object &, const std::string &, const llvm::json::Object &,
+                                const std::string &, const llvm::json::Array &);
 };
 
 // The E1-E7 entry premises (`entry_premises.validate`): lowering's premise keys
@@ -84,5 +86,10 @@ std::vector<std::string> exitEnsures(const llvm::json::Object &entry);
 Outcome compositionBinding(Session &session, const llvm::json::Object &producerRow, const std::string &producerGraph,
                            const llvm::json::Object &consumerRow, const std::string &consumerGraph,
                            const llvm::json::Array &contracts);
+// L1: the contract-closure source binding (`closure_correspondence.check`): a factory or borrowed-record
+// producer against a borrowed-record or consumed-record consumer, with the consumer's premised scalars.
+Outcome closureBinding(Session &session, const llvm::json::Object &producerRow, const std::string &producerGraph,
+                       const llvm::json::Object &consumerRow, const std::string &consumerGraph,
+                       const llvm::json::Array &contracts);
 
 }  // namespace crust::correspondence
