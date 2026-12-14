@@ -33,7 +33,69 @@ def keys(function, formal, entry, record_bytes):
         *([head + "E8 scalars=" + ",".join(e["scalars"])] if e.get("scalars") else []),
         *[head + "E9 " + relation_key(r) for r in e.get("relations", [])],
         *([head + f"E10 initialized={e['initialized']}"] if e.get("initialized") else []),
+        *([head + "E11 interface=" + interface_key(e)] if e.get("interface") else []),
+        *[head + key for key, _ in path_rows(e, formal)],
     }
+
+
+def path_rows(e, formal):
+    """L3d: (key, text) of the imported-interface provenance (E12) and of the access path's premises: one row per
+    dereference (P0..Pn+1), and the separate identity (I1), non-interference (N1) and temporal (T1) rows."""
+    rows = []
+    factory = (e.get("interface") or {}).get("factory")
+    if factory:
+        rows.append((f"E12 factory={factory}",
+                     f"E12 interface provenance: the interface of E11 is the one the factory {factory} exported for R's "
+                     f"lifetime, imported as a premise; neither that export nor the binding of a slot to its provider is "
+                     f"established here (see the bound providers)"))
+    path = e.get("path")
+    if not path:
+        return rows
+    steps = path["steps"]
+    rows.append(("P0 root", f"P0 path root: formal {formal} is non-null and designates a live, readable object of its "
+                            f"declared type throughout the call; a trusted caller premise, not established here"))
+    for k, step in enumerate(steps, 1):
+        m, d = step["member"], step.get("designates")
+        rows.append((f"P{k} member={m}" + (f" designates={d}" if d else ""),
+                     f"P{k} path step: the object the previous step designates has member {m}, initialized and readable "
+                     f"at entry and written by no one during the call (stable); its value designates a live, readable "
+                     + (f"{d} object: the contract's explicit designation of the void * value, not inferred from the "
+                        f"conversion" if d else "object of the member's declared pointee type")
+                     + "; a trusted premise, not established here"))
+    n = len(steps) + 1
+    rows.append((f"P{n} receiver nullable={int(bool(path['nullable']))}",
+                 f"P{n} receiver: the last step's value is "
+                 + ("either null or " if path["nullable"] else "")
+                 + "the address of R's first member, R the record of E1"
+                 + ("; the null alternative premises nothing and establishes nothing: the actual null test selects it, "
+                    "and no dereference or dispatch is admitted on it" if path["nullable"] else "")))
+    rows.append(("I1 identity",
+                 "I1 receiver identity: every read of the path in the call reads the same storage with no intervening "
+                 "write in the function (checked in the source by both correspondence checkers) and, by the stability "
+                 "of P1-P%d, yields the same value; structural equality of the expressions alone is not relied on"
+                 % len(steps)))
+    rows.append(("N1 interference",
+                 "N1 non-interference: no other agent reads or writes R, its owned child or any object on the access "
+                 "path during the call; a trusted premise, separate from E3's permission and from T1"))
+    rows.append(("T1 temporal",
+                 "T1 temporal authority: R is not destroyed, and its interface not replaced, before the call returns; "
+                 "the lifecycle that installs and clears the receiver is premised, not established; a trusted premise, "
+                 "separate from E3 and N1"))
+    return rows
+
+
+def interface_key(e):
+    """L3c: the slots and their provider ids, by slot name."""
+    return ",".join(f"{k}:{v}" for k, v in sorted(e["interface"]["slots"].items()))
+
+
+def e11_text(e):
+    """E11 (L3c): the receiver's premised interface."""
+    slots = ", ".join(f"slot {k} bound to provider {v}" for k, v in sorted(e["interface"]["slots"].items()))
+    return (f"E11 interface: R->{e['first_member']}'s function-pointer table carries the interface ({slots}); a trusted "
+            f"entry premise (the factory's established binding, carried by contract closure, or imported), not "
+            f"established here; it grants no ownership, loan or dispatch authority, which E3 and each call's admission "
+            f"state separately")
 
 
 def relation_key(r):
@@ -122,6 +184,8 @@ def render(function, formal, entry, record_bytes):
         *([head + e8_text(e)] if e.get("scalars") else []),
         *[head + e9_text(r) for r in e.get("relations", [])],
         *([head + e10_text(e)] if e.get("initialized") else []),
+        *([head + e11_text(e)] if e.get("interface") else []),
+        *[head + text for _, text in path_rows(e, formal)],
     ]
 
 

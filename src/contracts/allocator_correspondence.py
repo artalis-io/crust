@@ -98,19 +98,19 @@ def canonical(value, names):
 
 
 def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None, containers=None,
-          trace=None, binding=None, macros=None, dependencies=None):
+          trace=None, binding=None, macros=None, dependencies=None, offsets=None):
     """`trace`, when a dict, receives a reporting-only record of the decision procedure:
     every `need` evaluation in order (obligation, outcome, path context), each path's
     source and graph events, the final binding, and the result or refusal. It changes
     no evaluation, order or verdict."""
     if trace is None:
         return _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, None,
-                      binding, macros, dependencies)
+                      binding, macros, dependencies, offsets)
     names = canonical_ids(ast)
     trace.update(needs=[], paths=[], binding=[], result=None, refused=None)
     try:
         result = _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers,
-                        trace, binding, macros, dependencies)
+                        trace, binding, macros, dependencies, offsets)
     except Exception as error:
         explicit = type(error).__name__ in ("Unsupported", "Violation") or (
             type(error) is ValueError and str(error) in EXPLICIT_REFUSALS or
@@ -172,7 +172,7 @@ def macro_constant(table, name, depth=0):
 
 
 def _check(ast, source, data, name, graph, declarations, files_sha, sizes, records, containers, trace,
-           binding=None, macros=None, dependencies=None):
+           binding=None, macros=None, dependencies=None, offsets=None):
     context = ["setup"]
 
     def need(test, message):
@@ -363,7 +363,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     if provider:
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
-             set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized"} ==
+             set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized", "interface",
+                         "path"} ==
              {"receiver", "container", "first_member",
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
@@ -395,9 +396,67 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         row, members, modeled, every = containers(record, type_name, (descriptor_pointer,),
                                                   {by_name[spec["owned"]]["id"]})
         first = every[0]
-        need(first[1] == spec["first_member"] and first[2] == 0 and
-             qual(params[0]) == by_name[spec["first_member"]]["type"]["qualType"] + " *",
-             "formal is not the container's first member at offset 0")
+        # L3d: a receiver reached by an access path from formal 0: each step a pointer member (never
+        # volatile) of the previous step's record; a `void *` member's object type designated explicitly;
+        # the last step's pointee the container's first member type.
+        path_steps = []
+        if spec.get("path"):
+            def record_spelled(t):
+                # The complete RecordDecl a type spelling names: `struct TAG` by its tag; a typedef through its
+                # desugared spelling (a typedef chain ends in `struct TAG`), or, for an anonymous struct, its
+                # direct record type.
+                def tagged(tag):
+                    found = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct"
+                             and d.get("name") == tag and d.get("completeDefinition")]
+                    return found[0] if len(found) == 1 else None
+                if t.startswith("struct "):
+                    return tagged(t[7:])
+                # C11 admits a repeated typedef of the same type: every declaration must spell the same type.
+                tds = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == t]
+                spellings = {d["type"].get("desugaredQualType", d["type"]["qualType"]) for d in tds}
+                if not tds or len(spellings) != 1:
+                    return None
+                spelled = next(iter(spellings))
+                if spelled.startswith("struct ") and tagged(spelled[7:]) is not None:
+                    return tagged(spelled[7:])
+                ids = {c["decl"]["id"] for d in tds for c in d.get("inner", []) if c.get("kind") == "RecordType"}
+                found = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("id") in ids and
+                         d.get("completeDefinition")]
+                return found[0] if len(found) == 1 else None
+
+            def named(name):
+                if any(d.get("kind") == "TypedefDecl" and d.get("name") == name for d in ast["inner"]):
+                    return name
+                return "struct " + name
+            root_type = qual(params[0])
+            need(root_type.endswith(" *") and "volatile" not in root_type and "const" not in root_type,
+                 "access path root is not an unqualified record pointer")
+            current = record_spelled(root_type[:-2])
+            for step in spec["path"]["steps"]:
+                fields = {f.get("name"): f for f in (current or {}).get("inner", []) if f.get("kind") == "FieldDecl"}
+                f = fields.get(step["member"])
+                t = f["type"]["qualType"] if f else ""
+                need(f is not None and t.endswith(" *") and "volatile" not in t and not f.get("isBitfield") and
+                     not t.endswith("* const") and "(*)" not in t,
+                     "access path member differs from its declaration")
+                pointee = t[:-2]
+                if "designates" in step:
+                    need(pointee == "void", "an explicit designation applies to a void * member only")
+                    target = named(step["designates"])
+                else:
+                    need(pointee != "void", "a void * path member needs an explicit designation")
+                    target = pointee
+                need("const" not in target and record_spelled(target) is not None,
+                     "access path step does not designate a complete record")
+                path_steps.append((f["id"], target, "designates" in step))
+                current = record_spelled(target)
+            need(first[1] == spec["first_member"] and first[2] == 0 and
+                 path_steps[-1][1] == by_name[spec["first_member"]]["type"]["qualType"],
+                 "formal is not the container's first member at offset 0")
+        else:
+            need(first[1] == spec["first_member"] and first[2] == 0 and
+                 qual(params[0]) == by_name[spec["first_member"]]["type"]["qualType"] + " *",
+                 "formal is not the container's first member at offset 0")
         index = {fid: i for i, fid in enumerate(modeled)}
         need(all(by_name[spec[k]]["id"] in index for k in ("descriptor", "owned", "extent")),
              "consumed-record member is not modeled")
@@ -408,9 +467,134 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         def receiver_uses(n):
             here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == receiver
             return int(here) + sum(receiver_uses(c) for c in n.get("inner", []))
-        # A borrowed receiver may also be left unused, or only discarded by a void cast.
-        need(receiver_uses(body) == 1 or (borrowing and receiver_uses(body) == 0),
-             "receiver formal used other than by its downcast")
+        # L3c: the receiver's premised interface. Its base (the first member's type) is one complete struct
+        # of function pointers only; the contract binds every one of its members, by name, to a provider id.
+        # The table is the base's whole extent (at offset 0); each slot's offset is the configured one.
+        interface = None
+        if spec.get("interface"):
+            need(offsets is not None, "interface layout unavailable")
+            base_type = by_name[spec["first_member"]]["type"]
+            plain = base_type.get("desugaredQualType", base_type["qualType"])
+            need(plain.startswith("struct ") and "*" not in plain, "interface base is not a struct")
+            bases = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
+                     d.get("name") == plain[len("struct "):] and d.get("completeDefinition")]
+            need(len(bases) == 1, "interface base is not uniquely declared")
+            base_fields = [f for f in bases[0].get("inner", []) if f.get("kind") != "FullComment"]
+            need(base_fields and all(f.get("kind") == "FieldDecl" and f.get("name") and not f.get("isBitfield") and
+                                     "(*)(" in f["type"].get("desugaredQualType", f["type"]["qualType"])
+                                     for f in base_fields) and
+                 {f["name"] for f in base_fields} == set(spec["interface"]["slots"]),
+                 "interface slots differ from the base's function-pointer members")
+            where = offsets(type_name, [spec["first_member"] + "." + f["name"] for f in base_fields])
+            interface = dict(
+                table=sizes(base_type["qualType"]),
+                slots={f["id"]: (f["name"], where[spec["first_member"] + "." + f["name"]],
+                                 spec["interface"]["slots"][f["name"]]) for f in base_fields})
+
+        path_locals = {}  # L3d: a single-assignment local naming a path prefix's value -> its level
+
+        def path_level(x):
+            # The access-path level an expression's value designates (lowering's pathLevel): a load of the
+            # formal (0) or of a path local, a load of the next step's member through an arrow, or, for an
+            # explicitly designated `void *` member, its implicit conversion to the designated pointer.
+            while x.get("kind") == "ParenExpr":
+                x = x["inner"][0]
+            if x.get("kind") != "ImplicitCastExpr" or len(x.get("inner", [])) != 1:
+                return None
+            sub = x["inner"][0]
+            while sub.get("kind") == "ParenExpr":
+                sub = sub["inner"][0]
+            if x.get("castKind") == "BitCast":
+                if sub.get("kind") != "ImplicitCastExpr" or sub.get("castKind") != "LValueToRValue":
+                    return None
+                m = sub["inner"][0]
+                if m.get("kind") != "MemberExpr" or not m.get("isArrow"):
+                    return None
+                k = path_level(m["inner"][0])
+                if k is None or k >= len(path_steps) or m.get("referencedMemberDecl") != path_steps[k][0] or \
+                        not path_steps[k][2] or qual(x) != path_steps[k][1] + " *":
+                    return None
+                return k + 1
+            if x.get("castKind") != "LValueToRValue":
+                return None
+            if sub.get("kind") == "DeclRefExpr":
+                d = sub.get("referencedDecl", {}).get("id")
+                return 0 if d == receiver else path_locals.get(d)
+            if sub.get("kind") == "MemberExpr" and sub.get("isArrow"):
+                k = path_level(sub["inner"][0])
+                if k is None or k >= len(path_steps) or sub.get("referencedMemberDecl") != path_steps[k][0] or \
+                        path_steps[k][2]:
+                    return None
+                return k + 1
+            return None
+
+        def recv_load(x):
+            if path_steps:
+                return path_level(x) == len(path_steps)
+            return (x.get("kind") == "ImplicitCastExpr" and x.get("castKind") == "LValueToRValue" and
+                    len(x.get("inner", [])) == 1 and x["inner"][0].get("kind") == "DeclRefExpr" and
+                    x["inner"][0].get("referencedDecl", {}).get("id") == receiver)
+
+        def dispatch_call(n):
+            # `R->f(R, …)`: no direct callee; the callee the receiver formal's own slot `f`, read through an
+            # arrow; the first argument the receiver formal. Returns the slot's (name, offset, provider).
+            if n.get("kind") != "CallExpr" or len(n.get("inner", [])) < 2:
+                return None
+            callee = n["inner"][0]
+            m = callee["inner"][0] if (callee.get("kind") == "ImplicitCastExpr" and
+                                       callee.get("castKind") == "LValueToRValue" and
+                                       len(callee.get("inner", [])) == 1) else {}
+            if m.get("kind") != "MemberExpr" or not m.get("isArrow") or not recv_load(m["inner"][0]) or \
+                    not recv_load(n["inner"][1]):
+                return None
+            need(interface is not None and m.get("referencedMemberDecl") in interface["slots"],
+                 "unsupported indirect call: the callee must be the receiver's own interface slot")
+            return interface["slots"][m["referencedMemberDecl"]]
+
+        def dispatches(n):
+            return int(dispatch_call(n) is not None) + sum(dispatches(c) for c in n.get("inner", []))
+        if path_steps:
+            # L3d: the path's locals, in declaration order (each a single-assignment local of the path type).
+            def declare(n):
+                if n.get("kind") == "DeclStmt" and len(n.get("inner", [])) == 1:
+                    v = n["inner"][0]
+                    if v.get("kind") == "VarDecl" and "init" in v and not v.get("storageClass"):
+                        k = path_level(v["inner"][0])
+                        if k is not None and k > 0:
+                            want = (by_name[spec["first_member"]]["type"]["qualType"] if k == len(path_steps)
+                                    else path_steps[k - 1][1]) + " *"
+                            need(qual(v) == want, "an access-path local's type differs from the path's")
+                            path_locals[v["id"]] = k
+                for c in n.get("inner", []):
+                    declare(c)
+            declare(body)
+
+            def path_refs(n):
+                here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") in \
+                    {receiver, *path_locals}
+                return int(here) + sum(path_refs(c) for c in n.get("inner", []))
+
+            def tests(n):
+                if n.get("kind") == "IfStmt":
+                    t = strip(n["inner"][0])
+                    t = strip(child(t)) if t.get("kind") == "UnaryOperator" and t.get("opcode") == "!" else t
+                    here = int(recv_load(t) or recv_load(n["inner"][0]) or
+                               (n["inner"][0].get("kind") == "UnaryOperator" and n["inner"][0].get("opcode") == "!"
+                                and recv_load(child(n["inner"][0]))))
+                    return here + sum(tests(c) for c in n["inner"][1:])
+                return sum(tests(c) for c in n.get("inner", []))
+            dispatch_uses = 2 * dispatches(body)
+            # Every read of the path is one of: a path local's initializer, a null test of the receiver, or a
+            # dispatch's slot read or first argument. No write, address, cast or other use of any path object.
+            need(path_refs(body) == len(path_locals) + tests(body) + dispatch_uses,
+                 "access path used other than by its admitted reads")
+            dispatch_uses = receiver_uses(body)
+        else:
+            dispatch_uses = 2 * dispatches(body)
+            # A borrowed receiver may also be left unused, or only discarded by a void cast; each dispatch
+            # through it uses it twice (its slot read and its first argument).
+            need(receiver_uses(body) - dispatch_uses == 1 or (borrowing and receiver_uses(body) == dispatch_uses),
+                 "receiver formal used other than by its downcast")
 
         def discarded_uses(n):
             if n.get("kind") == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
@@ -418,7 +602,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             return sum(discarded_uses(c) for c in n.get("inner", []))
         # An unnamed borrowed receiver: the body never downcasts it, so the premised child
         # state is chosen at entry (as the graph side does), not at the downcast.
-        unnamed = borrowing and receiver_uses(body) == discarded_uses(body)
+        unnamed = borrowing and receiver_uses(body) == discarded_uses(body) + dispatch_uses
         if provider_inputs:
             # A declared formal may only be discarded by a void cast.
             def uses_of(n, decl):
@@ -440,13 +624,22 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                                source_.get("referencedDecl", {}).get("id") == decl)
                     return here + sum(copy_sources(c, decl) for i, c in enumerate(n.get("inner", [])) if i != 2)
                 return sum(copy_sources(c, decl) for c in n.get("inner", []))
-            need(all(uses_of(body, d) == discards_of(body, d) + copy_sources(body, d)
+
+            def dispatch_sources(n, decl):
+                # L3c: a byte-source formal passed, unchanged, as a dispatch argument.
+                if dispatch_call(n) is not None:
+                    return sum(int(strip(a, "LValueToRValue").get("kind") == "DeclRefExpr" and
+                                   strip(a, "LValueToRValue").get("referencedDecl", {}).get("id") == decl)
+                               for a in n["inner"][2:])
+                return sum(dispatch_sources(c, decl) for c in n.get("inner", []))
+            need(all(uses_of(body, d) == discards_of(body, d) + copy_sources(body, d) + dispatch_sources(body, d)
                      for d, kind in provider_inputs.items() if kind != "size"),
                  "provider formal outside its admitted use")
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
                      extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name),
-                     unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar")
+                     unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar",
+                     interface=interface, path=bool(path_steps), path_level=path_level, path_locals=path_locals)
         # Symbolic scalar entry values (M2b): each a declared, modeled size_t member, by ordinal.
         entry["scalar_members"] = []
         entry["size_inputs"] = {x["parameter"]: params[x["parameter"]]["id"] for x in spec.get("inputs", [])
@@ -638,6 +831,13 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         locals_ = {}   # int local -> event index of its defining load or test
         pointer_aliases = {}  # local descriptor pointer -> the descriptor operand it copies
         entry_child = []      # the provider's premised child state, once its record is named
+        if provider and entry["path"] and entry["spec"]["path"]["nullable"]:
+            root_live = next(choices, None)  # L3d: the root's alternative (null or live), chosen at entry
+            if root_live is None:
+                raise MoreChoices()
+            live[("receiver",)] = root_live
+        elif provider and entry["path"]:
+            live[("receiver",)] = True
         if provider and entry["unnamed"] and entry["spec"]["nullable"] and next(choices, None) is None:
             raise MoreChoices()  # the premised child state of an unnamed borrowed receiver
 
@@ -947,6 +1147,45 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             events.append(("resize", var, d, token, old, new, line(call)))
             shape[0] = var
 
+        def dispatch_test(t):
+            # L3c: `R->f(R, …) OP K`, or its negation, K an int literal (possibly negated); the call's
+            # result is an int. Returns (call, slot, comparison, op, K, negated) or None.
+            t0 = strip(t)
+            neg = t0.get("kind") == "UnaryOperator" and t0.get("opcode") == "!"
+            cmp = strip(child(t0)) if neg else t0
+            if cmp.get("kind") != "BinaryOperator" or cmp.get("opcode") not in comparisons:
+                return None
+            call = strip(cmp["inner"][0])
+            slot_ = dispatch_call(call)
+            if slot_ is None:
+                return None
+            rhs = strip(cmp["inner"][1])
+            minus = rhs.get("kind") == "UnaryOperator" and rhs.get("opcode") == "-"
+            literal = strip(child(rhs)) if minus else rhs
+            need(qual(call) == "int" and literal.get("kind") == "IntegerLiteral",
+                 "unsupported dispatch result use: an int result compared with an int literal")
+            return (call, slot_, cmp, comparisons[cmp["opcode"]],
+                    -int(literal["value"]) if minus else int(literal["value"]), neg)
+
+        def dispatch_event(call, slot_, test, at):
+            # The slot (its configured offset), the provider bound to it, the arguments after the receiver
+            # (a byte-source formal by ordinal, or a size_t value), the result test, the site.
+            _, offset, provider_id = slot_
+            args = []
+            for a in call["inner"][2:]:
+                d = strip(a, "LValueToRValue")
+                ordinal = next((x["parameter"] for x in entry["spec"].get("inputs", []) if x["kind"] == "byte_source"
+                                and d.get("kind") == "DeclRefExpr" and
+                                params[x["parameter"]]["id"] == d.get("referencedDecl", {}).get("id")), None)
+                if ordinal is not None:
+                    args.append(("s", ordinal))
+                    continue
+                need(entry["arith"], "unsupported dispatch argument: a byte-source formal or a size_t value")
+                value = pvalue(a, site_line)
+                need(value[0] == "v", "unsupported dispatch argument: a byte-source formal or a size_t value")
+                args.append(value)
+            events.append(("dispatch", offset, provider_id, args, test, at))
+
         def visit(n):
             k = n["kind"]
             if k == "CompoundStmt":
@@ -968,6 +1207,21 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             if factory and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
                 need(ref(child(n)) in entry["discarded"], "discard of an undeclared formal")
                 return False
+            if provider and k == "CallExpr":
+                slot_ = dispatch_call(n)
+                if slot_ is not None:
+                    dispatch_event(n, slot_, None, site_line(n))
+                    return False
+            if provider and k == "IfStmt":
+                test, yes, *no = n["inner"]
+                dt = dispatch_test(test)
+                if dt is not None:
+                    call, slot_, cmp, op, value, neg = dt
+                    dispatch_event(call, slot_, (op, value), site_line(cmp))
+                    ok = next(choices, None)
+                    if ok is None:
+                        raise MoreChoices()
+                    return any(visit(c) for c in ([yes] if ok != neg else no))
             if (factory or (provider and entry["arith"])) and k == "IfStmt":
                 test, yes, *no = n["inner"]
                 outcome = condition(test)
@@ -989,6 +1243,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 return True
             if k == "DeclStmt":
                 v = child(n)
+                if provider and entry["path"] and v.get("id") in entry["path_locals"]:
+                    return False  # L3d: a path local names a path prefix's value: no operation
                 if provider and entry["arith"] and v["kind"] == "VarDecl" and not v.get("storageClass") and \
                         "init" not in v and sized(v):
                     # M2d: `size_t x;` an unassigned local (a read before assignment is CR001).
@@ -1265,6 +1521,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 test, yes, *no = n["inner"]
                 neg = test["kind"] == "UnaryOperator" and test["opcode"] == "!"
                 operand_ = child(test) if neg else test
+                if provider and entry["path"] and entry["path_level"](operand_) == len(entry["spec"]["path"]["steps"]):
+                    # L3d: the actual null test of the receiver path selects the root's alternative.
+                    events.append(("test", ("receiver",), line(test)))
+                    return any(visit(c) for c in ([yes] if live.get(("receiver",), False) != neg else no))
                 var = owned(operand_) or ref(operand_)
                 need(var in owners, "branch does not test an acquired pointer")
                 events.append(("test", var, line(test)))
@@ -1357,6 +1617,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              (provider and h[0] in ("aggregate_borrow" if borrowing else "aggregate_drop", "entry_record",
                                     "entry_descriptor", "entry_child")) or
              (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
+             (provider and entry.get("interface") and h[0] in ("interface_table", "entry_interface")) or
+             (provider and entry.get("path") and h == ["entry_root_nullable"]) or
              (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation", "path_facts", "input_value",
                                     "exit_relation", "entry_initialized", "resize_preserves_prefix",
                                     "source_region", "source_disjoint", "source_unshared")) or
@@ -1378,7 +1640,16 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
          # M4 (R5): declared exactly when the program resizes through an interface that preserves the prefix.
          [h for h in headers if h[:1] == ["resize_preserves_prefix"]] ==
          ([["resize_preserves_prefix"]] if z.get("preserves") == "prefix" and
-          any(b and b[-1][:1] == ["resize_child"] for b in blocks) else []),
+          any(b and b[-1][:1] == ["resize_child"] for b in blocks) else []) and
+         # L3c: the interface table and the premised interface, exactly as configured and declared.
+         (not provider or [h for h in headers if h[:1] in (["interface_table"], ["entry_interface"])] ==
+          ([["interface_table", "0", str(entry["interface"]["table"])],
+            ["entry_interface", *[f"{o}:{p}" for _, o, p in sorted(entry["interface"]["slots"].values(),
+                                                                   key=lambda x: x[1])]]]
+           if entry.get("interface") else [])) and
+         # L3d: declared exactly when the contract's access path is nullable.
+         [h for h in headers if h[:1] == ["entry_root_nullable"]] ==
+         ([["entry_root_nullable"]] if provider and entry.get("path") and entry["spec"]["path"]["nullable"] else []),
          "unexpected graph prerequisites")
 
     def member_ops(w, kind_check):
@@ -1389,20 +1660,54 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         kind_check(kind, bits, offset, w)
         return idx
 
+    seen_symbols = set()
+
     def graph_path(choices):
         events, defs, live, loans = [], {}, {}, {}
+        seen_symbols.clear()
         produced.clear()  # each input token is produced at most once on each path
         pc = 0
         if provider:
             # The premised child state: the same path choice as on the source side.
             child_slot = next(iter(owned_rows), None)
+            if entry["path"]:  # L3d: the root's alternative, chosen at entry (as on the source side)
+                root_live = next(choices, None) if entry["spec"]["path"]["nullable"] else True
+                need(root_live is not None and bool(storage), "graph entry root differs from the contract")
+                live[storage[0][1]] = root_live
             ok = next(choices, None) if entry["spec"]["nullable"] else True
             need(child_slot is not None and ok is not None, "graph entry child differs from the contract")
             live[child_slot] = ok
+        current = [h[2] for h in headers if h[:1] == ["entry_scalar"] and len(h) >= 3]
+        seen_symbols.update(current)  # a fresh symbol is none of the entry's, nor an earlier dispatch's
         while True:
             ops = blocks[pc]
             for j, w in enumerate(ops):
                 op = w[0]
+                if op == "dispatch" and provider:
+                    # L3c: dispatch SLOT RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO
+                    need(j == len(ops) - 1 and len(w) == 11, "malformed dispatch")
+                    _, slot, recv, provider_id, args, cur, fr, test, loc, yes, no = w
+                    fresh_ = [] if fr == "-" else fr.split(",")
+                    need(recv == storage[0][1] and (cur.split(",") if cur != "-" else []) == current and
+                         len(fresh_) == len(current) == len(set(fresh_)) and
+                         all(kinds.get(x) == "symbol" and x not in seen_symbols and x not in extents for x in fresh_),
+                         "dispatch receiver or symbols differ from the entry")
+                    seen_symbols.update(fresh_)
+                    current = fresh_
+                    gargs = [] if args == "-" else [tuple(x.split(":")) for x in args.split(",")]
+                    gargs = [("s", int(v)) if k_ == "s" else ("v", v) for k_, v in gargs]
+                    if test == "none":
+                        need(yes == no, "a dispatch statement has one successor")
+                        gtest, target = None, yes
+                    else:
+                        top, tk = test.split(":")
+                        ok = next(choices, None)
+                        need(ok is not None, "graph dispatch tests differ from source")
+                        gtest, target = (top, int(tk)), (yes if ok else no)
+                    events.append(("dispatch", int(slot), int(provider_id), gargs, gtest, int(loc[1:])))
+                    need(pc < int(target) < len(blocks), "unsupported control edge")
+                    pc = int(target)
+                    break
                 if op in ("try_alloc_sized", "present", "edges", "query", "compare_branch"):
                     need(j == len(ops) - 1, "misplaced control transfer")
                     if op == "edges":
@@ -1604,6 +1909,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         decl = {h[0]: h[1:] for h in headers if h[0] in ("entry_record", "entry_descriptor", "entry_child")}
         literal = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
         need(set(decl) == {"entry_record", "entry_descriptor", "entry_child"} and instances == [drop[2]] and
+             len(decl["entry_record"]) >= 4 and  # its arity, before any operand (the native checker's order)
              decl["entry_record"][0] == drop[1] and decl["entry_record"][1] == drop[2] and
              literal.get(decl["entry_record"][2]) == entry["size"] and
              decl["entry_record"][3] == str(entry["spec"]["alignment"]) and
@@ -1727,6 +2033,12 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             elif s[0] == "vload":
                 need(bind(s[1], g[1], "owner") and s[2] == g[2] and bind(s[3], g[3], "extent") and s[4] == g[4],
                      "value member load differs")
+            elif s[0] == "dispatch":
+                need(len(s[3]) == len(g[3]) and
+                     all(x[0] == y[0] and (x == y if x[0] == "s" else bind(x[1], y[1], "extent"))
+                         for x, y in zip(s[3], g[3])), "dispatch argument differs")
+                need(s[1] == g[1] and s[2] == g[2] and s[4] == g[4] and s[5] == g[5],
+                     "dispatch slot, provider, result test or site differs")
             elif s[0] == "bytecopy":
                 for x, y in ((s[2], g[2]), (s[3], g[3])):
                     need(x[0] == y[0] == "v" and bind(x[1], y[1], "extent"), "copy offset or length operand differs")
@@ -1748,7 +2060,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              "value_set", "store_value", "store_function", "export_record", "value_add", "value_sub", "value_mul",
              "value_div") else
             w[1:3] if w and w[0] == "move" else w[1:6] if w and w[0] == "resize_child" else
-            w[1:5] if w and w[0] == "copy_bytes" else [])}
+            w[1:5] if w and w[0] == "copy_bytes" else
+            [x.split(":")[1] for x in w[4].split(",") if x.startswith("v:")] if w and w[0] == "dispatch" and w[4] != "-"
+            else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,
     # and the shape's root is the record owner that holds them.
@@ -1797,6 +2111,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                                     "designators": dict(sorted(designators.items())),
                                     "queries": sorted(set(entry["queries"].values()))}} if factory else {}),
             "checked": (("downcast to the container's first member, " if downcasts else
+                         "the receiver reached by its access path, read only, " if provider and entry["path"] else
                          "the receiver formal only discarded or unused, ") +
                         "entry declarations against the contract and layout, " if provider else "") +
                        ("first-member result, exit declarations against the contract and layout, discarded formals, "

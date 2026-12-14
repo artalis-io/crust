@@ -276,6 +276,16 @@ struct ConsumedRecord {
   // obligation).
   std::vector<Relation> exitRelations = {};
   const FieldDecl *initialized = nullptr;
+  // L3b/L3c: the receiver's interface (an entry premise): the first member's function-pointer table, every slot
+  // bound to a provider id of the dispatch targets embedded with the caller's graph.
+  std::vector<std::pair<const FieldDecl *, unsigned>> interfaceSlots = {};
+  // L3d: a receiver reached by a stable read-only access path from formal 0: each step's member and the
+  // object type its value designates (explicitly, for a `void *` member); the last step's value is the
+  // receiver &R->first, or null when the root is nullable.
+  struct PathStep { const FieldDecl *member; QualType target; bool explicitDesignation; std::string designation = {}; };
+  std::vector<PathStep> path = {};
+  bool rootNullable = false;
+  std::string factory = {};  // the exporting factory named by the interface clause (imported provenance)
 };
 // A factory that exports one record from a declared allocator instance through its
 // first member (the exported-record route). The exit premises mirror a consumed-
@@ -570,12 +580,16 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const auto *relationList = clause ? clause->getArray("relations") : nullptr;
       const auto *exitList = clause ? clause->getArray("exit_relations") : nullptr;
       const auto initializedName = clause ? clause->getString("initialized") : std::nullopt;
+      const auto *interfaceClause = clause ? clause->getObject("interface") : nullptr;
+      if (clause && clause->get("interface") && !interfaceClause) signatureOk = false;
+      const auto *pathClause = clause ? clause->getObject("path") : nullptr;
+      if (clause && clause->get("path") && (!pathClause || !interfaceClause)) signatureOk = false;
       if (clause && ((clause->get("scalars") && !scalarNames) || (clause->get("relations") && !relationList) ||
                      (clause->get("exit_relations") && !exitList) || (clause->get("initialized") && !initializedName)))
         signatureOk = false;
       const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u) +
                                 (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u) + (exitList ? 1u : 0u) +
-                                (initializedName ? 1u : 0u);
+                                (initializedName ? 1u : 0u) + (interfaceClause ? 1u : 0u) + (pathClause ? 1u : 0u);
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
           (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
@@ -586,9 +600,58 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
           !(scalarResult ? ctx.hasSameType(fn->getReturnType(), ctx.IntTy) : fn->getReturnType()->isVoidType()))
         return refuseDecl(fn, "provider signature differs from its contract");
       const auto *formal = fn->getParamDecl(0);
-      const auto *base = handle(formal->getOriginalType()) ? formal->getType()->getPointeeType()->getAsRecordDecl() : nullptr;
+      const RecordDecl *base = handle(formal->getOriginalType()) ? formal->getType()->getPointeeType()->getAsRecordDecl() : nullptr;
       if (!base || formal->getType()->getPointeeType().hasQualifiers())
         return refuseDecl(formal, "consumed receiver is not an unqualified record pointer");
+      // L3d: the access path from formal 0 to the receiver. Each step reads a pointer member (never volatile)
+      // of the object the previous step designates; a `void *` member's object type is designated explicitly
+      // by the contract (never inferred); the last step's value designates the container's first member.
+      std::vector<ConsumedRecord::PathStep> pathSteps;
+      bool rootNullable = false;
+      if (pathClause) {
+        auto namedRecord = [&](llvm::StringRef name) -> QualType {
+          QualType found;
+          for (auto *d : ctx.getTranslationUnitDecl()->decls()) {
+            if (auto *td = dyn_cast<TypedefNameDecl>(d); td && td->getName() == name && td->getUnderlyingType()->getAsRecordDecl())
+              found = found.isNull() ? td->getUnderlyingType() : QualType();
+            else if (auto *rd = dyn_cast<RecordDecl>(d); rd && rd->getName() == name && rd->isCompleteDefinition())
+              found = found.isNull() ? ctx.getCanonicalTagType(rd) : found;
+          }
+          return found;
+        };
+        const auto *list = pathClause->getArray("steps");
+        const auto nul = pathClause->getBoolean("nullable");
+        if (!list || list->empty() || !nul) return refuseDecl(fn, "malformed access path");
+        rootNullable = *nul;
+        const RecordDecl *current = base;
+        for (size_t k = 0; k < list->size(); ++k) {
+          const auto *x = (*list)[k].getAsObject();
+          const auto member = x ? x->getString("member") : std::nullopt;
+          const auto designates = x ? x->getString("designates") : std::nullopt;
+          const FieldDecl *field = nullptr;
+          if (current && (current = current->getDefinition()) && member)
+            for (auto *f : current->fields()) if (f->getName() == *member) field = f;
+          if (!field || field->isBitField() || field->getType().hasQualifiers() || !field->getType()->isPointerType() ||
+              field->getType()->getPointeeType().isVolatileQualified())
+            return refuseDecl(fn, "access path member differs from its declaration");
+          QualType target;
+          const QualType pointee = field->getType()->getPointeeType();
+          if (designates) {
+            if (!pointee->isVoidType() || pointee.hasQualifiers())
+              return refuseDecl(fn, "an explicit designation applies to a void * member only");
+            target = namedRecord(*designates);
+          } else {
+            if (pointee->isVoidType()) return refuseDecl(fn, "a void * path member needs an explicit designation");
+            target = pointee;
+          }
+          if (target.isNull() || target.hasQualifiers() || !target->getAsRecordDecl() ||
+              !target->getAsRecordDecl()->getDefinition())
+            return refuseDecl(fn, "access path step does not designate a complete record");
+          pathSteps.push_back({field, target, designates.has_value(), designates ? designates->str() : std::string()});
+          current = target->getAsRecordDecl();
+        }
+        base = current;
+      }
       for (const auto &[ordinal, kind] : inputs) {
         const auto *param = fn->getParamDecl(ordinal);
         const QualType type = param->getType();
@@ -622,6 +685,18 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                 for (const auto *c : n->children())
                   if (c != call->getArg(1))
                     if (const auto *found = stray(c)) return found;
+                return nullptr;
+              }
+          // L3c: an indirect call through the receiver's interface (lowered and checked there): its arguments
+          // after the receiver may be declared formals.
+          if (const auto *call = dyn_cast<CallExpr>(n); call && !call->getDirectCallee() && call->getNumArgs() >= 1)
+            if (const auto *m = dyn_cast<MemberExpr>(call->getCallee()->IgnoreParenImpCasts()); m && m->isArrow())
+              if (const auto *b = dyn_cast<DeclRefExpr>(m->getBase()->IgnoreParenImpCasts());
+                  pathClause || (b && b->getDecl() == fn->getParamDecl(0))) {
+                for (unsigned k = 1; k < call->getNumArgs(); ++k)
+                  if (const auto *a = dyn_cast<DeclRefExpr>(call->getArg(k)->IgnoreParenImpCasts());
+                      !a || !isa<ParmVarDecl>(a->getDecl()))
+                    if (const auto *found = stray(call->getArg(k))) return found;
                 return nullptr;
               }
           if (const auto *d = dyn_cast<DeclRefExpr>(n))
@@ -736,7 +811,46 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
           return refuseDecl(fn, "initialized-prefix member differs from its contract");
         entry.initialized = field;
       }
+      // L3c: the interface clause {"slots": {FIELD: PROVIDER}}: every field of the first member's struct is a
+      // function pointer bound to a distinct provider id; the receiver formal is stable (never assigned, its
+      // address never taken), so every evaluation of it designates the same record.
+      if (interfaceClause) {
+        const auto *slotMap = interfaceClause->getObject("slots");
+        const auto *table = entry.firstMember->getType()->getAsRecordDecl();
+        std::set<int64_t> ids;
+        if (!slotMap || interfaceClause->size() != 1u + (interfaceClause->get("providers") != nullptr) +
+                                                       (interfaceClause->get("factory") != nullptr) || !table || !(table = table->getDefinition()) || table->field_empty())
+          return refuseDecl(fn, "interface clause differs from its contract");
+        for (auto *field : table->fields()) {
+          const auto id = slotMap->getInteger(field->getName());
+          if (!id || *id < 0 || !ids.insert(*id).second || field->isBitField() || field->getType().hasQualifiers() ||
+              !field->getType()->isFunctionPointerType())
+            return refuseDecl(fn, "interface slot differs from its contract");
+          entry.interfaceSlots.push_back({field, static_cast<unsigned>(*id)});
+        }
+        if (slotMap->size() != entry.interfaceSlots.size()) return refuseDecl(fn, "interface clause names a non-slot");
+        if (const Stmt *bodyStmt = fn->getBody()) {
+          const auto *self = fn->getParamDecl(0);
+          std::function<bool(const Stmt *)> unstable = [&](const Stmt *n) -> bool {
+            if (!n) return false;
+            if (const auto *b = dyn_cast<BinaryOperator>(n); b && b->isAssignmentOp())
+              if (const auto *d = dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParenImpCasts()); d && d->getDecl() == self)
+                return true;
+            if (const auto *u = dyn_cast<UnaryOperator>(n); u && (u->getOpcode() == UO_AddrOf || u->isIncrementDecrementOp()))
+              if (const auto *d = dyn_cast<DeclRefExpr>(u->getSubExpr()->IgnoreParenImpCasts()); d && d->getDecl() == self)
+                return true;
+            for (const auto *c : n->children()) if (unstable(c)) return true;
+            return false;
+          };
+          if (self->getType().isVolatileQualified() || unstable(bodyStmt))
+            return refuseDecl(fn, "the receiver formal of an interface must be stable (never assigned, address never taken)");
+        }
+      }
       if (borrowing) entry.borrow = mode->str();
+      entry.path = pathSteps;
+      entry.rootNullable = rootNullable;
+      if (interfaceClause && interfaceClause->getString("factory")) entry.factory = interfaceClause->getString("factory")->str();
+      if (pathClause && !borrowing) return refuseDecl(fn, "an access-path receiver is borrowed, never consumed");
       entry.inputs = inputs;
       entry.sources = sources;
       entry.scalar = scalarResult;
@@ -1185,6 +1299,117 @@ struct Lower {
            ctx.hasSameType(fn->getParamDecl(1)->getOriginalType(), ctx.getPointerType(ctx.VoidTy.withConst())) &&
            ctx.hasSameType(fn->getParamDecl(2)->getOriginalType(), ctx.getSizeType());
   }
+  // L3b/L3c: `E->f(E, a…)` with E the (stable) receiver formal and f a slot of its interface, no cast on the callee
+  // or the receiver: an indirect call lowered to `dispatch`. Arguments after the receiver: a byte-source formal
+  // (by its ordinal) or a size_t value (a scalar local); the current symbols are the members' entry symbols and
+  // each scalar member gets one fresh symbol slot.
+  // L3d: the access-path level an expression's value designates: 0 the formal's object, k the object the
+  // k-th step's value designates. Only reads (an lvalue-to-rvalue load of the formal, of a path local, or of
+  // the next step's member through an arrow) and, for an explicitly designated `void *` member, the implicit
+  // conversion to a pointer to the designated type. Any other cast, any write or any other form is not a path.
+  std::optional<unsigned> pathLevel(const Expr *e) const {
+    if (!consumedEntry) return std::nullopt;
+    const auto &steps = consumedEntry->path;
+    e = e->IgnoreParens();
+    const auto *cast = dyn_cast<ImplicitCastExpr>(e);
+    if (!cast) return std::nullopt;
+    if (cast->getCastKind() == CK_BitCast) {
+      // a designated `void *` member's value, converted to a pointer to the designated object type
+      const auto *load = dyn_cast<ImplicitCastExpr>(cast->getSubExpr()->IgnoreParens());
+      const auto *m = load && load->getCastKind() == CK_LValueToRValue ? dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+      if (!m || !m->isArrow()) return std::nullopt;
+      const auto k = pathLevel(m->getBase());
+      if (!k || *k >= steps.size() || m->getMemberDecl() != steps[*k].member || !steps[*k].explicitDesignation ||
+          !cast->getType()->isPointerType() || !ctx.hasSameType(cast->getType()->getPointeeType(), steps[*k].target))
+        return std::nullopt;
+      return *k + 1;
+    }
+    if (cast->getCastKind() != CK_LValueToRValue) return std::nullopt;
+    const Expr *sub = cast->getSubExpr()->IgnoreParens();
+    if (const auto *d = dyn_cast<DeclRefExpr>(sub)) {
+      if (d->getDecl() == consumedReceiver) return 0u;
+      if (const auto *v = dyn_cast<VarDecl>(d->getDecl()); v && pathLocals.count(v)) return pathLocals.at(v);
+      return std::nullopt;
+    }
+    if (const auto *m = dyn_cast<MemberExpr>(sub); m && m->isArrow()) {
+      const auto k = pathLevel(m->getBase());
+      if (!k || *k >= steps.size() || m->getMemberDecl() != steps[*k].member || steps[*k].explicitDesignation)
+        return std::nullopt;
+      return *k + 1;
+    }
+    return std::nullopt;
+  }
+  // The receiver: the formal itself, or (L3d) the full access path's value.
+  bool receiverExpr(const Expr *x) const {
+    if (consumedEntry && !consumedEntry->path.empty()) {
+      const auto k = pathLevel(x);
+      return k && *k == consumedEntry->path.size();
+    }
+    const auto *r = dyn_cast<ImplicitCastExpr>(x->IgnoreParens());
+    const auto *d = r && r->getCastKind() == CK_LValueToRValue ? dyn_cast<DeclRefExpr>(r->getSubExpr()->IgnoreParens()) : nullptr;
+    return d && d->getDecl() == consumedReceiver;
+  }
+  std::optional<DispatchCall> receiverDispatch(const CallExpr *c) {
+    const auto loc = c->getExprLoc();
+    if (!consumedEntry || consumedEntry->interfaceSlots.empty() || c->getDirectCallee() || c->getNumArgs() < 1) {
+      fail(loc, "unsupported indirect call: only a call through the receiver's own interface slot");
+      return std::nullopt;
+    }
+    const auto *load = dyn_cast<ImplicitCastExpr>(c->getCallee()->IgnoreParens());
+    const auto *m = load && load->getCastKind() == CK_LValueToRValue ? dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+    const auto receiverRef = [&](const Expr *x) { return receiverExpr(x); };
+    const auto slot = m ? std::find_if(consumedEntry->interfaceSlots.begin(), consumedEntry->interfaceSlots.end(),
+                                       [&](const auto &x) { return x.first == m->getMemberDecl(); })
+                        : consumedEntry->interfaceSlots.end();
+    if (!m || !m->isArrow() || !receiverRef(m->getBase()) || slot == consumedEntry->interfaceSlots.end() ||
+        !receiverRef(c->getArg(0))) {
+      fail(loc, "unsupported indirect call: the callee must be the receiver's own interface slot and the first argument the receiver");
+      return std::nullopt;
+    }
+    DispatchCall d;
+    d.slot = static_cast<unsigned>(ctx.getFieldOffset(slot->first) / ctx.getCharWidth());
+    d.recv = consumedRoot;
+    d.provider = slot->second;
+    for (unsigned k = 1; k < c->getNumArgs(); ++k) {
+      const auto *ref = dyn_cast<DeclRefExpr>(c->getArg(k)->IgnoreParenImpCasts());
+      const auto *pv = ref ? dyn_cast<ParmVarDecl>(ref->getDecl()) : nullptr;
+      if (pv && std::any_of(consumedEntry->inputs.begin(), consumedEntry->inputs.end(), [&](const auto &in) {
+            return in.first == pv->getFunctionScopeIndex() && in.second == "byte_source"; })) {
+        d.args.push_back(pv->getFunctionScopeIndex());
+        d.argKinds.push_back('s');
+        continue;
+      }
+      const auto v = providerValue(c->getArg(k));
+      if (!v || !v->slot) {
+        fail(c->getArg(k)->getExprLoc(), "unsupported dispatch argument: a byte-source formal or a size_t value");
+        return std::nullopt;
+      }
+      d.args.push_back(static_cast<unsigned>(v->value));
+      d.argKinds.push_back('v');
+    }
+    factsSlot();
+    for (const auto *field : consumedEntry->scalars) {
+      d.current.push_back(entrySymbols.at(field));
+      d.fresh.push_back(static_cast<unsigned>(program.slots.size()));
+      program.slots.push_back({field->getNameAsString() + "-after-call",Kind::Symbol});
+    }
+    // After the call the members hold the provider's results: their symbols are the fresh ones.
+    for (size_t k = 0; k < consumedEntry->scalars.size(); ++k) entrySymbols[consumedEntry->scalars[k]] = d.fresh[k];
+    return d;
+  }
+  bool dispatchStatement(const CallExpr *c) {
+    auto d = receiverDispatch(c);
+    if (!d) return false;
+    const unsigned next = fresh();
+    auto &block = program.blocks[current];
+    block.guard = Guard::Dispatch;
+    block.slot = d->recv;
+    block.line = line(c->getExprLoc());
+    block.dispatch = std::move(*d);
+    block.successors = {next, next};
+    current = next;
+    return true;
+  }
   bool copyInto(const CallExpr *c) {
     const auto loc = c->getExprLoc();
     if (!consumedEntry || !consumedEntry->borrow || *consumedEntry->borrow != "exclusive" || !providerArithmetic() ||
@@ -1353,6 +1578,7 @@ struct Lower {
   // extent member. Nothing is acquired; every entry resource must be discharged.
   const ConsumedRecord *consumedEntry = nullptr;
   const ParmVarDecl *consumedReceiver = nullptr;
+  std::map<const VarDecl *, unsigned> pathLocals;  // L3d: single-assignment locals holding a path prefix's value
   const VarDecl *consumedRecordVar = nullptr;
   unsigned consumedRoot = 0;
   bool allowUnmodeled = false;
@@ -1739,10 +1965,26 @@ struct Lower {
       const auto head = fn->getNameAsString() + "." + fn->getParamDecl(ordinal)->getNameAsString() + "=crust.provider.";
       const auto source = e.sources.find(ordinal);
       if (source == e.sources.end()) {
-        trust.insert(head + (kind == "size" ? "size: any size_t value; no bound is assumed"
-                                            : "byte_source: any pointer value; no ownership, initialization, accessible "
-                                              "extent, non-aliasing or length is assumed") +
-                     "; not used, except discarded");
+        // A size formal's description says how it is used: discarded (or unused), the historical wording,
+        // unchanged; or used, as a scalar operand of the lowered operations (checked arithmetic, comparisons,
+        // copy lengths) or as an argument of a dispatch to a verified provider. Neither adds an assumption.
+        const ParmVarDecl *formal = fn->getParamDecl(ordinal);
+        std::function<bool(const Stmt *)> used = [&](const Stmt *n) -> bool {
+          if (!n) return false;
+          if (const auto *cast = dyn_cast<CStyleCastExpr>(n); cast && cast->getCastKind() == CK_ToVoid) return false;
+          if (const auto *d = dyn_cast<DeclRefExpr>(n); d && d->getDecl() == formal) return true;
+          for (const auto *c : n->children()) if (used(c)) return true;
+          return false;
+        };
+        if (kind == "size" && used(fn->getBody()))
+          trust.insert(head + "size: any size_t value; no bound is assumed; used only as lowered: a scalar operand "
+                              "(checked arithmetic, comparisons, copy lengths) or an argument passed to a verified "
+                              "provider; no property of its value is assumed beyond its type");
+        else
+          trust.insert(head + (kind == "size" ? "size: any size_t value; no bound is assumed"
+                                              : "byte_source: any pointer value; no ownership, initialization, accessible "
+                                                "extent, non-aliasing or length is assumed") +
+                       "; not used, except discarded");
         continue;
       }
       // M5: each declared premise a separate trusted caller premise, from the contract; none is
@@ -1777,6 +2019,7 @@ struct Lower {
     if (e.borrow) {  // the receiver is lent: every return gives it back (aggregate_borrow)
       program.borrowShape = true;
       program.receiver = *e.borrow == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
+      program.entryRootNullable = e.rootNullable;  // L3d
     }
     EntryRecord entry{consumedRoot,storage,key,e.alignment};
     entry.descriptor = std::make_pair(memberOrdinal(e.descriptor),storage);
@@ -1798,6 +2041,16 @@ struct Lower {
                                      r.ifPositive ? std::optional<unsigned>(memberOrdinal(r.ifPositive)) : std::nullopt});
     if (e.initialized) entry.initialized = memberOrdinal(e.initialized);
     program.entryRecord = entry;
+    if (!e.interfaceSlots.empty()) {
+      // L3c: the table is the first member's configured bytes; each slot at its configured byte offset.
+      const auto tableBytes = static_cast<unsigned>(ctx.getTypeSizeInChars(e.firstMember->getType()).getQuantity());
+      program.interfaceTable = std::make_pair(0u, tableBytes);
+      std::vector<std::pair<unsigned,unsigned>> slots;
+      for (const auto &[field, id] : e.interfaceSlots)
+        slots.emplace_back(static_cast<unsigned>(ctx.getFieldOffset(field) / ctx.getCharWidth()), id);
+      program.entryInterface = slots;
+      factsSlot();
+    }
     if (!e.exitRelations.empty() || e.initialized) factsSlot();
     const auto &type = e.name;
     const auto prefix = fn->getNameAsString() + "." + formal->getNameAsString() + "=crust.entry.";
@@ -1820,6 +2073,27 @@ struct Lower {
       trust.insert(prefix + "E9 " + (r.ifPositive ? r.ifPositive->getNameAsString() + ">0=>" : std::string()) +
                    r.a->getNameAsString() + "<=" + r.b->getNameAsString());
     if (e.initialized) trust.insert(prefix + "E10 initialized=" + e.initialized->getNameAsString());
+    if (!e.interfaceSlots.empty()) {
+      std::vector<std::pair<std::string, unsigned>> byName;
+      for (const auto &[field, id] : e.interfaceSlots) byName.emplace_back(field->getNameAsString(), id);
+      std::sort(byName.begin(), byName.end());
+      std::string slots;
+      for (const auto &[name, id] : byName) slots += (slots.empty() ? "" : ",") + name + ":" + std::to_string(id);
+      trust.insert(prefix + "E11 interface=" + slots);
+    }
+    if (!e.factory.empty()) trust.insert(prefix + "E12 factory=" + e.factory);
+    if (!e.path.empty()) {
+      // L3d: the access path's premises, one row per dereference, and the separate identity,
+      // interference and temporal rows (src/contracts/entry_premises.py renders them).
+      trust.insert(prefix + "P0 root");
+      for (size_t k = 0; k < e.path.size(); ++k)
+        trust.insert(prefix + "P" + std::to_string(k + 1) + " member=" + e.path[k].member->getNameAsString() +
+                     (e.path[k].explicitDesignation ? " designates=" + e.path[k].designation : std::string()));
+      trust.insert(prefix + "P" + std::to_string(e.path.size() + 1) + " receiver nullable=" + (e.rootNullable ? "1" : "0"));
+      trust.insert(prefix + "I1 identity");
+      trust.insert(prefix + "N1 interference");
+      trust.insert(prefix + "T1 temporal");
+    }
     allocatorTrust();
     return true;
   }
@@ -2448,7 +2722,46 @@ struct Lower {
     }
     return std::nullopt;
   }
+  // L3c: `E->f(E, a…) OP K` (or its negation), K an int literal: a dispatch whose outcomes are routed by their
+  // returned value. Any other use of an indirect call's result is refused.
+  std::optional<bool> dispatchBranch(const Expr *predicate, unsigned yes, unsigned no) {
+    const Expr *e = predicate->IgnoreParens();
+    bool negated = false;
+    if (const auto *u = dyn_cast<UnaryOperator>(e); u && u->getOpcode() == UO_LNot) {
+      e = u->getSubExpr()->IgnoreParens();
+      negated = true;
+    }
+    if (const auto *cmp = dyn_cast<BinaryOperator>(e); cmp && cmp->isComparisonOp())
+      if (const auto *call = dyn_cast<CallExpr>(cmp->getLHS()->IgnoreParenImpCasts());
+          call && !call->getDirectCallee() && consumedEntry && !consumedEntry->interfaceSlots.empty()) {
+        const Expr *rhs = cmp->getRHS()->IgnoreParenImpCasts();
+        bool minus = false;
+        if (const auto *u = dyn_cast<UnaryOperator>(rhs); u && u->getOpcode() == UO_Minus) {
+          minus = true;
+          rhs = u->getSubExpr()->IgnoreParenImpCasts();
+        }
+        const auto *k = dyn_cast<IntegerLiteral>(rhs);
+        if (!k || !ctx.hasSameType(call->getType(), ctx.IntTy))
+          return fail(cmp->getExprLoc(), "unsupported dispatch result use: an int result compared with an int literal");
+        auto d = receiverDispatch(call);
+        if (!d) return false;
+        const auto op = cmp->getOpcode();
+        const char *name = op == BO_LT ? "lt" : op == BO_LE ? "le" : op == BO_GT ? "gt" : op == BO_GE ? "ge" :
+                           op == BO_EQ ? "eq" : "ne";
+        const auto value = static_cast<std::int64_t>(k->getValue().getSExtValue());
+        d->test = std::make_pair(std::string(name), minus ? -value : value);
+        auto &block = program.blocks[current];
+        block.guard = Guard::Dispatch;
+        block.slot = d->recv;
+        block.line = line(cmp->getExprLoc());
+        block.dispatch = std::move(*d);
+        block.successors = negated ? std::vector<unsigned>{no,yes} : std::vector<unsigned>{yes,no};
+        return true;
+      }
+    return std::nullopt;
+  }
   bool branchOn(const Expr *predicate, unsigned yes, unsigned no) {
+    if (const auto handled = dispatchBranch(predicate,yes,no)) return *handled;
     if (exportEntry)
       if (const auto handled = exportBranch(predicate,yes,no)) return *handled;
     if (providerArithmetic())
@@ -2462,6 +2775,19 @@ struct Lower {
       negated = true;
     }
     const VarDecl *owner = binding(test);
+    const Expr *raw = predicate->IgnoreParens();
+    bool rawNegated = false;
+    if (const auto *u = dyn_cast<UnaryOperator>(raw); u && u->getOpcode() == UO_LNot) {
+      raw = u->getSubExpr()->IgnoreParens();
+      rawNegated = true;
+    }
+    if (consumedEntry && !consumedEntry->path.empty() && receiverExpr(raw)) {
+      // L3d: the actual null test of the access path's value selects the root's alternative.
+      branch.guard = Guard::Present;
+      branch.slot = consumedRoot;
+      branch.line = line(predicate->getExprLoc());
+      if (rawNegated) branch.successors = {no,yes};
+    } else
     if (slots.count(owner) && (program.slots[slots.at(owner)].kind == Kind::Owner ||
         (inspection && owner == inspection->source))) {
       branch.guard = Guard::Present;
@@ -3281,6 +3607,19 @@ struct Lower {
     if (auto *d = dyn_cast<DeclStmt>(s)) {
       auto *v =
           d->isSingleDecl() ? dyn_cast<VarDecl>(d->getSingleDecl()) : nullptr;
+      // L3d: `T *x = PATH;` a single-assignment, non-escaping local naming a path prefix's value (its
+      // stability is checked over the whole body at binding). It emits no operation.
+      if (v && consumedEntry && !consumedEntry->path.empty() && v->hasInit() && !v->hasAttrs() &&
+          v->getStorageClass() == SC_None && !v->getType().hasQualifiers() && v->getType()->isPointerType())
+        if (const auto k = pathLevel(v->getInit()); k && *k > 0) {
+          const QualType expected = *k == consumedEntry->path.size()
+              ? ctx.getPointerType(consumedEntry->firstMember->getType())
+              : ctx.getPointerType(consumedEntry->path[*k - 1].target);
+          if (!ctx.hasSameType(v->getType(), expected))
+            return fail(loc,"an access-path local's type differs from the path's");
+          pathLocals[v] = *k;
+          return true;
+        }
       if (closedScalar()) {
         if (v && !v->hasInit() && !v->hasAttrs() && v->getStorageClass() == SC_None && consumedEntry &&
             providerArithmetic() && ctx.hasSameType(v->getType(), ctx.getSizeType()) && !v->getType().hasQualifiers()) {
@@ -3481,6 +3820,7 @@ struct Lower {
       return true;
     }
     if (auto *c = dyn_cast<CallExpr>(s)) {
+      if (!c->getDirectCallee() && consumedEntry && !consumedEntry->interfaceSlots.empty()) return dispatchStatement(c);
       if (!closedScalar()) return call(c,nullptr);
       if (c->getType()->isVoidType() && bound && bound->count(c->getDirectCallee()) &&
           bound->at(c->getDirectCallee()).exclusiveReceiver) {

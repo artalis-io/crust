@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -316,6 +317,7 @@ def check(args):
         tx.close()
 
 BINDINGS = []  # derived-alignment bindings of this invocation, for every receipt
+EFFECTIVE = []  # L3 review: this run's effective (unit-scoped) contract digest
 
 
 def main():
@@ -329,6 +331,8 @@ def main():
     parser.add_argument("--shared-return-from", type=int, help="verify a direct borrowed result tied to this parameter position")
     parser.add_argument("--expect-return",type=int,help="require a scalar result on all modular caller paths")
     parser.add_argument("--target")
+    parser.add_argument("--provider", action="append", default=[],
+                        help="L3c: ID=PATH, the translation unit that defines dispatch provider ID")
     parser.add_argument("--cflag", action="append", default=[])
     parser.add_argument("--lean",type=Path,help="independently replay both CFG witnesses with Lean 4.19.0")
     parser.add_argument("--audit",type=Path)
@@ -359,6 +363,8 @@ def main():
                     rows = json.loads(contract_bytes, object_pairs_hook=object_fields)
                     need(isinstance(rows,list), "expected standalone declarations")
                     normalized_rows = [normalize(row) for row in rows]
+                    import dispatch_binding
+                    normalized_rows = dispatch_binding.in_unit_of(normalized_rows, args.admit_function)
                     # Alignment derived from a public configuration constant: bound from this
                     # unit's configured snapshot before lowering, which receives the value.
                     derived_rows = [r for r in normalized_rows if derived_alignment.derived(r) is not None]
@@ -377,6 +383,10 @@ def main():
                         normalized_rows = derived_alignment.bound_rows(normalized_rows, bindings)
                         BINDINGS[:] = bindings
                     contract_bytes = json.dumps(normalized_rows).encode()
+                    # L3 review: the effective contract of this run (its unit-scoped normalized rows), canonically
+                    # serialized (compact, keys sorted) and digested; a dispatch provider's pin names it.
+                    EFFECTIVE[:] = [hashlib.sha256(json.dumps(normalized_rows, sort_keys=True,
+                                                              separators=(",", ":")).encode()).hexdigest()]
                 ast, dependencies = tx.parse(source, args.audit, [args.admit_function],
                                            function_contracts=contract_bytes,
                                            literal_array_bounds=True, layout_operands=True, resource_operands=True)
@@ -448,8 +458,65 @@ def main():
                                                         dependencies={p: tx.files[p] for p in dependencies if p in tx.files},
                                                         containers=lambda record, name, descriptors, owned, ast_=None:
                                                             container_layout(tx, source, record, name, descriptors,
-                                                                             owned, ast_))
-                    checked = subprocess.run([args.kernel],input=lowered["ir"],text=True,capture_output=True,timeout=30)
+                                                                             owned, ast_),
+                                                        offsets=lambda t, paths: tx.member_offsets(source, t, paths))
+                    # L3c: the receiver's interface facts, and the bounded cross-TU binding of each dispatch provider.
+                    import dispatch_binding
+                    interface_facts = None
+                    if isinstance(provider_row.get("parameter"), dict) and provider_row["parameter"].get("interface"):
+                        interface_facts = dispatch_binding.facts(tx, source, provider_row, args.admit_function)
+                    kernel_ir, dispatch_providers = lowered["ir"], []
+                    dispatched = sorted({int(line.split()[3]) for line in lowered["ir"].splitlines()
+                                         if line.split()[:1] == ["dispatch"]})
+                    supplied = {}
+                    for item in args.provider:
+                        key, _, path = item.partition("=")
+                        need(re.fullmatch(r"0|[1-9][0-9]{0,8}", key) and path and int(key) not in supplied,
+                             "malformed or repeated --provider binding: " + item)
+                        supplied[int(key)] = Path(path)
+                    extra = sorted(set(supplied) - set(dispatched))
+                    need(not extra, "--provider %d is not dispatched by the caller" % (extra or [0])[0])
+                    pins = {p["id"]: p for p in ((provider_row.get("parameter") or {}).get("interface") or {})
+                            .get("providers", [])} if isinstance(provider_row.get("parameter"), dict) else {}
+                    slot_of = {v: k for k, v in (((provider_row.get("parameter") or {}).get("interface") or {})
+                                                 .get("slots") or {}).items()} if pins else {}
+                    embedded = ""
+                    for pid in dispatched:
+                        need(pid in pins, "dispatch provider %d is not pinned by the caller's contract" % pid)
+                        need(pid in supplied, "no translation unit supplied for dispatch provider %d" % pid)
+                        pin, where = pins[pid], supplied[pid].resolve(strict=True)
+                        run = subprocess.run(dispatch_binding.provider_command(args, where, pin["function"]),
+                                             capture_output=True, text=True, timeout=7200)
+                        try:
+                            provider_receipt = json.loads(run.stdout.strip().splitlines()[-1])
+                        except (ValueError, IndexError):
+                            need(False, "dispatch provider %d produced no receipt" % pid)
+                        need(run.returncode == 0 and provider_receipt.get("status") == "verified_with_trust",
+                             "dispatch provider %d is not verified in its own translation unit: %s %s" % (
+                                 pid, provider_receipt.get("status"), provider_receipt.get("reason", "")))
+                        try:
+                            checks = dispatch_binding.bind(pin, provider_receipt, interface_facts or {}, lowered["ir"],
+                                                           source, where, tx.profile, slot_of.get(pid))
+                        except dispatch_binding.Refused as refusal:
+                            need(False, str(refusal))
+                        provider_ir = provider_receipt["lowering"]["ir"]
+                        embedded += "provider %d\n%s%send_provider\n" % (pid, provider_ir,
+                                                                          "" if provider_ir.endswith("\n") else "\n")
+                        dispatch_providers.append({
+                            "id": pid, "slot": slot_of.get(pid), "function": pin["function"], "linkage": pin["linkage"],
+                            "source": str(where), "source_sha256": provider_receipt["source_correspondence"]["source_sha256"],
+                            "graph_sha256": provider_receipt["source_correspondence"]["graph_sha256"],
+                            "contracts_sha256": provider_receipt.get("contracts_sha256"),
+                            "effective_contracts_sha256": provider_receipt.get("effective_contracts_sha256"),
+                            "status": provider_receipt["status"], "binding": checks,
+                            "provenance": "the slot's binding to this provider is the E11 entry premise (imported), "
+                                          "not established here; the provider's own verification is mechanically "
+                                          "established in its unit"})
+                    if embedded:
+                        at = kernel_ir.find("\nblock 0\n")
+                        need(at >= 0, "caller graph has no first block")
+                        kernel_ir = kernel_ir[:at + 1] + embedded + kernel_ir[at + 1:]
+                    checked = subprocess.run([args.kernel],input=kernel_ir,text=True,capture_output=True,timeout=30)
                     if checked.returncode == 1:
                         raise Violation(checked.stderr[:500])
                     need(checked.returncode == 0 and checked.stdout == "native-invocation-checked\n",
@@ -472,7 +539,7 @@ def main():
                                                                   record_bytes)
                         except entry_premises.Incomplete as gap:
                             need(False, str(gap))
-                    proof = replay_invocation(args.lean.resolve(),lowered["ir"])
+                    proof = replay_invocation(args.lean.resolve(),kernel_ir)
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
                                   requires=trust_lines + [derived_alignment.premise(b) for b in bindings] +
@@ -519,6 +586,13 @@ def main():
                                      if provider_row["effect"] == "exported_record" else {}),
                                   arithmetic="no_whole_cfg_arithmetic_claim",
                                   production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(supplied_contract))
+                    if interface_facts is not None:
+                        result["interface_binding"] = interface_facts
+                    if dispatch_providers:
+                        result["ensures"] = list(result["ensures"]) + [
+                            "each dispatch is applied through its bound provider's summary, derived from the provider's verified normal returns in its own unit: every normal-return outcome is covered; no termination of the provider, no abnormal exit, and no equality between invocations is claimed or assumed"]
+                        result.update(dispatch_providers=dispatch_providers,
+                                      kernel_graph_sha256=hashlib.sha256(kernel_ir.encode()).hexdigest())
                 elif configured and any(r["function"] == args.admit_function and r["effect"] == "scalar_function"
                                         for r in json.loads(contract_bytes)):
                     from typed_memory_correspondence import check as compare_memory
@@ -656,6 +730,8 @@ def main():
         print(json.dumps({"status":"unsupported","failure":"internal",
                           "reason":f"{type(error).__name__}: {error}"}))
         return 2
+    if EFFECTIVE and isinstance(result, dict):
+        result["effective_contracts_sha256"] = EFFECTIVE[0]
     print(json.dumps(result,sort_keys=True))
     return 0
 

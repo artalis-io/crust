@@ -19,6 +19,7 @@
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/Support/SHA256.h"
 #include "llvm/Support/raw_ostream.h"
+#include <sstream>
 #include <algorithm>
 #include <functional>
 #include <map>
@@ -1073,6 +1074,16 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       std::map<std::string, int64_t> regionSources;  // M5: byte sources with a declared region: id -> ordinal
       std::vector<std::vector<std::string>> sourceRows;  // M5: their declared premises, as graph rows
       bool arith = false;                            // M2c: path arithmetic is available
+      // L3c: the premised interface: the table's extent, and each slot by member declaration id:
+      // (name, configured offset, provider id).
+      bool hasInterface = false;
+      // L3d: the access path's steps (member declaration id, target spelling, explicit designation), its
+      // nullable root, and the path locals by declaration id (their level).
+      std::vector<std::tuple<std::string, std::string, bool>> path;
+      bool pathNullable = false;
+      std::map<std::string, int64_t> pathLocals;
+      int64_t table = 0;
+      std::map<std::string, std::tuple<std::string, int64_t, int64_t>> slots;
       std::vector<int64_t> scalarMembers;  // symbolic scalar entry members (M2b), by ordinal
       std::vector<std::vector<std::string>> relationRows;  // their declared relations, as graph rows
       std::vector<std::vector<std::string>> exitRows;      // M4: declared exit relations, as graph rows
@@ -1086,6 +1097,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         return false;
       }
     } entry;
+    std::function<const std::tuple<std::string, int64_t, int64_t> *(const Value &)> dispatchCall =
+        [](const Value &) -> const std::tuple<std::string, int64_t, int64_t> * { return nullptr; };
+    std::function<std::optional<int64_t>(const Value &)> pathLevel =
+        [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
     std::vector<std::string> formals;
     auto specKeys = [&](const Value &spec) {
       std::set<std::string> keys;
@@ -1152,6 +1167,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("relations");
       presentKeys.erase("exit_relations");
       presentKeys.erase("initialized");
+      presentKeys.erase("interface");
+      presentKeys.erase("path");
       const auto *inputList = O(spec).getArray("inputs");
       const bool scalarResult = is(spec, "result", "scalar");
       need(presentKeys == wantedKeys && O(spec).getInteger("receiver") == 0 &&
@@ -1194,6 +1211,83 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       owned.add(V(KS(*byName[KS(spec, "owned")], "id")));
       auto c = containerLayout(*record, typeName, {descriptorPointer}, owned, false);
       const auto &first = c.every[0];
+      if (const auto *pathSpec = O(spec).getObject("path")) {
+        // L3d (allocator_correspondence): the access path from formal 0 to the receiver.
+        // allocator_correspondence.record_spelled: `struct TAG` by its tag; a typedef through its desugared
+        // spelling (a typedef chain ends in `struct TAG`), or, for an anonymous struct, its direct record type.
+        auto tagged = [&](const std::string &tag) -> const Value * {
+          std::vector<const Value *> found;
+          for (const auto &d : inner(ast))
+            if (is(d, "kind", "RecordDecl") && is(d, "tagUsed", "struct") && GS(d, "name") == tag &&
+                truthyKey(d, "completeDefinition"))
+              found.push_back(&d);
+          return found.size() == 1 ? found[0] : nullptr;
+        };
+        auto recordSpelled = [&](const std::string &t) -> const Value * {
+          if (llvm::StringRef(t).starts_with("struct ")) return tagged(t.substr(7));
+          // C11 admits a repeated typedef of the same type: every declaration must spell the same type.
+          std::vector<const Value *> tds;
+          std::set<std::string> spellings;
+          for (const auto &d : inner(ast))
+            if (is(d, "kind", "TypedefDecl") && GS(d, "name") == t) {
+              tds.push_back(&d);
+              const auto &ty = K(d, "type");
+              spellings.insert(GS(ty, "desugaredQualType").value_or(KS(ty, "qualType")));
+            }
+          if (tds.empty() || spellings.size() != 1) return nullptr;
+          const std::string spelled = *spellings.begin();
+          if (llvm::StringRef(spelled).starts_with("struct ") && tagged(spelled.substr(7))) return tagged(spelled.substr(7));
+          std::set<std::string> ids;
+          for (const auto *td : tds)
+            for (const auto &c2 : innerOr(*td))
+              if (is(c2, "kind", "RecordType")) ids.insert(KS(K(c2, "decl"), "id"));
+          std::vector<const Value *> found;
+          for (const auto &d : inner(ast))
+            if (is(d, "kind", "RecordDecl") && GS(d, "id") && ids.count(*GS(d, "id")) && truthyKey(d, "completeDefinition"))
+              found.push_back(&d);
+          return found.size() == 1 ? found[0] : nullptr;
+        };
+        auto named = [&](const std::string &n) {
+          for (const auto &d : inner(ast))
+            if (is(d, "kind", "TypedefDecl") && GS(d, "name") == n) return n;
+          return "struct " + n;
+        };
+        const std::string rootType = qual(*params[0]);
+        need(llvm::StringRef(rootType).ends_with(" *") && rootType.find("volatile") == std::string::npos &&
+                 rootType.find("const") == std::string::npos,
+             "access path root is not an unqualified record pointer");
+        const Value *current = recordSpelled(rootType.substr(0, rootType.size() - 2));
+        for (const auto &step : *pathSpec->getArray("steps")) {
+          const auto member = KS(step, "member");
+          const Value *f = nullptr;
+          if (current)
+            for (const auto &x : innerOr(*current))
+              if (is(x, "kind", "FieldDecl") && GS(x, "name") == member) f = &x;
+          const std::string t = f ? KS(K(*f, "type"), "qualType") : std::string();
+          need(f && llvm::StringRef(t).ends_with(" *") && t.find("volatile") == std::string::npos &&
+                   !truthyKey(*f, "isBitfield") && !llvm::StringRef(t).ends_with("* const") &&
+                   t.find("(*)") == std::string::npos,
+               "access path member differs from its declaration");
+          const std::string pointee = t.substr(0, t.size() - 2);
+          std::string target;
+          const bool designated = G(step, "designates") != nullptr;
+          if (designated) {
+            need(pointee == "void", "an explicit designation applies to a void * member only");
+            target = named(KS(step, "designates"));
+          } else {
+            need(pointee != "void", "a void * path member needs an explicit designation");
+            target = pointee;
+          }
+          need(target.find("const") == std::string::npos && recordSpelled(target) != nullptr,
+               "access path step does not designate a complete record");
+          entry.path.emplace_back(KS(*f, "id"), target, designated);
+          current = recordSpelled(target);
+        }
+        entry.pathNullable = pathSpec->getBoolean("nullable").value_or(false);
+        need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
+                 std::get<1>(entry.path.back()) == KS(K(*byName[KS(spec, "first_member")], "type"), "qualType"),
+             "formal is not the container's first member at offset 0");
+      } else
       need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
                qual(*params[0]) == KS(K(*byName[KS(spec, "first_member")], "type"), "qualType") + " *",
            "formal is not the container's first member at offset 0");
@@ -1204,9 +1298,163 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       need(c.members[static_cast<size_t>(*di)][0] == V("desc") && qual(*byName[KS(spec, "extent")]) == "size_t",
            "consumed-record member kinds differ from contract");
       const auto receiver = KS(*params[0], "id");
-      // A borrowed receiver may also be left unused, or only discarded by a void cast.
-      need(countUses(body, receiver) == 1 || (borrowing && countUses(body, receiver) == 0),
-           "receiver formal used other than by its downcast");
+      // L3c (allocator_correspondence): the receiver's premised interface. Its base is one complete struct of
+      // function pointers only; the contract binds every member, by name, to a provider id.
+      if (const auto *iface = O(spec).getObject("interface")) {
+        need(true, "interface layout unavailable");
+        const auto &baseType = K(*byName[KS(spec, "first_member")], "type");
+        const std::string plain = GS(baseType, "desugaredQualType").value_or(KS(baseType, "qualType"));
+        need(llvm::StringRef(plain).starts_with("struct ") && plain.find('*') == std::string::npos,
+             "interface base is not a struct");
+        std::vector<const Value *> bases;
+        for (const auto &d : inner(ast))
+          if (is(d, "kind", "RecordDecl") && is(d, "tagUsed", "struct") && GS(d, "name") == plain.substr(7) &&
+              truthyKey(d, "completeDefinition"))
+            bases.push_back(&d);
+        need(bases.size() == 1, "interface base is not uniquely declared");
+        std::vector<const Value *> baseFields;
+        for (const auto &f : innerOr(*bases[0]))
+          if (!is(f, "kind", "FullComment")) baseFields.push_back(&f);
+        const auto *slotMap = iface->getObject("slots");
+        bool fp = !baseFields.empty() && slotMap;
+        std::set<std::string> names, declared;
+        for (const auto *f : baseFields) {
+          fp = fp && is(*f, "kind", "FieldDecl") && GS(*f, "name") && !GS(*f, "name")->empty() &&
+               !truthyKey(*f, "isBitfield") &&
+               GS(K(*f, "type"), "desugaredQualType").value_or(qual(*f)).find("(*)(") != std::string::npos;
+          if (const auto nm = GS(*f, "name")) names.insert(*nm);
+        }
+        if (slotMap)
+          for (const auto &kv : *slotMap) declared.insert(kv.first.str());
+        need(fp && names == declared, "interface slots differ from the base's function-pointer members");
+        entry.hasInterface = true;
+        entry.table = containerSize(*bases[0], KS(baseType, "qualType"));
+        for (const auto *f : baseFields)
+          entry.slots[KS(*f, "id")] = {KS(*f, "name"),
+                                       offsetOf(recordOf(*record), typeName, KS(spec, "first_member") + "." + KS(*f, "name")),
+                                       *slotMap->getInteger(KS(*f, "name"))};
+      }
+      // L3d (allocator_correspondence.path_level): the access-path level an expression's value designates.
+      pathLevel = [&, receiver](const Value &x0) -> std::optional<int64_t> {
+        const Value *x = &x0;
+        while (is(*x, "kind", "ParenExpr")) x = &innerOr(*x)[0];
+        if (!is(*x, "kind", "ImplicitCastExpr") || innerOr(*x).size() != 1) return std::nullopt;
+        const Value *sub = &innerOr(*x)[0];
+        while (is(*sub, "kind", "ParenExpr")) sub = &innerOr(*sub)[0];
+        const auto steps = static_cast<int64_t>(entry.path.size());
+        if (is(*x, "castKind", "BitCast")) {
+          if (!is(*sub, "kind", "ImplicitCastExpr") || !is(*sub, "castKind", "LValueToRValue")) return std::nullopt;
+          const auto &m = innerOr(*sub)[0];
+          if (!is(m, "kind", "MemberExpr") || !truthyKey(m, "isArrow")) return std::nullopt;
+          const auto k = pathLevel(innerOr(m)[0]);
+          if (!k || *k >= steps || GS(m, "referencedMemberDecl") != std::get<0>(entry.path[*k]) ||
+              !std::get<2>(entry.path[*k]) || qual(*x) != std::get<1>(entry.path[*k]) + " *")
+            return std::nullopt;
+          return *k + 1;
+        }
+        if (!is(*x, "castKind", "LValueToRValue")) return std::nullopt;
+        if (is(*sub, "kind", "DeclRefExpr")) {
+          const auto d = G(*sub, "referencedDecl") ? GS(K(*sub, "referencedDecl"), "id") : std::nullopt;
+          if (d && *d == receiver) return 0;
+          if (d && entry.pathLocals.count(*d)) return entry.pathLocals.at(*d);
+          return std::nullopt;
+        }
+        if (is(*sub, "kind", "MemberExpr") && truthyKey(*sub, "isArrow")) {
+          const auto k = pathLevel(innerOr(*sub)[0]);
+          if (!k || *k >= steps || GS(*sub, "referencedMemberDecl") != std::get<0>(entry.path[*k]) ||
+              std::get<2>(entry.path[*k]))
+            return std::nullopt;
+          return *k + 1;
+        }
+        return std::nullopt;
+      };
+      auto recvLoad = [&, receiver](const Value &x) {
+        if (!entry.path.empty()) return pathLevel(x) == std::optional<int64_t>(static_cast<int64_t>(entry.path.size()));
+        const auto &in = innerOr(x);
+        return is(x, "kind", "ImplicitCastExpr") && is(x, "castKind", "LValueToRValue") && in.size() == 1 &&
+               is(in[0], "kind", "DeclRefExpr") && G(in[0], "referencedDecl") &&
+               GS(K(in[0], "referencedDecl"), "id") == receiver;
+      };
+      // `R->f(R, …)`: no direct callee; the callee the receiver formal's own slot, read through an arrow;
+      // the first argument the receiver formal.
+      dispatchCall = [&, recvLoad](const Value &n) -> const std::tuple<std::string, int64_t, int64_t> * {
+        if (!is(n, "kind", "CallExpr") || innerOr(n).size() < 2) return nullptr;
+        const auto &callee = innerOr(n)[0];
+        const bool load = is(callee, "kind", "ImplicitCastExpr") && is(callee, "castKind", "LValueToRValue") &&
+                          innerOr(callee).size() == 1;
+        if (!load) return nullptr;
+        const auto &m = innerOr(callee)[0];
+        if (!is(m, "kind", "MemberExpr") || !truthyKey(m, "isArrow") || innerOr(m).empty() || !recvLoad(innerOr(m)[0]) ||
+            !recvLoad(innerOr(n)[1]))
+          return nullptr;
+        const auto member = GS(m, "referencedMemberDecl");
+        need(entry.hasInterface && member && entry.slots.count(*member),
+             "unsupported indirect call: the callee must be the receiver's own interface slot");
+        return &entry.slots.at(*member);
+      };
+      std::function<int64_t(const Value &)> dispatches = [&](const Value &x) -> int64_t {
+        int64_t n = dispatchCall(x) != nullptr;
+        for (const auto &c : innerOr(x)) n += dispatches(c);
+        return n;
+      };
+      int64_t dispatchUses = 0;
+      if (!entry.path.empty()) {
+        // L3d: the path's locals, in declaration order (each a single-assignment local of the path type).
+        const auto &firstType = KS(K(*byName[KS(spec, "first_member")], "type"), "qualType");
+        std::function<void(const Value &)> declare = [&](const Value &n) {
+          if (is(n, "kind", "DeclStmt") && innerOr(n).size() == 1) {
+            const auto &v = innerOr(n)[0];
+            if (is(v, "kind", "VarDecl") && G(v, "init") && !truthyKey(v, "storageClass")) {
+              const auto k = pathLevel(innerOr(v)[0]);
+              if (k && *k > 0) {
+                const auto want = (*k == static_cast<int64_t>(entry.path.size()) ? firstType
+                                                                                 : std::get<1>(entry.path[*k - 1])) + " *";
+                need(qual(v) == want, "an access-path local's type differs from the path's");
+                entry.pathLocals[KS(v, "id")] = *k;
+              }
+            }
+          }
+          for (const auto &c2 : innerOr(n)) declare(c2);
+        };
+        declare(body);
+        std::function<int64_t(const Value &)> pathRefs = [&](const Value &n) -> int64_t {
+          int64_t here = 0;
+          if (is(n, "kind", "DeclRefExpr") && G(n, "referencedDecl")) {
+            const auto d = GS(K(n, "referencedDecl"), "id");
+            here = d && (*d == receiver || entry.pathLocals.count(*d));
+          }
+          for (const auto &c2 : innerOr(n)) here += pathRefs(c2);
+          return here;
+        };
+        std::function<int64_t(const Value &)> tests = [&](const Value &n) -> int64_t {
+          if (is(n, "kind", "IfStmt")) {
+            const auto &cond = innerOr(n)[0];
+            const auto &t = strip(cond);
+            const bool negated = kindOf(t) == "UnaryOperator" && KS(t, "opcode") == "!";
+            const auto &operand = negated ? strip(child(t)) : t;
+            int64_t here = recvLoad(operand) || recvLoad(cond) ||
+                           (kindOf(cond) == "UnaryOperator" && KS(cond, "opcode") == "!" && recvLoad(child(cond)));
+            const auto &in = innerOr(n);
+            for (size_t j = 1; j < in.size(); ++j) here += tests(in[j]);
+            return here;
+          }
+          int64_t here = 0;
+          for (const auto &c2 : innerOr(n)) here += tests(c2);
+          return here;
+        };
+        dispatchUses = 2 * dispatches(body);
+        // Every read of the path is a path local's initializer, a null test of the receiver, or a dispatch's
+        // slot read or first argument: no write, address, cast or other use of any path object.
+        need(pathRefs(body) == static_cast<int64_t>(entry.pathLocals.size()) + tests(body) + dispatchUses,
+             "access path used other than by its admitted reads");
+        dispatchUses = countUses(body, receiver);
+      } else {
+        dispatchUses = 2 * dispatches(body);
+        // A borrowed receiver may also be left unused, or only discarded by a void cast; each dispatch
+        // through it uses it twice (its slot read and its first argument).
+        need(countUses(body, receiver) - dispatchUses == 1 || (borrowing && countUses(body, receiver) == dispatchUses),
+             "receiver formal used other than by its downcast");
+      }
       // An unnamed borrowed receiver: the body never downcasts it, so the premised child
       // state is chosen at entry (as the graph side does), not at the downcast.
       std::function<int64_t(const Value &)> discardedUses = [&](const Value &x) -> int64_t {
@@ -1215,7 +1463,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         for (const auto &c : innerOr(x)) n += discardedUses(c);
         return n;
       };
-      entry.unnamed = borrowing && countUses(body, receiver) == discardedUses(body);
+      entry.unnamed = borrowing && countUses(body, receiver) == discardedUses(body) + dispatchUses;
       if (!entry.inputs.empty()) {
         // A declared formal may only be discarded by a void cast.
         bool discardedOnly = true;
@@ -1242,7 +1490,22 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             for (const auto &c : innerOr(x)) n += copySources(c);
             return n;
           };
-          discardedOnly = discardedOnly && countUses(body, decl) == discards(body) + copySources(body);
+          // L3c: also a dispatch argument, unchanged.
+          std::function<int64_t(const Value &)> dispatchSources = [&](const Value &x) -> int64_t {
+            if (dispatchCall(x)) {
+              int64_t n = 0;
+              const auto &in = inner(x);
+              for (size_t i = 2; i < in.size(); ++i) {
+                const auto &a = strip(in[i], {"LValueToRValue"});
+                n += kindOf(a) == "DeclRefExpr" && G(a, "referencedDecl") && GS(K(a, "referencedDecl"), "id") == decl;
+              }
+              return n;
+            }
+            int64_t n = 0;
+            for (const auto &c : innerOr(x)) n += dispatchSources(c);
+            return n;
+          };
+          discardedOnly = discardedOnly && countUses(body, decl) == discards(body) + copySources(body) + dispatchSources(body);
         }
         need(discardedOnly, "provider formal outside its admitted use");
       }
@@ -1551,6 +1814,12 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       VMap pointerAliases;
       std::vector<std::string> entryChild;
       VSet values, validated;
+      if (provider && !entry.path.empty() && entry.pathNullable) {
+        const auto rootLive = next();  // L3d: the root's alternative (null or live), chosen at entry
+        if (!rootLive) throw MoreChoices{};
+        live.set(V{V("receiver")}, V(*rootLive));
+      } else if (provider && !entry.path.empty())
+        live.set(V{V("receiver")}, V(true));
       if (provider && entry.unnamed && truthyKey(*entry.spec, "nullable") && !next())
         throw MoreChoices{};  // the premised child state of an unnamed borrowed receiver
 
@@ -1895,6 +2164,60 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         shape = var;
       };
 
+      // L3c (allocator_correspondence.dispatch_test): `R->f(R, …) OP K`, or its negation, K an int literal.
+      struct DispatchTest {
+        const Value *call, *cmp;
+        const std::tuple<std::string, int64_t, int64_t> *slot;
+        std::string op;
+        int64_t value;
+        bool neg;
+      };
+      auto dispatchTest = [&](const Value &t) -> std::optional<DispatchTest> {
+        const auto &t0 = strip(t);
+        const bool neg = kindOf(t0) == "UnaryOperator" && KS(t0, "opcode") == "!";
+        const auto &cmp = neg ? strip(child(t0)) : t0;
+        if (kindOf(cmp) != "BinaryOperator" || !comparisons.count(KS(cmp, "opcode"))) return std::nullopt;
+        const auto &operands = inner(cmp);
+        if (operands.size() != 2) structural();
+        const auto &call = strip(operands[0]);
+        const auto *slot = dispatchCall(call);
+        if (!slot) return std::nullopt;
+        const auto &rhs = strip(operands[1]);
+        const bool minus = kindOf(rhs) == "UnaryOperator" && KS(rhs, "opcode") == "-";
+        const auto &literal = minus ? strip(child(rhs)) : rhs;
+        need(qual(call) == "int" && kindOf(literal) == "IntegerLiteral",
+             "unsupported dispatch result use: an int result compared with an int literal");
+        const int64_t k = pyint(K(literal, "value"));
+        return DispatchTest{&call, &cmp, slot, comparisons.at(KS(cmp, "opcode")), minus ? -k : k, neg};
+      };
+      // The slot's configured offset, its provider, the arguments after the receiver (a byte-source formal
+      // by ordinal, or a size_t value), the result test, the site.
+      auto dispatchEvent = [&](const Value &call, const std::tuple<std::string, int64_t, int64_t> &slot, V test,
+                               int64_t at) {
+        std::vector<V> args;
+        const auto &in = inner(call);
+        for (size_t i = 2; i < in.size(); ++i) {
+          const auto &d = strip(in[i], {"LValueToRValue"});
+          std::optional<int64_t> ordinal;
+          if (const auto *list = O(*entry.spec).getArray("inputs"))
+            for (const auto &x : *list)
+              if (!ordinal && is(x, "kind", "byte_source") && kindOf(d) == "DeclRefExpr" && G(d, "referencedDecl") &&
+                  KS(*params[static_cast<size_t>(*K(x, "parameter").getAsInteger())], "id") ==
+                      GS(K(d, "referencedDecl"), "id"))
+                ordinal = *K(x, "parameter").getAsInteger();
+          if (ordinal) {
+            args.push_back(V{V("s"), V(*ordinal)});
+            continue;
+          }
+          need(entry.arith, "unsupported dispatch argument: a byte-source formal or a size_t value");
+          macroSites = true;
+          const V value = pvalue(in[i]);
+          macroSites = false;
+          need(value[0] == V("v"), "unsupported dispatch argument: a byte-source formal or a size_t value");
+          args.push_back(value);
+        }
+        events.push_back(V{V("dispatch"), V(std::get<1>(slot)), V(std::get<2>(slot)), V::list(args), test, V(at)});
+      };
       std::function<bool(const Value &)> visit = [&](const Value &n) -> bool {
         const auto k = kindOf(n);
         if (k == "CompoundStmt") {
@@ -1916,6 +2239,25 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         if (factory && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid")) {
           need(entry.discarded.contains(V(ref(child(n)))), "discard of an undeclared formal");
           return false;
+        }
+        if (provider && k == "CallExpr") {
+          if (const auto *slot = dispatchCall(n)) {
+            dispatchEvent(n, *slot, V(), siteLine(n));
+            return false;
+          }
+        }
+        if (provider && k == "IfStmt") {
+          const auto &in = inner(n);
+          if (in.size() < 2) structural();
+          if (auto dt = dispatchTest(in[0])) {
+            dispatchEvent(*dt->call, *dt->slot, V{V(dt->op), V(dt->value)}, siteLine(*dt->cmp));
+            auto ok = next();
+            if (!ok) throw MoreChoices{};
+            if (*ok != dt->neg) return visit(in[1]);
+            for (size_t j = 2; j < in.size(); ++j)
+              if (visit(in[j])) return true;
+            return false;
+          }
         }
         if ((factory || (provider && entry.arith)) && k == "IfStmt") {
           const auto &in = inner(n);
@@ -1947,6 +2289,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         }
         if (k == "DeclStmt") {
           const auto &v = child(n);
+          if (provider && !entry.path.empty() && GS(v, "id") && entry.pathLocals.count(*GS(v, "id")))
+            return false;  // L3d: a path local names a path prefix's value: no operation
           if (provider && entry.arith && kindOf(v) == "VarDecl" && !truthyKey(v, "storageClass") && !G(v, "init") &&
               sized(v)) {
             // M2d: `size_t x;` an unassigned local (a read before assignment is CR001).
@@ -2280,6 +2624,16 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           const auto &test = in[0];
           const bool neg = kindOf(test) == "UnaryOperator" && KS(test, "opcode") == "!";
           const auto &operand_ = neg ? child(test) : test;
+          if (provider && !entry.path.empty() &&
+              pathLevel(operand_) == std::optional<int64_t>(static_cast<int64_t>(entry.path.size()))) {
+            // L3d: the actual null test of the receiver path selects the root's alternative.
+            events.push_back(V{V("test"), V{V("receiver")}, V(line(test))});
+            const auto *l = live.find(V{V("receiver")});
+            if ((l && l->truthy()) != neg) return visit(in[1]);
+            for (size_t j = 2; j < in.size(); ++j)
+              if (visit(in[j])) return true;
+            return false;
+          }
           V var = owned(operand_);
           if (var.isNull()) var = V(ref(operand_));
           need(owners.contains(var), "branch does not test an acquired pointer");
@@ -2440,6 +2794,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       for (const auto &h : headers)
         ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])) ||
                     (borrowing && h == std::vector<std::string>{"receiver", mode}) ||
+                    (provider && entry.hasInterface && (h[0] == "interface_table" || h[0] == "entry_interface")) ||
+                    (provider && !entry.path.empty() && h == std::vector<std::string>{"entry_root_nullable"}) ||
                     (provider && (h[0] == "provider_input" || h[0] == "entry_scalar" || h[0] == "entry_relation" ||
                                   h[0] == "path_facts" || h[0] == "input_value" || h[0] == "exit_relation" ||
                                   h[0] == "entry_initialized" || h[0] == "resize_preserves_prefix" ||
@@ -2495,6 +2851,26 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         for (const auto &h : headers)
           if (h[0] == "source_region" || h[0] == "source_disjoint" || h[0] == "source_unshared") sourceRows.push_back(h);
         ok = ok && sourceRows == entry.sourceRows;
+      }
+      // L3c: the interface table and the premised interface, exactly as configured and declared.
+      if (provider) {
+        std::vector<std::vector<std::string>> rows, wanted;
+        for (const auto &h : headers)
+          if (h[0] == "interface_table" || h[0] == "entry_interface") rows.push_back(h);
+        if (entry.hasInterface) {
+          std::vector<std::pair<int64_t, int64_t>> bySlot;
+          for (const auto &[id, x] : entry.slots) bySlot.emplace_back(std::get<1>(x), std::get<2>(x));
+          std::stable_sort(bySlot.begin(), bySlot.end(),
+                           [](const auto &a, const auto &b) { return a.first < b.first; });
+          std::vector<std::string> row{"entry_interface"};
+          for (const auto &[o, id] : bySlot) row.push_back(std::to_string(o) + ":" + std::to_string(id));
+          wanted = {{"interface_table", "0", std::to_string(entry.table)}, row};
+        }
+        ok = ok && rows == wanted;
+        // L3d: declared exactly when the contract's access path is nullable.
+        size_t nullableRows = 0;
+        for (const auto &h : headers) nullableRows += !h.empty() && h[0] == "entry_root_nullable";
+        ok = ok && nullableRows == (!entry.path.empty() && entry.pathNullable ? 1u : 0u);
       }
       // M4 (R5): declared exactly when the program resizes through an interface that preserves the prefix.
       {
@@ -2627,9 +3003,19 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       VMap defs, live, loans;
       produced = VSet{};
       size_t pc = 0;
+      std::vector<std::string> current;  // L3c: the receiver's current scalar symbols
+      std::set<std::string> seenSymbols;
+      for (const auto &h : headers)
+        if (h.size() >= 3 && h[0] == "entry_scalar") current.push_back(h[2]);
+      seenSymbols.insert(current.begin(), current.end());  // a fresh symbol is none of the entry's
       if (provider) {
         const std::optional<std::string> childSlot =
             ownedRows.size() ? std::optional<std::string>(ownedRows.items[0].first.s) : std::nullopt;
+        if (!entry.path.empty()) {  // L3d: the root's alternative, chosen at entry (as on the source side)
+          const auto rootLive = entry.pathNullable ? next() : std::optional<bool>(true);
+          need(rootLive.has_value() && !storage.empty(), "graph entry root differs from the contract");
+          live.set(V(hw(storage[0], 1)), V(*rootLive));
+        }
         std::optional<bool> ok = truthyKey(*entry.spec, "nullable") ? next() : std::optional<bool>(true);
         need(childSlot.has_value() && ok.has_value(), "graph entry child differs from the contract");
         live.set(V(*childSlot), V(*ok));
@@ -2642,6 +3028,53 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           std::vector<std::string> w = ops[j];
           if (w.empty()) structural();
           const auto op = w[0];
+          if (op == "dispatch" && provider) {
+            // L3c: dispatch SLOT RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO
+            need(j == ops.size() - 1 && w.size() == 11, "malformed dispatch");
+            auto split = [](const std::string &x) {
+              std::vector<std::string> out;
+              if (x == "-") return out;
+              std::istringstream in(x);
+              for (std::string item; std::getline(in, item, ',');) out.push_back(item);
+              return out;
+            };
+            const auto cur = split(w[5]), fresh = split(w[6]);
+            bool ok = !storage.empty() && w[2] == hw(storage[0], 1) && cur == current && fresh.size() == current.size() &&
+                      std::set<std::string>(fresh.begin(), fresh.end()).size() == fresh.size();
+            for (const auto &x : fresh)
+              ok = ok && kinds.contains(V(x)) && kinds.at(V(x)) == V("symbol") && !seenSymbols.count(x) &&
+                   !extents.contains(V(x));
+            need(ok, "dispatch receiver or symbols differ from the entry");
+            seenSymbols.insert(fresh.begin(), fresh.end());
+            current = fresh;
+            std::vector<V> gargs;
+            for (const auto &x : split(w[4])) {
+              const auto colon = x.find(':');
+              if (colon == std::string::npos) structural();
+              const auto k_ = x.substr(0, colon), v_ = x.substr(colon + 1);
+              gargs.push_back(k_ == "s" ? V{V("s"), pyintV(v_)} : V{V("v"), V(v_)});
+            }
+            V gtest;
+            std::string target;
+            if (w[7] == "none") {
+              need(w[9] == w[10], "a dispatch statement has one successor");
+              target = w[9];
+            } else {
+              const auto colon = w[7].find(':');
+              if (colon == std::string::npos) structural();
+              auto ok2 = next();
+              need(ok2.has_value(), "graph dispatch tests differ from source");
+              gtest = V{V(w[7].substr(0, colon)), pyintV(w[7].substr(colon + 1))};
+              target = *ok2 ? w[9] : w[10];
+            }
+            events.push_back(V{V("dispatch"), pyintV(w[1]), pyintV(w[3]), V::list(gargs), gtest,
+                               pyintV(llvm::StringRef(w[8]).substr(1))});
+            const auto t = pyintStr(target);
+            need(static_cast<int64_t>(pc) < t && t < static_cast<int64_t>(blocks.size()), "unsupported control edge");
+            pc = static_cast<size_t>(t);
+            transferred = true;
+            break;
+          }
           if (op == "try_alloc_sized" || op == "present" || op == "edges" || op == "query" || op == "compare_branch") {
             need(j == ops.size() - 1, "misplaced control transfer");
             std::string target;
@@ -3003,6 +3436,15 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         } else if (kind == "vload") {
           need(bind(s[1], g[1], "owner").truthy() && s[2] == g[2] && bind(s[3], g[3], "extent").truthy() && s[4] == g[4],
                "value member load differs");
+        } else if (kind == "dispatch") {
+          bool ok = s[3].l.size() == g[3].l.size();
+          for (size_t k2 = 0; ok && k2 < s[3].l.size(); ++k2) {
+            const V &x = s[3].l[k2], &y = g[3].l[k2];
+            ok = x[0] == y[0] && (x[0] == V("s") ? x == y : bind(x[1], y[1], "extent").truthy());
+          }
+          need(ok, "dispatch argument differs");
+          need(s[1] == g[1] && s[2] == g[2] && s[4] == g[4] && s[5] == g[5],
+               "dispatch slot, provider, result test or site differs");
         } else if (kind == "bytecopy") {
           for (int k2 = 2; k2 <= 3; ++k2) {
             const V &x = s[k2], &y = g[k2];
@@ -3042,6 +3484,11 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             for (size_t k2 = 1; k2 < std::min<size_t>(6, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
           else if (w[0] == "copy_bytes")
             for (size_t k2 = 1; k2 < std::min<size_t>(5, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
+          else if (w[0] == "dispatch" && w.size() > 4 && w[4] != "-") {
+            std::istringstream in(w[4]);
+            for (std::string item; std::getline(in, item, ',');)
+              if (llvm::StringRef(item).starts_with("v:")) ok = ok && binding.hasValue(V(item.substr(2)));
+          }
         }
       need(ok, "graph uses a slot with no source operand");
     }
@@ -3128,7 +3575,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     std::string checked;
     if (provider)
       checked += std::string(downcasts.size() ? "downcast to the container's first member, "
-                                              : "the receiver formal only discarded or unused, ") +
+                             : !entry.path.empty() ? "the receiver reached by its access path, read only, "
+                                                   : "the receiver formal only discarded or unused, ") +
                  "entry declarations against the contract and layout, ";
     if (factory)
       checked += "first-member result, exit declarations against the contract and layout, discarded formals, "
@@ -3403,6 +3851,61 @@ Outcome Session::Impl::composition(const Object &pRow, const std::string &pGraph
   return outcome;
 }
 
+// L3d (entry_premises.path_rows): (key, text) of the imported-interface provenance (E12) and of the access path's
+// premises: one row per dereference (P0..Pn+1), and the separate identity, non-interference and temporal rows.
+std::vector<std::pair<std::string, std::string>> pathRows(const Object &e, const std::string &formal) {
+  std::vector<std::pair<std::string, std::string>> rows;
+  const auto *iface = e.getObject("interface");
+  if (const auto factory = iface ? iface->getString("factory") : std::nullopt) {
+    const std::string f = factory->str();
+    rows.push_back({"E12 factory=" + f,
+                    "E12 interface provenance: the interface of E11 is the one the factory " + f + " exported for R's "
+                    "lifetime, imported as a premise; neither that export nor the binding of a slot to its provider is "
+                    "established here (see the bound providers)"});
+  }
+  const auto *path = e.getObject("path");
+  const auto *steps = path ? path->getArray("steps") : nullptr;
+  if (!steps) return rows;
+  rows.push_back({"P0 root", "P0 path root: formal " + formal + " is non-null and designates a live, readable object of "
+                             "its declared type throughout the call; a trusted caller premise, not established here"});
+  size_t k = 0;
+  for (const auto &step : *steps) {
+    ++k;
+    const auto *o = step.getAsObject();
+    const std::string m = o && o->getString("member") ? o->getString("member")->str() : std::string();
+    const auto d = o ? o->getString("designates") : std::nullopt;
+    rows.push_back({"P" + std::to_string(k) + " member=" + m + (d ? " designates=" + d->str() : std::string()),
+                    "P" + std::to_string(k) + " path step: the object the previous step designates has member " + m +
+                        ", initialized and readable at entry and written by no one during the call (stable); its value "
+                        "designates a live, readable " +
+                        (d ? d->str() + " object: the contract's explicit designation of the void * value, not inferred "
+                                        "from the conversion"
+                           : std::string("object of the member's declared pointee type")) +
+                        "; a trusted premise, not established here"});
+  }
+  const bool nullable = path->getBoolean("nullable").value_or(false);
+  const auto n = std::to_string(steps->size() + 1);
+  rows.push_back({"P" + n + " receiver nullable=" + (nullable ? "1" : "0"),
+                  "P" + n + " receiver: the last step's value is " + (nullable ? "either null or " : "") +
+                      "the address of R's first member, R the record of E1" +
+                      (nullable ? "; the null alternative premises nothing and establishes nothing: the actual null test "
+                                  "selects it, and no dereference or dispatch is admitted on it"
+                                : "")});
+  rows.push_back({"I1 identity",
+                  "I1 receiver identity: every read of the path in the call reads the same storage with no intervening "
+                  "write in the function (checked in the source by both correspondence checkers) and, by the stability "
+                  "of P1-P" + std::to_string(steps->size()) +
+                      ", yields the same value; structural equality of the expressions alone is not relied on"});
+  rows.push_back({"N1 interference",
+                  "N1 non-interference: no other agent reads or writes R, its owned child or any object on the access "
+                  "path during the call; a trusted premise, separate from E3's permission and from T1"});
+  rows.push_back({"T1 temporal",
+                  "T1 temporal authority: R is not destroyed, and its interface not replaced, before the call returns; "
+                  "the lifecycle that installs and clears the receiver is premised, not established; a trusted premise, "
+                  "separate from E3 and N1"});
+  return rows;
+}
+
 Premises Session::premises(const std::string &function, const std::vector<std::string> &trust, const Object &entry,
                           int64_t recordBytes) {
   // formals = names of the selected definition's parameters (check.py:432-437)
@@ -3485,6 +3988,18 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
   for (const auto &r : relations) expected.insert(head + "E9 " + relationKey(r));
   const std::string initialized = e.getString("initialized").value_or("").str();  // M4: E10
   if (!initialized.empty()) expected.insert(head + "E10 initialized=" + initialized);
+  // L3c: E11, the receiver's premised interface, slots by name.
+  std::vector<std::pair<std::string, int64_t>> slots;
+  if (const auto *iface = e.getObject("interface"))
+    if (const auto *map = iface->getObject("slots"))
+      for (const auto &kv : *map) slots.emplace_back(kv.first.str(), kv.second.getAsInteger().value_or(-1));
+  std::sort(slots.begin(), slots.end());
+  if (!slots.empty()) {
+    std::string key;
+    for (const auto &[name, id] : slots) key += (key.empty() ? "" : ",") + name + ":" + std::to_string(id);
+    expected.insert(head + "E11 interface=" + key);
+  }
+  for (const auto &[key, text] : pathRows(e, formal)) expected.insert(head + key);  // L3d
   std::set<std::string> reported;
   for (const auto &t : trust)
     if (t.find("=" + prefix) != std::string::npos) reported.insert(t);
@@ -3559,6 +4074,15 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
                     " bytes of C are initialized (R->" + initialized + "'s entry value); a trusted entry premise, not "
                     "established here; at every normal return the same bound over the current values is an exit "
                     "obligation, checked (see the guarantees)");
+  if (!slots.empty()) {
+    std::string text;
+    for (const auto &[name, id] : slots) text += (text.empty() ? "" : ", ") + std::string("slot ") + name + " bound to provider " + std::to_string(id);
+    lines.push_back(head + "E11 interface: R->" + s("first_member") + "'s function-pointer table carries the interface (" +
+                    text + "); a trusted entry premise (the factory's established binding, carried by contract closure, "
+                    "or imported), not established here; it grants no ownership, loan or dispatch authority, which E3 "
+                    "and each call's admission state separately");
+  }
+  for (const auto &[key, text] : pathRows(e, formal)) lines.push_back(head + text);  // L3d
   // entry_premises.missing: every element the frozen contract requires is stated.
   {
     std::map<std::string, std::string> fill{{"container", s("container")}, {"first_member", s("first_member")},

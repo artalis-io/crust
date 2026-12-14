@@ -40,6 +40,7 @@
 #include "llvm/Support/Chrono.h"
 #include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/Path.h"
+#include "llvm/Support/Program.h"
 #include "llvm/TargetParser/Host.h"
 #include <chrono>
 #include <dlfcn.h>
@@ -236,6 +237,66 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
     const auto s = v->getAsString();
     if (!s || std::find(scalars.begin(), scalars.end(), s->str()) == scalars.end()) return false;
   }
+  // L3c (function_effects.entry_scalars_valid): {"slots": {FIELD: PROVIDER}}, distinct non-negative ids.
+  if (const auto *v = entry.get("interface")) {
+    const auto *iface = v->getAsObject();
+    const auto *slots = iface ? iface->getObject("slots") : nullptr;
+    auto keys = iface ? keysOf(*iface) : std::set<std::string>{};
+    keys.erase("providers");
+    if (iface && iface->get("factory")) {  // L3d: the exporting factory (imported provenance)
+      static const std::regex factory("[A-Za-z_]\\w*");
+      const auto f = iface->getString("factory");
+      if (!f || !std::regex_match(f->str(), factory)) return false;
+      keys.erase("factory");
+    }
+    if (!iface || keys != std::set<std::string>{"slots"} || !slots || slots->empty()) return false;
+    std::set<int64_t> ids;
+    for (const auto &kv : *slots) {
+      const auto id = kv.second.getAsInteger();
+      if (kv.first.str().empty() || !isInt(&kv.second) || !id || *id < 0 || !ids.insert(*id).second) return false;
+    }
+    // Each dispatched provider pinned to its exact qualified evidence (function_effects.entry_scalars_valid).
+    if (const auto *v = iface->get("providers")) {
+      const auto *pins = v->getAsArray();
+      if (!pins) return false;
+      static const std::regex hex("[0-9a-f]{64}"), name("[A-Za-z_]\\w*");
+      std::set<int64_t> pinned;
+      for (const auto &p : *pins) {
+        const auto *q = p.getAsObject();
+        if (!q || keysOf(*q) != std::set<std::string>{"id", "function", "linkage", "source_sha256", "graph_sha256",
+                                                      "contract_sha256"})
+          return false;
+        const auto id = q->getInteger("id");
+        const auto f = q->getString("function"), l = q->getString("linkage"), s = q->getString("source_sha256"),
+                   g = q->getString("graph_sha256"), c = q->getString("contract_sha256");
+        if (!isInt(q->get("id")) || !id || !ids.count(*id) || !pinned.insert(*id).second || !f || !l || !s || !g ||
+            !std::regex_match(f->str(), name) || (*l != "internal" && *l != "external") ||
+            !std::regex_match(s->str(), hex) || !std::regex_match(g->str(), hex) || !c ||
+            !std::regex_match(c->str(), hex))
+          return false;
+      }
+    }
+  }
+  // L3d (function_effects.entry_scalars_valid): a receiver reached by a stable read-only access path.
+  if (const auto *v = entry.get("path")) {
+    const auto *path = v->getAsObject();
+    const auto *steps = path ? path->getArray("steps") : nullptr;
+    if (!path || keysOf(*path) != std::set<std::string>{"steps", "nullable"} || !path->getBoolean("nullable") ||
+        !steps || steps->empty() || steps->size() > 8)
+      return false;
+    static const std::regex name("[A-Za-z_]\\w*");
+    for (size_t k = 0; k < steps->size(); ++k) {
+      const auto *x = (*steps)[k].getAsObject();
+      auto keys = x ? keysOf(*x) : std::set<std::string>{};
+      const auto m = x ? x->getString("member") : std::nullopt;
+      const auto d = x ? x->getString("designates") : std::nullopt;
+      if (x && x->get("designates")) {
+        if (!d || !std::regex_match(d->str(), name) || k + 1 == steps->size()) return false;
+        keys.erase("designates");
+      }
+      if (keys != std::set<std::string>{"member"} || !m || !std::regex_match(m->str(), name)) return false;
+    }
+  }
   return true;
 }
 
@@ -262,6 +323,8 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     entryKeys.erase("relations");
     entryKeys.erase("exit_relations");
     entryKeys.erase("initialized");
+    entryKeys.erase("interface");
+    entryKeys.erase("path");
     bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
                                                           "alignment", "nullable"} &&
               (entry->get("scalars") || (!entry->get("relations") && !entry->get("exit_relations") &&
@@ -886,6 +949,7 @@ struct Options {
   std::string contracts, source;
   std::vector<std::string> includes, defines, systems, cflags;
   std::optional<std::string> target;
+  std::map<int64_t, std::string> providers;  // L3c: dispatch provider id -> its own translation unit
 };
 
 std::optional<Refusal> parseOptions(int argc, char **argv, bool compose, Options &o) {
@@ -909,6 +973,15 @@ std::optional<Refusal> parseOptions(int argc, char **argv, bool compose, Options
     else if (a == "--correspondence-trace" && o.tracePath.empty()) { v = value(); if (v) o.tracePath = *v; }
     else if (a == "--graph" && o.graphPath.empty()) { v = value(); if (v) o.graphPath = *v; }
     else if (a == "--alignment-binding" && o.bindingPath.empty()) { v = value(); if (v) o.bindingPath = *v; }
+    else if (a == "--provider" && !compose) {
+      // L3c: --provider ID=PATH, the translation unit that defines dispatch provider ID.
+      v = value();
+      static const std::regex binding("(0|[1-9][0-9]{0,8})=(.+)");
+      std::smatch m;
+      if (v && (!std::regex_match(*v, m, binding) || o.providers.count(std::stoll(m[1].str()))))
+        return Refusal{"malformed or repeated --provider binding: " + *v, "configuration"};
+      if (v) o.providers[std::stoll(m[1].str())] = m[2].str();
+    }
     else if (i == argc - 1 && !a.empty() && a[0] != '-') { o.source = a; continue; }
     else return Refusal{"unrecognized or repeated argument: " + a, "configuration"};
     if (!v) return Refusal{"missing value for " + a, "configuration"};
@@ -946,8 +1019,80 @@ void fixEnvironment() {
   setenv("LC_ALL", "C", 1);
 }
 
+// L3c: the facts the bounded cross-TU binding compares, from this unit's own AST: where the container and its
+// interface base are declared (file and content digest), each interface slot's canonical type and calling
+// convention, and the selected function's definition (canonical type, convention, linkage, file).
+llvm::json::Object interfaceEvidence(ASTContext &ctx, const llvm::json::Object &row, const std::string &function,
+                                     const std::map<std::string, std::string> &digests) {
+  llvm::json::Object out;
+  const auto &sm = ctx.getSourceManager();
+  auto where = [&](SourceLocation loc) {
+    const std::string name = sm.getFilename(sm.getFileLoc(loc)).str();
+    const std::string real = realPath(name).value_or(name);
+    std::string digest = digests.count(name) ? digests.at(name) : digests.count(real) ? digests.at(real) : "";
+    return llvm::json::Object{{"file", real}, {"sha256", digest}, {"in_main_file", sm.isInMainFile(sm.getFileLoc(loc))}};
+  };
+  auto convention = [](QualType t) -> int64_t {
+    const auto *f = t->getAs<FunctionType>();
+    return f ? static_cast<int64_t>(f->getCallConv()) : -1;
+  };
+  const auto *param = row.getObject("parameter");
+  const auto container = param ? param->getString("container") : std::nullopt;
+  const auto first = param ? param->getString("first_member") : std::nullopt;
+  const RecordDecl *record = nullptr;
+  size_t containers = 0, definitions = 0;
+  for (auto *d : ctx.getTranslationUnitDecl()->decls()) {
+    if (auto *fd = dyn_cast<FunctionDecl>(d); fd && fd->getName() == function && fd->doesThisDeclarationHaveABody()) {
+      ++definitions;
+      auto at = where(fd->getLocation());
+      at["function"] = function;
+      at["type"] = QualType(ctx.getCanonicalType(ctx.getPointerType(fd->getType()))).getAsString();
+      at["calling_convention"] = convention(fd->getType());
+      at["variadic"] = fd->isVariadic();
+      at["linkage"] = fd->isExternallyVisible() ? "external" : "internal";
+      out["definition"] = std::move(at);
+    }
+    if (!container) continue;
+    if (auto *td = dyn_cast<TypedefDecl>(d); td && td->getName() == *container) {
+      ++containers;
+      record = td->getUnderlyingType()->getAsRecordDecl();
+      auto at = where(td->getLocation());
+      at["name"] = container->str();
+      out["container"] = std::move(at);
+    } else if (auto *rd = dyn_cast<RecordDecl>(d); rd && rd->getName() == *container && rd->isCompleteDefinition()) {
+      ++containers;
+      record = rd;
+      auto at = where(rd->getLocation());
+      at["name"] = "struct " + container->str();
+      out["container"] = std::move(at);
+    }
+  }
+  if (definitions != 1) out.erase("definition");
+  if (containers != 1 || !record || !first) return out;
+  for (const auto *f : record->fields()) {
+    if (f->getName() != *first) continue;
+    const auto *base = f->getType()->getAsRecordDecl();
+    if (!base || !base->isCompleteDefinition()) break;
+    auto at = where(base->getLocation());
+    at["name"] = base->getName().str();
+    llvm::json::Object slots;
+    for (const auto *g : base->fields()) {
+      const QualType t = g->getType();
+      slots[g->getName().str()] = llvm::json::Object{  // owned: the AST does not outlive the receipt
+       
+          {"type", QualType(ctx.getCanonicalType(t)).getAsString()},
+          {"calling_convention", t->isFunctionPointerType() ? convention(t->getPointeeType()) : -1}};
+    }
+    at["slots"] = std::move(slots);
+    out["base"] = std::move(at);
+  }
+  return out;
+}
+
 struct Lowered {
   std::string ir, effect;
+  std::string kernelIr;  // L3c: the caller graph with its bound providers embedded (empty: ir)
+  llvm::json::Object interfaceEvidence;  // L3c: this unit's facts for the cross-TU binding
   llvm::json::Array trust;
   llvm::json::Value correspondence = nullptr;
   std::vector<std::string> premises;  // a consumed-record provider's rendered E1-E7 premises
@@ -1069,6 +1214,26 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     normalized.push_back(std::move(out));
   }
   std::string normalizedText = llvm::formatv("{0}", llvm::json::Value(llvm::json::Array(normalized))).str();
+  // L3c: unit scoping. A function pinned as a dispatch provider is defined in its own unit: its row binds
+  // only in that unit's run, and the rows that pin providers bind only outside it.
+  std::set<std::string> pinnedProviders;
+  auto pinsOf = [](const llvm::json::Object *r) -> const llvm::json::Array * {
+    const auto *param = r ? r->getObject("parameter") : nullptr;
+    const auto *iface = param ? param->getObject("interface") : nullptr;
+    return iface ? iface->getArray("providers") : nullptr;
+  };
+  for (const auto &row : normalized)
+    if (const auto *pins = pinsOf(row.getAsObject()))
+      for (const auto &p : *pins)
+        if (const auto *q = p.getAsObject(); q && q->getString("function")) pinnedProviders.insert(q->getString("function")->str());
+  auto inUnitOf = [&](const llvm::json::Object *r, const std::string &selected) {
+    const auto f = r ? r->getString("function") : std::nullopt;
+    if (!f) return true;
+    if (pinnedProviders.count(f->str()) && *f != selected) return false;
+    if (pinsOf(r) && pinnedProviders.count(selected) && *f != selected) return false;
+    return true;
+  };
+
   receipt["contracts_sha256"] = sha(*supplied);
   receipt["normalized_contracts"] = llvm::json::Array(normalized);
   // Scope: the three configured routes of N2.
@@ -1181,7 +1346,10 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     auto parsed = compile(syntax, std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &pp) {
       sourceText = fsOnly->bytes(*source).value_or("");
       crust::correspondence::Session session(ctx, sourceText, &pp);
-      outcome = session.check(o.functions[0], *graph, normalized, sha(sourceText), &trace,
+      llvm::json::Array scoped;
+      for (const auto &row : normalized)
+        if (inUnitOf(row.getAsObject(), o.functions[0])) scoped.push_back(row);
+      outcome = session.check(o.functions[0], *graph, scoped, sha(sourceText), &trace,
                               correspondBinding ? correspondBinding->getAsArray() : nullptr);
     }), fsOnly);
     if (!parsed.ok || !outcome) return unsupported({"Clang rejected the correspondence parse: " + parsed.diagnostics.substr(0, 1024), ""});
@@ -1397,14 +1565,23 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   // `verify` binds the normalized file as the qualified route does. `compose` binds
   // each function against the rows other than the other function's own definition
   // rows: exactly the file the qualified route is given for that function alone.
+  // L3 review: the effective contract of this run, its unit-scoped normalized rows, canonically serialized
+  // (compact, keys sorted) and digested; a dispatch provider's pin names it.
+  if (!composing && !o.functions.empty()) {
+    llvm::json::Array scoped;
+    for (const auto &row : normalized)
+      if (inUnitOf(row.getAsObject(), o.functions[0])) scoped.push_back(row);
+    receipt["effective_contracts_sha256"] = sha(llvm::formatv("{0}", llvm::json::Value(std::move(scoped))).str());
+  }
   auto contractFor = [&](size_t n) -> std::optional<std::string> {
     std::string text = normalizedText;
-    if (composing) {
+    {
       llvm::json::Array rowsFor;
       for (const auto &row : normalized) {
         const auto *r = row.getAsObject();
         const auto f = r ? r->getString("function") : std::nullopt;
-        if (r && f && *f == o.functions[1 - n] && o.functions[1 - n] != o.functions[n]) continue;
+        if (composing && r && f && *f == o.functions[1 - n] && o.functions[1 - n] != o.functions[n]) continue;
+        if (!inUnitOf(r, o.functions[n])) continue;
         rowsFor.push_back(row);
       }
       text = llvm::formatv("{0}", llvm::json::Value(std::move(rowsFor))).str();
@@ -1480,6 +1657,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       const auto *r = row.getAsObject();
       const auto f = r ? r->getString("function") : std::nullopt;
       if (composing && r && f && *f == o.functions[1 - n] && o.functions[1 - n] != o.functions[n]) continue;
+      if (!inUnitOf(r, o.functions[n])) continue;
       rows.push_back(row);
     }
     return rows;
@@ -1531,6 +1709,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
             break;
           }
           lowered[n].premises = std::move(premises.lines);
+          if (entry && entry->getObject("interface"))
+            lowered[n].interfaceEvidence = interfaceEvidence(ctx, row, o.functions[n], fs->digests);
         }
       }
       if (composing && !correspondenceRefusal) {
@@ -1576,10 +1756,173 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     return unsupported(*correspondenceRefusal);
   }
 
+  // L3c: the bounded cross-TU binding. Each provider a dispatch names is pinned by the caller's contract
+  // (function, linkage, its unit's content digest, its graph's digest) and supplied by --provider; it is
+  // verified in its own unit by this route, under exactly this configuration, as a separate invocation.
+  // Its receipt must match the pins, this compiler and profile; the container and interface base must be
+  // declared by the same header (path and content) in both units, outside both main files; the slot's
+  // canonical type and calling convention must be the definition's; the configured layout and interface
+  // table rows must agree. Only then is its graph embedded for the kernel. No name is resolved in any other
+  // scope: a static provider is the definition in its pinned unit.
+  llvm::json::Array dispatchProviders;
+  if (!composing && !lowered.empty()) {
+    auto &l = lowered[0];
+    std::set<int64_t> ids;
+    std::map<int64_t, std::string> slotOf;  // provider id -> the slot name bound to it by E11
+    {
+      std::istringstream in(l.ir);
+      for (std::string text; std::getline(in, text);) {
+        std::istringstream words(text);
+        std::string op, slot, recv, id;
+        if (words >> op >> slot >> recv >> id && op == "dispatch") ids.insert(std::stoll(id));
+      }
+    }
+    const auto row = rowOf(o.functions[0]);
+    const auto *param = row.getObject("parameter");
+    const auto *iface = param ? param->getObject("interface") : nullptr;
+    if (!ids.empty() && (!iface || !iface->getArray("providers")))
+      return unsupported({"a dispatch provider is not pinned by the caller's contract", ""});
+    if (iface)
+      if (const auto *slots = iface->getObject("slots"))
+        for (const auto &kv : *slots) slotOf[*kv.second.getAsInteger()] = kv.first.str();
+    for (const auto &[id, path] : o.providers)
+      if (!ids.count(id)) return unsupported({"--provider " + std::to_string(id) + " is not dispatched by the caller", "configuration"});
+    std::string embedded;
+    for (const auto id : ids) {
+      const llvm::json::Object *pin = nullptr;
+      for (const auto &p : *iface->getArray("providers"))
+        if (const auto *q = p.getAsObject(); q && q->getInteger("id") == id) pin = q;
+      if (!pin) return unsupported({"dispatch provider " + std::to_string(id) + " is not pinned by the caller's contract", ""});
+      if (!o.providers.count(id))
+        return unsupported({"no translation unit supplied for dispatch provider " + std::to_string(id), "configuration"});
+      const auto providerSource = realPath(o.providers.at(id));
+      if (!providerSource) return unsupported({"cannot resolve provider source file", "configuration"});
+      const std::string function = pin->getString("function")->str();
+      // The provider's own verification: this executable, this configuration, the same contracts.
+      const auto self = llvm::sys::fs::getMainExecutable(argv[0], reinterpret_cast<void *>(&runNativeRoute));
+      std::vector<std::string> call{self, "verify", "--function", function, "--contracts", o.contracts};
+      for (const auto &i : o.includes) call.insert(call.end(), {"-I", i});
+      for (const auto &d : o.defines) call.insert(call.end(), {"-D", d});
+      for (const auto &x : o.systems) call.insert(call.end(), {"--system", x});
+      for (const auto &c : o.cflags) call.insert(call.end(), {"--cflag", c});
+      if (o.target) call.insert(call.end(), {"--target", *o.target});
+      call.push_back(*providerSource);
+      std::vector<llvm::StringRef> callArgs(call.begin(), call.end());
+      const std::string out = (scratch + "/provider-" + std::to_string(id) + ".json").str();
+      const std::optional<llvm::StringRef> redirects[] = {std::nullopt, llvm::StringRef(out), llvm::StringRef("/dev/null")};
+      const int code = llvm::sys::ExecuteAndWait(self, callArgs, std::nullopt, redirects, 3600);
+      auto text = readFile(out, 256u * 1024u * 1024u);
+      auto value = text ? llvm::json::parse(*text) : llvm::Expected<llvm::json::Value>(llvm::createStringError("missing"));
+      if (!value) {
+        llvm::consumeError(value.takeError());
+        return unsupported({"dispatch provider " + std::to_string(id) + " produced no receipt", "infrastructure"});
+      }
+      const auto *r = value->getAsObject();
+      auto str = [&](const llvm::json::Object *o_, const char *k) {
+        const auto v = o_ ? o_->getString(k) : std::nullopt;
+        return v ? v->str() : std::string();
+      };
+      const auto pinned = [&](const char *k) { return pin->getString(k) ? pin->getString(k)->str() : std::string(); };
+      std::vector<std::string> checks;
+      auto bindingNeed = [&](bool ok, const std::string &check) -> std::optional<Refusal> {
+        if (!ok) return Refusal{"cross-TU binding of provider " + std::to_string(id) + ": " + check, ""};
+        checks.push_back(check);
+        return std::nullopt;
+      };
+      const std::string status = str(r, "status");
+      if (code != 0 || status != "native_verified")
+        return unsupported({"dispatch provider " + std::to_string(id) + " is not verified in its own translation unit: " +
+                                (status.empty() ? std::string("no status") : status + " " + str(r, "reason")), ""});
+      const auto *pe = r->getObject("interface_binding");
+      const auto &ce = l.interfaceEvidence;
+      auto fieldOf = [](const llvm::json::Object *o_, const char *k) {
+        return o_ ? o_->getObject(k) : nullptr;
+      };
+      auto same = [](const llvm::json::Object *a, const llvm::json::Object *b) {
+        return a && b && llvm::json::Value(llvm::json::Object(*a)) == llvm::json::Value(llvm::json::Object(*b));
+      };
+      auto header = [&](const llvm::json::Object *a, const llvm::json::Object *b) {
+        return a && b && a->getString("name") == b->getString("name") && a->getString("file") == b->getString("file") &&
+               a->getString("sha256") == b->getString("sha256") && !a->getString("sha256")->empty() &&
+               a->getBoolean("in_main_file") == std::optional<bool>(false) &&
+               b->getBoolean("in_main_file") == std::optional<bool>(false) && *a->getString("file") != *source &&
+               *a->getString("file") != *providerSource;
+      };
+      const auto *definition = fieldOf(pe, "definition");
+      const auto *slotFacts = fieldOf(fieldOf(&ce, "base"), "slots");
+      const auto *slot = slotOf.count(id) && slotFacts ? slotFacts->getObject(slotOf.at(id)) : nullptr;
+      std::string providerIr;
+      if (const auto *lw = r->getObject("lowering"))
+        providerIr = str(lw, "ir");
+      auto rowsOf = [](const std::string &ir, const char *head) {
+        std::vector<std::string> rows;
+        std::istringstream in(ir);
+        for (std::string text; std::getline(in, text);)
+          if (llvm::StringRef(text).starts_with(std::string(head) + " ")) rows.push_back(text);
+        return rows;
+      };
+      std::optional<Refusal> refused;
+      using Check = std::function<std::optional<Refusal>()>;
+      for (const Check &check : std::vector<Check>{
+               Check([&] { return bindingNeed(str(r, "function") == function,
+                   "the receipt is of the pinned function " + function); }),
+               [&] { return bindingNeed(realPath(str(r, "source")) == providerSource && !str(r, "source_sha256").empty() &&
+                                            str(r, "source_sha256") == pinned("source_sha256"),
+                   "its unit is the pinned one (content sha256 " + pinned("source_sha256") + ")"); },
+               [&] { return bindingNeed(str(r, "graph_sha256") == pinned("graph_sha256"),
+                   "its verified graph is the pinned qualified one (sha256 " + pinned("graph_sha256") + ")"); },
+               [&] { return bindingNeed(!str(r, "effective_contracts_sha256").empty() &&
+                                            str(r, "effective_contracts_sha256") == pinned("contract_sha256"),
+                   "its effective contract is the pinned one (unit-scoped rows, sha256 " + pinned("contract_sha256") + ")"); },
+               [&] { return bindingNeed(same(r->getObject("compiler"), receipt.getObject("compiler")) &&
+                                            same(r->getObject("profile"), receipt.getObject("profile")),
+                   "the same compiler identity and effective preprocessing configuration"); },
+               [&] { return bindingNeed(definition && str(definition, "function") == function &&
+                                            definition->getBoolean("in_main_file") == std::optional<bool>(true) &&
+                                            str(definition, "file") == *providerSource &&
+                                            str(definition, "linkage") == pinned("linkage"),
+                   "its definition is in its own unit with the pinned linkage (" + pinned("linkage") + ")"); },
+               [&] { return bindingNeed(header(fieldOf(&ce, "container"), fieldOf(pe, "container")) &&
+                                            header(fieldOf(&ce, "base"), fieldOf(pe, "base")) &&
+                                            same(fieldOf(fieldOf(&ce, "base"), "slots"), fieldOf(fieldOf(pe, "base"), "slots")),
+                   "the container and its interface base are declared by one shared header, the same path and "
+                   "content in both units, outside both main files"); },
+               [&] { return bindingNeed(slot && definition && str(slot, "type") == str(definition, "type") &&
+                                            slot->getInteger("calling_convention") == definition->getInteger("calling_convention") &&
+                                            definition->getBoolean("variadic") == std::optional<bool>(false),
+                   "the slot's canonical type and calling convention are the definition's"); },
+               [&] { return bindingNeed(!providerIr.empty() && rowsOf(providerIr, "typed_record") == rowsOf(l.ir, "typed_record") &&
+                                            rowsOf(providerIr, "integer_record") == rowsOf(l.ir, "integer_record") &&
+                                            rowsOf(providerIr, "interface_table") == rowsOf(l.ir, "interface_table"),
+                   "the configured record layout and interface table agree"); }}) {
+        if ((refused = check())) break;
+      }
+      if (refused) return unsupported(*refused);
+      embedded += "provider " + std::to_string(id) + "\n" + providerIr + (providerIr.empty() || providerIr.back() == '\n' ? "" : "\n") +
+                  "end_provider\n";
+      llvm::json::Array checked;
+      for (const auto &c : checks) checked.push_back(c);
+      dispatchProviders.push_back(llvm::json::Object{
+          {"id", id}, {"slot", slotOf.count(id) ? slotOf.at(id) : ""}, {"function", function},
+          {"linkage", pinned("linkage")}, {"source", *providerSource}, {"source_sha256", str(r, "source_sha256")},
+          {"graph_sha256", str(r, "graph_sha256")}, {"contracts_sha256", str(r, "contracts_sha256")},
+          {"effective_contracts_sha256", str(r, "effective_contracts_sha256")},
+          {"status", status}, {"binding", std::move(checked)},
+          {"provenance", "the slot's binding to this provider is the E11 entry premise (imported), not established here; "
+                         "the provider's own verification is mechanically established in its unit"}});
+    }
+    if (!embedded.empty()) {
+      const auto at = l.ir.find("\nblock 0\n");
+      if (at == std::string::npos) return unsupported({"caller graph has no first block", "internal"});
+      l.kernelIr = l.ir.substr(0, at + 1) + embedded + l.ir.substr(at + 1);
+    }
+  }
+  if (!dispatchProviders.empty()) completed("dispatch_binding");
+
   // The serialized graphs, re-read and checked by the linked kernel.
   phase = Clock::now();
   for (auto &l : lowered) {
-    std::istringstream in(l.ir);
+    std::istringstream in(l.kernelIr.empty() ? l.ir : l.kernelIr);
     auto parsedGraph = crust::parse(in, l.program);
     if (parsedGraph.code.empty()) parsedGraph = crust::checkInstructionForms(l.program);
     l.kernel = parsedGraph.code.empty() ? crust::verify(l.program) : parsedGraph;
@@ -1614,10 +1957,16 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       if (const auto *entry = contractRow.getObject("parameter"))
         for (const auto &line : crust::correspondence::exitEnsures(*entry)) ensures.push_back(line);
     }
+    if (!l.kernelIr.empty()) ensures.push_back("each dispatch is applied through its bound provider's summary, derived from the provider's verified normal returns in its own unit: every normal-return outcome is covered; no termination of the provider, no abnormal exit, and no equality between invocations is claimed or assumed");  // L3c
     llvm::json::Object row{{"function", o.functions[n]}, {"effect", l.effect},
                            {"lowering", llvm::json::Object{{"ir", l.ir}, {"trust", llvm::json::Array(l.trust)}}},
                            {"graph_sha256", sha(l.ir)}, {"trusted_premises", std::move(premises)},
                            {"source_correspondence", l.correspondence}};
+    if (!l.interfaceEvidence.empty()) row["interface_binding"] = llvm::json::Object(l.interfaceEvidence);
+    if (!l.kernelIr.empty()) {
+      row["kernel_graph_sha256"] = sha(l.kernelIr);
+      row["dispatch_providers"] = llvm::json::Array(dispatchProviders);
+    }
     if (l.kernel.code.empty() && l.program.scalarSignatureBits) {
       row["ownership"] = "native-invocation-checked";
       row["ensures"] = std::move(ensures);

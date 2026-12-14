@@ -1,4 +1,5 @@
 """Normalize standalone permission/result clauses to existing checked effects."""
+import re
 from schema import ident, need
 
 
@@ -33,6 +34,43 @@ def entry_scalars_valid(entry):
                 seen.append(r)
     if "initialized" in entry and not (isinstance(entry["initialized"], str) and entry["initialized"] in scalars):
         return False
+    # L3c: the receiver's interface, {"slots": {FIELD: PROVIDER}}: distinct non-negative provider ids.
+    if "interface" in entry:
+        iface = entry["interface"]
+        slots = iface.get("slots") if isinstance(iface, dict) else None
+        if not (isinstance(iface, dict) and set(iface) - {"providers", "factory"} == {"slots"} and isinstance(slots, dict) and
+                slots and all(isinstance(k, str) and k and type(v) is int and v >= 0 for k, v in slots.items()) and
+                len(set(slots.values())) == len(slots)):
+            return False
+        # Each dispatched provider pinned to its exact qualified evidence: the definition's name and linkage,
+        # its translation unit's content digest and its verified graph's digest.
+        pins = iface.get("providers", [])
+        hexes = lambda x: isinstance(x, str) and re.fullmatch(r"[0-9a-f]{64}", x) is not None
+        if not (isinstance(pins, list) and all(
+                isinstance(p, dict) and
+                set(p) == {"id", "function", "linkage", "source_sha256", "graph_sha256", "contract_sha256"} and
+                type(p["id"]) is int and p["id"] in slots.values() and isinstance(p["function"], str) and
+                re.fullmatch(r"[A-Za-z_]\w*", p["function"]) and p["linkage"] in ("internal", "external") and
+                hexes(p["source_sha256"]) and hexes(p["graph_sha256"]) and hexes(p["contract_sha256"]) for p in pins) and
+                len({p["id"] for p in pins}) == len(pins)):
+            return False
+        # L3d: the factory whose export established this interface (imported provenance).
+        if "factory" in iface and not (isinstance(iface["factory"], str) and
+                                       re.fullmatch(r"[A-Za-z_]\w*", iface["factory"])):
+            return False
+    # L3d: a receiver reached by a stable read-only access path from formal 0: member steps (an optional
+    # explicit designation of a `void *` member's object type), the last one nullable or not.
+    if "path" in entry:
+        path = entry["path"]
+        steps = path.get("steps") if isinstance(path, dict) else None
+        if not (isinstance(path, dict) and set(path) == {"steps", "nullable"} and isinstance(path["nullable"], bool)
+                and isinstance(steps, list) and 1 <= len(steps) <= 8 and all(
+                    isinstance(x, dict) and set(x) - {"designates"} == {"member"} and isinstance(x["member"], str) and
+                    re.fullmatch(r"[A-Za-z_]\w*", x["member"]) and
+                    (("designates" not in x) or (isinstance(x["designates"], str) and
+                                                 re.fullmatch(r"[A-Za-z_]\w*", x["designates"])))
+                    for x in steps) and "designates" not in steps[-1]):
+            return False
     return True
 
 
@@ -65,7 +103,7 @@ def normalize(row):
         entry = row["entry"]
         names = ("container", "first_member", "descriptor", "owned", "extent")
         valid_entry = (isinstance(entry, dict) and
-                       set(entry) - {"scalars", "relations", "exit_relations", "initialized"} ==
+                       set(entry) - {"scalars", "relations", "exit_relations", "initialized", "interface", "path"} ==
                        {*names, "alignment", "nullable"} and
                        ("scalars" in entry or not {"relations", "exit_relations", "initialized"} & set(entry)) and
                        entry_scalars_valid(entry) and
