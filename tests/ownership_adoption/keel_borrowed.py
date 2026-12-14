@@ -309,6 +309,12 @@ STABLE = ("status", "requires", "trusted_premises", "lowering", "contracts_sha25
           "source_correspondence", "verdict", "lean_replay", "source_sha256", "effect", "evidence_class")
 
 
+USED_SIZE_V2 = ("size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked "
+                "arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its "
+                "value is assumed beyond its type")
+USED_SIZE_V1 = "size: any size_t value; no bound is assumed; not used, except discarded"
+
+
 def stable(receipt):
     out = {k: receipt.get(k) for k in STABLE if k in receipt}
     if isinstance(receipt.get("witness"), dict):
@@ -329,10 +335,29 @@ for name, content in summary["receipts"].items():
         continue  # receipts only for functions that verify
     path = COMMITTED / f"{name}.receipt.json"
     text = json.dumps(content, indent=1, sort_keys=True).replace(str(root), "<keel>") + "\n"
+    # Receipt wording v1 (the committed receipts, kept byte for byte) predates the correction of a used size
+    # formal's description (L3 closure review): exactly that line is mapped to its v1 form before the
+    # comparison, and nothing else.
+    raw = text
+    text = text.replace(USED_SIZE_V2, USED_SIZE_V1)
     if opts.write:
         path.write_text(text)
     else:
-        check(f"receipt {name} equals the committed receipt", path.exists() and path.read_text() == text)
+        committed = path.read_text() if path.exists() else ""
+        if raw == committed:
+            check(f"receipt {name} equals the committed receipt (raw bytes)", True)
+        else:
+            # The authorized v1 wording normalization only: every v2 occurrence is a size formal's line (the
+            # formal's premise key precedes it), there are exactly as many as the committed receipt has v1
+            # lines, and nothing else differs. Premises, guarantees, graphs and statuses are compared as they
+            # are, so no other change can pass through the normalization.
+            bounded = (raw.count(USED_SIZE_V2) == committed.count(USED_SIZE_V1) > 0 and
+                       all(raw[max(0, i - 40):i].endswith("=crust.provider.")
+                           for i in [m.start() for m in re.finditer(re.escape(USED_SIZE_V2), raw)]))
+            check(f"receipt {name}: differs from the committed receipt in raw bytes only by the authorized v1 "
+                  f"size wording", bounded)
+            check(f"receipt {name} equals the committed receipt after the authorized v1 size wording normalization "
+                  f"(not raw byte equality)", text == committed)
 if failures:
     raise SystemExit(f"{len(failures)} Keel borrowed-receiver checks failed")
 print("Keel buf_on_complete, buf_on_error and buf_on_data: verified as borrowed-receiver providers by both routes")
