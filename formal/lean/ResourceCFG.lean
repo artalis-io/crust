@@ -15328,7 +15328,7 @@ theorem dispatch_summary_core
       x1.1 = x2.1 → cur[j1]? = cur[j2]?)
     (pslots : ∀ x ∈ S.entry.scalars, x.2 < P.slots.length ∧ P.literals.lookup x.2 = none)
     (hc : GraphArithmetic.Holds rows envc)
-    (hf : exitFacts P f = some rowsF) (hp : ExitPremises P f.store rowsF envp)
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
     (inst : ∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
       envp x.2 = GraphArithmetic.value (slotRow p c) envc) :
     ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
@@ -15344,8 +15344,8 @@ theorem dispatch_summary_core
     by_cases d : P.declaresExit = true
     · obtain ⟨rows', hf', hrel, _⟩ :=
         exitObligations_declared (borrowedExit_obligations (returnAdmissible_exit adm)) hdecl d
-      rw [hf] at hf'
-      cases hf'
+      have e : rowsF = rows' := by rw [← hf]; simp [closureFacts, hf']
+      subst e
       exact hrel
     · intro rel hrel
       exfalso
@@ -15430,7 +15430,7 @@ theorem dispatch_summary_sound
     (start : q ∈ entryStarts P) (ret : Returns (providerKind P) P q f r)
     (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
     (hc : GraphArithmetic.Holds rows envc)
-    (hf : exitFacts P f = some rowsF) (hp : ExitPremises P f.store rowsF envp)
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
     (inst : ∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
       envp x.2 = GraphArithmetic.value (slotRow p c) envc) :
     ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
@@ -15465,7 +15465,7 @@ theorem dispatch_fresh_range
     (hdecl : P.entryRecord = some S.entry) (noExit : P.exitRecord = none) (hint : P.integerRecord = some l)
     (hlay : ∀ y ∈ S.entry.scalars, layoutMember l l y.1 = some y.1)
     (adm : returnAdmissible P f = true)
-    (hf : exitFacts P f = some rowsF) (hp : ExitPremises P f.store rowsF envp)
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
     (nd : fr.Nodup) (hk : fr[j]? = some k) (hx : S.entry.scalars[j]? = some x) :
     0 ≤ postEnv envc fr (postVals P S f envp) k ∧ postEnv envc fr (postVals P S f envp) k ≤ sizeMax P := by
   have hxmem : x ∈ S.entry.scalars := List.mem_of_getElem? hx
@@ -15479,7 +15479,7 @@ theorem dispatch_fresh_range
       simp [closureRow, hint, producerRoot, noExit, hdecl, hl, memberRow]
     rw [← same]
     exact hr
-  have facts : closureFacts P f = rowsF := by simp [closureFacts, hf]
+  have facts : closureFacts P f = rowsF := hf
   rw [facts] at range
   have hv : (postVals P S f envp)[j]? = some (GraphArithmetic.value r envp) := by
     simp [postVals, hx, row]
@@ -15501,7 +15501,7 @@ theorem dispatch_prefix_sound
     (pslots : ∀ x ∈ S.entry.scalars, x.2 < P.slots.length ∧ P.literals.lookup x.2 = none)
     (inst : ∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
       envp x.2 = GraphArithmetic.value (slotRow p c) envc)
-    (hf : exitFacts P f = some rowsF) (hp : ExitPremises P f.store rowsF envp) :
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp) :
     ∃ rl c, memberRow P f S.entry m = some rl ∧ S.entry.child = some c ∧
       GraphArithmetic.value (slotRow p k) (postEnv envc fr (postVals P S f envp)) = GraphArithmetic.value rl envp ∧
       ((f.store[c.slot]? = some .null ∧ GraphArithmetic.value rl envp ≤ 0) ∨
@@ -15509,8 +15509,8 @@ theorem dispatch_prefix_sound
   have d : P.declaresExit = true := by simp [Program.declaresExit, hdecl, declared]
   obtain ⟨rows', hf', _, hpre⟩ :=
     exitObligations_declared (borrowedExit_obligations (returnAdmissible_exit adm)) hdecl d
-  rw [hf] at hf'
-  cases hf'
+  have e : rowsF = rows' := by rw [← hf]; simp [closureFacts, hf']
+  subst e
   obtain ⟨rl, c, hrl, hc, cases⟩ := prefix_sound hpre declared
   refine ⟨rl, c, hrl, hc, post_value hdecl hpost unch nd disj freshWF sameCur pslots inst hrl, ?_⟩
   rcases cases with ⟨hnull, le⟩ | ⟨bs, hbs, le⟩
@@ -15667,6 +15667,567 @@ theorem value_rowUnit_agree {p : Program} {k : Nat} {env env' : Nat → Int} (h 
 
 -- A positive key at a return, without any slot bound: its value is at least 1 under the return's exit premises,
 -- provided an extent-literal key is a positive literal.
+-- U3 (L3 final invariant closure): no range binding on an extent literal, in every store a well-formed
+-- provider reaches; a positive key that is a literal is then positive.
+/-- U3's store invariant: a range binding is never on an extent literal (whose rows read it as its constant). -/
+def RangeOk (p : Program) (s : Store) : Prop :=
+  ∀ k lo hi, s[k]? = some (Binding.range lo hi) → p.literals.lookup k = none
+
+theorem RangeOk.set {p : Program} {s : Store} {i : Nat} {b : Binding} (ok : RangeOk p s)
+    (hb : ∀ lo hi, b = .range lo hi → p.literals.lookup i = none) : RangeOk p (s.set i b) := by
+  intro k lo hi h
+  rw [List.getElem?_set] at h
+  split at h
+  · rename_i e
+    subst e
+    split at h
+    · simp only [Option.some.injEq] at h; exact hb lo hi h
+    · cases h
+  · exact ok k lo hi h
+
+theorem RangeOk.relocate {p : Program} {s : Store} {old dest} (ok : RangeOk p s) :
+    RangeOk p (CRust.ResourceCFG.relocate s old dest) := by
+  intro k lo hi h
+  unfold CRust.ResourceCFG.relocate at h
+  rw [List.getElem?_map] at h
+  cases hs : s[k]? with
+  | none => rw [hs] at h; cases h
+  | some b =>
+    rw [hs] at h
+    simp only [Option.map_some', Option.some.injEq] at h
+    cases b with
+    | range a c => simp only [Binding.range.injEq] at h; obtain ⟨rfl, rfl⟩ := h; exact ok k _ _ hs
+    | view bk w act =>
+      cases act with
+      | true => cases h
+      | false =>
+        revert h
+        by_cases e : (old == bk) = true
+        · simp only [e, if_true]; cases dest <;> simp [Option.elim]
+        · simp only [e, if_false]; simp
+    | _ => cases h
+
+theorem RangeOk.foldl_empty {p : Program} (l : List Slot) {s : Store} (ok : RangeOk p s) :
+    RangeOk p (l.foldl (fun t i => t.set i .empty) s) := by
+  induction l generalizing s with
+  | nil => exact ok
+  | cons i l ih => exact ih (ok.set (fun _ _ h => by cases h))
+
+theorem RangeOk.clearMetadata {p : Program} {s : Store} {a} (ok : RangeOk p s) :
+    RangeOk p (CRust.ResourceCFG.clearMetadata p s a) := by
+  unfold CRust.ResourceCFG.clearMetadata; split
+  · exact RangeOk.foldl_empty _ ok
+  · exact ok
+
+theorem RangeOk.clearFields {p : Program} {s : Store} {a} (ok : RangeOk p s) :
+    RangeOk p (CRust.ResourceCFG.clearFields p s a) := by
+  unfold CRust.ResourceCFG.clearFields; split
+  · split
+    · exact RangeOk.foldl_empty _ ok.clearMetadata
+    · exact ok
+  · exact ok
+
+theorem RangeOk.release {p : Program} {s s' : Store} {src via} (ok : RangeOk p s)
+    (h : releaseResource p s src via = some s') : RangeOk p s' := by
+  unfold releaseResource at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨_, _, rfl⟩ := h
+  exact (ok.clearFields.relocate).set (fun _ _ h => by cases h)
+
+theorem RangeOk.access {p : Program} {s s' : Store} {src w} (ok : RangeOk p s)
+    (h : accessResource p s src w = some s') : RangeOk p s' := by
+  unfold accessResource at h
+  simp only [bind, Option.bind_eq_some, pure] at h
+  obtain ⟨b, _, h⟩ := h
+  split at h <;> simp only [Option.bind_eq_some, Option.some.injEq] at h <;>
+    first | (obtain ⟨_, _, rfl⟩ := h; exact ok) | cases h
+
+set_option hygiene false in
+macro "l3_side" : tactic => `(tactic| (
+  intro _ _ hb
+  first
+    | (cases hb; done)
+    | (split at hb <;> cases hb; done)
+    | (exact res _ _ _ _ _ rfl)
+    | (exact res2 _ _ _ _ _ rfl)
+    | (subst hb; simp [owner, guard] at *; done)))
+
+set_option hygiene false in
+macro "l3_rok" : tactic => `(tactic| (
+  repeat' (first
+    | exact ok
+    | exact ok.release h
+    | exact ok.access h
+    | l3_side
+    | (apply RangeOk.set) | (apply RangeOk.relocate) | (apply RangeOk.clearFields) | (apply RangeOk.clearMetadata)
+    | (cases h; done))))
+
+theorem apply_rangeOk {p : Program} {s s' : Store} {op : Effect} (noExit : p.exitRecord = none)
+    (res : ∀ add v a b d, op = .valueArith add v a b d → p.literals.lookup d = none)
+    (res2 : ∀ mul v a k d, op = .valueScale mul v a k d → p.literals.lookup d = none)
+    (ok : RangeOk p s) (h : apply p s op = some s') : RangeOk p s' := by
+  cases op
+  all_goals (try simp only [apply, bind, Option.bind_eq_some, pure, Option.some.injEq] at h)
+  all_goals (repeat (first
+    | (obtain ⟨_, _, h⟩ := h)
+    | (simp only [Option.bind_eq_some, pure, Option.some.injEq] at h)
+    | (split at h)))
+  all_goals (try (simp only [Option.some.injEq] at h))
+  all_goals (try subst h)
+  all_goals (try l3_rok)
+  all_goals (try (simp_all [guard]; done))
+
+theorem bindAll_rangeOk {p : Program} : ∀ {pairs : List (Slot × Binding)} {s : Store},
+    (∀ x ∈ pairs, ∀ lo hi, x.2 = .range lo hi → p.literals.lookup x.1 = none) → RangeOk p s →
+      RangeOk p (bindAll s pairs)
+  | [], s, _, ok => ok
+  | x :: xs, s, hx, ok => by
+    unfold bindAll; simp only [List.foldl_cons]
+    exact bindAll_rangeOk (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+      (ok.set (fun lo hi h => hx x (List.mem_cons_self ..) lo hi h))
+
+theorem freshBindings_keys {S cl fresh bits pairs} (h : freshBindings S cl fresh bits = some pairs) :
+    ∀ x ∈ pairs, x.1 ∈ fresh := by
+  intro x hx
+  unfold freshBindings at h
+  obtain ⟨y, _, hy⟩ := mapM_option_mem h x hx
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at hy
+  obtain ⟨k, hk, rfl⟩ := hy
+  exact List.mem_of_getElem? hk
+
+theorem classStore_rangeOk {p : Program} {s st : Store} {S cl fresh}
+    (fl : ∀ k ∈ fresh, p.literals.lookup k = none) (ok : RangeOk p s) (h : classStore p s S cl fresh = some st) :
+    RangeOk p st := by
+  unfold classStore at h
+  split at h
+  · cases h
+  · split at h
+    · simp only [Option.some.injEq] at h; subst h
+      split
+      · exact (ok.set (fun _ _ h => by cases h)).set (fun _ _ h => by cases h)
+      · exact ok.set (fun _ _ h => by cases h)
+    · split at h
+      · cases h
+      · rename_i pairs hp
+        have base : RangeOk p (bindAll s pairs) :=
+          bindAll_rangeOk (fun x hx _ _ _ => fl _ (freshBindings_keys hp x hx)) ok
+        split at h
+        · split at h
+          · split at h
+            · cases h
+            · simp only [Option.map_eq_some'] at h
+              obtain ⟨_, _, rfl⟩ := h
+              exact base.set (fun _ _ h => by cases h)
+          · cases h
+        · simp only [Option.some.injEq] at h; subst h
+          split
+          · exact base.set (fun _ _ h => by cases h)
+          · exact base
+        · simp only [Option.some.injEq] at h; subst h; exact base
+
+theorem dispatchStores_rangeOk {p : Program} {s : Store} {pr cur fr test yes no out}
+    (fl : ∀ k ∈ fr, p.literals.lookup k = none) (ok : RangeOk p s)
+    (h : dispatchStores p s pr cur fr test yes no = some out) : ∀ n ∈ out, RangeOk p n.store := by
+  intro n hn
+  unfold dispatchStores at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨S, _, fs, _, h⟩ := h
+  split at h
+  · simp only [Option.bind_eq_some] at h
+    obtain ⟨_, _, h⟩ := h
+    unfold dispatchFacts at h
+    simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨per, hper, rfl⟩ := h
+    obtain ⟨fs', hfs', hn'⟩ := List.mem_flatten.mp hn
+    obtain ⟨cl, _, hcl⟩ := mapM_option_mem hper fs' hfs'
+    simp only [Option.bind_eq_some] at hcl
+    obtain ⟨_, _, st, hst, hcl⟩ := hcl
+    split at hcl
+    · simp only [Option.some.injEq] at hcl; subst hcl
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp hn'
+      exact (classStore_rangeOk fl ok hst).set (fun _ _ h => by cases h)
+    · cases hcl
+  · cases h
+
+theorem compareOutcomes_rangeOk {p : Program} {s : Store} {op l r outs} (noExit : p.exitRecord = none)
+    (ok : RangeOk p s) (h : compareOutcomes p s op l r = some outs) : ∀ x ∈ outs, RangeOk p x.2 := by
+  intro x hx
+  unfold compareOutcomes at h
+  split at h
+  · unfold providerCompare at h
+    simp only [bind, Option.bind_eq_some] at h
+    obtain ⟨f, _, h⟩ := h
+    split at h
+    · simp only [Option.bind_eq_some] at h
+      obtain ⟨_, _, _, _, _, _, h⟩ := h
+      split at h
+      · split at h
+        · simp only [Option.bind_eq_some, guard, pure, Option.some.injEq] at h
+          split at h
+          · obtain ⟨_, _, rfl⟩ := h
+            simp only [List.mem_singleton] at hx; subst hx; exact ok
+          · obtain ⟨_, hf, _⟩ := h; cases hf
+        · simp only [pure, Option.some.injEq] at h; subst h
+          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
+          rcases hx with rfl | rfl <;> exact ok.set (fun _ _ h => by cases h)
+      · cases h
+    · cases h
+  · unfold compareOutcomes' at h
+    simp only [bind, Option.bind_eq_some] at h
+    obtain ⟨_, _, _, hg, _⟩ := h
+    simp only [guard, noExit, Option.isSome_none] at hg
+    cases hg
+
+theorem resizeBytes_rangeOk {p : Program} {s : Store} {old tmp a key failure x y}
+    (ok : RangeOk p s) (h : resizeBytes p s old tmp a key failure = some (x, y)) : RangeOk p x ∧ RangeOk p y := by
+  unfold resizeBytes at h
+  simp only [bind, Option.bind_eq_some, guard, pure] at h
+  obtain ⟨_, _, _, _, _, _, h⟩ := h
+  obtain ⟨b, _, h⟩ := h
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    exact ⟨ok.set (fun _ _ h => by cases h), ok.set (fun _ _ h => by cases h)⟩
+  · simp only [Option.bind_eq_some] at h
+    obtain ⟨_, _, h⟩ := h
+    split at h
+    · obtain ⟨_, _, h⟩ := h
+      simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+      have r : RangeOk p ((CRust.ResourceCFG.relocate s old none).set old .empty) :=
+        ok.relocate.set (fun _ _ h => by cases h)
+      refine ⟨r.set (fun _ _ h => by cases h), ?_⟩
+      split
+      · exact r.set (fun _ _ h => by cases h)
+      · exact ok.set (fun _ _ h => by cases h)
+    · simp at h
+  · cases h
+
+theorem resizeChildStores_rangeOk {p : Program} {s : Store} {c t a old new x y}
+    (ok : RangeOk p s) (h : resizeChildStores p s c t a old new = some (x, y)) : RangeOk p x ∧ RangeOk p y := by
+  unfold resizeChildStores at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨_, _, _, _, h⟩ := h
+  split at h
+  · simp only [Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, _, _, h⟩ := h
+    split at h
+    · obtain ⟨_, _, h⟩ := h
+      simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+      exact ⟨((ok.relocate).set (fun _ _ h => by cases h)).set (fun _ _ h => by cases h),
+        ok.set (fun _ _ h => by cases h)⟩
+    · simp at h
+  · cases h
+
+theorem replacement_rangeOk {p : Program} {s : Store} {c t a x' x y}
+    (ok : RangeOk p s) (h : replacement p s c t a x' = some (x, y)) : RangeOk p x ∧ RangeOk p y := by
+  unfold replacement at h
+  split at h
+  · split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+      exact ⟨((ok.relocate).set (fun _ _ h => by cases h)).set (fun _ _ h => by cases h),
+        ok.set (fun _ _ h => by cases h)⟩
+    · cases h
+  · cases h
+
+theorem successors_rangeOk {p : Program} {s : Store} {t out} (noExit : p.exitRecord = none)
+    (hd : ∀ slot recv pr args cur fr test yes no, t = .dispatch slot recv pr args cur fr test yes no →
+      ∀ k ∈ fr, p.literals.lookup k = none)
+    (ok : RangeOk p s) (h : successors p s t = some out) : ∀ n ∈ out, RangeOk p n.store := by
+  intro n hn
+  cases t
+  case dispatch slot recv pr args cur fr test yes no =>
+    exact dispatchStores_rangeOk (hd _ _ _ _ _ _ _ _ _ rfl) ok h n hn
+  case compare op l r yes no =>
+    simp only [successors, compareTargets, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨outs, ho, rfl⟩ := h
+    obtain ⟨⟨_, s'⟩, hm, rfl⟩ := List.mem_map.mp hn
+    exact compareOutcomes_rangeOk noExit ok ho _ hm
+  case resize c t a k failure yes no =>
+    simp only [successors, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨⟨x, y⟩, hr, rfl⟩ := h
+    have := resizeBytes_rangeOk ok hr
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl
+    · exact this.1
+    · exact this.2
+  case resizeChild c t a old new yes no =>
+    simp only [successors, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨⟨x, y⟩, hr, rfl⟩ := h
+    have := resizeChildStores_rangeOk ok hr
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl
+    · exact this.1
+    · exact this.2
+  case replace c t a x yes no =>
+    simp only [successors, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨⟨x, y⟩, hr, rfl⟩ := h
+    have := replacement_rangeOk ok hr
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl
+    · exact this.1
+    · exact this.2
+  case ret r => cases h
+  case impossible => cases h
+  case branchValue id yes no =>
+    simp only [successors, Option.some.injEq] at h; subst h
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl <;> exact ok
+  case edges ts =>
+    simp only [successors, Option.some.injEq] at h; subst h
+    obtain ⟨_, _, rfl⟩ := List.mem_map.mp hn; exact ok
+  case query d yes no =>
+    simp only [successors, bind, Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, h⟩ := h
+    simp only [Option.some.injEq] at h; subst h
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl <;> exact ok
+  case create dst fam yes no =>
+    simp only [successors, bind, Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, h⟩ := h
+    simp only [Option.some.injEq] at h; subst h
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl <;> exact ok.set (fun _ _ h => by cases h)
+  case createSized dst a k yes no dest =>
+    simp only [successors, bind, Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, h⟩ := h
+    simp only [Option.some.injEq] at h; subst h
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl <;> exact ok.set (fun _ _ h => by cases h)
+  case createValue dst a v yes no dest =>
+    simp only [successors, bind, Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, _, _, _, _, h⟩ := h
+    simp only [Option.some.injEq] at h; subst h
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl <;> exact ok.set (fun _ _ h => by cases h)
+  case present src yes no =>
+    simp only [successors, bind, Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, _, _, h⟩ := h
+    split at h <;> first
+      | (cases h; done)
+      | (simp only [Option.some.injEq] at h; subst h
+         simp only [List.mem_singleton] at hn; subst hn; exact ok)
+
+/-- The arithmetic results of a well-formed provider's blocks are no extent literals (`entryComposes`'s `symbolFree`). -/
+theorem entryComposes_results {P : Program} {e l} (h : entryComposes P = true) (he : P.entryRecord = some e)
+    (hl : P.integerRecord = some l) {b : Block} (hb : b ∈ P.blocks) {op : Effect} (hop : op ∈ b.ops) :
+    (∀ add v a bb d, op = .valueArith add v a bb d → P.literals.lookup d = none) ∧
+    (∀ mul v a kk d, op = .valueScale mul v a kk d → P.literals.lookup d = none) := by
+  unfold entryComposes at h
+  rw [he, hl] at h
+  split at h
+  · exact Option.noConfusion ‹some e = none›
+  · rename_i g layout heq _ heq2
+    simp only [Option.some.injEq] at heq heq2
+    subst heq heq2
+    simp only [Bool.and_eq_true] at h
+    have h1 := List.all_eq_true.mp h.1.1.1.1.2.1.2.2 b hb
+    simp only [Bool.and_eq_true] at h1
+    have h2 := List.all_eq_true.mp h1.2 _ hop
+    constructor
+    · rintro add v a bb d rfl
+      simp only [Bool.and_eq_true] at h2
+      exact Option.isNone_iff_eq_none.mp h2.1.1.2.1.1.1.2
+    · rintro mul v a kk d rfl
+      simp only [Bool.and_eq_true] at h2
+      exact Option.isNone_iff_eq_none.mp h2.1.1.1.2.1.1.1.2
+  · exact absurd h (by decide)
+
+/-- A well-formed provider's declared inputs bind non-literal symbols. -/
+theorem entryComposes_inputs {P : Program} {e l} (h : entryComposes P = true) (he : P.entryRecord = some e)
+    (hl : P.integerRecord = some l) : ∀ x ∈ P.inputValues, P.literals.lookup x.2.2 = none := by
+  intro x hx
+  unfold entryComposes at h
+  rw [he, hl] at h
+  split at h
+  · exact Option.noConfusion ‹some e = none›
+  · rename_i g layout heq _ heq2
+    simp only [Option.some.injEq] at heq heq2
+    subst heq heq2
+    simp only [Bool.and_eq_true] at h
+    have h1 := List.all_eq_true.mp h.1.1.1.1.2.1.2.1.1.1.2 x hx
+    simp only [Bool.and_eq_true] at h1
+    exact Option.isNone_iff_eq_none.mp h1.1.1.2
+  · exact absurd h (by decide)
+
+def OpsOk (p : Program) (ops : List Effect) : Prop :=
+  ∀ op ∈ ops, (∀ add v a bb d, op = .valueArith add v a bb d → p.literals.lookup d = none) ∧
+    (∀ mul v a kk d, op = .valueScale mul v a kk d → p.literals.lookup d = none)
+
+theorem executeInstruction_rangeOk {p : Program} {frame f' : BlockValues} {op : Effect} (noExit : p.exitRecord = none)
+    (res : ∀ add v a bb d, op = .valueArith add v a bb d → p.literals.lookup d = none)
+    (res2 : ∀ mul v a kk d, op = .valueScale mul v a kk d → p.literals.lookup d = none)
+    (ok : RangeOk p frame.store) (h : executeInstruction p frame op = some f') : RangeOk p f'.store := by
+  unfold executeInstruction at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨_, _, ⟨s, hh⟩, hrt, rfl⟩ := h
+  unfold resourceTransition at hrt
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq, Prod.mk.injEq] at hrt
+  obtain ⟨next, hn, _, _, _, _, rfl, _⟩ := hrt
+  exact apply_rangeOk noExit res res2 ok hn
+
+theorem fold_rangeOk {p : Program} (noExit : p.exitRecord = none) : ∀ (ops : List Effect) (fr f' : BlockValues),
+    OpsOk p ops → RangeOk p fr.store →
+    ops.foldlM (fun (frame : BlockValues) op => executeInstruction p frame op) fr = some f' → RangeOk p f'.store
+  | [], fr, f', _, ok, h => by simp only [List.foldlM, pure, Option.some.injEq] at h; subst h; exact ok
+  | op :: ops, fr, f', oo, ok, h => by
+    simp only [List.foldlM, bind, Option.bind_eq_some] at h
+    obtain ⟨f1, h1, h⟩ := h
+    have o := oo op (List.mem_cons_self ..)
+    exact fold_rangeOk noExit ops f1 f' (fun x hx => oo x (List.mem_cons_of_mem _ hx))
+      (executeInstruction_rangeOk noExit o.1 o.2 ok h1) h
+
+theorem evaluateEffects_rangeOk {p : Program} {point : ExecutionPoint} {ops f} (noExit : p.exitRecord = none)
+    (oo : OpsOk p ops) (ok : RangeOk p point.store) (h : evaluateEffects p point ops = some f) : RangeOk p f.store :=
+  fold_rangeOk noExit ops _ f oo ok (evaluateEffects_fold h)
+
+theorem frameTargets_rangeOk {p : Program} {f : BlockValues} {t out} (noExit : p.exitRecord = none)
+    (ok : RangeOk p f.store) (h : frameTargets p f t = some out) : ∀ n ∈ out, RangeOk p n.store := by
+  intro n hn
+  cases t
+  case branchValue id yes no =>
+    simp only [frameTargets, bind, Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, _, _, _, _, h⟩ := h
+    simp only [Option.some.injEq] at h; subst h
+    simp only [List.mem_singleton] at hn; subst hn; exact ok
+  case dispatch slot recv pr args cur fr test yes no =>
+    simp only [frameTargets] at h
+    split at h
+    · rename_i adm
+      obtain ⟨S, e, fs, rows, root, object, _, _, _, hrows, _, _, _, fok, _⟩ := dispatchAdmitted_bridge adm
+      have spec := freshOk_spec fok hrows
+      exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by
+        cases eq; exact fun k hk => (spec.2.2.1 k hk).2) ok h n hn
+    · cases h
+  case resizeChild c t a old new yes no =>
+    simp only [frameTargets] at h
+    split at h
+    · exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by cases eq) ok h n hn
+    · cases h
+  all_goals (simp only [frameTargets] at h
+             exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by cases eq) ok h n hn)
+
+def BlocksOk (p : Program) : Prop := ∀ b ∈ p.blocks, OpsOk p b.ops
+
+theorem allNextPoints_rangeOk {p : Program} {q q' : ExecutionPoint} {ns} (noExit : p.exitRecord = none)
+    (bo : BlocksOk p) (ok : RangeOk p q.store) (h : allNextPoints p q = some ns) (mem : q' ∈ ns) :
+    RangeOk p q'.store := by
+  unfold allNextPoints at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨b, hb, f, hf, h⟩ := h
+  have fo := evaluateEffects_rangeOk noExit (bo b (List.mem_of_getElem? hb)) ok hf
+  unfold frameSuccessors at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨choices, hc, rfl⟩ := h
+  obtain ⟨⟨n, i⟩, hni, rfl⟩ := List.mem_map.mp mem
+  exact frameTargets_rangeOk noExit fo hc n (List.mem_of_getElem? (List.mk_mem_zipIdx_iff_getElem?.mp hni))
+
+theorem evaluateOutcomeAt_rangeOk {kind : ReturnKind} {p : Program} {q : ExecutionPoint} {f r}
+    (noExit : p.exitRecord = none) (bo : BlocksOk p) (ok : RangeOk p q.store)
+    (h : evaluateOutcomeAt kind p q [] = some (f, r)) : RangeOk p f.store := by
+  cases kind
+  · simp only [evaluateOutcomeAt, evaluateReturnAt, bind, Option.bind_eq_some] at h
+    obtain ⟨_, _, b, hb, h⟩ := h
+    split at h
+    · simp only [Option.bind_eq_some] at h
+      obtain ⟨f0, hf0, h⟩ := h
+      unfold returnFromFrame at h
+      simp only [bind, Option.bind_eq_some, pure, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, rfl, _⟩ := h
+      exact evaluateEffects_rangeOk noExit (bo b (List.mem_of_getElem? hb)) ok hf0
+    · cases h
+  · simp only [evaluateOutcomeAt, bind, Option.bind_eq_some, guard, pure] at h
+    obtain ⟨_, _, b, hb, h⟩ := h
+    split at h
+    · simp only [Option.bind_eq_some, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨f0, hf0, rfl, _⟩ := h
+      exact evaluateEffects_rangeOk noExit (bo b (List.mem_of_getElem? hb)) ok hf0
+    · cases h
+
+theorem returns_rangeOk {kind : ReturnKind} {p : Program} {q : ExecutionPoint} {f r} (noExit : p.exitRecord = none)
+    (bo : BlocksOk p) (ok : RangeOk p q.store) (ret : Returns kind p q f r) : RangeOk p f.store := by
+  induction ret with
+  | here hr _ => exact evaluateOutcomeAt_rangeOk noExit bo ok hr
+  | next hs mem _ ih => exact ih (allNextPoints_rangeOk noExit bo ok hs mem)
+
+theorem foldl_set_rangeOk {α} {p : Program} (key : α → Slot) (val : α → Binding) :
+    ∀ (xs : List α) {st : Store}, (∀ x ∈ xs, ∀ lo hi, val x = .range lo hi → p.literals.lookup (key x) = none) →
+      RangeOk p st → RangeOk p (xs.foldl (fun st x => st.set (key x) (val x)) st)
+  | [], _, _, ok => ok
+  | x :: xs, st, hx, ok => by
+    simp only [List.foldl_cons]
+    exact foldl_set_rangeOk key val xs (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+      (ok.set (hx x (List.mem_cons_self ..)))
+
+theorem entryRanged_rangeOk {P : Program} {e : EntryRecord} {st : Store} (ok : RangeOk P st)
+    (sc : ∀ x ∈ e.scalars, P.literals.lookup x.2 = none) (iv : ∀ x ∈ P.inputValues, P.literals.lookup x.2.2 = none) :
+    RangeOk P (entryRanged P e st) := by
+  unfold entryRanged
+  have h1 : RangeOk P (e.scalars.foldl (fun st (x : Nat × Slot) => st.set x.2 (.range 0 (2 ^ (P.sizeBits.getD 64) - 1))) st) :=
+    foldl_set_rangeOk (fun x : Nat × Slot => x.2) (fun _ => .range 0 (2 ^ (P.sizeBits.getD 64) - 1)) e.scalars
+      (fun x hx _ _ _ => sc x hx) ok
+  have h2 : ∀ (xs : List (Nat × Slot × Slot)) (st : Store), (∀ x ∈ xs, P.literals.lookup x.2.2 = none) → RangeOk P st →
+      RangeOk P (xs.foldl (fun st (x : Nat × Slot × Slot) =>
+        (st.set x.2.2 (.range 0 (2 ^ (P.sizeBits.getD 64) - 1))).set x.2.1 (.value x.2.2)) st) := by
+    intro xs
+    induction xs with
+    | nil => intro st _ ok; exact ok
+    | cons x xs ih =>
+      intro st hx ok
+      simp only [List.foldl_cons]
+      exact ih _ (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+        ((ok.set (fun _ _ _ => hx x (List.mem_cons_self ..))).set (fun _ _ h => by cases h))
+  have h3 := h2 P.inputValues _ iv h1
+  split
+  · exact h3.set (fun _ _ h => by cases h)
+  · exact h3
+
+theorem replicate_empty_rangeOk {p : Program} (n : Nat) : RangeOk p (List.replicate n Binding.empty) := by
+  intro k lo hi h
+  rw [List.getElem?_replicate] at h
+  split at h <;> cases h
+
+theorem entryStarts_rangeOk {P : Program} {q : ExecutionPoint} (wf : entryComposes P = true) (start : q ∈ entryStarts P) :
+    RangeOk P q.store := by
+  unfold entryStarts at start
+  split at start
+  · rename_i e layout he hl
+    have sc : ∀ x ∈ e.scalars, P.literals.lookup x.2 = none := fun x hx => (entryComposes_scalars wf he x hx).2
+    have iv := entryComposes_inputs wf he hl
+    have base : RangeOk P ((List.replicate P.slots.length Binding.empty).set e.root (.bytes (some e.inst) e.key 0)) :=
+      (replicate_empty_rangeOk _).set (fun _ _ h => by cases h)
+    split at start
+    · simp only [List.mem_singleton] at start; subst start
+      exact entryRanged_rangeOk base sc iv
+    · split at start
+      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at start
+        rcases start with rfl | rfl
+        · exact entryRanged_rangeOk (base.set (fun _ _ h => by cases h)) sc iv
+        · exact entryRanged_rangeOk (base.set (fun _ _ h => by cases h)) sc iv
+      · simp only [List.mem_singleton] at start; subst start
+        exact entryRanged_rangeOk (base.set (fun _ _ h => by cases h)) sc iv
+  · cases start
+
+/-- `positiveKey` on a store with no range binding on a literal: a literal key is positive. -/
+theorem positiveKey_literal {p : Program} {s : Store} {k : Slot} (ok : RangeOk p s) (pk : positiveKey p s k = true) :
+    ∀ n, p.literals.lookup k = some n → 0 < n := by
+  intro n hn
+  unfold positiveKey at pk
+  rw [hn] at pk
+  simp only [Option.any_some, decide_eq_true_eq, Bool.or_eq_true] at pk
+  rcases pk with pos | rng
+  · exact pos
+  · split at rng
+    · rename_i lo hi hs
+      have := ok k lo hi hs
+      rw [hn] at this; cases this
+    · cases rng
+
+/-- U3: every store a well-formed provider returns with satisfies `RangeOk`. -/
+theorem provider_returns_rangeOk {kind : ReturnKind} {P : Program} {q : ExecutionPoint} {f r} {e l}
+    (wf : entryComposes P = true) (he : P.entryRecord = some e) (hl : P.integerRecord = some l)
+    (noExit : P.exitRecord = none) (start : q ∈ entryStarts P) (ret : Returns kind P q f r) : RangeOk P f.store :=
+  returns_rangeOk noExit (fun b hb op hop => entryComposes_results wf he hl hb hop)
+    (entryStarts_rangeOk wf start) ret
+
 theorem positiveKey_sound {p : Program} {s : Store} {k : Slot} {rows env} (ok : positiveKey p s k = true)
     (lit : ∀ n, p.literals.lookup k = some n → 0 < n) (premises : ExitPremises p s rows env) :
     1 ≤ GraphArithmetic.value (symbolRow p k) env := by
@@ -15699,8 +16260,8 @@ theorem dispatch_replace_extent
     {rowsF : List GraphArithmetic.Row} {c : EntryChild} {j : Nat} {k : Slot}
     (hdecl : P.entryRecord = some S.entry) (hc : S.entry.child = some c) (adm : returnAdmissible P f = true)
     (rep : childOutcomeAt P f = some .replace) (hj : capIndex S = some j) (nd : fr.Nodup) (hk : fr[j]? = some k)
-    (lit : ∀ k' n, P.literals.lookup k' = some n → 0 < n)
-    (hf : exitFacts P f = some rowsF) (hp : ExitPremises P f.store rowsF envp) :
+    (rangeOk : RangeOk P f.store)
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp) :
     1 ≤ postEnv envc fr (postVals P S f envp) k := by
   -- the provider's child at this return: a replacement with extent key k', held by the extent member
   cases hl : f.history.live S.entry.root with
@@ -15741,8 +16302,8 @@ theorem dispatch_replace_extent
         obtain ⟨_, rfl, _⟩ := hs'
         have val : 1 ≤ GraphArithmetic.value (symbolRow P k') envp := by
           rcases key with pk | ent
-          · exact positiveKey_sound pk (lit k') hp
-          · have facts : closureFacts P f = rowsF := by simp [closureFacts, hf]
+          · exact positiveKey_sound pk (positiveKey_literal rangeOk pk) hp
+          · have facts : closureFacts P f = rowsF := hf
             rw [facts] at ent
             exact ent envp hp
         unfold capIndex at hj
@@ -15783,8 +16344,8 @@ theorem dispatch_ranges_sound
     (hdecl : P.entryRecord = some S.entry) (noExit : P.exitRecord = none) (hint : P.integerRecord = some l)
     (hlay : ∀ y ∈ S.entry.scalars, layoutMember l l y.1 = some y.1)
     (adm : returnAdmissible P f = true) (child : childOutcomeAt P f = some cl.child)
-    (hf : exitFacts P f = some rowsF) (hp : ExitPremises P f.store rowsF envp)
-    (bitsEq : p.sizeBits = P.sizeBits) (lit : ∀ k' n, P.literals.lookup k' = some n → 0 < n) :
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
+    (bitsEq : S.entry.scalars ≠ [] → p.sizeBits = P.sizeBits) (rangeOk : RangeOk P f.store) :
     GraphArithmetic.Holds (rangeRows p st) (postEnv envc fr (postVals P S f envp)) := by
   intro row mem
   obtain ⟨k, lo, hi, hk, hrow⟩ := rangeRows_mem mem
@@ -15818,14 +16379,14 @@ theorem dispatch_ranges_sound
           cases hc : S.entry.child with
           | none => simp [hc] at hcap
           | some c =>
-            have one := dispatch_replace_extent (envc := envc) hdecl hc adm (rp.1 ▸ child) (by simp [capIndex, hc]; simpa [hc] using hcap) nd hkj lit hf hp
+            have one := dispatch_replace_extent (envc := envc) hdecl hc adm (rp.1 ▸ child) (by simp [capIndex, hc]; simpa [hc] using hcap) nd hkj rangeOk hf hp
             omega
         · simp only [rp, Bool.false_eq_true, if_false] at hlo
           omega
       · rw [value_rowSub _ ((rowUnit_length p k).trans (rowConst_length p hi).symm), value_rowConst, hv]
         have : (hi : Int) = sizeMax P := by
           have h1 : 1 ≤ 2 ^ (p.sizeBits.getD 64) := Nat.one_le_two_pow
-          rw [hhi, sizeMax, ← bitsEq, Int.ofNat_sub h1]
+          rw [hhi, sizeMax, ← bitsEq (fun e => by rw [e] at hx; cases hx), Int.ofNat_sub h1]
           simp [Int.natCast_pow]
         omega
     · rw [bindAll_other key] at hb
@@ -15992,7 +16553,7 @@ theorem dispatch_decoded_sound
       ∀ (q : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
         (rowsF : List GraphArithmetic.Row),
         P.receiver.isSome = true → q ∈ entryStarts P → Returns (providerKind P) P q f r →
-        exitFacts P f = some rowsF → ExitPremises P f.store rowsF envp →
+        closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
         (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
           envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
         ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
@@ -16003,6 +16564,1034 @@ theorem dispatch_decoded_sound
   obtain ⟨src, P, hP, _, hS⟩ := decodeCaller_target dec target
   exact ⟨src, P, hP, hS, fun q f r envp rowsF borrowed start ret hf hp inst =>
     dispatch_summary_sound step target hS borrowed (decodeFunctionGraph_wf hP).1 start ret hfs hrows hc hf hp inst⟩
+
+
+-- U1 (L3 final invariant closure): a decoded graph's record layout is valid, so a member is its own first
+-- member of its offset and kind.
+theorem findIdx?_first {α} (q : α → Bool) : ∀ (l : List α) (m : Nat) (a : α), l[m]? = some a → q a = true →
+    (∀ i b, i < m → l[i]? = some b → q b = false) → l.findIdx? q = some m
+  | [], m, a, h, _, _ => by simp at h
+  | x :: xs, 0, a, h, ha, _ => by
+    simp only [List.getElem?_cons_zero, Option.some.injEq] at h
+    subst h; simp [List.findIdx?_cons, ha]
+  | x :: xs, m+1, a, h, ha, before => by
+    have hx : q x = false := before 0 x (Nat.succ_pos _) rfl
+    have rest := findIdx?_first q xs m a (by simpa using h) ha
+      (fun i b hi hb => before (i+1) b (by omega) (by simpa using hb))
+    simp [List.findIdx?_cons, hx, rest]
+
+theorem valid_width_pos {r : IntegerRecordLayout} (v : r.valid = true) {m : RecordMember} (hm : m ∈ r.members) :
+    0 < m.width r.pointerBits := by
+  unfold IntegerRecordLayout.valid at v
+  simp only [Bool.and_eq_true, List.all_eq_true] at v
+  have h := v.1.2 m hm
+  simp only [Bool.and_eq_true] at h
+  have k := h.1.1.1.1.1
+  unfold RecordMember.width
+  cases hk : m.kind with
+  | int ty => rw [hk] at k; simp at k; rcases k with k | k | k <;> simp [k]
+  | _ => rw [hk] at k; simp at k; rcases k with k | k <;> simp [k]
+
+theorem valid_offsets_lt {r : IntegerRecordLayout} (v : r.valid = true) {i j : Nat} {a b : RecordMember}
+    (hij : i < j) (ha : r.members[i]? = some a) (hb : r.members[j]? = some b) : a.offset < b.offset := by
+  have pw : r.members.Pairwise (fun a b => a.offset + a.width r.pointerBits ≤ b.offset) := by
+    unfold IntegerRecordLayout.valid at v
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at v
+    exact v.2
+  have hi : i < r.members.length := by
+    rcases List.getElem?_eq_some_iff.mp ha with ⟨h, _⟩; exact h
+  have hj : j < r.members.length := by
+    rcases List.getElem?_eq_some_iff.mp hb with ⟨h, _⟩; exact h
+  have ea : r.members[i] = a := by rw [List.getElem?_eq_getElem hi] at ha; simpa using ha
+  have eb : r.members[j] = b := by rw [List.getElem?_eq_getElem hj] at hb; simpa using hb
+  have := List.pairwise_iff_getElem.mp pw i j hi hj hij
+  rw [ea, eb] at this
+  have pos := valid_width_pos v (ea ▸ List.getElem_mem hi)
+  omega
+
+/-- U1: in a valid layout, a member's first member of the same offset and kind is itself. -/
+theorem layoutMember_self {r : IntegerRecordLayout} (v : r.valid = true) {m : Nat} (hm : m < r.members.length) :
+    layoutMember r r m = some m := by
+  unfold layoutMember
+  have hb : r.members[m]? = some r.members[m] := List.getElem?_eq_getElem hm
+  simp only [bind, Option.bind, hb]
+  apply findIdx?_first _ r.members m r.members[m] hb (by simp)
+  intro i b hi hbi
+  have := valid_offsets_lt v hi hbi hb
+  simp; omega
+
+theorem dite_Q {α : Sort _} (Q : α → Prop) {c : Prop} [Decidable c] {t : c → α} {e : ¬c → α}
+    (ht : ∀ h, Q (t h)) (he : ∀ h, Q (e h)) : Q (dite c t e) := by
+  by_cases h : c
+  · rw [dif_pos h]; exact ht h
+  · rw [dif_neg h]; exact he h
+
+theorem ite_eq_some_iff {α} {c : Prop} [Decidable c] {a b : Option α} {x : α} :
+    (if c then a else b) = some x ↔ (c ∧ a = some x) ∨ (¬c ∧ b = some x) := by
+  by_cases hc : c <;> simp [hc]
+
+set_option hygiene false in
+macro "l3_split_h" : tactic => `(tactic| (
+  repeat (first
+    | (obtain ⟨_, _, h⟩ := h)
+    | (obtain ⟨_, h⟩ := h)
+    | (simp only [bind, Option.bind_eq_some, pure, Option.some.injEq, Functor.map, Option.map_eq_some'] at h)
+    | (split at h))))
+
+set_option hygiene false in
+macro "l3_close_h" : tactic => `(tactic| (first
+  | rfl | (simp only [closeBlock]; done) | (subst h; rfl) | (subst h; simp only [closeBlock]; done)
+  | (cases h) | (simp at h; done)))
+
+set_option hygiene false in
+macro "l3_keep_tac" : tactic => `(tactic| (
+  l3_split_h
+  all_goals l3_split_h
+  all_goals (first | l3_close_h | (simp at h; l3_split_h; all_goals l3_close_h) | simp_all)))
+
+theorem headerEntry_match_all {α : Type} (Q : α → Prop) (line : List String)
+    (a0 : String → String → String → String → α) (a1 : String → String → α) (a2 : String → String → String → α) (a3 : String → α) (a4 : Unit → α) (a5 : String → String → α) (a6 : String → String → α) (a7 : String → String → String → α) (a8 : String → String → α) (a9 : String → String → String → α) (a10 : String → α) (a11 : Unit → α) (a12 : String → String → α) (a13 : String → α) (a14 : String → α) (a15 : String → α) (a16 : String → String → String → α) (a17 : String → String → α) (a18 : List String → α)
+    (h0 : ∀ x0 x1 x2 x3, Q (a0 x0 x1 x2 x3)) (h1 : ∀ x0 x1, Q (a1 x0 x1)) (h2 : ∀ x0 x1 x2, Q (a2 x0 x1 x2)) (h3 : ∀ x0, Q (a3 x0)) (h4 : Q (a4 ())) (h5 : ∀ x0 x1, Q (a5 x0 x1)) (h6 : ∀ x0 x1, Q (a6 x0 x1)) (h7 : ∀ x0 x1 x2, Q (a7 x0 x1 x2)) (h8 : ∀ x0 x1, Q (a8 x0 x1)) (h9 : ∀ x0 x1 x2, Q (a9 x0 x1 x2)) (h10 : ∀ x0, Q (a10 x0)) (h11 : Q (a11 ())) (h12 : ∀ x0 x1, Q (a12 x0 x1)) (h13 : ∀ x0, Q (a13 x0)) (h14 : ∀ x0, Q (a14 x0)) (h15 : ∀ x0, Q (a15 x0)) (h16 : ∀ x0 x1 x2, Q (a16 x0 x1 x2)) (h17 : ∀ x0 x1, Q (a17 x0 x1)) (h18 : ∀ x, Q (a18 x)) :
+    Q (headerEntry.match_1 (fun _ => α) line a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18) := by
+  delta headerEntry.match_1
+  cases line with
+  | nil => exact h18 _
+  | cons a t =>
+    dsimp only
+    repeat (any_goals (first
+      | (focus (apply_assumption; done))
+      | (apply dite_Q <;> intro hh <;> (try subst hh) <;> (try dsimp only))
+      | (cases ‹List String› <;> dsimp only)))
+
+theorem headerLists_match_all {α : Type} (Q : α → Prop) (line : List String)
+    (a0 : String → String → String → α) (a1 : String → String → α) (a2 : String → String → α) (a3 : String → String → α) (a4 : String → String → α) (a5 : String → String → String → α) (a6 : String → String → α) (a7 : String → String → String → String → α) (a8 : String → String → String → α) (a9 : List String → α)
+    (h0 : ∀ x0 x1 x2, Q (a0 x0 x1 x2)) (h1 : ∀ x0 x1, Q (a1 x0 x1)) (h2 : ∀ x0 x1, Q (a2 x0 x1)) (h3 : ∀ x0 x1, Q (a3 x0 x1)) (h4 : ∀ x0 x1, Q (a4 x0 x1)) (h5 : ∀ x0 x1 x2, Q (a5 x0 x1 x2)) (h6 : ∀ x0 x1, Q (a6 x0 x1)) (h7 : ∀ x0 x1 x2 x3, Q (a7 x0 x1 x2 x3)) (h8 : ∀ x0 x1 x2, Q (a8 x0 x1 x2)) (h9 : ∀ x, Q (a9 x)) :
+    Q (headerLists.match_1 (fun _ => α) line a0 a1 a2 a3 a4 a5 a6 a7 a8 a9) := by
+  delta headerLists.match_1
+  cases line with
+  | nil => exact h9 _
+  | cons a t =>
+    dsimp only
+    repeat (any_goals (first
+      | (focus (apply_assumption; done))
+      | (apply dite_Q <;> intro hh <;> (try subst hh) <;> (try dsimp only))
+      | (cases ‹List String› <;> dsimp only)))
+
+theorem headerEntry_keep {p line p'} (h : headerEntry p line = some p') : p'.integerRecord = p.integerRecord := by
+  revert p' h; unfold headerEntry
+  apply headerEntry_match_all (α := Option Program) (fun o => ∀ p', o = some p' → p'.integerRecord = p.integerRecord)
+  all_goals (intros; rename_i h; l3_keep_tac)
+
+theorem headerLists_keep {p line p'} (h : headerLists p line = some p') : p'.integerRecord = p.integerRecord := by
+  revert p' h; unfold headerLists
+  apply headerLists_match_all (α := Option Program) (fun o => ∀ p', o = some p' → p'.integerRecord = p.integerRecord)
+  all_goals (intros; rename_i h; l3_keep_tac)
+
+theorem headerScalar_keep {b p line p'} (h : headerScalar b p line = some p') : p'.integerRecord = p.integerRecord := by
+  unfold headerScalar at h; l3_keep_tac
+theorem headerInterface_keep {p line p'} (h : headerInterface p line = some p') : p'.integerRecord = p.integerRecord := by
+  unfold headerInterface at h; l3_keep_tac
+theorem factoryHeader_keep {p line p'} (h : factoryHeader p line = some p') : p'.integerRecord = p.integerRecord := by
+  unfold factoryHeader at h; l3_keep_tac
+theorem headerShape_keep {p op root via cs p'} (h : headerShape p op root via cs = some p') :
+    p'.integerRecord = p.integerRecord := by
+  unfold headerShape at h
+  split at h
+  · l3_split_h
+    all_goals (try l3_close_h)
+  · split at h
+    · l3_split_h
+      all_goals (try l3_close_h)
+    · split at h
+      · rcases cs with _ | ⟨initial, _ | ⟨_, _⟩⟩ <;> simp only [] at h
+        · cases h
+        · l3_split_h
+          all_goals (try l3_close_h)
+        · cases h
+      · split at h
+        · l3_split_h
+          all_goals (try l3_close_h)
+        · cases h
+theorem decodeHeader_match_all {α : Type} (Q : α → Prop) (line : List String)
+    (a0 : String → α) (a1 : List String → α)
+    (h0 : ∀ x0, Q (a0 x0)) (h1 : ∀ x, Q (a1 x)) :
+    Q (decodeHeader.match_2 (fun _ => α) line a0 a1) := by
+  delta decodeHeader.match_2
+  cases line with
+  | nil => exact h1 _
+  | cons a t =>
+    dsimp only
+    repeat (any_goals (first
+      | (focus (apply_assumption; done))
+      | (apply dite_Q <;> intro hh <;> (try subst hh) <;> (try dsimp only))
+      | (cases ‹List String› <;> dsimp only)))
+
+theorem decodeHeader_keep {b s line s'} (h : decodeHeader b s line = some s') : s'.p.integerRecord = s.p.integerRecord := by
+  revert s' h; unfold decodeHeader
+  apply decodeHeader_match_all (α := Option DecodeState) (fun o => ∀ s', o = some s' → s'.p.integerRecord = s.p.integerRecord)
+  · intro n s' h
+    l3_split_h
+    all_goals l3_close_h
+  · intro x s'
+    simp only [bind, pure]
+    repeat (any_goals split)
+    all_goals intro h
+    all_goals first
+      | (cases h)
+      | (simp only [Option.bind_eq_some, Option.some.injEq] at h
+         obtain ⟨p', hp, rfl⟩ := h
+         first | exact headerScalar_keep hp | exact headerEntry_keep hp | exact headerInterface_keep hp |
+           exact headerLists_keep hp | exact headerShape_keep hp)
+theorem decodeBranchValue_keep {b s line s'} (h : decodeBranchValue b s line = some s') : s'.p.integerRecord = s.p.integerRecord := by
+  unfold decodeBranchValue at h; l3_keep_tac
+theorem decodeReturn_keep {s line s'} (h : decodeReturn s line = some s') : s'.p.integerRecord = s.p.integerRecord := by
+  unfold decodeReturn at h; l3_keep_tac
+theorem projectAcquisition_keep {p t p'} (h : projectAcquisition p t = some p') : p'.integerRecord = p.integerRecord := by
+  unfold projectAcquisition at h
+  simp only [bind, Option.bind_eq_some, pure] at h
+  split at h
+  · simp only [Option.bind_eq_some, Option.some.injEq] at h
+    obtain ⟨_, _, _, _, h⟩ := h
+    subst h; split <;> rfl
+  · simp only [Option.some.injEq] at h; subst h; rfl
+theorem decodeTermLine_keep {s line s'} (h : decodeTermLine s line = some s') : s'.p.integerRecord = s.p.integerRecord := by
+  unfold decodeTermLine at h
+  simp only [bind, Option.bind_eq_some, pure] at h
+  obtain ⟨_, _, h⟩ := h
+  split at h
+  all_goals simp only [Option.some_bind, Option.none_bind, Option.bind_eq_some, reduceCtorEq] at h
+  case h_1 =>
+    obtain ⟨p, hp, h⟩ := h
+    rw [← projectAcquisition_keep hp]
+    split at h
+    · cases h
+    · simp only [Option.some.injEq] at h; subst h; rfl
+  case h_2 =>
+    obtain ⟨p, hp, h⟩ := h
+    rw [← projectAcquisition_keep hp]
+    split at h
+    · split at h
+      · simp only [Option.some.injEq] at h; subst h; rfl
+      · cases h
+    · simp only [Option.some.injEq] at h; subst h; rfl
+theorem decodeBlockLine_keep {b s line s'} (h : decodeBlockLine b s line = some s') : s'.p.integerRecord = s.p.integerRecord := by
+  unfold decodeBlockLine at h
+  simp only [bind, Option.bind_eq_some, pure] at h
+  obtain ⟨_, _, h⟩ := h
+  split at h
+  · simp only [Functor.map, Option.map_eq_some'] at h; obtain ⟨_, _, rfl⟩ := h; rfl
+  · split at h
+    · simp only [Functor.map, Option.map_eq_some'] at h; obtain ⟨_, _, rfl⟩ := h; rfl
+    · split at h
+      · simp only [Functor.map, Option.map_eq_some'] at h; obtain ⟨_, _, rfl⟩ := h; rfl
+      · simp only [Option.bind_eq_some, guard, Option.some.injEq] at h
+        obtain ⟨_, _, h⟩ := h
+        split at h
+        · first | (subst h; rfl) | (obtain ⟨_, _, h⟩ := h; subst h; rfl) | (simp at h; subst h; rfl)
+        · simp at h
+theorem closeBlock_keep (s t) : (closeBlock s t).p.integerRecord = s.p.integerRecord := by
+  unfold closeBlock; rfl
+
+theorem recordHeader_match_all {α : Type} (Q : α → Prop) (line : List String)
+    (a0 : String → String → String → String → List String → α)
+    (a1 : String → String → String → String → List String → α)
+    (a2 : String → String → α) (a3 : List String → α)
+    (h0 : ∀ x0 x1 x2 x3 x4, Q (a0 x0 x1 x2 x3 x4)) (h1 : ∀ x0 x1 x2 x3 x4, Q (a1 x0 x1 x2 x3 x4))
+    (h2 : ∀ x0 x1, Q (a2 x0 x1)) (h3 : ∀ x, Q (a3 x)) :
+    Q (recordHeader.match_1 (fun _ => α) line a0 a1 a2 a3) := by
+  delta recordHeader.match_1
+  cases line with
+  | nil => exact h3 _
+  | cons a t =>
+    dsimp only
+    repeat (any_goals (first
+      | (focus (apply_assumption; done))
+      | (apply dite_Q <;> intro hh <;> (try subst hh) <;> (try dsimp only))
+      | (cases ‹List String› <;> dsimp only)))
+
+def LayoutOk (p : Program) : Prop := ∀ l, p.integerRecord = some l → l.valid = true
+
+theorem recordHeader_ok {p line p'} (h : recordHeader p line = some p') (ok : LayoutOk p) : LayoutOk p' := by
+  unfold recordHeader at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨_, _, h⟩ := h
+  revert p' h
+  apply recordHeader_match_all (α := Option Program) (fun o => ∀ p', o = some p' → LayoutOk p')
+  · intro _ _ _ _ _ p' h
+    l3_split_h
+    all_goals first
+      | (intro l hl; simp only [Option.some.injEq] at hl; subst hl
+         rename_i hg
+         revert hg; simp only [guard]; split
+         · rename_i c; intro _; (try simp only [Bool.and_eq_true] at c); first | exact c.2 | exact c
+         · intro hg; cases hg)
+      | (cases h)
+      | (simp at h; done)
+  · intro _ _ _ _ _ p' h
+    l3_split_h
+    all_goals first
+      | (intro l hl; simp only [Option.some.injEq] at hl; subst hl
+         rename_i hg
+         revert hg; simp only [guard]; split
+         · rename_i c; intro _; (try simp only [Bool.and_eq_true] at c); first | exact c.2 | exact c
+         · intro hg; cases hg)
+      | (cases h)
+      | (simp at h; done)
+  · intro _ _ p' h
+    l3_split_h
+    all_goals first | exact ok | (cases h) | (simp at h; done) | (subst h; exact ok)
+  · intro _ p' h; cases h
+
+theorem LayoutOk.keep {p p' : Program} (e : p'.integerRecord = p.integerRecord) (ok : LayoutOk p) : LayoutOk p' :=
+  fun l hl => ok l (e ▸ hl)
+
+theorem ite_some_cases {α} {c : Prop} {inst : Decidable c} {a b : Option α} {x : α}
+    (h : @ite _ c inst a b = some x) : (c ∧ a = some x) ∨ (¬c ∧ b = some x) := by
+  by_cases hc : c
+  · exact .inl ⟨hc, by rw [if_pos hc] at h; exact h⟩
+  · exact .inr ⟨hc, by rw [if_neg hc] at h; exact h⟩
+
+theorem optmatch_some_cases {α β} {o : Option β} {f : β → Option α} {g : Option α} {x : α}
+    (h : (match o with | some t => f t | none => g) = some x) :
+    (∃ t, o = some t ∧ f t = some x) ∨ (o = none ∧ g = some x) := by
+  cases o with
+  | some t => exact .inl ⟨t, rfl, h⟩
+  | none => exact .inr ⟨rfl, h⟩
+
+theorem decodeEntry_keep {b s line p'} (h : decodeEntry b s line = some p') : p'.integerRecord = s.p.integerRecord := by
+  unfold decodeEntry at h
+  rcases line with _ | ⟨hd, _ | ⟨e, fs⟩⟩ <;> simp only at h
+  · cases h
+  · cases h
+  · l3_keep_tac
+theorem decodeConsumeChild_keep {b s line p'} (h : decodeConsumeChild b s line = some p') :
+    p'.integerRecord = s.p.integerRecord := by
+  unfold decodeConsumeChild at h
+  repeat (first | (rcases line with _ | ⟨hd, line⟩ <;> simp only at h <;> try cases h) )
+  all_goals l3_keep_tac
+
+theorem map_some_cases {α β} {f : α → β} {o : Option α} {y : β} (h : f <$> o = some y) : ∃ x, o = some x ∧ f x = y := by
+  cases o with
+  | none => cases h
+  | some x => exact ⟨x, rfl, Option.some.inj h⟩
+
+theorem decodeLine_ok {b s line s'} (h : decodeLine b s line = some s') (ok : LayoutOk s.p) : LayoutOk s'.p := by
+  unfold decodeLine at h; dsimp only at h
+  repeat (any_goals (refine Or.elim (ite_some_cases h) (fun hh => ?_) (fun hh => ?_) <;> obtain ⟨_, h⟩ := hh))
+  all_goals (try (split at h))
+  repeat (any_goals (refine Or.elim (ite_some_cases h) (fun hh => ?_) (fun hh => ?_) <;> obtain ⟨_, h⟩ := hh))
+  all_goals first
+    | (cases h)
+    | (obtain ⟨x, hx, rfl⟩ := map_some_cases h
+       first
+         | exact ok
+         | exact LayoutOk.keep (decodeEntry_keep hx) ok
+         | exact LayoutOk.keep (decodeConsumeChild_keep hx) ok
+         | exact recordHeader_ok hx ok
+         | exact LayoutOk.keep (factoryHeader_keep hx) ok)
+    | exact LayoutOk.keep (decodeHeader_keep h) ok
+    | exact LayoutOk.keep (decodeBranchValue_keep h) ok
+    | exact LayoutOk.keep (decodeReturn_keep h) ok
+    | exact LayoutOk.keep (decodeTermLine_keep h) ok
+    | exact LayoutOk.keep (decodeBlockLine_keep h) ok
+
+theorem foldlM_ok {b} : ∀ (lines : List (List String)) (s s' : DecodeState),
+    lines.foldlM (decodeLine b) s = some s' → LayoutOk s.p → LayoutOk s'.p
+  | [], s, s', h, ok => by simp only [List.foldlM, pure, Option.some.injEq] at h; subst h; exact ok
+  | l :: ls, s, s', h, ok => by
+    simp only [List.foldlM, bind, Option.bind_eq_some] at h
+    obtain ⟨s1, h1, h⟩ := h
+    exact foldlM_ok ls s1 s' h (decodeLine_ok h1 ok)
+
+theorem parseProgramCore_layout {source : String} {b : Bool} {P : Program} (h : parseProgramCore source b = some P) :
+    LayoutOk P := by
+  unfold parseProgramCore at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨lines, _, h⟩ := h
+  split at h
+  · simp only [Option.bind_eq_some] at h
+    obtain ⟨s, hs, h⟩ := h
+    simp only [Option.bind_eq_some, guard, pure] at h
+    split at h
+    · obtain ⟨_, _, h⟩ := h
+      simp only [Option.some.injEq] at h
+      subst h
+      exact foldlM_ok _ _ _ hs (fun l hl => by cases hl)
+    · simp at h
+  · cases h
+
+/-- U1 (decoding): a decoded function graph's record layout is valid. -/
+theorem decodeFunctionGraph_layout {source : String} {P : Program} (h : decodeFunctionGraph source = some P) :
+    LayoutOk P :=
+  parseProgramCore_layout (decodeFunctionGraphForEntry_parse h)
+
+theorem entryComposes_sizeMembers {P : Program} {e l} (h : entryComposes P = true) (he : P.entryRecord = some e)
+    (hl : P.integerRecord = some l) :
+    ∀ x ∈ e.scalars, ∃ mm ty, l.members[x.1]? = some mm ∧ mm.kind = .int ty ∧ ty.signed = false ∧
+      P.sizeBits = some ty.bits := by
+  intro x hx
+  unfold entryComposes at h
+  rw [he, hl] at h
+  split at h
+  · simp_all
+  · rename_i g layout heq _ heq2
+    simp only [Option.some.injEq] at heq heq2
+    subst heq heq2
+    simp only [Bool.and_eq_true] at h
+    have hb := h.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1
+    have := List.all_eq_true.mp hb x hx
+    simp only [Bool.and_eq_true] at this
+    have sm := this.1.1.1.1
+    cases hm : l.members[x.1]? with
+    | none => simp [hm] at sm
+    | some mm =>
+      simp only [hm, Option.any_some] at sm
+      cases hk : mm.kind with
+      | int ty =>
+        rw [hk] at sm
+        simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at sm
+        exact ⟨mm, ty, rfl, hk, sm.1, sm.2⟩
+      | _ => rw [hk] at sm; simp at sm
+  · simp at h
+
+-- U2 (L3 final invariant closure): in every reachable caller state a record cell holds a symbol only at a
+-- caller size member; at an admitted dispatch the caller's and the provider's size widths then agree.
+/-- A member of the program's record layout that is an unsigned integer of the program's size width. -/
+def SizeMember (p : Program) (m : Nat) : Prop :=
+  ∃ l mm ty, p.integerRecord = some l ∧ l.members[m]? = some mm ∧ mm.kind = .int ty ∧ p.sizeBits = some ty.bits
+
+/-- U2's history invariant: every record cell holding a symbol is at a size member. -/
+def CellsOk (p : Program) (h : AllocationHistory) : Prop :=
+  ∀ i a r m k, h.live i = some a → a.object = some (.record r) → r.cells[m]? = some (some (.symbol k)) →
+    SizeMember p m
+
+theorem CellsOk.live_eq {p : Program} {h h' : AllocationHistory} (e : h'.live = h.live) (ok : CellsOk p h) :
+    CellsOk p h' := fun i a r m k hi => ok i a r m k (e ▸ hi)
+
+theorem CellsOk.set {p : Program} {h : AllocationHistory} {slot v} (ok : CellsOk p h)
+    (hv : ∀ a r m k, v = some a → a.object = some (.record r) → r.cells[m]? = some (some (.symbol k)) → SizeMember p m) :
+    CellsOk p (h.set slot v) := by
+  intro i a r m k hi
+  simp only [AllocationHistory.set] at hi
+  split at hi
+  · exact hv a r m k hi
+  · exact ok i a r m k hi
+
+theorem CellsOk.retire {p : Program} {h : AllocationHistory} {slot} (ok : CellsOk p h) : CellsOk p (h.retire slot) :=
+  ok.set (fun _ _ _ _ hv => by cases hv)
+
+theorem CellsOk.fresh {p : Program} {h : AllocationHistory} {slot ev dest} (ok : CellsOk p h) :
+    CellsOk p (h.fresh slot ev dest) := by
+  intro i a r m k hi ho
+  simp only [AllocationHistory.fresh, AllocationHistory.set] at hi
+  split at hi
+  · simp only [Option.some.injEq] at hi; subst hi; cases ho
+  · exact ok i a r m k hi ho
+
+theorem CellsOk.move {p : Program} {h : AllocationHistory} {src dst} (ok : CellsOk p h) : CellsOk p (h.move src dst) :=
+  (ok.retire).set (fun a r m k hv => ok src a r m k hv)
+
+theorem CellsOk.forget {p : Program} {h : AllocationHistory} (ok : CellsOk p h) : CellsOk p h.forgetContents := by
+  intro i a r m k hi ho
+  simp only [AllocationHistory.forgetContents] at hi
+  cases hl : h.live i with
+  | none => rw [hl] at hi; cases hi
+  | some b => rw [hl] at hi; simp only [Option.map_some', Option.some.injEq] at hi; subst hi; cases ho
+
+theorem CellsOk.afterEffect {p : Program} {h : AllocationHistory} (ok : CellsOk p h) (op : Effect) :
+    CellsOk p (h.afterEffect op) := by
+  cases op
+  all_goals try cases ‹Bool›
+  all_goals first
+    | exact ok
+    | exact ok.fresh
+    | exact ok.retire
+    | exact ok.move
+    | exact ok.forget
+
+theorem CellsOk.withObject {p : Program} {h : AllocationHistory} {slot obj} (ok : CellsOk p h)
+    (ho : ∀ r m k, obj = .record r → r.cells[m]? = some (some (.symbol k)) → SizeMember p m) :
+    CellsOk p (h.withObject slot obj) := by
+  intro i a r m k hi hob
+  simp only [AllocationHistory.withObject] at hi
+  cases hl : h.live i with
+  | none => rw [hl] at hi; cases hi
+  | some b =>
+    rw [hl] at hi; simp only [Option.map_some', Option.some.injEq] at hi
+    split at hi
+    · subst hi; simp only [Option.some.injEq] at hob; exact ho r m k hob
+    · subst hi; exact ok i b r m k hl hob
+
+theorem CellsOk.install {p : Program} {h : AllocationHistory} {slot obj} (ok : CellsOk p h)
+    (ho : ∀ r m k, obj = .record r → r.cells[m]? = some (some (.symbol k)) → SizeMember p m) :
+    CellsOk p (installObject h slot obj) :=
+  CellsOk.withObject (slot := slot) ok ho
+
+/-- An updated record's symbol cells: the written member, or a cell of the allocation's previous record. -/
+theorem updatedCells_symbols {live : LiveAllocation} {layout record member value r}
+    (hu : updatedCells live layout record member value = some r) {m k}
+    (hc : r.cells[m]? = some (some (.symbol k))) :
+    (m = member ∧ value = .symbol k) ∨ ∃ old, live.fields = some old ∧ old.cells[m]? = some (some (.symbol k)) := by
+  unfold updatedCells at hu
+  have setcase : ∀ (cells : List (Option CellValue)), r = ⟨record, cells.set member (some value)⟩ →
+      (m = member ∧ value = .symbol k) ∨ cells[m]? = some (some (.symbol k)) := by
+    intro cells e
+    subst e
+    simp only at hc
+    rw [List.getElem?_set] at hc
+    split at hc
+    · rename_i e; subst e
+      split at hc
+      · simp only [Option.some.injEq] at hc; exact .inl ⟨rfl, hc⟩
+      · cases hc
+    · exact .inr hc
+  split at hu
+  · simp only [bind, pure, Option.bind_eq_some, Option.some.injEq] at hu
+    obtain ⟨cells, rfl, e⟩ := hu
+    rcases setcase _ e.symm with h1 | h2
+    · exact .inl h1
+    · rw [List.getElem?_replicate] at h2
+      split at h2
+      · exact Option.noConfusion (Option.some.inj h2)
+      · cases h2
+  · rename_i old hf
+    simp only [bind, pure, Option.bind_eq_some, Option.some.injEq] at hu
+    obtain ⟨_, _, cells, rfl, e⟩ := hu
+    rcases setcase _ e.symm with h1 | h2
+    · exact .inl h1
+    · exact .inr ⟨old, hf, h2⟩
+
+theorem CellsOk.install_updated {p : Program} {h : AllocationHistory} {slot live layout record member value r}
+    (ok : CellsOk p h) (hl : h.live slot = some live) (hu : updatedCells live layout record member value = some r)
+    (hv : ∀ k, value = .symbol k → SizeMember p member) : CellsOk p (installObject h slot (.record r)) := by
+  apply ok.install
+  intro r' m k e hc
+  cases e
+  rcases updatedCells_symbols hu hc with ⟨rfl, hval⟩ | ⟨old, hf, hold⟩
+  · exact hv k hval
+  · have : live.object = some (.record old) := by
+      unfold LiveAllocation.fields at hf; split at hf <;> simp_all
+    exact ok slot live old m k hl this hold
+
+theorem checkedMember_facts {p : Program} {f : BlockValues} {slot record member live layout m}
+    (h : checkedMember p f slot record member = some (live, layout, m)) :
+    f.history.live slot = some live ∧ p.integerRecord = some layout ∧ layout.members[member]? = some m := by
+  unfold checkedMember at h
+  simp only [bind, Option.bind_eq_some, pure] at h
+  obtain ⟨layout', hl, h⟩ := h
+  split at h
+  · simp only [Option.bind_eq_some] at h
+    obtain ⟨live', hlv, _, _, _, _, _, _, _, _, m', hm, _, _, h⟩ := h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl⟩ := h
+    exact ⟨hlv, hl, hm⟩
+  · cases h
+
+theorem CellsOk.of_storeRecord {p : Program} {f : BlockValues} {slot place id r} (ok : CellsOk p f.history)
+    (h : storeRecord p f slot place id = some r) : CellsOk p (installObject f.history (writeBacking f.store slot) (.record r)) := by
+  unfold storeRecord checkedRecord at h
+  simp only [bind, Option.bind_eq_some, pure] at h
+  obtain ⟨_, _, ⟨live, layout⟩, hcr, h⟩ := h
+  obtain ⟨⟨live', layout', m⟩, hcm, hcr⟩ := hcr
+  simp only [Option.bind_eq_some, Option.some.injEq, Prod.mk.injEq] at hcr
+  obtain ⟨_, _, rfl, rfl⟩ := hcr
+  obtain ⟨_, _, _, _, _, _, hu⟩ := h
+  exact ok.install_updated (checkedMember_facts hcm).1 hu (fun _ e => by cases e)
+
+theorem CellsOk.of_storePointer {p : Program} {f : BlockValues} {slot record member value r} (ok : CellsOk p f.history)
+    (h : storePointerRecord p f slot record member value = some r) :
+    CellsOk p (installObject f.history (writeBacking f.store slot) (.record r)) := by
+  unfold storePointerRecord at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨_, _, ⟨live, layout, m⟩, hcm, _, _, hu⟩ := h
+  exact ok.install_updated (checkedMember_facts hcm).1 hu (fun _ e => by cases e)
+
+theorem CellsOk.of_storeDescriptor {p : Program} {f : BlockValues} {slot record member st r} (ok : CellsOk p f.history)
+    (h : storeDescriptorRecord p f slot record member st = some r) :
+    CellsOk p (installObject f.history (writeBacking f.store slot) (.record r)) := by
+  unfold storeDescriptorRecord at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨_, _, ⟨live, layout, m⟩, hcm, _, _, hu⟩ := h
+  exact ok.install_updated (checkedMember_facts hcm).1 hu (fun _ e => by cases e)
+
+theorem CellsOk.of_storeFunction {p : Program} {f : BlockValues} {slot record member id r} (ok : CellsOk p f.history)
+    (h : storeFunctionRecord p f slot record member id = some r) :
+    CellsOk p (installObject f.history (writeBacking f.store slot) (.record r)) := by
+  unfold storeFunctionRecord at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨_, _, ⟨live, layout, m⟩, hcm, _, _, hu⟩ := h
+  exact ok.install_updated (checkedMember_facts hcm).1 hu (fun _ e => by cases e)
+
+theorem CellsOk.of_storeValue {p : Program} {f : BlockValues} {slot record member v r k} (ok : CellsOk p f.history)
+    (h : storeValueRecord p f slot record member v = some (r, k)) :
+    CellsOk p (installObject f.history (writeBacking f.store slot) (.record r)) := by
+  unfold storeValueRecord at h
+  simp only [bind, Option.bind_eq_some, pure] at h
+  obtain ⟨_, _, k', _, ⟨live, layout, m⟩, hcm, h⟩ := h
+  obtain ⟨_, hsm, r', hu, h⟩ := h
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨hlv, hl, hm⟩ := checkedMember_facts hcm
+  refine ok.install_updated hlv hu (fun _ _ => ?_)
+  cases hk : m.kind with
+  | int ty =>
+    simp only [hk, guard] at hsm
+    split at hsm
+    · rename_i c
+      simp only [Bool.and_eq_true, beq_iff_eq] at c
+      exact ⟨layout, m, ty, hl, hm, hk, c.2⟩
+    · cases hsm
+  | _ => simp only [hk, guard] at hsm; cases hsm
+
+theorem executionHistory_cellsOk {p : Program} {f : BlockValues} {op h'} (ok : CellsOk p f.history)
+    (h : executionHistory p f op = some h') : CellsOk p h' := by
+  cases op
+  case storeRoot slot receiver field ty align rhs =>
+    simp only [executionHistory, Option.map_eq_some'] at h
+    obtain ⟨_, _, rfl⟩ := h
+    exact ok.install (fun _ _ _ e => by cases e)
+  case storeMember slot place rhs =>
+    simp only [executionHistory, Option.map_eq_some'] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    exact CellsOk.live_eq rfl (ok.of_storeRecord hr)
+  case storePointer slot record member value =>
+    simp only [executionHistory, Option.map_eq_some'] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    exact ok.of_storePointer hr
+  case storeDescriptor slot record member st =>
+    simp only [executionHistory, Option.map_eq_some'] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    exact ok.of_storeDescriptor hr
+  case storeFunction slot record member id =>
+    simp only [executionHistory, Option.map_eq_some'] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    exact ok.of_storeFunction hr
+  case storeValue slot record member v =>
+    simp only [executionHistory, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨⟨r, k⟩, hr, ⟨rel, inst, pend⟩, _, rfl⟩ := h
+    have base : CellsOk p (storeHistory f.history (writeBacking f.store slot) member r) :=
+      CellsOk.live_eq rfl (ok.of_storeValue hr)
+    obtain ⟨rel', e⟩ := relateExtent_form p f.store (storeHistory f.history (writeBacking f.store slot) member r)
+      (writeBacking f.store slot) record member k
+    apply CellsOk.live_eq _ base
+    simp only [e]
+  case loadDescriptor =>
+    simp only [executionHistory, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨_, _, rfl⟩ := h; exact ok
+  case loadValue =>
+    simp only [executionHistory, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨_, _, rfl⟩ := h; exact ok
+  case destroy =>
+    simp only [executionHistory, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨_, _, rfl⟩ := h; exact ok.afterEffect _
+  case destroySized =>
+    simp only [executionHistory, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨_, _, _, _, rfl⟩ := h; exact ok.afterEffect _
+  case releaseSized =>
+    simp only [executionHistory, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨_, _, _, _, _, _, _, _, rfl⟩ := h; exact ok.afterEffect _
+  case releaseMember =>
+    simp only [executionHistory, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨_, _, _, _, rfl⟩ := h; exact ok.afterEffect _
+  all_goals (simp only [executionHistory, Option.some.injEq] at h; subst h; exact ok.afterEffect _)
+
+theorem resourceTransition_cellsOk {p : Program} {f : BlockValues} {op s h'} (ok : CellsOk p f.history)
+    (h : resourceTransition p f op = some (s, h')) : CellsOk p h' := by
+  unfold resourceTransition at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨_, _, h1, he, h2, hc, _, rfl⟩ := h
+  have o1 := executionHistory_cellsOk ok he
+  unfold copyTransition at hc
+  split at hc
+  · simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at hc
+    obtain ⟨_, _, rfl⟩ := hc; exact o1
+  · simp only [Option.some.injEq] at hc; subst hc; exact o1
+
+theorem executeInstruction_cellsOk {p : Program} {frame f' : BlockValues} {op} (ok : CellsOk p frame.history)
+    (h : executeInstruction p frame op = some f') : CellsOk p f'.history := by
+  unfold executeInstruction at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨_, _, ⟨s, hh⟩, hrt, rfl⟩ := h
+  exact resourceTransition_cellsOk ok hrt
+
+theorem fold_cellsOk {p : Program} : ∀ (ops : List Effect) (fr f' : BlockValues), CellsOk p fr.history →
+    ops.foldlM (fun (frame : BlockValues) op => executeInstruction p frame op) fr = some f' → CellsOk p f'.history
+  | [], fr, f', ok, h => by simp only [List.foldlM, pure, Option.some.injEq] at h; subst h; exact ok
+  | op :: ops, fr, f', ok, h => by
+    simp only [List.foldlM, bind, Option.bind_eq_some] at h
+    obtain ⟨f1, h1, h⟩ := h
+    exact fold_cellsOk ops f1 f' (executeInstruction_cellsOk ok h1) h
+
+theorem evaluateEffects_cellsOk {p : Program} {point : ExecutionPoint} {ops f} (ok : CellsOk p point.history)
+    (h : evaluateEffects p point ops = some f) : CellsOk p f.history :=
+  fold_cellsOk ops _ f ok (evaluateEffects_fold h)
+
+theorem CellsOk.withPrefix {p : Program} {h : AllocationHistory} {b} (ok : CellsOk p h) : CellsOk p (h.withPrefix b) := ok
+theorem CellsOk.withPending {p : Program} {h : AllocationHistory} {q} (ok : CellsOk p h) : CellsOk p (h.withPending q) := ok
+theorem CellsOk.withRelated {p : Program} {h : AllocationHistory} {c r} (ok : CellsOk p h) :
+    CellsOk p (h.withRelated c r) := ok
+
+theorem kept_cells {p : Program} : ∀ (xs : List ((Nat × Slot) × Nat)) (cells : List (Option CellValue))
+    (unchanged : List Nat) (fresh : List Slot),
+    (∀ x ∈ xs, SizeMember p x.1.1) → (∀ m k, cells[m]? = some (some (.symbol k)) → SizeMember p m) →
+    ∀ m k, (xs.foldl (fun cs (x : (Nat × Slot) × Nat) =>
+      if unchanged.contains x.1.1 then cs else match fresh[x.2]? with
+        | some k => cs.set x.1.1 (some (.symbol k))
+        | none => cs) cells)[m]? = some (some (.symbol k)) → SizeMember p m
+  | [], cells, _, _, _, hc => hc
+  | x :: xs, cells, unchanged, fresh, hx, hc => by
+    simp only [List.foldl_cons]
+    apply kept_cells xs _ unchanged fresh (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+    intro m k hm
+    split at hm
+    · exact hc m k hm
+    · split at hm
+      · rw [List.getElem?_set] at hm
+        split at hm
+        · rename_i e; subst e; exact hx x (List.mem_cons_self ..)
+        · exact hc m k hm
+      · exact hc m k hm
+
+theorem CellsOk.kept {p : Program} {h h' : AllocationHistory} {S cl e cur fr root object}
+    (ok : CellsOk p h) (hroot : h.live e.root = some root) (hobj : root.fields = some object)
+    (claims : claimsOk S object cur fr = true) (hk : h.keptHistory p S cl e cur fr = some h') : CellsOk p h' := by
+  have spec := claimsOk_spec claims
+  have robj : root.object = some (.record object) := by
+    unfold LiveAllocation.fields at hobj; split at hobj <;> simp_all
+  have old : ∀ m k, object.cells[m]? = some (some (.symbol k)) → SizeMember p m :=
+    fun m k hm => ok e.root root object m k hroot robj hm
+  have good : ∀ x ∈ S.entry.scalars.zipIdx, SizeMember p x.1.1 := by
+    intro x hx
+    have hj := List.mk_mem_zipIdx_iff_getElem?.mp (by simpa using hx)
+    have hlen : x.2 < cur.length := by
+      rw [spec.1]; exact (List.getElem?_eq_some_iff.mp hj).1
+    obtain ⟨c, hc⟩ : ∃ c, cur[x.2]? = some c := ⟨cur[x.2], List.getElem?_eq_getElem hlen⟩
+    exact old _ _ (spec.2.2 x.2 x.1 c hj hc)
+  unfold AllocationHistory.keptHistory at hk
+  simp only [bind, Option.bind_eq_some, hroot, hobj, Option.some.injEq] at hk
+  obtain ⟨r0, hr0, w, hw, hk⟩ := hk
+  cases hr0
+  rw [hobj] at hw; cases hw
+  have h1 := ok.withObject (slot := e.root) (obj := .record ⟨object.declaration, S.entry.scalars.zipIdx.foldl
+    (fun cs (x : (Nat × Slot) × Nat) =>
+      if cl.unchanged.contains x.1.1 then cs else match fr[x.2]? with
+        | some k => cs.set x.1.1 (some (.symbol k))
+        | none => cs) object.cells⟩)
+    (fun r m k er hm => by
+      cases er
+      exact kept_cells _ object.cells cl.unchanged fr good old m k hm)
+  split at hk
+  · simp only [Option.bind_eq_some, pure, Option.some.injEq] at hk
+    obtain ⟨_, _, rfl⟩ := hk
+    exact ((h1.retire.fresh).withRelated).withPrefix
+  · simp only [Option.bind_eq_some, pure, Option.some.injEq] at hk
+    obtain ⟨_, _, rfl⟩ := hk
+    exact h1.withPrefix
+  · simp only [pure, Option.some.injEq] at hk; subst hk; exact h1.retire
+  · simp only [pure, Option.some.injEq] at hk; subst hk; exact h1
+
+theorem afterEdge_cellsOk {p : Program} {f : BlockValues} {t choices} (i : Nat) (ok : CellsOk p f.history)
+    (ft : frameTargets p f t = some choices) : CellsOk p (f.history.afterEdge p i t) := by
+  cases t
+  case dispatch slot recv pr args cur fr test yes no =>
+    simp only [frameTargets] at ft
+    split at ft
+    · rename_i adm
+      obtain ⟨S, e, fs, rows, root, object, hS, he, _, _, hroot, hobj, claims, _, _⟩ := dispatchAdmitted_bridge adm
+      simp only [AllocationHistory.afterEdge, AllocationHistory.dispatchHistory]
+      cases hd : f.history.dispatchHistory? p i pr cur fr with
+      | none => exact CellsOk.live_eq rfl ok
+      | some h' =>
+        simp only [Option.getD_some]
+        apply CellsOk.live_eq (h := h') rfl
+        unfold AllocationHistory.dispatchHistory? at hd
+        simp only [bind, Option.bind_eq_some, hS, he] at hd
+        obtain ⟨S', hS', cl, _, e', he', hd⟩ := hd
+        cases hS'; cases he'
+        split at hd
+        · unfold AllocationHistory.consumedHistory at hd
+          simp only [Option.some.injEq] at hd; subst hd
+          split
+          · exact ok.retire.retire
+          · exact ok.retire
+        · exact ok.kept hroot hobj claims hd
+    · cases ft
+  all_goals (by_cases z : i = 0 <;> simp only [AllocationHistory.afterEdge, z, if_true, if_false])
+  all_goals first
+    | exact ok
+    | exact ok.fresh
+    | exact ok.retire.fresh
+    | exact ok.retire
+    | exact (ok.retire.fresh.withPending).withPrefix
+    | (split <;> first | exact ok.retire | exact ok)
+
+theorem frameSuccessors_cellsOk {p : Program} {q : ExecutionPoint} {f : BlockValues} {t ns q'}
+    (ok : CellsOk p f.history) (h : frameSuccessors p q t f = some ns) (mem : q' ∈ ns) : CellsOk p q'.history := by
+  unfold frameSuccessors at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨choices, hc, rfl⟩ := h
+  obtain ⟨⟨n, i⟩, _, rfl⟩ := List.mem_map.mp mem
+  exact afterEdge_cellsOk i ok hc
+
+theorem allNextPoints_cellsOk {p : Program} {q q' : ExecutionPoint} {ns} (ok : CellsOk p q.history)
+    (h : allNextPoints p q = some ns) (mem : q' ∈ ns) : CellsOk p q'.history := by
+  unfold allNextPoints at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨b, _, f, hf, h⟩ := h
+  exact frameSuccessors_cellsOk (evaluateEffects_cellsOk ok hf) h mem
+
+theorem foldl_symbols {p : Program} : ∀ (xs : List (Nat × Slot)) (cells : List (Option CellValue)),
+    (∀ x ∈ xs, SizeMember p x.1) → (∀ m k, cells[m]? = some (some (.symbol k)) → SizeMember p m) →
+    ∀ m k, (xs.foldl (fun cs (x : Nat × Slot) => cs.set x.1 (some (.symbol x.2))) cells)[m]? = some (some (.symbol k)) →
+      SizeMember p m
+  | [], cells, _, hc => hc
+  | x :: xs, cells, hx, hc => by
+    simp only [List.foldl_cons]
+    apply foldl_symbols xs _ (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+    intro m k hm
+    rw [List.getElem?_set] at hm
+    split at hm
+    · rename_i e; subst e; exact hx x (List.mem_cons_self ..)
+    · exact hc m k hm
+
+theorem entryStarts_cellsOk {p : Program} {q : ExecutionPoint} (wf : entryComposes p = true) (start : q ∈ entryStarts p) :
+    CellsOk p q.history := by
+  unfold entryStarts at start
+  split at start
+  · rename_i e layout he hl
+    have sizes := entryComposes_sizeMembers wf he hl
+    have good : ∀ x ∈ e.scalars, SizeMember p x.1 := fun x hx => by
+      obtain ⟨mm, ty, hm, hk, _, hb⟩ := sizes x hx
+      exact ⟨layout, mm, ty, hl, hm, hk, hb⟩
+    have root : ∀ r m k, (entryRoot e layout).object = some (.record r) → r.cells[m]? = some (some (.symbol k)) →
+        SizeMember p m := by
+      intro r m k hr hm
+      simp only [entryRoot, Option.some.injEq, TypedObject.record.injEq] at hr
+      subst hr
+      apply foldl_symbols e.scalars _ good _ m k hm
+      intro m' k' hm'
+      split at hm'
+      · rw [List.getElem?_set] at hm'
+        split at hm'
+        · split at hm' <;> simp only [Option.some.injEq, reduceCtorEq] at hm'
+        · rw [List.getElem?_replicate] at hm'
+          split at hm'
+          · exact Option.noConfusion (Option.some.inj hm')
+          · cases hm'
+      · rw [List.getElem?_replicate] at hm'
+        split at hm'
+        · exact Option.noConfusion (Option.some.inj hm')
+        · cases hm'
+    have base : CellsOk p ⟨0, 0, fun i => if i = e.root then some (entryRoot e layout) else none, fun _ => none,
+        fun _ => none, none, fun _ => none⟩ := by
+      intro i a r m k hi ho hm
+      simp only at hi
+      split at hi
+      · simp only [Option.some.injEq] at hi; subst hi; exact root r m k ho hm
+      · cases hi
+    split at start
+    · simp only [List.mem_singleton] at start; subst start; exact base
+    · split at start
+      · simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at start
+        rcases start with rfl | rfl
+        · intro i a r m k hi ho hm
+          simp only at hi
+          split at hi
+          · simp only [Option.some.injEq] at hi; subst hi; cases ho
+          · exact base i a r m k hi ho hm
+        · exact base
+      · simp only [List.mem_singleton] at start; subst start
+        intro i a r m k hi ho hm
+        simp only at hi
+        split at hi
+        · simp only [Option.some.injEq] at hi; subst hi; cases ho
+        · exact base i a r m k hi ho hm
+  · cases start
+
+/-- The caller's points reachable from its entry starts. -/
+inductive Reached (p : Program) : ExecutionPoint → Prop
+  | start {q} : q ∈ entryStarts p → Reached p q
+  | nullStart {q} : q ∈ nullRootStarts p → Reached p q
+  | step {q q' ns} : Reached p q → allNextPoints p q = some ns → q' ∈ ns → Reached p q'
+
+theorem Reached.cellsOk {p : Program} {q : ExecutionPoint} (wf : entryComposes p = true) (r : Reached p q) :
+    CellsOk p q.history := by
+  induction r with
+  | start h => exact entryStarts_cellsOk wf h
+  | nullStart h =>
+    unfold nullRootStarts at h
+    split at h
+    · simp only [List.mem_singleton] at h; subst h
+      intro i a r m k hi; cases hi
+    · cases h
+  | step _ hs mem ih => exact allNextPoints_cellsOk ih hs mem
+
+theorem ty_bits {a b : CInt.Ty} (h : (a == b) = true) : a.bits = b.bits := by
+  cases a; cases b
+  have h' : (_ == _ && (_ == _ && _ == _)) = true := h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h'
+  exact h'.2.1
+theorem kind_int {t1 t2 : CInt.Ty} (h : (MemberKind.int t1 == MemberKind.int t2) = true) : (t1 == t2) = true := h
+theorem member_kind {a b : RecordMember} (h : (a == b) = true) : (a.kind == b.kind) = true := by
+  cases a; cases b
+  have h' : (_ == _ && (_ == _ && _ == _)) = true := h
+  simp only [Bool.and_eq_true] at h'
+  exact h'.2.2
+theorem list_beq_get {α} [BEq α] (l1 : List α) : ∀ (l2 : List α) (i : Nat) (x y : α), (l1 == l2) = true →
+    l1[i]? = some x → l2[i]? = some y → (x == y) = true := by
+  induction l1 with
+  | nil => intro l2 i x y _ h1 _; cases h1
+  | cons a as ih =>
+    intro l2 i x y h h1 h2
+    cases l2 with
+    | nil => cases h
+    | cons b bs =>
+      have h' : (a == b && as == bs) = true := h
+      simp only [Bool.and_eq_true] at h'
+      cases i with
+      | zero =>
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at h1 h2; subst h1 h2; exact h'.1
+      | succ i =>
+        simp only [List.getElem?_cons_succ] at h1 h2
+        exact ih bs i x y h'.2 h1 h2
+
+theorem dispatchAdmitted_layout {p : Program} {f : BlockValues} {slot recv pr args cur fr test}
+    (ok : dispatchAdmitted p f slot recv pr args cur fr test = true) :
+    ∃ S layout, p.dispatchTargets.lookup pr = some S ∧ p.integerRecord = some layout ∧
+      (layout.members == S.layout.members) = true := by
+  unfold dispatchAdmitted at ok
+  split at ok
+  case h_2 => cases ok
+  rename_i S e layout I fs hS he hl hI hfs
+  split at ok
+  case h_2 => cases ok
+  split at ok
+  case h_2 => cases ok
+  simp only [Bool.and_eq_true] at ok
+  exact ⟨S, layout, hS, hl, ok.1.1.1.1.1.1.1.1.1.1.1.1.2⟩
+
+/-- U2: at an admitted dispatch from a reachable caller state, the caller's and the provider's size widths agree. -/
+theorem dispatch_sizeBits {p P : Program} {S : DispatchSummary} {F : BlockValues} {slot recv pr args cur fr test}
+    (cells : CellsOk p F.history) (adm : dispatchAdmitted p F slot recv pr args cur fr test = true)
+    (target : p.dispatchTargets.lookup pr = some S) (sum : summaryOf P = some S) (borrowed : P.receiver.isSome = true)
+    (wfP : entryComposes P = true) (ne : S.entry.scalars ≠ []) : p.sizeBits = P.sizeBits := by
+  obtain ⟨S1, e, fs, rows, root, object, hS1, he, _, _, hroot, hobj, claims, _, _⟩ := dispatchAdmitted_bridge adm
+  obtain ⟨S2, layout, hS2, hl, hmem⟩ := dispatchAdmitted_layout adm
+  rw [target] at hS1 hS2; cases hS1; cases hS2
+  have spec := claimsOk_spec claims
+  obtain ⟨x, hx⟩ : ∃ x, S.entry.scalars[0]? = some x := by
+    cases hs : S.entry.scalars with
+    | nil => exact absurd hs ne
+    | cons y ys => exact ⟨y, rfl⟩
+  have hc0 : 0 < cur.length := by rw [spec.1]; exact (List.getElem?_eq_some_iff.mp hx).1
+  obtain ⟨c, hc⟩ : ∃ c, cur[0]? = some c := ⟨cur[0], List.getElem?_eq_getElem hc0⟩
+  have cell := spec.2.2 0 x c hx hc
+  have robj : root.object = some (.record object) := by
+    unfold LiveAllocation.fields at hobj; split at hobj <;> simp_all
+  obtain ⟨l1, mm, ty, hl1, hm, hk, hbits⟩ := cells e.root root object x.1 c hroot robj cell
+  rw [hl] at hl1; cases hl1
+  -- the provider's side: its summary's layout and entry, whose scalar members have its width
+  obtain ⟨e', l', he', hl', alt⟩ := summaryOf_spec sum
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, outs, keyed, _, _, hSe⟩
+  · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
+  · subst hSe
+    have hxm : x ∈ e'.scalars := List.mem_of_getElem? hx
+    obtain ⟨mm', ty', hm', hk', _, hbits'⟩ := entryComposes_sizeMembers wfP he' hl' x hxm
+    have mb := list_beq_get _ _ _ _ _ hmem hm hm'
+    have kb := member_kind mb
+    rw [hk, hk'] at kb
+    have tb := ty_bits (kind_int kb)
+    rw [hbits, hbits', tb]
+
+
+-- The caller is itself a well-formed decoded graph.
+theorem decodeCaller_wf {source : String} {p : Program} (h : decodeCaller source = some p) : entryComposes p = true := by
+  unfold decodeCaller at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨⟨callerLines, providers⟩, _, p0, hp0, targets, _, h⟩ := h
+  obtain ⟨_, _, h⟩ := h
+  subst h
+  exact (decodeFunctionGraph_wf hp0).1
+
+-- A fresh symbol is unbound in the dispatching state (`freshOk`'s first per-symbol conjunct).
+theorem freshOk_empty {p : Program} {f : BlockValues} {fs : Slot} {cur fr : List Slot}
+    (h : freshOk p f fs cur fr = true) : ∀ k ∈ fr, f.store[k]? = some .empty := by
+  intro k hk
+  unfold freshOk at h
+  simp only [Bool.and_eq_true, List.all_eq_true] at h
+  have := h.2 k hk
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at this
+  exact this.1.1.1.1
+
+/-- The closed L3 chain. A caller decoded with its embedded providers, at an admitted dispatch from a state it
+reaches. For every applicable verified normal return of the dispatched provider: the instantiated successor is in
+`out`, its path facts hold and every other slot keeps its value (`dispatch_summary_sound`); and every range binding
+of the successor store holds (`dispatch_ranges_sound`). Each internal side condition is discharged: admission
+(`dispatchAdmitted_bridge`, `freshOk_spec`, `freshOk_empty`), graph well-formedness (`decodeFunctionGraph_wf`,
+`exportComposes_noExit`), layout identity (U1: `decodeFunctionGraph_layout`, `layoutMember_self`), width agreement
+(U2: `Reached.cellsOk`, `dispatch_sizeBits`), positive literal extents (U3: `provider_returns_rangeOk`). The
+premises left are semantic: the caller's facts and ranges hold (`hc`, `rangesC`) and the provider's return is
+applicable (`hp`, `inst`). -/
+theorem dispatch_closed_sound
+    {source : String} {p : Program} {q : ExecutionPoint} {b : Block} {F : BlockValues}
+    {slot recv pr : Nat} {argList : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat}
+    {out : List Fact} {S : DispatchSummary} {fs : Slot} {rows : List GraphArithmetic.Row} {envc : Nat → Int}
+    (dec : decodeCaller source = some p) (reach : Reached p q) (hb : p.blocks[q.pc]? = some b)
+    (hF : evaluateEffects p q b.ops = some F)
+    (step : frameTargets p F (.dispatch slot recv pr argList cur fr test yes no) = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc) (rangesC : GraphArithmetic.Holds (rangeRows p F.store) envc) :
+    ∃ src P, decodeFunctionGraph src = some P ∧ summaryOf P = some S ∧
+      ∀ (q' : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
+        (rowsF : List GraphArithmetic.Row),
+        P.receiver.isSome = true → q' ∈ entryStarts P → Returns (providerKind P) P q' f r →
+        closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
+        (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
+          envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
+        ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+          ∃ st plain combo, classStore p F.store S cl fr = some st ∧
+            (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+            GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
+            (∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i) ∧
+            GraphArithmetic.Holds (rangeRows p st) (postEnv envc fr (postVals P S f envp)) := by
+  obtain ⟨src, P, hP, nonNull, hS⟩ := decodeCaller_target dec target
+  refine ⟨src, P, hP, hS, fun q' f r envp rowsF borrowed start ret hf hp inst => ?_⟩
+  obtain ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe⟩ :=
+    dispatch_summary_sound step target hS borrowed (decodeFunctionGraph_wf hP).1 start ret hfs hrows hc hf hp inst
+  refine ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe, ?_⟩
+  -- the admission facts at the dispatch
+  have adm : dispatchAdmitted p F slot recv pr argList cur fr test = true := by
+    simp only [frameTargets] at step; split at step
+    · assumption
+    · cases step
+  obtain ⟨S1, e, fs1, rows1, root, object, hS1, he, hfs1, hrows1, _, _, _, fok, _⟩ := dispatchAdmitted_bridge adm
+  have spec := freshOk_spec fok hrows1
+  -- the provider: its summary's entry, layout and width, its well-formedness
+  have wfP := decodeFunctionGraph_wf hP
+  obtain ⟨e', l, he', hl, alt⟩ := summaryOf_spec hS
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, outs, keyed, _, _, hSe⟩
+  · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
+  have hdecl : P.entryRecord = some S.entry := by rw [hSe]; exact he'
+  have hint : P.integerRecord = some l := hl
+  have keep : S.consumes = false := by rw [hSe]; rfl
+  have noExit : P.exitRecord = none := exportComposes_noExit wfP.2 he'
+  -- U1
+  have hlay : ∀ y ∈ S.entry.scalars, layoutMember l l y.1 = some y.1 := by
+    intro y hy
+    rw [hSe] at hy
+    obtain ⟨mm, _, hm, _⟩ := entryComposes_sizeMembers wfP.1 he' hl y hy
+    exact layoutMember_self (decodeFunctionGraph_layout hP l hl) (List.getElem?_eq_some_iff.mp hm).1
+  -- U2
+  have cells : CellsOk p F.history := evaluateEffects_cellsOk (reach.cellsOk (decodeCaller_wf dec)) hF
+  have bitsEq : S.entry.scalars ≠ [] → p.sizeBits = P.sizeBits :=
+    dispatch_sizeBits cells adm target hS borrowed wfP.1
+  -- U3
+  have rangeOk : RangeOk P f.store := provider_returns_rangeOk wfP.1 he' hl noExit start ret
+  -- provider acceptance at this return
+  have adm' := (summary_covers hS borrowed start ret).1
+  exact dispatch_ranges_sound hst he keep spec.1 (freshOk_empty fok) spec.2.2.1 rangesC hdecl noExit hint hlay adm'
+    hchild hf hp bitsEq rangeOk
 
 
 end ModularSoundness
