@@ -1,4 +1,5 @@
 #include "reader.hpp"
+#include <algorithm>
 #include <iostream>
 #include <fstream>
 #include <charconv>
@@ -42,6 +43,25 @@ int main(int argc, char** argv) {
     if (result.code.empty()) return 0;
     std::cerr << result.code << ' ' << result.line << ' ' << result.message << '\n';
     return result.code.substr(0, 3) == "CR9" ? 2 : 1;
+  }
+  if (argc == 3 && std::string(argv[1]) == "--dispatch-summary") {
+    // L3b: a provider's summary (Lean dispatch-summary): its outcome classes.
+    crust::Program provider;
+    std::ifstream in(argv[2]);
+    if (!in || !crust::parse(in, provider).code.empty()) { std::cout << "{\"summary\":\"unsupported\"}\n"; return 2; }
+    const auto S = crust::summaryOf(provider);
+    if (!S) { std::cout << "{\"summary\":\"refused\"}\n"; return 1; }
+    for (const auto& cl : S->classes) {
+      auto unchanged = cl.unchanged;
+      std::sort(unchanged.begin(), unchanged.end());
+      std::cout << "{\"value\":\"" << (cl.value ? std::to_string(*cl.value) : std::string("void")) << "\",\"child\":\""
+                << (cl.child == crust::ChildOutcome::Preserve ? "preserve" : cl.child == crust::ChildOutcome::Replace ? "replace" : "null")
+                << "\",\"unchanged\":[";
+      for (size_t k = 0; k < unchanged.size(); ++k) std::cout << (k ? "," : "") << unchanged[k];
+      std::cout << "]}\n";
+    }
+    std::cout << "{\"summary\":\"accepted\"}\n";
+    return 0;
   }
   if (argc == 2 && std::string(argv[1]) == "--close-rows") {
     const auto verdict = crust::closeProbe(std::cin);

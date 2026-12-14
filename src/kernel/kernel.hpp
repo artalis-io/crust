@@ -79,7 +79,17 @@ struct Instruction {
 };
 // ResizeChild (M3): an exclusive borrowed receiver's owned child resized through its allocator instance:
 // `slot` the child, `destination` the temporary, `allocator`, `extent` the old extent local, `request` the new.
-enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize, Query, Compare, ResizeChild };
+enum class Guard { None, TryAlloc, Present, TryAllocWith, Replace, TryAllocSized, Resize, Query, Compare, ResizeChild, Dispatch };
+// Dispatch (L3b): an indirect call `recv->slot(recv, args…)` through the receiver's own interface, applying the
+// provider's contract summary. `args` the provider's formals after the receiver (a byte source by the caller's
+// byte-source ordinal, a size by a scalar local); `current` the symbols the provider's scalar members hold here;
+// `fresh` one unused symbol per scalar member; `test` the int result's comparison with a literal.
+struct DispatchCall {
+    unsigned slot = 0, recv = 0, provider = 0;
+    std::vector<unsigned> args, current, fresh;
+    std::vector<char> argKinds;  // 's' a byte-source formal's ordinal, 'v' a scalar local (for correspondence)
+    std::optional<std::pair<std::string, std::int64_t>> test = {};
+};
 // An operand of a target-width unsigned comparison: a value slot or a constant.
 struct CompareOperand {
     bool slot = false;
@@ -132,6 +142,7 @@ struct Block {
     ResizeFailure resizeFailure = ResizeFailure::Preserve;
     std::optional<OwnedFieldDestination> allocationField = {};
     std::optional<CompareBranch> compare = {};
+    std::optional<DispatchCall> dispatch = {};
 };
 enum class PackageMode { Construct, Mutate, Consume };
 struct ExtentRelation {
@@ -280,6 +291,9 @@ struct Program {
     std::optional<EntryRecord> entryRecord = {};
     bool borrowShape = false;                       // `aggregate_borrow`: the receiver is lent, not consumed
     std::optional<ReceiverMode> receiver = {};      // declared with `receiver shared|exclusive`
+    // L3d (`entry_root_nullable`): a borrowed caller's entry root is nullable; the null alternative (the root
+    // null, nothing else premised) is checked separately, every return leaving nothing live.
+    bool entryRootNullable = false;
     // Further provider formals after the receiver (M2a), in signature order: ordinal and kind
     // (`size` or `byte_source`). Declared only: no slot, value or region is bound to them.
     std::vector<std::pair<unsigned,std::string>> providerInputs = {};
@@ -291,12 +305,50 @@ struct Program {
     // ordinal); no overlap with the receiver's record or owned child; no interfering writes.
     std::map<unsigned,unsigned> sourceRegions = {};
     std::set<unsigned> sourceDisjoint = {}, sourceUnshared = {};
+    // L3a: the configured byte range (offset, size) of the record's function-pointer table, and the
+    // receiver's interface at entry (an entry premise): each slot's byte offset and its designator.
+    std::optional<std::pair<unsigned,unsigned>> interfaceTable = {};
+    std::optional<std::vector<std::pair<unsigned,unsigned>>> entryInterface = {};
+    // L3b: provider summaries by provider id, each derived from an embedded verified provider graph (whose
+    // text is kept for serialization).
+    std::map<unsigned, struct DispatchSummary> dispatchTargets = {};
+    std::vector<std::pair<unsigned, std::string>> providerGraphs = {};
     bool pointerResult = false;                       // the function returns a pointer: NULL or an export
     std::map<unsigned,unsigned> tokens = {};          // token symbol slot -> bits of its input conversion
     std::map<unsigned,std::pair<unsigned,unsigned>> ownedExtents = {}; // owned child -> (record, extent member)
     std::optional<ExitRecord> exitRecord = {};
     std::map<std::uint64_t,std::string> designators = {}; // designator id -> static function name
 };
+// L3b: a verified provider's normal-return outcomes, grouped by returned value and by what happened to the
+// receiver's owned child (kept in its lifetime, replaced by a new one, null); members unchanged in a class hold
+// their entry symbol at every return of it.
+enum class ChildOutcome { Preserve, Replace, Null };
+struct OutcomeClass {
+    std::optional<std::int64_t> value;
+    ChildOutcome child;
+    std::vector<unsigned> unchanged;
+    bool operator<(const OutcomeClass& o) const {
+        return std::tie(value, child, unchanged) < std::tie(o.value, o.child, o.unchanged);
+    }
+};
+struct DispatchSummary {
+    EntryRecord entry;
+    IntegerRecordLayout layout;
+    unsigned sizeBits = 0;
+    std::optional<std::pair<unsigned,unsigned>> table;
+    std::optional<std::vector<std::pair<unsigned,unsigned>>> iface;
+    std::optional<ReceiverMode> receiver;
+    bool voidResult = false;
+    std::vector<std::pair<unsigned,std::string>> inputs;
+    std::map<unsigned,unsigned> regions;
+    std::set<unsigned> disjoint, unshared;
+    std::vector<OutcomeClass> classes;
+    bool consumes = false;
+    std::map<unsigned,std::pair<unsigned,unsigned>> ownedFields;  // the provider's owned-field projections
+};
+// L3b: the summary of a provider accepted by its own checker, from its actual return states; nullopt when the
+// provider is refused (not accepted, or an outcome outside the summary model).
+std::optional<DispatchSummary> summaryOf(const Program& provider);
 struct Result {
     std::string code; // empty = accepted, CR9xx = unsupported
     std::string message;

@@ -55,6 +55,84 @@ Result parse(std::istream &stream, Program &output) {
       continue;
     }
     unsigned index = 0;
+    if (w[0] == "provider") {
+      // provider ID … end_provider (L3b): an embedded provider graph, summarized from its verified returns.
+      unsigned id;
+      if (w.size() != 2 || !number(w[1], id) || !parsed.blocks.empty() || parsed.dispatchTargets.count(id)) return bad();
+      std::string text;
+      bool closed = false;
+      while (stream.peek() != std::istream::traits_type::eof()) {
+        std::string inner;
+        ++line;
+        for (int c; (c = stream.get()) != std::istream::traits_type::eof() && c != '\n';) {
+          if (inner.size() == 4096 || ++bytes > 1048576) return bad();
+          inner.push_back(static_cast<char>(c));
+        }
+        if (inner == "end_provider") { closed = true; break; }
+        text += inner + "\n";
+      }
+      if (!closed) return bad();
+      Program provider;
+      std::istringstream in(text);
+      if (!parse(in, provider).code.empty()) return bad();
+      // L3d: a provider's receiver is premised live (Lean decodeCaller guards the same).
+      const auto summary = provider.entryRootNullable ? std::nullopt : summaryOf(provider);
+      if (!summary) return Result{"CR902", "embedded provider refused (not verified, or outside the summary model)", line};
+      parsed.dispatchTargets.emplace(id, *summary);
+      parsed.providerGraphs.emplace_back(id, text);
+      continue;
+    }
+    if (w[0] == "dispatch") {
+      // dispatch SLOT RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO (L3b)
+      if (parsed.blocks.empty() || terminated || w.size() != 11 || w[8].front() != '@') return bad();
+      auto& block = parsed.blocks.back();
+      DispatchCall d;
+      auto list = [&](const std::string& word, std::vector<unsigned>& out) {
+        if (word == "-") return true;
+        std::istringstream items(word);
+        for (std::string item; std::getline(items, item, ',');) {
+          unsigned v;
+          if (!number(item, v)) return false;
+          out.push_back(v);
+        }
+        return true;
+      };
+      auto typed = [&](const std::string& word) {
+        if (word == "-") return true;
+        std::istringstream items(word);
+        for (std::string item; std::getline(items, item, ',');) {
+          unsigned v;
+          if (item.size() < 3 || item[1] != ':' || (item[0] != 's' && item[0] != 'v') || !number(item.substr(2), v))
+            return false;
+          d.args.push_back(v);
+          d.argKinds.push_back(item[0]);
+        }
+        return true;
+      };
+      unsigned yes, no;
+      if (!number(w[1], d.slot) || !number(w[2], d.recv) || !number(w[3], d.provider) || !typed(w[4]) ||
+          !list(w[5], d.current) || !list(w[6], d.fresh) || !number(std::string_view(w[8]).substr(1), block.line) ||
+          !number(w[9], yes) || !number(w[10], no)) return bad();
+      if (w[7] != "none") {
+        const auto colon = w[7].find(':');
+        if (colon == std::string::npos) return bad();
+        const std::string op = w[7].substr(0, colon), value = w[7].substr(colon + 1);
+        if (op != "gt" && op != "ge" && op != "lt" && op != "le" && op != "eq" && op != "ne") return bad();
+        std::int64_t k;
+        const auto r = std::from_chars(value.data(), value.data() + value.size(), k);
+        if (r.ec != std::errc{} || r.ptr != value.data() + value.size()) return bad();
+        d.test = std::make_pair(op, k);
+      }
+      if (d.recv >= parsed.slots.size() || parsed.slots[d.recv].kind != Kind::Owner) return bad();
+      for (unsigned k : d.current) if (k >= parsed.slots.size() || parsed.slots[k].kind != Kind::Symbol) return bad();
+      for (unsigned k : d.fresh) if (k >= parsed.slots.size() || parsed.slots[k].kind != Kind::Symbol) return bad();
+      block.guard = Guard::Dispatch;
+      block.slot = d.recv;
+      block.successors = {yes, no};
+      block.dispatch = std::move(d);
+      terminated = true;
+      continue;
+    }
     if (w[0] == "scalar_function") {
       if (w.size() != 3 || (w[1] != "int" && w[1] != "void" && w[1] != "pointer") || parsed.sharedInput ||
           parsed.scalarSignatureBits || !parsed.slots.empty() || !parsed.blocks.empty() ||
@@ -120,6 +198,11 @@ Result parse(std::istream &stream, Program &output) {
       if (!parsed.borrowShape || parsed.receiver || !parsed.entryRecord || !parsed.slots.empty() ||
           !parsed.blocks.empty() || w.size() != 2 || (w[1] != "shared" && w[1] != "exclusive")) return bad();
       parsed.receiver = w[1] == "shared" ? ReceiverMode::Shared : ReceiverMode::Exclusive;
+    } else if (w[0] == "entry_root_nullable") {
+      // entry_root_nullable (L3d): the borrowed caller's root may be null (a separate alternative)
+      if (!parsed.receiver || parsed.entryRootNullable || !parsed.slots.empty() || !parsed.blocks.empty() || w.size() != 1)
+        return bad();
+      parsed.entryRootNullable = true;
     } else if (w[0] == "entry_scalar") {
       // entry_scalar MEMBER SYMBOL: the member's entry value is the symbol (M2b)
       EntryScalar e{};
@@ -159,6 +242,31 @@ Result parse(std::istream &stream, Program &output) {
       if (!parsed.entryRecord || parsed.entryRecord->prefixPreserved || !parsed.slots.empty() ||
           !parsed.blocks.empty() || w.size() != 1) return bad();
       parsed.entryRecord->prefixPreserved = true;
+    } else if (w[0] == "interface_table") {
+      // interface_table OFFSET SIZE (L3a): the record's function-pointer table, in bytes
+      unsigned o, n;
+      if (!parsed.integerRecord || parsed.interfaceTable || !parsed.slots.empty() || !parsed.blocks.empty() ||
+          w.size() != 3 || !number(w[1],o) || !number(w[2],n) || n == 0 ||
+          static_cast<std::uint64_t>(o) + n > parsed.integerRecord->bytes) return bad();
+      parsed.interfaceTable = std::make_pair(o, n);
+    } else if (w[0] == "entry_interface") {
+      // entry_interface OFFSET:DESIGNATOR... (L3a): the receiver's premised interface, tiling the table
+      if (!parsed.interfaceTable || !parsed.entryRecord || parsed.entryInterface || !parsed.slots.empty() ||
+          !parsed.blocks.empty() || w.size() < 2 || w.size() > 65) return bad();
+      std::vector<std::pair<unsigned,unsigned>> slots;
+      for (size_t k = 1; k < w.size(); ++k) {
+        const auto colon = w[k].find(':');
+        unsigned o, d;
+        if (colon == std::string::npos || w[k].find(':', colon + 1) != std::string::npos ||
+            !number(w[k].substr(0, colon), o) || !number(w[k].substr(colon + 1), d)) return bad();
+        slots.emplace_back(o, d);
+      }
+      const unsigned width = parsed.integerRecord->pointerBits / 8;
+      const auto [to, tn] = *parsed.interfaceTable;
+      if (width == 0 || static_cast<std::uint64_t>(slots.size()) * width != tn) return bad();
+      for (size_t k = 0; k < slots.size(); ++k)
+        if (slots[k].first != to + k * width) return bad();
+      parsed.entryInterface = std::move(slots);
     } else if (w[0] == "source_region" || w[0] == "source_disjoint" || w[0] == "source_unshared") {
       // source_region SRC LEN | source_disjoint SRC | source_unshared SRC (M5; provider ordinals)
       unsigned src, len = 0;

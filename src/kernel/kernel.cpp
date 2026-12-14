@@ -115,7 +115,8 @@ struct State {
 // M3 (Lean `Program.resizesChild`, `pendingAllows`): the program resizes its receiver's child; the
 // operations a block may contain while a replacement is pending; an install of a resize's replacement.
 bool resizesChild(const Program& p) {
-    return std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) { return b.guard == Guard::ResizeChild; });
+    return std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
+        return b.guard == Guard::ResizeChild || b.guard == Guard::Dispatch; });
 }
 bool pendingAllows(Op op) {
     return op == Op::Move || op == Op::StoreValue || op == Op::ValueArith || op == Op::ValueScale ||
@@ -409,7 +410,7 @@ Result validate(const Program& p) {
                 return {"CR900", "invalid query or comparison terminator", block.line};
         } else if (block.compare) return {"CR900", "comparison operands outside a comparison", block.line};
         else if (block.guard != Guard::None &&
-            ((block.guard != Guard::TryAlloc && block.guard != Guard::Present && block.guard != Guard::TryAllocWith && block.guard != Guard::TryAllocSized && block.guard != Guard::Replace && block.guard != Guard::Resize && block.guard != Guard::ResizeChild) ||
+            ((block.guard != Guard::TryAlloc && block.guard != Guard::Present && block.guard != Guard::TryAllocWith && block.guard != Guard::TryAllocSized && block.guard != Guard::Replace && block.guard != Guard::Resize && block.guard != Guard::ResizeChild && block.guard != Guard::Dispatch) ||
              block.successors.size() != 2 || block.slot >= p.slots.size() ||
              (p.slots[block.slot].kind != Kind::Owner && !(block.guard == Guard::Present &&
               !p.localEntries.empty() && p.slots[block.slot].kind == Kind::Loan))))
@@ -1931,7 +1932,8 @@ Result checkInstructionForms(const Program& p) {
                 }
         for (const auto& b : p.blocks)
             if (b.guard != Guard::None && b.guard != Guard::Present && !(b.guard == Guard::Compare && p.factsSlot) &&
-                !(b.guard == Guard::ResizeChild && p.factsSlot && p.receiver == ReceiverMode::Exclusive))
+                !(b.guard == Guard::ResizeChild && p.factsSlot && p.receiver == ReceiverMode::Exclusive) &&
+                !(b.guard == Guard::Dispatch && p.factsSlot && b.dispatch && b.dispatch->recv == e.root))
                 return {"CR900","consumed-record provider admits no acquisition",b.line};
         // Path arithmetic (M2c): one facts slot; each declared `size` formal bound once to a scalar
         // local and a fresh symbol; each checked result a symbol slot of its own with scalar operands;
@@ -2234,7 +2236,7 @@ Result checkInstructionForms(const Program& p) {
         return after == p.localEntries.begin() ? 0u : std::prev(after)->first;
     };
     const bool sizedInvocation = signature && (p.receiver || std::any_of(p.blocks.begin(), p.blocks.end(), [](const Block& b) {
-        return b.guard == Guard::TryAllocSized || std::any_of(b.instructions.begin(), b.instructions.end(),
+        return b.guard == Guard::TryAllocSized || b.guard == Guard::Dispatch || std::any_of(b.instructions.begin(), b.instructions.end(),
             [](const Instruction& i) { return i.op == Op::DestroySizedValue || i.op == Op::ReleaseSized; });
     }));
     // Closed invocation over declared allocator descriptors: no aggregate,
@@ -2373,6 +2375,7 @@ Result checkInstructionForms(const Program& p) {
         if (signature) {
             const bool admittedTerm = returns || (entryComposition && p.factsSlot && block.guard == Guard::Compare &&
                 block.successors.size() == 2) || (entryComposition && p.factsSlot && block.guard == Guard::ResizeChild &&
+                block.successors.size() == 2) || (entryComposition && p.factsSlot && block.guard == Guard::Dispatch &&
                 block.successors.size() == 2) || (exportComposition && (block.guard == Guard::Query ||
                 block.guard == Guard::Compare || (sized && block.successors.size() == 2 && block.slot < p.slots.size() &&
                 p.slots[block.slot].kind == Kind::Owner && block.extent < p.slots.size() &&
@@ -2425,7 +2428,7 @@ Result checkInstructionForms(const Program& p) {
             (!replacement && !childResize && block.destination) || (!sized && !replacement && !childResize && block.extent) ||
             (!childResize && block.request))
             return {"CR900", "operand outside terminator schema", block.line};
-        if (block.guard < Guard::None || block.guard > Guard::ResizeChild ||
+        if (block.guard < Guard::None || block.guard > Guard::Dispatch || (block.guard == Guard::Dispatch) != block.dispatch.has_value() ||
             (block.resizeFailure != ResizeFailure::Preserve &&
              !(block.guard == Guard::Resize && block.resizeFailure == ResizeFailure::Consume)) ||
             (block.positiveRequest && !(block.guard == Guard::TryAllocWith && block.byteTerm)))
@@ -2646,13 +2649,83 @@ Result checkInstructionForms(const Program& p) {
 }
 
 // A successful return's state immediately before its export instruction.
+// ---- Interface identity (L3a): the port of Lean `section InterfaceIdentity` ----
+// A member's configured byte span: an integer member's width, otherwise a pointer.
+std::optional<std::pair<unsigned,unsigned>> memberSpan(const Program& p, unsigned member) {
+    if (!p.integerRecord || member >= p.integerRecord->members.size()) return {};
+    const auto& m = p.integerRecord->members[member];
+    const bool integer = m.type != "ptr" && m.type != "desc" && m.type != "own" && m.type != "fn";
+    return std::make_pair(m.offset, (integer ? m.bits : p.integerRecord->pointerBits) / 8);
+}
+bool disjointSpan(std::pair<unsigned,unsigned> a, std::pair<unsigned,unsigned> b) {
+    return static_cast<std::uint64_t>(a.first) + a.second <= b.first ||
+           static_cast<std::uint64_t>(b.first) + b.second <= a.first;
+}
+// Lean `recordWrites`: the record bytes an admitted operation writes; nullopt when its effect on the
+// table is not established (refused beside an interface).
+std::optional<std::vector<std::pair<unsigned,unsigned>>> recordWrites(const Program& p, const Instruction& i) {
+    using Spans = std::vector<std::pair<unsigned,unsigned>>;
+    auto member = [&](unsigned m) -> std::optional<Spans> {
+        if (const auto span = memberSpan(p, m)) return Spans{*span};
+        return {};
+    };
+    switch (i.op) {
+    case Op::StoreMember: case Op::StorePointer: case Op::StoreDescriptor: case Op::StoreValue: case Op::StoreFunction:
+        if (!i.projection) return {};
+        return member(i.projection->member);
+    case Op::Move: case Op::SetNull: {
+        const unsigned dst = i.op == Op::Move ? i.b : i.a;
+        if (const auto f = p.ownedFields.find(dst); f != p.ownedFields.end()) return member(f->second.second);
+        return Spans{};
+    }
+    case Op::Shared: case Op::Exclusive: case Op::End: case Op::LoadMember: case Op::TestPointer:
+    case Op::LoadDescriptor: case Op::LoadValue: case Op::DefineInt: case Op::NotEqualInt: case Op::ValueArith:
+    case Op::ValueScale: case Op::ValueSet: case Op::ValueInput: case Op::CopyBytes: case Op::Destroy:
+    case Op::DestroyWith: case Op::DestroySizedValue: case Op::ReleaseSized: case Op::AllocatorCopy:
+    case Op::AllocatorRequire:
+        return Spans{};
+    default:
+        return {};
+    }
+}
+// Lean `termWritesNoRecord`.
+bool termWritesNoRecord(const Block& b) {
+    switch (b.guard) {
+    case Guard::Resize: case Guard::Replace: return false;
+    case Guard::TryAllocSized: return !b.allocationField;
+    default: return !b.allocationField;
+    }
+}
+// Lean `interfaceFootprintOk`: a program carrying an entry interface is admitted only if every record
+// write's footprint is established and disjoint from the configured table.
+bool interfaceFootprintOk(const Program& p) {
+    if (!p.interfaceTable || !p.entryInterface) return true;
+    for (const auto& b : p.blocks) {
+        if (!termWritesNoRecord(b)) return false;
+        for (const auto& i : b.instructions) {
+            const auto writes = recordWrites(p, i);
+            if (!writes) return false;
+            for (const auto& w : *writes) if (!disjointSpan(w, *p.interfaceTable)) return false;
+        }
+    }
+    return true;
+}
+
 // A captured exit: the state reaching an export or a borrowed return, and (L1) a borrowed return's
 // int value (none for a void return or an export).
 struct CapturedExit { State state; Op op; std::optional<std::int64_t> value = {}; };
 
+// L3b: a dispatch block's admission and its outcome states (defined with the closure helpers below).
+namespace {
+Result dispatchStep(const Program& p, const State& f, const Block& b, std::vector<std::pair<unsigned, State>>& out);
+}  // namespace
+
 static Result analyze(const Program& p, std::string* witness, std::optional<std::int64_t> expected = {},
-                      const std::vector<State>* starts = nullptr, std::vector<CapturedExit>* exits = nullptr) {
+                      const std::vector<State>* starts = nullptr, std::vector<CapturedExit>* exits = nullptr,
+                      bool vacantReturns = false) {
     if (auto form = checkInstructionForms(p); !form.code.empty()) return form;
+    if (!interfaceFootprintOk(p))
+        return {"CR008", "an operation's record-write footprint is not established disjoint from the interface table"};
     if (p.localEntries.count(0)) return {"CR902","parametric entry requires provider certificate"};
     if (p.sharedInput || (witness && p.scalarSignatureBits))
         return {"CR902", "nullable shared entry and scalar return require typed witness replay"};
@@ -2830,7 +2903,7 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             if ((!p.interfaceLayout.empty() || (p.aggregate && p.aggregate->mode && p.aggregate->mode != PackageMode::Consume)) &&
                 (block.instructions.empty() || !exports(block.instructions.back().op)))
                 return explain({"CR007", "missing owning interface return"}, witness);
-            if (p.receiver) {
+            if (p.receiver && !vacantReturns) {
                 // A borrowed receiver is given back at every return: checked on the actual
                 // exit state, never assumed from the entry.
                 if (exits) {  // the state reaching this return, with its int value (L1 closure reports)
@@ -2854,7 +2927,7 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
         }
         const bool creates = block.guard == Guard::TryAlloc || block.guard == Guard::TryAllocWith || block.guard == Guard::TryAllocSized;
         if (p.aggregate && block.guard != Guard::None && block.guard != Guard::Query && block.guard != Guard::Compare &&
-            block.guard != Guard::ResizeChild) {
+            block.guard != Guard::ResizeChild && block.guard != Guard::Dispatch) {
             auto access = fieldAccess(*p.aggregate, state, slot, block.line);
             if (!access.code.empty()) return explain(std::move(access), witness);
         }
@@ -3041,6 +3114,20 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                 if (no) refined[1] = std::make_pair(l.symbol, *no);
             }
         }
+        if (block.guard == Guard::Dispatch) {
+            // L3b: one successor per provider outcome class and conditional-relation assignment.
+            std::vector<Item> outs;
+            auto r = dispatchStep(p, current, block, outs);
+            if (!r.code.empty()) { r.line = block.line; return explain(std::move(r), witness); }
+            for (auto& next : outs) {
+                const unsigned target = next.first;
+                if (!seen.emplace(next, witnesses.size()).second) continue;
+                witnesses.push_back({target, witness});
+                if (seen.size() > maxStates) return {"CR901", "reachable state limit exceeded"};
+                queue.push_back(std::move(next));
+            }
+            continue;
+        }
         std::optional<unsigned> selected;
         if (block.valueCondition) {
             const auto site = *block.valueCondition;
@@ -3219,9 +3306,34 @@ Result verifyOwnership(const Program& p) {
     return analyze(p, nullptr);
 }
 
+// L3d (Lean nullRootStarts): the null alternative of a nullable entry root. The root is null; no
+// allocation, loan, evidence or interface is premised; the scalar inputs and entry symbols range as for
+// the live alternative. Nothing is established by it.
+State nullRootState(const Program& p) {
+    State initial{Bindings(p.slots.size(), empty), std::vector<int>(p.slots.size(), unknownExtent),
+                  std::vector<std::optional<std::uint64_t>>(p.slots.size())};
+    if (!p.allocatorInstances.empty())
+        for (unsigned slot = 0; slot < p.slots.size(); ++slot)
+            if (p.slots[slot].kind == Kind::Allocator && !p.allocatorInstances.count(slot))
+                initial.designations[slot] = std::nullopt;
+    const auto& e = *p.entryRecord;
+    const std::uint64_t top = p.sizeBits >= 64 ? UINT64_MAX : (std::uint64_t{1} << p.sizeBits) - 1;
+    for (const auto& sc : e.scalars) initial.ranges[sc.symbol] = {0, top};
+    for (const auto& [ordinal, local, symbol] : p.inputValues) {
+        initial.ranges[symbol] = {0, top};
+        if (local < initial.extents.size()) initial.extents[local] = static_cast<int>(symbol);
+    }
+    initial.bindings[e.root] = knownNull;
+    return initial;
+}
+
 Result verify(const Program& p, std::optional<std::int64_t> expected) {
     if (p.scalars) return {"CR902", "typed numerical obligations require independent replay"};
-    return analyze(p,nullptr,expected);
+    auto live = analyze(p,nullptr,expected);
+    if (!live.code.empty() || !p.entryRootNullable || !p.entryRecord) return live;
+    // L3d: the null alternative, checked separately: every return leaves nothing live.
+    const std::vector<State> null{nullRootState(p)};
+    return analyze(p,nullptr,expected,&null,nullptr,true);
 }
 
 Result verifyWithWitness(const Program& p, std::string& witness) {
@@ -3634,6 +3746,44 @@ bool ownerBinding(const State& s, unsigned slot) {
     const int b = s.bindings[slot];
     return b >= firstAllocatorTag && b < firstParkedTag && !bytesKey(s, slot);
 }
+using Interface = std::pair<std::pair<unsigned,unsigned>, std::vector<std::pair<unsigned,unsigned>>>;
+std::optional<Interface> entryInterfaceOf(const Program& p) {
+    if (!p.interfaceTable || !p.entryInterface) return {};
+    return Interface{*p.interfaceTable, *p.entryInterface};
+}
+// Lean `receiverInterface`: the premised entry interface, only while the receiver is live in its entry lifetime.
+std::optional<Interface> receiverInterface(const Program& p, const State& f) {
+    if (!p.entryRecord) return {};
+    const auto live = f.allocations.find(p.entryRecord->root);
+    if (live == f.allocations.end()) return {};
+    const auto entry = entryState(p);
+    const auto initial = entry.allocations.find(p.entryRecord->root);
+    if (initial == entry.allocations.end() || live->second.incarnation != initial->second.incarnation) return {};
+    return entryInterfaceOf(p);
+}
+// Lean `exportedInterface`: every member inside the table is a function member holding a designator, and the
+// slots tile the table.
+std::optional<Interface> exportedInterface(const Program& p, const State& f) {
+    if (!p.interfaceTable || !p.exitRecord || !p.integerRecord) return {};
+    const auto [o, n] = *p.interfaceTable;
+    const auto& l = *p.integerRecord;
+    const auto live = f.allocations.find(p.exitRecord->root);
+    if (live == f.allocations.end() || !hasObject(live->second)) return {};
+    const unsigned width = l.pointerBits / 8;
+    std::vector<std::pair<unsigned,unsigned>> slots;
+    unsigned inTable = 0;
+    for (unsigned i = 0; i < l.members.size(); ++i) {
+        const auto& m = l.members[i];
+        if (!(o <= m.offset && m.offset < static_cast<std::uint64_t>(o) + n)) continue;
+        ++inTable;
+        const auto fn = live->second.functions.find(i);
+        if (m.type == "fn" && fn != live->second.functions.end() && memberSpan(p, i)->second == width)
+            slots.emplace_back(m.offset, static_cast<unsigned>(fn->second));
+    }
+    if (slots.size() != inTable || width == 0 || static_cast<std::uint64_t>(slots.size()) * width != n) return {};
+    for (size_t k = 0; k < slots.size(); ++k) if (slots[k].first != o + k * width) return {};
+    return Interface{*p.interfaceTable, slots};
+}
 struct Closure {
     const Program& p; const Program& c; const State& f;
     std::optional<std::vector<Row>> ctx;
@@ -3716,9 +3866,16 @@ struct Closure {
         }
         return false;
     }
+    // Lean `interfaceClosure`: a consumer premising an interface at entry receives exactly it.
+    bool interface() const {
+        if (!c.entryInterface) return true;
+        const auto mine = p.exitRecord ? exportedInterface(p, f) : receiverInterface(p, f);
+        const auto theirs = entryInterfaceOf(c);
+        return theirs && mine == theirs;
+    }
     bool all() const {
         const auto& e2 = *c.entryRecord;
-        return std::all_of(e2.scalars.begin(), e2.scalars.end(), [&](const EntryScalar& x) { return scalar(x.member); }) &&
+        return interface() && std::all_of(e2.scalars.begin(), e2.scalars.end(), [&](const EntryScalar& x) { return scalar(x.member); }) &&
             std::all_of(e2.relations.begin(), e2.relations.end(), [&](const EntryRelation& r) { return relation(r); }) &&
             (!e2.initialized || prefix(*e2.initialized)) && child();
     }
@@ -3730,10 +3887,357 @@ struct Closure {
         for (size_t i = 0; i < e2.scalars.size(); ++i) o << (i ? "," : "") << (scalar(e2.scalars[i].member) ? "true" : "false");
         o << "],\"E9\":[";
         for (size_t i = 0; i < e2.relations.size(); ++i) o << (i ? "," : "") << (relation(e2.relations[i]) ? "true" : "false");
-        o << "],\"E10\":" << (!e2.initialized ? "null" : prefix(*e2.initialized) ? "true" : "false") << '}';
+        o << "],\"E10\":" << (!e2.initialized ? "null" : prefix(*e2.initialized) ? "true" : "false");
+        if (c.entryInterface) o << ",\"interface\":" << (interface() ? "true" : "false");
+        o << '}';
         return o.str();
     }
 };
+
+// ---- Dispatch (L3b): the port of Lean `dispatchAdmitted`, `dispatchStores`, `dispatchHistory`, `summaryOf` ----
+// The consumer side of a dispatch: the provider's declarations and premises, as a program without blocks.
+Program dispatchStub(const DispatchSummary& S) {
+    Program c;
+    c.entryRecord = S.entry;
+    c.integerRecord = S.layout;
+    c.sizeBits = S.sizeBits;
+    c.interfaceTable = S.table;
+    c.entryInterface = S.iface;
+    c.receiver = S.receiver;
+    c.voidResult = S.voidResult;
+    c.providerInputs = S.inputs;
+    c.sourceRegions = S.regions;
+    c.sourceDisjoint = S.disjoint;
+    c.sourceUnshared = S.unshared;
+    c.ownedFields = S.ownedFields;
+    return c;
+}
+bool sameMembers(const IntegerRecordLayout& a, const IntegerRecordLayout& b) {
+    if (a.bytes != b.bytes || a.members.size() != b.members.size()) return false;
+    for (size_t i = 0; i < a.members.size(); ++i)
+        if (a.members[i].type != b.members[i].type || a.members[i].bits != b.members[i].bits ||
+            a.members[i].offset != b.members[i].offset || a.members[i].alignment != b.members[i].alignment) return false;
+    return true;
+}
+// Lean `receiverReady`.
+bool receiverReady(const Program& p, const State& f) {
+    if (!p.entryRecord || !p.integerRecord) return false;
+    const auto& e = *p.entryRecord;
+    const auto entry = entryState(p);
+    const auto& initial = entry.allocations.at(e.root);
+    const auto root = f.allocations.find(e.root);
+    if (f.bindings[e.root] != allocatorTag(e.instance) || f.extents[e.root] != static_cast<int>(e.key) ||
+        !f.prefixes[e.root] || borrowed(f.bindings, e.root) || root == f.allocations.end() ||
+        root->second.incarnation != initial.incarnation || root->second.allocator != e.instance ||
+        root->second.token || root->second.extent != initial.extent || root->second.alignment != initial.alignment ||
+        !hasObject(root->second)) return false;
+    if (e.descriptor) {
+        const auto cell = root->second.descriptors.find(e.descriptor->first);
+        if (cell == root->second.descriptors.end() || cell->second != e.descriptor->second ||
+            designated(f, e.descriptor->second) != std::optional<unsigned>(e.instance)) return false;
+    }
+    if (f.pending) return false;
+    if (e.child) {
+        const auto& c = *e.child;
+        if (f.bindings[c.slot] == knownNull) return c.nullable;
+        const auto child = f.allocations.find(c.slot);
+        const auto& field = p.ownedFields.at(c.slot);
+        if (f.bindings[c.slot] != allocatorTag(e.instance) || child == f.allocations.end() || borrowed(f.bindings, c.slot) ||
+            child->second.installed != std::make_tuple(initial.incarnation, field.first, field.second) ||
+            child->second.related != std::make_optional(std::make_pair(initial.incarnation, c.cap))) return false;
+    }
+    return true;
+}
+bool cmpInt(const std::string& op, std::int64_t a, std::int64_t b) {
+    return op == "gt" ? a > b : op == "ge" ? a >= b : op == "lt" ? a < b : op == "le" ? a <= b : op == "eq" ? a == b : a != b;
+}
+std::optional<unsigned> scalarIndex(const DispatchSummary& S, unsigned m) {
+    for (unsigned j = 0; j < S.entry.scalars.size(); ++j) if (S.entry.scalars[j].member == m) return j;
+    return {};
+}
+bool unchanged(const OutcomeClass& cl, unsigned m) {
+    return std::find(cl.unchanged.begin(), cl.unchanged.end(), m) != cl.unchanged.end();
+}
+std::optional<unsigned> postSymbol(const DispatchSummary& S, const OutcomeClass& cl, const DispatchCall& d, unsigned m) {
+    const auto j = scalarIndex(S, m);
+    if (!j) return {};
+    const auto& from = unchanged(cl, m) ? d.current : d.fresh;
+    if (*j >= from.size()) return {};
+    return from[*j];
+}
+
+Result dispatchStep(const Program& p, const State& f, const Block& b, std::vector<std::pair<unsigned, State>>& out) {
+    const Result refused{"CR008", "dispatch not admitted: target, receiver, permission or provider premises not established"};
+    const auto& d = *b.dispatch;
+    const auto target = p.dispatchTargets.find(d.provider);
+    if (target == p.dispatchTargets.end() || !p.entryRecord || !p.integerRecord || !p.factsSlot) return Result{"CR008", "dispatch not admitted (1)"};
+    const auto& S = target->second;
+    const auto& e = *p.entryRecord;
+    const auto I = receiverInterface(p, f);
+    if (!I) return Result{"CR008", "dispatch not admitted (2)"};
+    // receiver identity and permission
+    if (e.root != d.recv || !receiverReady(p, f)) return Result{"CR008", "dispatch not admitted (3)"};
+    if (S.consumes ? p.receiver.has_value()
+                   : (S.receiver == ReceiverMode::Exclusive && p.receiver == ReceiverMode::Shared)) return Result{"CR008", "dispatch not admitted (4)"};
+    if (!sameMembers(*p.integerRecord, S.layout)) return Result{"CR008", "dispatch not admitted (5)"};
+    // target identity: the receiver's own interface binds the slot to this provider, which premises that interface
+    const auto bound = std::find_if(I->second.begin(), I->second.end(), [&](const auto& x) { return x.first == d.slot; });
+    if (bound == I->second.end() || bound->second != d.provider || S.table != I->first || S.iface != I->second) return Result{"CR008", "dispatch not admitted (6)"};
+    // the provider's entry premises at this point
+    const Program stub = dispatchStub(S);
+    if (!entryMatchesEntry(p, stub)) return Result{"CR008", "dispatch not admitted: declarations"};
+    {
+        const Closure k(p, stub, f);
+        if (!k.interface()) return Result{"CR008", "dispatch not admitted: interface"};
+        if (!k.child()) return Result{"CR008", "dispatch not admitted: E5"};
+        for (const auto& sc : S.entry.scalars) if (!k.scalar(sc.member)) return Result{"CR008", "dispatch not admitted: E8"};
+        for (const auto& r : S.entry.relations) if (!k.relation(r)) return Result{"CR008", "dispatch not admitted: E9"};
+        if (S.entry.initialized && !k.prefix(*S.entry.initialized)) return Result{"CR008", "dispatch not admitted: E10"};
+    }
+    // the claimed current symbols, and unused fresh symbols
+    const auto root = f.allocations.find(e.root);
+    if (d.current.size() != S.entry.scalars.size() || d.fresh.size() != S.entry.scalars.size()) return Result{"CR008", "dispatch not admitted (8)"};
+    for (unsigned j = 0; j < S.entry.scalars.size(); ++j) {
+        const auto y = root->second.symbols.find(S.entry.scalars[j].member);
+        if (y == root->second.symbols.end() || y->second != d.current[j] || root->second.cells.count(S.entry.scalars[j].member))
+            return Result{"CR008", "dispatch not admitted (9)"};
+    }
+    std::set<unsigned> freshSet(d.fresh.begin(), d.fresh.end());
+    if (freshSet.size() != d.fresh.size()) return Result{"CR008", "dispatch not admitted (10)"};
+    for (unsigned k : d.fresh) {
+        // (Lean freshOk) a fresh symbol is never an extent literal, whose rows read it as its constant
+        if (k >= p.slots.size() || p.slots[k].kind != Kind::Symbol || f.ranges.count(k) ||
+            std::find(d.current.begin(), d.current.end(), k) != d.current.end() ||
+            std::any_of(p.literals.begin(), p.literals.end(), [&](const auto& l) { return l.symbol == k; }))
+            return Result{"CR008", "dispatch not admitted (11)"};
+        for (const auto& r : f.facts) if (k + 1 < r.size() && r[k + 1] != 0) return Result{"CR008", "dispatch not admitted (12)"};
+    }
+    if (d.test && S.voidResult) return Result{"CR008", "dispatch not admitted (13)"};
+    // arguments
+    if (d.args.size() != S.inputs.size()) return Result{"CR008", "dispatch not admitted (14)"};
+    const auto ctx = pathContext(p, f);
+    for (size_t i = 0; i < S.inputs.size(); ++i) {
+        const auto [ord, kind] = S.inputs[i];
+        const unsigned a = d.args[i];
+        if (kind == "size") {
+            if (a >= p.slots.size() || p.slots[a].kind != Kind::Extent || f.extents[a] == unknownExtent) return Result{"CR008", "dispatch not admitted (15)"};
+        } else if (kind == "byte_source") {
+            if (std::find(p.providerInputs.begin(), p.providerInputs.end(), std::make_pair(a, std::string("byte_source"))) ==
+                p.providerInputs.end()) return Result{"CR008", "dispatch not admitted (16)"};
+            if (S.disjoint.count(ord) && !p.sourceDisjoint.count(a)) return Result{"CR008", "dispatch not admitted (17)"};
+            if (S.unshared.count(ord) && !p.sourceUnshared.count(a)) return Result{"CR008", "dispatch not admitted (18)"};
+            if (const auto region = S.regions.find(ord); region != S.regions.end()) {
+                if (region->second == 0 || region->second - 1 >= d.args.size()) return Result{"CR008", "dispatch not admitted (19)"};
+                const unsigned la = d.args[region->second - 1];
+                const auto lc = p.sourceRegions.find(a);
+                if (la >= p.slots.size() || f.extents[la] == unknownExtent || lc == p.sourceRegions.end()) return Result{"CR008", "dispatch not admitted (20)"};
+                const auto value = std::find_if(p.inputValues.begin(), p.inputValues.end(),
+                                                [&](const std::array<unsigned,3>& v) { return v[0] == lc->second; });
+                if (value == p.inputValues.end()) return Result{"CR008", "dispatch not admitted (21)"};
+                const unsigned k = static_cast<unsigned>(f.extents[la]);
+                const auto bytes = literalBytes(p, static_cast<int>(k));
+                const Row rk = bytes ? rowConst(p, static_cast<__int128>(*bytes)) : rowUnit(p, k);
+                const auto goal = rowSub(rk, rowUnit(p, (*value)[2]));
+                if (!ctx || !goal || !pathEntails(*ctx, *goal)) return Result{"CR008", "dispatch not admitted (22)"};
+            }
+        } else return Result{"CR008", "dispatch not admitted (23)"};
+    }
+    // outcomes
+    const unsigned bits = p.sizeBits ? p.sizeBits : 64;
+    const auto slotRow = [&](unsigned k) {
+        const auto bytes = literalBytes(p, static_cast<int>(k));
+        return bytes ? rowConst(p, static_cast<__int128>(*bytes)) : rowUnit(p, k);
+    };
+    std::optional<unsigned> capJ;
+    if (S.entry.child) capJ = scalarIndex(S, S.entry.child->cap);
+    for (const auto& cl : S.classes) {
+        State st = f;
+        if (S.consumes) {
+            // destruction: the record's and its child's lifetimes end, with every permission
+            for (unsigned slot : {e.root, e.child ? e.child->slot : e.root}) {
+                st.bindings[slot] = empty;
+                st.extents[slot] = unknownExtent;
+                st.prefixes[slot].reset();
+                st.allocations.erase(slot);
+            }
+        } else {
+            std::vector<Row> plain;
+            std::vector<std::pair<Row,Row>> conds;
+            for (const auto& r : S.entry.exitRelations) {
+                const auto a = postSymbol(S, cl, d, r.a), bb = postSymbol(S, cl, d, r.b);
+                if (!a || !bb) return refused;
+                const auto ab = rowSub(slotRow(*a), slotRow(*bb));
+                if (!ab) return refused;
+                if (!r.ifPositive) plain.push_back(*ab);
+                else {
+                    const auto x = postSymbol(S, cl, d, *r.ifPositive);
+                    if (!x) return refused;
+                    conds.emplace_back(slotRow(*x), *ab);
+                }
+            }
+            // changed scalars: fresh symbols ranging over size_t (a replacement's captured extent from 1)
+            auto& rootRec = st.allocations.at(e.root);
+            for (unsigned j = 0; j < S.entry.scalars.size(); ++j) {
+                const unsigned m = S.entry.scalars[j].member;
+                if (unchanged(cl, m)) continue;
+                const std::uint64_t lo = cl.child == ChildOutcome::Replace && capJ == j ? 1 : 0;
+                const std::uint64_t hi = bits >= 64 ? ~std::uint64_t(0) : (std::uint64_t(1) << bits) - 1;
+                st.ranges[d.fresh[j]] = {lo, hi};
+                rootRec.symbols[m] = d.fresh[j];
+            }
+            std::optional<std::vector<unsigned>> bound;
+            if (S.entry.initialized) {
+                const auto m = postSymbol(S, cl, d, *S.entry.initialized);
+                if (m) bound = std::vector<unsigned>{*m};
+            }
+            if (cl.child == ChildOutcome::Replace && e.child) {
+                const auto& c = *e.child;
+                if (!capJ || unchanged(cl, c.cap)) return refused;
+                const unsigned kc = d.fresh[*capJ];
+                const auto& field = p.ownedFields.at(c.slot);
+                const unsigned rootInc = rootRec.incarnation;
+                retireViews(st.bindings, c.slot);
+                st.allocations.erase(c.slot);
+                AllocationRecord record{e.instance, 0, std::nullopt, {}};
+                record.entryExtent = true;  // the captured extent is its extent member's fresh symbol
+                record.captured = kc;
+                record.installed = std::make_tuple(rootInc, field.first, field.second);
+                record.related = std::make_pair(rootInc, c.cap);
+                record.prefixBounds = bound;
+                record.incarnation = st.nextIncarnation++;
+                st.allocations[c.slot] = std::move(record);
+                st.bindings[c.slot] = allocatorTag(e.instance);
+                st.extents[c.slot] = static_cast<int>(kc);
+                st.prefixes[c.slot] = 0;
+            } else if (cl.child == ChildOutcome::Preserve && e.child) {
+                const auto child = st.allocations.find(e.child->slot);
+                if (child == st.allocations.end()) return refused;
+                if (bound) child->second.prefixBounds = bound;  // the same lifetime keeps its evidence otherwise
+            } else if (cl.child == ChildOutcome::Null && e.child) {
+                // Lean keptHistory/classStore: a null child at the provider's return. From a live child the
+                // verified provider ended it (nothing else is live at its return); from a null one it stays
+                // null. Either way the caller's child lifetime ends and its binding is null.
+                const unsigned cs = e.child->slot;
+                retireViews(st.bindings, cs);
+                st.allocations.erase(cs);
+                st.bindings[cs] = knownNull;
+                st.prefixes[cs].reset();
+            }
+            // one state per assignment of the conditional exit relations
+            std::vector<std::vector<Row>> combos{{}};
+            for (auto it = conds.rbegin(); it != conds.rend(); ++it) {
+                std::vector<std::vector<Row>> next;
+                const auto notX = rowSub(rowConst(p, 1), it->first);
+                if (!notX) return refused;
+                for (const auto& r : combos) {
+                    auto a = r; a.insert(a.begin(), it->first);
+                    auto c2 = r; c2.insert(c2.begin(), it->second); c2.insert(c2.begin(), *notX);
+                    next.push_back(std::move(a));
+                    next.push_back(std::move(c2));
+                }
+                combos = std::move(next);
+            }
+            for (const auto& combo : combos) {
+                State one = st;
+                one.facts.insert(one.facts.end(), plain.begin(), plain.end());
+                one.facts.insert(one.facts.end(), combo.begin(), combo.end());
+                const unsigned to = d.test && cl.value && !cmpInt(d.test->first, *cl.value, d.test->second)
+                    ? b.successors[1] : b.successors[0];
+                out.emplace_back(to, std::move(one));
+            }
+            continue;
+        }
+        const unsigned to = d.test && cl.value && !cmpInt(d.test->first, *cl.value, d.test->second)
+            ? b.successors[1] : b.successors[0];
+        out.emplace_back(to, std::move(st));
+    }
+    return {};
+}
+}  // namespace
+
+// Lean `summaryOf`: a provider accepted by its own checker; classes of its actual returns by value and child
+// outcome (never merged across either), each member unchanged when it holds its entry symbol at every return of
+// the class; refused when a return is not admissible.
+std::optional<DispatchSummary> summaryOf(const Program& P) {
+    if (!P.entryRecord || !P.integerRecord) return {};
+    std::vector<CapturedExit> exits;
+    if (!analyze(P, nullptr, {}, nullptr, &exits).code.empty()) return {};
+    DispatchSummary S;
+    S.entry = *P.entryRecord;
+    S.layout = *P.integerRecord;
+    S.sizeBits = P.sizeBits;
+    S.table = P.interfaceTable;
+    S.iface = P.entryInterface;
+    S.receiver = P.receiver;
+    S.voidResult = P.voidResult;
+    S.inputs = P.providerInputs;
+    S.regions = P.sourceRegions;
+    S.disjoint = P.sourceDisjoint;
+    S.unshared = P.sourceUnshared;
+    S.ownedFields = P.ownedFields;
+    const auto& e = *P.entryRecord;
+    if (!P.receiver) {
+        if (!P.voidResult) return {};
+        S.consumes = true;
+        S.classes = {OutcomeClass{std::nullopt, ChildOutcome::Null, {}}};
+        return S;
+    }
+    const auto entry = entryState(P);
+    std::vector<std::pair<std::pair<std::optional<std::int64_t>, ChildOutcome>, std::vector<unsigned>>> keyed;
+    for (const auto& x : exits) {
+        if (x.op != Op::End) continue;
+        const Closure self(P, P, x.state);
+        const auto root = x.state.allocations.find(e.root);
+        if (root == x.state.allocations.end()) return {};
+        for (const auto& sc : e.scalars) if (!self.scalar(sc.member)) return {};
+        std::optional<ChildOutcome> child;
+        if (e.child) {
+            const auto& c = *e.child;
+            if (x.state.bindings[c.slot] == knownNull) child = ChildOutcome::Null;
+            else if (const auto k = bytesKey(x.state, c.slot)) {
+                const auto held = root->second.symbols.find(c.cap);
+                if (held != root->second.symbols.end() && held->second == *k && !root->second.cells.count(c.cap)) {
+                    const auto bytes = literalBytes(P, static_cast<int>(*k));
+                    const auto range = x.state.ranges.find(*k);
+                    const bool positive = (bytes && *bytes > 0) || (range != x.state.ranges.end() && range->second.first > 0) ||
+                        self.entails(rowSub(rowConst(P, 1), self.symbolRow(*k)));
+                    if (!positive) return {};
+                    child = ChildOutcome::Replace;
+                }
+            } else if (ownerBinding(x.state, c.slot)) {
+                const auto live = x.state.allocations.find(c.slot);
+                const auto initial = entry.allocations.find(c.slot);
+                if (live != x.state.allocations.end() && initial != entry.allocations.end() &&
+                    live->second.incarnation == initial->second.incarnation) child = ChildOutcome::Preserve;
+            }
+        }
+        if (!child) return {};
+        std::vector<unsigned> same;
+        for (const auto& sc : e.scalars) {
+            const auto y = root->second.symbols.find(sc.member);
+            if (y != root->second.symbols.end() && y->second == sc.symbol && !root->second.cells.count(sc.member))
+                same.push_back(sc.member);
+        }
+        keyed.push_back({{x.value, *child}, same});
+    }
+    std::vector<std::pair<std::optional<std::int64_t>, ChildOutcome>> keys;
+    for (const auto& k : keyed) if (std::find(keys.begin(), keys.end(), k.first) == keys.end()) keys.push_back(k.first);
+    if (keys.empty()) return {};
+    for (const auto& k : keys) {
+        std::optional<std::vector<unsigned>> common;
+        for (const auto& x : keyed) {
+            if (x.first != k) continue;
+            if (!common) { common = x.second; continue; }
+            std::vector<unsigned> next;
+            for (unsigned m : *common) if (std::find(x.second.begin(), x.second.end(), m) != x.second.end()) next.push_back(m);
+            common = std::move(next);
+        }
+        S.classes.push_back(OutcomeClass{k.first, k.second, *common});
+    }
+    return S;
+}
+
+namespace {
 }  // namespace
 
 Result closure(const Program& p, const Program& c, std::string& report) {
@@ -3823,6 +4327,7 @@ std::string dump(const Program& p) {
             for (unsigned offset : r.offsets) out << ' ' << offset;
         }
         out << '\n';
+        if (p.interfaceTable) out << "interface_table " << p.interfaceTable->first << ' ' << p.interfaceTable->second << '\n';
 
     }
     if (p.sharedInput) {
@@ -3848,6 +4353,7 @@ std::string dump(const Program& p) {
             if (e->child) out << "entry_child " << e->child->slot << ' ' << e->child->cap << ' '
                               << (e->child->nullable ? "nullable" : "live") << '\n';
             if (p.receiver) out << "receiver " << (*p.receiver == ReceiverMode::Shared ? "shared" : "exclusive") << '\n';
+            if (p.entryRootNullable) out << "entry_root_nullable\n";
             for (const auto& s : e->scalars) out << "entry_scalar " << s.member << ' ' << s.symbol << '\n';
             for (const auto& r : e->relations) {
                 if (r.ifPositive) out << "entry_relation le_if_positive " << *r.ifPositive << ' ' << r.a << ' ' << r.b << '\n';
@@ -3864,6 +4370,11 @@ std::string dump(const Program& p) {
             for (const auto& [src, len] : p.sourceRegions) out << "source_region " << src << ' ' << len << '\n';
             for (unsigned src : p.sourceDisjoint) out << "source_disjoint " << src << '\n';
             for (unsigned src : p.sourceUnshared) out << "source_unshared " << src << '\n';
+            if (p.entryInterface) {
+                out << "entry_interface";
+                for (const auto& [o, d] : *p.entryInterface) out << ' ' << o << ':' << d;
+                out << '\n';
+            }
             if (p.factsSlot) out << "path_facts " << *p.factsSlot << '\n';
             for (const auto& [ordinal, local, symbol] : p.inputValues)
                 out << "input_value " << ordinal << ' ' << local << ' ' << symbol << '\n';
@@ -3906,6 +4417,8 @@ std::string dump(const Program& p) {
     if (p.scalars) writeScalarDeclarations(out,*p.scalars);
     for (unsigned n = 0; n < p.slots.size(); ++n)
         out << "slot " << n << ' ' << kindName(p.slots[n].kind) << '\n';
+    // L3b: embedded provider graphs, each as read.
+    for (const auto& [id, text] : p.providerGraphs) out << "provider " << id << '\n' << text << "end_provider\n";
     for (unsigned n = 0; n < p.blocks.size(); ++n) {
         out << "block " << n << '\n';
         for (unsigned index = 0; index < p.blocks[n].instructions.size(); ++index) {
@@ -4064,6 +4577,22 @@ std::string dump(const Program& p) {
             else if (block.guard == Guard::ResizeChild)
                 out << "  resize_child " << block.slot << ' ' << block.destination << ' ' << block.allocator << ' '
                     << block.extent << ' ' << block.request;
+ else if (block.guard == Guard::Dispatch) {
+                const auto& d = *block.dispatch;
+                auto list = [](const std::vector<unsigned>& v) {
+                    if (v.empty()) return std::string("-");
+                    std::string text;
+                    for (size_t k = 0; k < v.size(); ++k) text += (k ? "," : "") + std::to_string(v[k]);
+                    return text;
+                };
+                std::string args;
+                for (size_t k = 0; k < d.args.size(); ++k)
+                    args += (k ? "," : "") + std::string(1, k < d.argKinds.size() ? d.argKinds[k] : 'v') + ":" +
+                            std::to_string(d.args[k]);
+                out << "  dispatch " << d.slot << ' ' << d.recv << ' ' << d.provider << ' ' << (args.empty() ? "-" : args) << ' '
+                    << list(d.current) << ' ' << list(d.fresh) << ' '
+                    << (d.test ? d.test->first + ":" + std::to_string(d.test->second) : std::string("none"));
+            }
             else if (block.guard == Guard::Replace)
                 out << "  try_replace " << block.slot << ' ' << block.destination << ' ' << block.allocator << ' ' << block.extent;
             else if (block.guard == Guard::TryAllocSized)
