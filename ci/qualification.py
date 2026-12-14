@@ -230,6 +230,25 @@ def inventory():
              note="L1 contract closure: a producer's returns against a consumer's entry values premises (E5, E8-E10), "
                   "native crust-ir --closure against Lean closure-exits at every return, on the committed Keel ee63966 "
                   "graphs and mutations; qualification evidence, not production evidence"),
+        dict(id="contracts/interface-identity-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/interface_identity/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="L3a interface identity: established (factory export) and premised (entry) interfaces, record-write "
+                  "footprints against the configured table, interface closure; native against Lean on the committed "
+                  "Keel ee63966 graphs and mutations; qualification evidence, not production evidence"),
+        dict(id="contracts/dispatch-graphs", tier="self-contained", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/dispatch/graphs.py --kernel {kernel} --lean {lean} --modules {modules}",
+             note="L3b modular dispatch: provider summaries from verified return states, dispatch admission "
+                  "(target, receiver, permission, premises, claims, freshness, arguments), outcome classes, "
+                  "destruction; native against Lean on Keel ee63966 provider graphs and synthetic callers; "
+                  "qualification evidence, not production evidence"),
+        dict(id="contracts/dispatch-nonvacuity", tier="self-contained", group="contracts", needs=["lean"],
+             run="python3 tests/contracts/dispatch/nonvacuity/qualification.py --lean {lean} --modules {modules}",
+             note="L3 non-vacuity: kernel-checked witnesses (formal/lean/L3Witness.lean; axioms propext and "
+                  "Quot.sound only) that dispatch_replace_extent and dispatch_ranges_sound apply to admitted "
+                  "retained, replaced and null return states; and interpreter-evaluated evidence that every "
+                  "internal hypothesis of dispatch_closed_sound holds at every return of the production on_body "
+                  "dispatch (Keel ee63966, kernel graph b5182f44) and a suite caller, with valuations satisfying the "
+                  "semantic premises for every outcome class"),
         dict(id="contracts/composition-graphs", tier="self-contained", group="contracts", needs=["lean"],
              run="python3 tests/contracts/exported_records/composition_graphs.py --lean {lean} --modules {modules}",
              note="checked provider composition; hand-written producer/consumer pairs judged by Lean compose-run"),
@@ -338,6 +357,18 @@ def inventory():
                   "length, the reallocation succeeding and failing (injected), under ASan and the unsigned-overflow "
                   "sanitizer; corruptions refused by both correspondence checkers with identical traces; macOS SDK "
                   "headers (fortified memcpy) only; not production evidence"),
+        dict(id="platform/dispatch-source", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/dispatch_source/qualification.py --crust {crust} --driver {driver} "
+                 "--lean {lean} --system {system} --clang {clang} --audit {audit} --work {results}/dispatch_source/work "
+                 "--results {results}/dispatch_source",
+             note="L3c bounded cross-TU dispatch from source, both routes: a caller unit dispatching through its "
+                  "receiver's interface slot to an internal-linkage provider in another unit, pinned by contract "
+                  "(function, linkage, unit and graph digests) and verified in its own unit under the caller's "
+                  "configuration; binding of compiler and configuration, definition and linkage, the shared "
+                  "header's identity, the slot's canonical type, the configured layout; controls for same-named "
+                  "statics in different units, receipt and contract substitution, layout and configuration "
+                  "mismatch, an unverified provider and unstable receivers; synthetic units, not production evidence"),
         dict(id="contracts/entry-scalars", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/entry_scalars/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
@@ -400,6 +431,14 @@ def inventory():
              note="L1: source-bound abstract contract closure of Keel's buffered reader (keel-alignment pin): factory, "
                   "buf_on_data (append closure), buf_on_complete, buf_on_error, buf_destroy; both routes, production "
                   "controls; no call sequence, dispatch or lifecycle; macOS configuration"),
+        dict(id="platform/production-keel-dispatch", tier="platform", group="production",
+             evidence="production-dispatch-site", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/keel_dispatch.py --root {keel_alignment} --driver {driver} "
+                 "--crust {crust} --lean {lean} --system {system} --results {results}/keel_dispatch",
+             note="L3d: the unmodified on_body dispatch (Keel ee63966 http1_parser_llhttp.c:157-167), both routes, "
+                  "under explicit premises: the stable read-only access path, the nullable root, the imported "
+                  "buffered-reader interface (permission, non-interference and temporal authority separate), "
+                  "buf_on_data bound across units; production controls; this site only, not arbitrary readers"),
         dict(id="platform/production-keel-alignment", tier="platform", group="production",
              evidence="production-function", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/keel_alignment.py --root {keel_alignment} --driver {driver} "
