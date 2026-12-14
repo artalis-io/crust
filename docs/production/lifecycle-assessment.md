@@ -16,7 +16,7 @@ as tracked in [buffer-reader-lifecycle-assessment.md](buffer-reader-lifecycle-as
 | X3 | no field read after the record's release | Discharged | `buf_destroy` receipt |
 | F2–F6 | factory: null results, ownership, extent, designation, export | Discharged | factory receipt (alignment contract) |
 | F1 | the allocator passes `kl_allocator_ops_valid` | Partial | The query is explored and dominates acquisition; allocator compliance is a trusted premise |
-| F7 | the vtable names the functions callers rely on | Partial | Designators stored by the factory; dispatch not modelled |
+| F7 | the vtable names the functions callers rely on | Partial | Designators stored by the factory. One dispatch site, `on_body` (`http1_parser_llhttp.c:157–167`), verified under explicit premises (L3d, [l3-dispatch.md](l3-dispatch.md)); the slot's binding is an imported premise there, and no other dispatch site is covered |
 | D1 | no `size_t` wrap | **Discharged** (M2c, M2d; `buf_on_data`) | Checked arithmetic in the production receipt |
 | D2 | resize request positive, old size `cap` | **Discharged** (M3) | `resize_child` admission: `OLD` is exactly the captured extent; `NEW ≥ 1` entailed |
 | D3 | resize failure preserves `data`, `cap`, `len` and the invariant | **Discharged** (M3, M4) | Failure edge unchanged; prefix evidence preserved |
@@ -37,7 +37,7 @@ as tracked in [buffer-reader-lifecycle-assessment.md](buffer-reader-lifecycle-as
 - **Production-function receipts (8):** see [../qualification.md](../qualification.md).
 - **Qualification checks:** runner counts; production-function checks stay at 6.
 - **Compositions (1):** source-bound factory to `buf_destroy`, under explicit trusted premises.
-- **Dispatch:** none.
+- **Dispatch sites (1):** `on_body`, unmodified, both routes, under explicit premises (access path, nullable root, imported interface, permission, non-interference, temporal authority); conditional on the buffered-reader interface or NULL. F7 progress for this site only; F7 stays partial and C1–C3 stay open.
 - **Complete lifecycles:** none.
 
 ## 2. The actual lifecycle at `ee63966`

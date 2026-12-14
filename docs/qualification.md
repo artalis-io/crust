@@ -1952,3 +1952,33 @@ keep the identities current when they were written:
 | `7553110` | `1221d40` | Qualify declaration-bound allocator instances |
 | `feab8ea` | `53e3ea1` | Complete F3 sequential ownership: owned-child authority and composed callers |
 
+## Release regression wrapper (permanent)
+
+`ci/release-pinned.sh` runs the release tier over an immutable snapshot of the working tree. It does the
+following:
+- builds a fresh sanitized build;
+- clones every external pin afresh and checks its revision, clean tree and tree hash before and after;
+- checks the snapshot's SHA-256 manifest at the end;
+- since the L3 admission and soundness bridge closure, fingerprints the built executables and libraries
+  (`artifacts.before.sha256`) and the source working tree after the build, and checks both again after
+  qualification (`artifacts-final`, `source-final`).
+
+A run whose fingerprints change is invalid. Executable artifacts are never rebuilt or modified during
+qualification.
+
+```
+ROOT=<scratch> LEAN=<installed lean 4.19.0> bash ci/release-pinned.sh
+```
+
+
+## L3 non-vacuity check (`contracts/dispatch-nonvacuity`)
+
+`tests/contracts/dispatch/nonvacuity/qualification.py --lean <lean> --modules <compiled model>` checks that the
+principal L3 soundness theorems apply to admitted dispatch states:
+- kernel-checked witnesses in `formal/lean/L3Witness.lean` (axioms `propext` and `Quot.sound` only);
+- interpreter-evaluated evidence on the production `on_body` dispatch and a suite caller, covering retained,
+  replaced and null outcomes, with valuations for the semantic premises.
+
+It is a release-tier check, registered at L3 final acceptance; the release inventory is now 112 checks. It was
+qualified on its own after the complete 111/111 release of the L3 final invariant closure; the two results are
+recorded separately (`docs/production/l3-soundness.md`).
