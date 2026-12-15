@@ -439,6 +439,23 @@ def inventory():
                   "under explicit premises: the stable read-only access path, the nullable root, the imported "
                   "buffered-reader interface (permission, non-interference and temporal authority separate), "
                   "buf_on_data bound across units; production controls; this site only, not arbitrary readers"),
+        dict(id="platform/production-keel-body-error", tier="platform", group="production",
+             evidence="production-dispatch-site", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/keel_body_error.py --root {keel_alignment} --driver {driver} "
+                 "--crust {crust} --lean {lean} --system {system} --results {results}/keel_body_error",
+             note="S4: the unmodified on_error dispatch in conn_body_error (Keel ee63966 http_connection.c:553-557), "
+                  "both routes: E1 entry-conditioned summary of buf_on_error, E2 declared member writes (body_cut, "
+                  "body_error_status) checked disjoint from req.body_reader in the configured layout, their "
+                  "writability and separation premised (W0); production controls; this site only"),
+        dict(id="platform/production-keel-body-complete", tier="platform", group="production",
+             evidence="production-dispatch-site", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/keel_body_complete.py --root {keel_alignment} --driver {driver} "
+                 "--crust {crust} --lean {lean} --system {system} --results {results}/keel_body_complete",
+             note="S2: the unmodified on_complete dispatch in conn_body_complete (Keel ee63966 http_connection.c:"
+                  "597-611), both routes: declared reads and the imported read-only call "
+                  "kl_http_conn_resumed_this_iteration (C0, a trusted contract, not verified) as one nondeterministic "
+                  "condition, the E2 write body_complete_owed, the E1 summary of buf_on_complete; production controls; "
+                  "this site only"),
         dict(id="platform/production-keel-alignment", tier="platform", group="production",
              evidence="production-function", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/keel_alignment.py --root {keel_alignment} --driver {driver} "

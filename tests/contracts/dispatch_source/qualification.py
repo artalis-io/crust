@@ -82,7 +82,7 @@ def scoped(rows, selected):
 
 
 def contracts(label, pins, container="LimitBuf", caller="forward", path=None, mode="exclusive", substitute=False,
-              duplicate=False, caller_name=None):
+              duplicate=False, caller_name=None, accesses=None, values=None, imports=None):
     """The pool and resize interfaces, the provider's row and the caller's (L3d: with an access path, its
     interface imported from the factory `reader_create`)."""
     iface = {"slots": SLOTS, **({"providers": pins} if pins is not None else {}),
@@ -91,6 +91,12 @@ def contracts(label, pins, container="LimitBuf", caller="forward", path=None, mo
     if path:
         callerRow["entry"]["path"] = path
         callerRow["permissions"] = [{"parameter": 0, "permission": mode}]
+    if accesses is not None:  # E2: declared member writes of path objects, and value formals
+        callerRow["entry"]["accesses"] = accesses
+    if values is not None:
+        callerRow["entry"]["values"] = values
+    if imports is not None:  # S2: imported read-only calls of a path object
+        callerRow["entry"]["imports"] = imports
     if caller_name:
         callerRow["function"] = caller_name
     release = json.loads(json.dumps(pool))
@@ -240,6 +246,71 @@ PATH_CASES = [
 ]
 CASES += [(label, fixture, [pins[A]], ["0=%s" % A], "LimitBuf", (), expected, reason, extra)
           for label, fixture, extra, expected, reason in PATH_CASES]
+
+# E2: member-disjoint writes of a path object: the receiver through the embedded request `c->req.reader`; the
+# declared integer members written with a literal or the value formal; each written member's configured bytes
+# disjoint from the path member's. Refused: undeclared writes, other values, other places, unions, bit-fields,
+# packed records, casts, escaping addresses, compound writes, the path member itself, other uses of the value.
+WPATH = {"steps": [{"member": "reader", "within": ["req"]}], "nullable": True}
+WACC = [{"level": 0, "member": "cut", "access": "write"}, {"level": 0, "member": "status", "access": "write"}]
+W = dict(caller="conn_feed", path=WPATH, accesses=WACC, values=[3])
+WRITE_CASES = [
+    ("E2: two declared member writes, then the dispatch through the embedded member", "member_write.c", W,
+     "accept", None),
+    ("E2: a negated literal and a parenthesized value formal", "member_write_negative.c", W, "accept", None),
+    ("E2: a declared write after the dispatch", "member_write_after.c", W, "accept", None),
+    ("E2: an undeclared write (status written, not declared)", "member_write.c", dict(W, accesses=WACC[:1]),
+     "refuse", None),
+    ("E2: the value formal not declared", "member_write.c", dict(W, values=None), "refuse", None),
+    ("E2: a write declared on a level the path does not have", "member_write.c",
+     dict(W, accesses=[WACC[0], dict(WACC[1], level=1)]), "refuse", None),
+    ("E2: the path member itself declared as a write", "member_write.c",
+     dict(W, accesses=WACC + [{"level": 0, "member": "reader", "within": ["req"], "access": "write"}]), "refuse",
+     None),
+    ("E2: the embedded member undeclared on the path step", "member_write.c",
+     dict(W, path={"steps": [{"member": "reader"}], "nullable": True}), "refuse", None),
+    ("E2: a write through another pointer (an escaping address)", "member_write_pointer.c", W, "refuse", None),
+    ("E2: a written value read from another member", "member_write_read.c", W, "refuse", None),
+    ("E2: a compound write", "member_write_compound.c", W, "refuse", None),
+    ("E2: the path member written", "member_write_path.c", W, "refuse", None),
+    ("E2: a declared member written through a cast", "member_write_cast.c", W, "refuse", None),
+    ("E2: the value formal also used as a condition", "member_write_value_use.c", W, "refuse", None),
+    ("E2: a bit-field written", "member_write_bitfield.c",
+     dict(W, accesses=[{"level": 0, "member": "flag", "access": "write"}, WACC[1]]), "refuse", None),
+    ("E2: a union member written", "member_write_union.c",
+     dict(W, accesses=[{"level": 0, "member": "cut", "within": ["u"], "access": "write"}], values=None), "refuse",
+     None),
+    ("E2: a member of a packed record written", "member_write_packed.c", dict(W, accesses=WACC[:1], values=None),
+     "refuse", None),
+]
+CASES += [(label, fixture, [pins[A]], ["0=%s" % A], "LimitBuf", (), expected, reason, extra)
+          for label, fixture, extra, expected, reason in WRITE_CASES]
+
+# S2: unmodelled conditions: declared reads (unconstrained, conditions only) and an imported read-only call
+# (`sconn_resumed`, a premised contract) make one nondeterministic choice; both successors verified.
+SACC = [{"level": 0, "member": "paused", "access": "read"}, {"level": 0, "member": "state", "access": "read"},
+        {"level": 0, "member": "cut", "access": "write"}]
+SIMP = [{"function": "sconn_resumed", "argument": 0}]
+S = dict(caller="conn_cond", path=WPATH, accesses=SACC, imports=SIMP)
+COND_CASES = [
+    ("S2: an unmodelled condition over declared reads and an imported call", "cond_forward.c", S, "accept", None),
+    ("S2: a negated conjunction with an enumerator inequality", "cond_negated.c", S, "accept", None),
+    ("S2: a read undeclared (state)", "cond_forward.c", dict(S, accesses=[SACC[0], SACC[2]]), "refuse", None),
+    ("S2: the imported call undeclared", "cond_forward.c", dict(S, imports=None), "refuse", None),
+    ("S2: an import of a function that is not an int query (sconn_touch)", "cond_forward.c",
+     dict(S, imports=[{"function": "sconn_touch", "argument": 0}]), "refuse", None),
+    ("S2: a condition calling a function that is not imported", "cond_undeclared_call.c", S, "refuse", None),
+    ("S2: a volatile member read", "cond_volatile.c",
+     dict(S, accesses=[{"level": 0, "member": "vol", "access": "read"}, SACC[2]]), "refuse", None),
+    ("S2: a declared read used as a written value", "cond_read_value.c", S, "refuse", None),
+    ("S2: a declared read stored in a local", "cond_read_local.c", S, "refuse", None),
+    ("S2: an imported result stored in a local", "cond_import_local.c", S, "refuse", None),
+    ("S2: an imported call with an alias of the path object", "cond_import_alias.c", S, "refuse", None),
+    ("S2: a condition mixing the receiver null test with a declared read", "cond_mixed.c", S, "refuse", None),
+    ("S2: a comparison of two declared reads", "cond_nonconstant.c", S, "refuse", None),
+]
+CASES += [(label, fixture, [pins[A]], ["0=%s" % A], "LimitBuf", (), expected, reason, extra)
+          for label, fixture, extra, expected, reason in COND_CASES]
 CASES = [c if len(c) == 9 else (*c, {}) for c in CASES]
 
 ACCEPT = {"native": "native_verified", "reference": "verified_with_trust"}
@@ -281,6 +352,14 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=opts.jobs) as pool_:
             strip = lambda ps: [{k: v for k, v in p.items() if k != "status"} for p in ps or []]
             if strip(n.get("dispatch_providers")) != strip(r.get("dispatch_providers")):
                 problems.append("dispatch provider bindings differ between routes")
+            if extra.get("accesses"):  # E2: the same checked footprints, each disjoint from the path member
+                fp = [((x.get("source_correspondence") or {}).get("borrowed_record") or {}).get("member_writes")
+                      for x in (n, r)]
+                writes = [a for a in extra["accesses"] if a["access"] == "write"]  # reads have no footprint
+                if fp[0] != fp[1] or not fp[0] or len(fp[0]) != len(writes) or not all(
+                        w["offset"] + w["size"] <= w["path_offset"] or w["path_offset"] + w["path_size"] <= w["offset"]
+                        for w in fp[0]):
+                    problems.append("member-write footprints differ or are missing: %s" % json.dumps(fp)[:200])
             if "dispatch_binding" not in (n.get("phases") or {}):
                 problems.append("native dispatch binding phase not recorded")
             # The effective contract scope, recomputed here independently of both routes: the caller's and the
@@ -375,14 +454,14 @@ rows = in_unit_of(rows, "forward")
 source = FIX / "forward.c"
 
 
-def python_trace(g):
+def python_trace(g, function="forward", source=source, rows=rows):
     tx = Translation(opts.clang, [source], [str(i) for i in INCLUDES], [], [opts.system], scoped_admission=True)
     trace = {}
     try:
-        ast, _ = tx.parse(source, opts.audit, ["forward"], function_contracts=json.dumps(rows).encode(),
+        ast, _ = tx.parse(source, opts.audit, [function], function_contracts=json.dumps(rows).encode(),
                           literal_array_bounds=True, layout_operands=True, resource_operands=True)
         try:
-            check(ast, source, source.read_bytes(), "forward", g, rows, tx.files[str(source)],
+            check(ast, source, source.read_bytes(), function, g, rows, tx.files[str(source)],
                   sizes=lambda t: tx.type_sizes(source, [t])[t],
                   records=cache(lambda tag, d=(): record_layout(tx, source, ast, tag, d)),
                   containers=lambda r, n, d, o, a=None: container_layout(tx, source, r, n, d, o, a),
@@ -394,10 +473,10 @@ def python_trace(g):
     return json.loads(json.dumps(trace))
 
 
-def native_trace(g):
+def native_trace(g, function="forward", source=source, contract_path=accepted_path):
     path = opts.work / ("mutated-" + hashlib.sha256(g.encode()).hexdigest()[:16] + ".ir")
     path.write_text(g)
-    run = subprocess.run([opts.crust, "correspond", "--function", "forward", "--contracts", str(accepted_path),
+    run = subprocess.run([opts.crust, "correspond", "--function", function, "--contracts", str(contract_path),
                           "--graph", str(path), *config(), str(source)], capture_output=True, text=True, timeout=900)
     try:
         return json.loads(run.stdout).get("trace", {})
@@ -417,5 +496,40 @@ for label, g, ok in MUTATIONS:
     corruptions += not good
     print(("ok   " if good else "FAIL ") + "correspondence, %s: %s (traces identical: %s)" % (
         label, "accepted" if py.get("refused") is None else repr(py.get("refused")), same))
-print("%d/%d dispatch correspondence controls" % (len(MUTATIONS) - corruptions, len(MUTATIONS)))
+# E2: the caller with declared member writes (member_write.c): its lowered graph accepted by both independent
+# checkers with identical traces (the embedded path step, the declared writes, the value formal and the
+# footprint checks recorded in the same order by both).
+e2_path = contracts("E2 correspondence", [pins[A]], **W)
+e2 = native("conn_feed", FIX / "member_write.c", e2_path, ["0=%s" % A])
+e2_rows = in_unit_of([normalize(r) for r in json.loads(e2_path.read_text())], "conn_feed")
+py = python_trace(e2["lowering"]["ir"], "conn_feed", FIX / "member_write.c", e2_rows) if e2.get("lowering") else {}
+na = native_trace(e2["lowering"]["ir"], "conn_feed", FIX / "member_write.c", e2_path) if e2.get("lowering") else {}
+good = bool(py) and py == na and py.get("refused") is None
+corruptions += not good
+print(("ok   " if good else "FAIL ") + "correspondence, E2 member writes: %s (traces identical: %s)" % (
+    "accepted" if py.get("refused") is None else repr(py.get("refused")), py == na))
+# S2: the caller with an unmodelled condition (cond_forward.c): accepted by both checkers with identical traces
+# (the declared reads, the import, the choice and its paired two-target edges recorded in the same order).
+s2_path = contracts("S2 correspondence", [pins[A]], **S)
+s2 = native("conn_cond", FIX / "cond_forward.c", s2_path, ["0=%s" % A])
+s2_rows = in_unit_of([normalize(r) for r in json.loads(s2_path.read_text())], "conn_cond")
+s2_graph = (s2.get("lowering") or {}).get("ir", "")
+EXTRA = [("S2 unmodelled condition", s2_graph, True)]
+# its corruption: the choice's successors collapsed to one (the owed alternative dropped)
+choice = next((l for l in s2_graph.splitlines() if len(l.split()) == 3 and l.split()[0] == "edges"), None)
+if not choice:
+    corruptions += 1
+    print("FAIL correspondence, S2: the accepted graph has no two-target choice")
+else:
+    EXTRA.append(("S2 the choice's owed alternative dropped", s2_graph.replace(choice, "  edges " + choice.split()[2]),
+                  False))
+for label, g, ok in EXTRA:
+    py = python_trace(g, "conn_cond", FIX / "cond_forward.c", s2_rows) if g else {}
+    na = native_trace(g, "conn_cond", FIX / "cond_forward.c", s2_path) if g else {}
+    good = bool(py) and py == na and (py.get("refused") is None) == ok and (ok or py.get("refused"))
+    corruptions += not good
+    print(("ok   " if good else "FAIL ") + "correspondence, %s: %s (traces identical: %s)" % (
+        label, "accepted" if py.get("refused") is None else repr(py.get("refused")), py == na))
+total = len(MUTATIONS) + 1 + len(EXTRA) + (0 if choice else 1)
+print("%d/%d dispatch correspondence controls" % (total - corruptions, total))
 sys.exit(1 if failures or corruptions else 0)
