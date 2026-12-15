@@ -72,7 +72,7 @@ def path_rows(e, formal):
                     "and no dereference or dispatch is admitted on it" if path["nullable"] else "")))
     # E2: each declared member write of a path object: its writability and its separation from R, R's child and
     # every other object are premised; its disjointness from the same object's path member is checked.
-    for a in e.get("accesses", []):
+    for a in [a for a in e.get("accesses", []) if a["access"] == "write"]:
         m = ".".join([*a.get("within", []), a["member"]])
         held = ".".join([*steps[a["level"]].get("within", []), steps[a["level"]]["member"]])
         obj = f"formal {formal}" if a["level"] == 0 else f"the object step P{a['level']} designates"
@@ -81,9 +81,12 @@ def path_rows(e, formal):
                      f"call, and that member's bytes lie outside R, R's owned child and every other object the path "
                      f"reaches; a trusted caller premise, not established here (only the bytes' disjointness from "
                      f"{held} in the same object is checked, from the configured layout)"))
+    for c in e.get("imports", []):  # S2: each imported read-only call
+        rows.append((f"C{c['argument']} import={c['function']}",
+                     f"C{c['argument']} imported call: {c['function']}, called with the object " + (f"formal {formal}" if c["argument"] == 0 else f"step P{c['argument']}") + " designates, is a trusted imported contract, not verified: it preserves every tracked object, its lifetime, permission and loans, the access path's storage and the interface bindings, writes nothing the caller observes, and returns an unconstrained int, used only in a condition; a trusted premise, not established here"))
     rows.append(("I1 identity",
                  "I1 receiver identity: every read of the path in the call reads the same storage with no intervening "
-                 "write " + ("to that storage " if e.get("accesses") else "") +
+                 "write " + ("to that storage " if any(a["access"] == "write" for a in e.get("accesses", [])) else "") +
                  "in the function (checked in the source by both correspondence checkers) and, by the stability "
                  "of P1-P%d, yields the same value; structural equality of the expressions alone is not relied on"
                  % len(steps)))
@@ -157,15 +160,23 @@ def exit_ensures(entry):
                      f"the interface's declared content preservation (R5) and up to the replacement's requested extent; "
                      f"bytes written during the call count only through a checked copy that extends a contiguous prefix "
                      f"(no gap), up to its end")
-    if entry.get("accesses"):
+    if any(a["access"] == "write" for a in entry.get("accesses", [])):
         # E2: the declared member writes, checked in the source by both correspondence checkers.
         names = ", ".join(f"{'.'.join([*a.get('within', []), a['member']])} (path level {a['level']})"
-                          for a in entry["accesses"])
+                          for a in entry["accesses"] if a["access"] == "write")
         lines.append(f"declared member writes: the call writes, of the access-path objects, only {names}, each with "
                      f"an integer literal or a declared value formal, never through another pointer; each member's "
                      f"configured bytes are disjoint from its object's path member (checked), so the path, the "
                      f"receiver identity and every interface binding are unaffected; no value of a written member is "
                      f"claimed, and no fact depends on one")
+    if any(a["access"] == "read" for a in entry.get("accesses", [])) or entry.get("imports"):
+        # S2: unmodelled conditions over declared reads and imported calls.
+        reads = [".".join([*a.get("within", []), a["member"]]) for a in entry.get("accesses", []) if a["access"] == "read"]
+        lines.append("unmodelled conditions: every condition over " +
+                     ", ".join([*(f"the declared read {r}" for r in reads),
+                                *(f"the imported call {c['function']}" for c in entry.get("imports", []))]) +
+                     " is taken either way (both successors are verified); no value of a read or call result is "
+                     "claimed, stored or returned, and no fact depends on one")
     return lines
 
 

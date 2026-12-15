@@ -370,7 +370,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
              set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized", "interface",
-                         "path", "accesses", "values"} ==
+                         "path", "accesses", "values", "imports"} ==
              {"receiver", "container", "first_member",
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
@@ -412,6 +412,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         # the last step's pointee the container's first member type.
         path_steps = []
         member_writes, footprints, path_member_types = [], [], []  # E2
+        member_reads, imported = [], {}  # S2
         if spec.get("path"):
             def record_spelled(t):
                 # The complete RecordDecl a type spelling names: `struct TAG` by its tag; a typedef through its
@@ -502,11 +503,15 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 ids, rec = along(rec, x.get("within", []))
                 fs = [f for f in (rec or {}).get("inner", []) if f.get("kind") == "FieldDecl" and
                       f.get("name") == x["member"]]
+                plain = fs[0]["type"].get("desugaredQualType", fs[0]["type"]["qualType"]) if fs else ""
                 need(rec is not None and rec.get("tagUsed") == "struct" and not packed(rec) and len(fs) == 1 and
                      not fs[0].get("isBitfield") and "const" not in fs[0]["type"]["qualType"] and
                      "volatile" not in fs[0]["type"]["qualType"] and
-                     fs[0]["type"].get("desugaredQualType", fs[0]["type"]["qualType"]) in INTEGER_TYPES,
+                     (plain in INTEGER_TYPES or (x["access"] == "read" and plain.startswith("enum "))),
                      "member access differs from its declaration")
+                if x["access"] == "read":  # S2: a read changes no storage: no disjointness to check
+                    member_reads.append((level, tuple(ids), fs[0]["id"]))
+                    continue
                 need(offsets is not None, "member access layout unavailable")
                 step = spec["path"]["steps"][level]
                 written = ".".join([*x.get("within", []), x["member"]])
@@ -519,6 +524,14 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 member_writes.append((level, tuple(ids), fs[0]["id"]))
                 footprints.append(dict(level=level, member=written, offset=at[written], size=width,
                                        path_member=held, path_offset=at[held], path_size=held_width))
+            # S2: imported read-only calls `int f(T *)` (or `const T *`) of the path object at the declared level,
+            # declared in this unit; a trusted contract (premise C), not verified.
+            for x in spec.get("imports", []):
+                t = level_types[x["argument"]]
+                decls = [d for d in ast["inner"] if d.get("kind") == "FunctionDecl" and d.get("name") == x["function"]]
+                need(decls and all(qual(d) in ("int (%s *)" % t, "int (const %s *)" % t) for d in decls),
+                     "imported call differs from its declaration")
+                imported[x["function"]] = x["argument"]
             need(first[1] == spec["first_member"] and first[2] == 0 and
                  path_steps[-1][1] == by_name[spec["first_member"]]["type"]["qualType"],
                  "formal is not the container's first member at offset 0")
@@ -628,6 +641,57 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     return True
             return False
 
+        def declared_read(e):
+            # S2: `X->…member` for a declared read, X the path object at the declared level.
+            for level, within, member in member_reads:
+                b = chain_base(e, within, member)
+                if b is not None and path_level(b) == level:
+                    return True
+            return False
+
+        def imported_call(e):
+            # S2: a call of a declared import whose one argument is the declared path object (through a
+            # qualification conversion to `const T *`).
+            e = strip(e)
+            if e.get("kind") != "CallExpr" or len(e.get("inner", [])) != 2:
+                return False
+            callee = strip(e["inner"][0], "FunctionToPointerDecay")
+            name = callee.get("referencedDecl", {}).get("name")
+            if callee.get("kind") != "DeclRefExpr" or callee["referencedDecl"].get("kind") != "FunctionDecl" or \
+                    name not in imported:
+                return False
+            return path_level(strip(e["inner"][1], "NoOp")) == imported[name]
+
+        def unmodelled_atom(e):
+            e = strip(e, "LValueToRValue", "IntegralCast", "IntegralToBoolean")
+            return declared_read(e) or imported_call(e)
+
+        def constant_operand(e):
+            e = strip(e, "IntegralCast", "LValueToRValue")
+            if e.get("kind") == "UnaryOperator" and e.get("opcode") == "-":
+                e = strip(child(e), "IntegralCast")
+            return e.get("kind") == "IntegerLiteral" or (
+                e.get("kind") == "DeclRefExpr" and e.get("referencedDecl", {}).get("kind") == "EnumConstantDecl")
+
+        def unmodelled(e):
+            # S2: a condition over declared reads and imported calls only (lowering's unmodelledCondition).
+            if not (member_reads or imported):
+                return False
+            e = strip(e, "IntegralToBoolean")
+            if e.get("kind") == "UnaryOperator" and e.get("opcode") == "!":
+                return unmodelled(child(e))
+            if e.get("kind") == "BinaryOperator" and e.get("opcode") in ("||", "&&"):
+                return unmodelled(e["inner"][0]) and unmodelled(e["inner"][1])
+            if e.get("kind") == "BinaryOperator" and e.get("opcode") in ("==", "!=", "<", "<=", ">", ">="):
+                a, b = e["inner"]
+                return (unmodelled_atom(a) and constant_operand(b)) or (constant_operand(a) and unmodelled_atom(b))
+            return unmodelled_atom(e)
+
+        def unmodelled_uses(n):
+            # S2: the path reads of declared reads and imported calls (each one path read).
+            here = int(declared_read(n) or imported_call(n))
+            return here + sum(unmodelled_uses(c) for c in n.get("inner", []))
+
         def write_value(v):
             # E2: a write's value through its integer conversions: a literal (possibly negated) or a formal.
             v = strip(v, *WRITE_CASTS)
@@ -703,7 +767,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             dispatch_uses = 2 * dispatches(body)
             # Every read of the path is one of: a path local's initializer, a null test of the receiver, or a
             # dispatch's slot read or first argument. No write, address, cast or other use of any path object.
-            need(path_refs(body) == len(path_locals) + tests(body) + dispatch_uses + writes(body),
+            need(path_refs(body) == len(path_locals) + tests(body) + dispatch_uses + writes(body) +
+                 unmodelled_uses(body),
                  "access path used other than by its admitted reads")
             dispatch_uses = receiver_uses(body)
         else:
@@ -771,7 +836,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                      unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar",
                      interface=interface, path=bool(path_steps), path_level=path_level, path_locals=path_locals,
                      declared_write=declared_write if path_steps else None, write_value_ok=write_value_ok
-                     if path_steps else None, footprints=footprints)
+                     if path_steps else None, footprints=footprints, unmodelled=unmodelled if path_steps else None,
+                     reads=member_reads, imports=sorted(imported))
         # Symbolic scalar entry values (M2b): each a declared, modeled size_t member, by ordinal.
         entry["scalar_members"] = []
         entry["size_inputs"] = {x["parameter"]: params[x["parameter"]]["id"] for x in spec.get("inputs", [])
@@ -1344,6 +1410,14 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 if slot_ is not None:
                     dispatch_event(n, slot_, None, site_line(n))
                     return False
+            if provider and k == "IfStmt" and entry.get("unmodelled") and entry["unmodelled"](n["inner"][0]):
+                # S2: an unmodelled condition: one nondeterministic choice (the graph's two-target `edges`).
+                test, yes, *no = n["inner"]
+                ok = next(choices, None)
+                if ok is None:
+                    raise MoreChoices()
+                events.append(("choose",))
+                return any(visit(c) for c in ([yes] if ok else no))
             if provider and k == "IfStmt":
                 test, yes, *no = n["inner"]
                 dt = dispatch_test(test)
@@ -1847,7 +1921,13 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     break
                 if op in ("try_alloc_sized", "present", "edges", "query", "compare_branch"):
                     need(j == len(ops) - 1, "misplaced control transfer")
-                    if op == "edges":
+                    if op == "edges" and len(w) == 3 and provider and (entry.get("reads") or entry.get("imports")):
+                        # S2: either successor, paired with the source's unmodelled condition.
+                        ok = next(choices, None)
+                        need(ok is not None, "graph branches differ from source")
+                        events.append(("choose",))
+                        target = w[1] if ok else w[2]
+                    elif op == "edges":
                         _, target = w
                     elif op in ("query", "compare_branch") and (factory or (provider and entry["arith"])):
                         ok = next(choices, None)

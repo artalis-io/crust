@@ -80,14 +80,23 @@ def entry_scalars_valid(entry):
             for x in accesses:
                 if not (isinstance(x, dict) and set(x) - {"within"} == {"level", "member", "access"} and
                         type(x["level"]) is int and 0 <= x["level"] < len(steps) and isinstance(x["member"], str) and
-                        re.fullmatch(r"[A-Za-z_]\w*", x["member"]) and x["access"] == "write" and
+                        re.fullmatch(r"[A-Za-z_]\w*", x["member"]) and x["access"] in ("write", "read") and
                         ("within" not in x or names_valid(x["within"]))):
                     return False
                 key = (x["level"], tuple(x.get("within", [])), x["member"])
                 if key in seen:
                     return False
                 seen.add(key)
-    elif "accesses" in entry:
+        # S2: imported read-only calls of a path object (by its level), each named once.
+        if "imports" in entry:
+            imports = entry["imports"]
+            if not (isinstance(imports, list) and 1 <= len(imports) <= 4 and all(
+                    isinstance(x, dict) and set(x) == {"function", "argument"} and isinstance(x["function"], str) and
+                    re.fullmatch(r"[A-Za-z_]\w*", x["function"]) and type(x["argument"]) is int and
+                    0 <= x["argument"] < len(steps) for x in imports) and
+                    len({x["function"] for x in imports}) == len(imports)):
+                return False
+    elif "accesses" in entry or "imports" in entry:
         return False
     if "values" in entry:
         values = entry["values"]
@@ -133,7 +142,7 @@ def normalize(row):
         names = ("container", "first_member", "descriptor", "owned", "extent")
         valid_entry = (isinstance(entry, dict) and
                        set(entry) - {"scalars", "relations", "exit_relations", "initialized", "interface", "path",
-                                     "accesses", "values"} ==
+                                     "accesses", "values", "imports"} ==
                        {*names, "alignment", "nullable"} and
                        ("scalars" in entry or not {"relations", "exit_relations", "initialized"} & set(entry)) and
                        entry_scalars_valid(entry) and

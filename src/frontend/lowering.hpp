@@ -288,8 +288,13 @@ struct ConsumedRecord {
   std::vector<PathStep> path = {};
   // E2: a declared write of an integer member of the path object at `level` (< the path's length), its configured
   // byte range disjoint from that object's path member; values: formals used only as such a write's value.
-  struct MemberAccess { unsigned level; std::vector<const FieldDecl *> within; const FieldDecl *member; };
+  struct MemberAccess { unsigned level; std::vector<const FieldDecl *> within; const FieldDecl *member;
+                        bool write = true; };  // S2: or a declared read (an unconstrained value, conditions only)
   std::vector<MemberAccess> accesses = {};
+  // S2: imported read-only calls `int f(T *)` of the path object at `level`: a trusted contract, not verified; the
+  // result unconstrained and used only in a condition.
+  struct ImportedCall { const FunctionDecl *function; unsigned level; };
+  std::vector<ImportedCall> imports = {};
   std::set<unsigned> valueFormals = {};
   bool rootNullable = false;
   std::string factory = {};  // the exporting factory named by the interface clause (imported provenance)
@@ -589,6 +594,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       // E2: the record of each path level, the declared member writes and the value formals.
       std::vector<const RecordDecl *> levelRecords;
       std::vector<ConsumedRecord::MemberAccess> memberAccesses;
+      std::vector<ConsumedRecord::ImportedCall> importedCalls;
       std::set<unsigned> valueFormalSet;
       bool signatureOk = true;
       if (const auto *list = clause ? clause->getArray("inputs") : nullptr) {
@@ -644,7 +650,8 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u) +
                                 (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u) + (exitList ? 1u : 0u) +
                                 (initializedName ? 1u : 0u) + (interfaceClause ? 1u : 0u) + (pathClause ? 1u : 0u) +
-                                (clause && clause->get("accesses") ? 1u : 0u) + (clause && clause->get("values") ? 1u : 0u);
+                                (clause && clause->get("accesses") ? 1u : 0u) + (clause && clause->get("values") ? 1u : 0u) +
+                                (clause && clause->get("imports") ? 1u : 0u);
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
           (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
@@ -738,8 +745,9 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
             const auto *x = item.getAsObject();
             const auto level = x ? x->getInteger("level") : std::nullopt;
             const auto member = x ? x->getString("member") : std::nullopt;
+            const bool write = x && x->getString("access") == llvm::StringRef("write");
             if (!x || !level || *level < 0 || static_cast<size_t>(*level) >= pathSteps.size() || !member ||
-                x->getString("access") != llvm::StringRef("write"))
+                (!write && x->getString("access") != llvm::StringRef("read")))
               return refuseDecl(fn, "malformed member access");
             const RecordDecl *rec = levelRecords[*level];
             std::vector<const FieldDecl *> within;
@@ -756,12 +764,40 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
               for (auto *f : rec->fields()) if (f->getName() == *member) field = f;
             if (!field || field->isBitField() || field->getType().hasQualifiers() || !field->getType()->isIntegerType())
               return refuseDecl(fn, "member access differs from its declaration");
+            if (!write) {  // S2: a read changes no storage: no disjointness to check
+              memberAccesses.push_back({static_cast<unsigned>(*level), within, field, false});
+              continue;
+            }
             const auto &step = pathSteps[*level];
             const uint64_t at = bitsAlong(ctx, within, field), width = ctx.getTypeSize(field->getType());
             const uint64_t pathAt = bitsAlong(ctx, step.within, step.member), pathWidth = ctx.getTypeSize(step.member->getType());
             if (!(at + width <= pathAt || pathAt + pathWidth <= at))
               return refuseDecl(fn, "a member write overlaps the access path's storage");
-            memberAccesses.push_back({static_cast<unsigned>(*level), within, field});
+            memberAccesses.push_back({static_cast<unsigned>(*level), within, field, true});
+          }
+        }
+        // S2: imported read-only calls of a path object, each an `int` function of one pointer to that object's
+        // record type, declared (not necessarily defined) in this unit.
+        if (const auto *list = clause->getArray("imports")) {
+          for (const auto &item : *list) {
+            const auto *x = item.getAsObject();
+            const auto name = x ? x->getString("function") : std::nullopt;
+            const auto level = x ? x->getInteger("argument") : std::nullopt;
+            if (!x || !name || !level || *level < 0 || static_cast<size_t>(*level) >= pathSteps.size())
+              return refuseDecl(fn, "malformed imported call");
+            const FunctionDecl *callee = nullptr;
+            for (auto *d : ctx.getTranslationUnitDecl()->decls())
+              if (auto *f = dyn_cast<FunctionDecl>(d); f && f->getName() == *name) callee = f->getCanonicalDecl();
+            const RecordDecl *rec = levelRecords[*level];
+            const bool typed = callee && callee->getNumParams() == 1 && !callee->isVariadic() &&
+                               ctx.hasSameType(callee->getReturnType(), ctx.IntTy) && rec &&
+                               callee->getParamDecl(0)->getType()->isPointerType() &&
+                               callee->getParamDecl(0)->getType()->getPointeeType()->getAsRecordDecl() &&
+                               callee->getParamDecl(0)->getType()->getPointeeType()->getAsRecordDecl()->getDefinition() ==
+                                   rec->getDefinition() &&
+                               !callee->getParamDecl(0)->getType()->getPointeeType().isVolatileQualified();
+            if (!typed) return refuseDecl(fn, "imported call differs from its declaration");
+            importedCalls.push_back({callee, static_cast<unsigned>(*level)});
           }
         }
       }
@@ -969,7 +1005,8 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       }
       if (borrowing) entry.borrow = mode->str();
       entry.path = pathSteps;
-      for (const auto &a : memberAccesses) entry.accesses.push_back({a.level, a.within, a.member});
+      for (const auto &a : memberAccesses) entry.accesses.push_back(a);
+      entry.imports = importedCalls;
       entry.valueFormals = valueFormalSet;
       entry.rootNullable = rootNullable;
       if (interfaceClause && interfaceClause->getString("factory")) entry.factory = interfaceClause->getString("factory")->str();
@@ -1710,9 +1747,71 @@ struct Lower {
     if (!consumedEntry) return false;
     const auto *m = dyn_cast<MemberExpr>(lhs->IgnoreParens());
     for (const auto &a : consumedEntry->accesses)
-      if (const auto *b = chainBase(m, a.within, a.member))
+      if (const auto *b = a.write ? chainBase(m, a.within, a.member) : nullptr)
         if (const auto k = pathLevel(b); k && *k == a.level) return true;
     return false;
+  }
+  // S2: an unmodelled condition: built only from declared reads (through integer conversions), their comparisons
+  // with integer constants or enumerators, imported calls of the declared path object, `!`, `&&` and `||`. Every
+  // operand is free of side effects (reads; imports by their premise), so it is one nondeterministic choice.
+  bool declaredRead(const Expr *e) const {
+    const auto *m = dyn_cast<MemberExpr>(e->IgnoreParens());
+    for (const auto &a : consumedEntry->accesses)
+      if (const auto *b = !a.write ? chainBase(m, a.within, a.member) : nullptr)
+        if (const auto k = pathLevel(b); k && *k == a.level) return true;
+    return false;
+  }
+  bool importedCall(const Expr *e) const {
+    const auto *call = dyn_cast<CallExpr>(e->IgnoreParens());
+    const auto *callee = call ? call->getDirectCallee() : nullptr;
+    if (!callee || call->getNumArgs() != 1) return false;
+    for (const auto &imp : consumedEntry->imports)
+      if (callee->getCanonicalDecl() == imp.function)
+        if (const auto k = pathLevel(call->getArg(0)->IgnoreImplicit() == call->getArg(0) ? call->getArg(0)
+                                                                                         : noOpStripped(call->getArg(0)));
+            k && *k == imp.level)
+          return true;
+    return false;
+  }
+  static const Expr *noOpStripped(const Expr *e) {
+    // the argument's qualification conversion to `const T *` (a no-op cast), then the path load
+    if (const auto *c = dyn_cast<ImplicitCastExpr>(e); c && c->getCastKind() == CK_NoOp) return c->getSubExpr();
+    return e;
+  }
+  bool unmodelledAtom(const Expr *e) const {
+    e = e->IgnoreParens();
+    if (const auto *c = dyn_cast<ImplicitCastExpr>(e);
+        c && (c->getCastKind() == CK_LValueToRValue || c->getCastKind() == CK_IntegralCast ||
+              c->getCastKind() == CK_IntegralToBoolean))
+      return unmodelledAtom(c->getSubExpr());
+    return declaredRead(e) || importedCall(e);
+  }
+  static bool constantOperand(const Expr *e) {
+    e = e->IgnoreParenImpCasts();
+    if (const auto *u = dyn_cast<UnaryOperator>(e); u && u->getOpcode() == UO_Minus) e = u->getSubExpr()->IgnoreParenImpCasts();
+    if (isa<IntegerLiteral>(e)) return true;
+    const auto *d = dyn_cast<DeclRefExpr>(e);
+    return d && isa<EnumConstantDecl>(d->getDecl());
+  }
+  bool unmodelledCondition(const Expr *e) const {
+    if (!consumedEntry || (consumedEntry->imports.empty() &&
+                           std::none_of(consumedEntry->accesses.begin(), consumedEntry->accesses.end(),
+                                        [](const auto &a) { return !a.write; })))
+      return false;
+    e = e->IgnoreParens();
+    if (const auto *c = dyn_cast<ImplicitCastExpr>(e); c && c->getCastKind() == CK_IntegralToBoolean)
+      return unmodelledCondition(c->getSubExpr());
+    if (const auto *u = dyn_cast<UnaryOperator>(e); u && u->getOpcode() == UO_LNot)
+      return unmodelledCondition(u->getSubExpr());
+    if (const auto *b = dyn_cast<BinaryOperator>(e)) {
+      if (b->getOpcode() == BO_LOr || b->getOpcode() == BO_LAnd)
+        return unmodelledCondition(b->getLHS()) && unmodelledCondition(b->getRHS());
+      if (b->isComparisonOp())
+        return (unmodelledAtom(b->getLHS()) && constantOperand(b->getRHS())) ||
+               (constantOperand(b->getLHS()) && unmodelledAtom(b->getRHS()));
+      return false;
+    }
+    return unmodelledAtom(e);
   }
   const VarDecl *consumedRecordVar = nullptr;
   unsigned consumedRoot = 0;
@@ -2226,7 +2325,9 @@ struct Lower {
                      (e.path[k].explicitDesignation ? " designates=" + e.path[k].designation : std::string()));
       trust.insert(prefix + "P" + std::to_string(e.path.size() + 1) + " receiver nullable=" + (e.rootNullable ? "1" : "0"));
       for (const auto &a : e.accesses)  // E2: each declared member write (its premise row W)
-        trust.insert(prefix + "W" + std::to_string(a.level) + " write=" + dottedMember(a.within, a.member));
+        if (a.write) trust.insert(prefix + "W" + std::to_string(a.level) + " write=" + dottedMember(a.within, a.member));
+      for (const auto &c : e.imports)  // S2: each imported read-only call (its premise row C)
+        trust.insert(prefix + "C" + std::to_string(c.level) + " import=" + c.function->getNameAsString());
       trust.insert(prefix + "I1 identity");
       trust.insert(prefix + "N1 interference");
       trust.insert(prefix + "T1 temporal");
@@ -2898,6 +2999,10 @@ struct Lower {
     return std::nullopt;
   }
   bool branchOn(const Expr *predicate, unsigned yes, unsigned no) {
+    if (unmodelledCondition(predicate)) {  // S2: either successor (the model's nondeterministic `edges`)
+      program.blocks[current].successors = {yes, no};
+      return true;
+    }
     if (const auto handled = dispatchBranch(predicate,yes,no)) return *handled;
     if (exportEntry)
       if (const auto handled = exportBranch(predicate,yes,no)) return *handled;

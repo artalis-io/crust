@@ -325,12 +325,27 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
         }
         if (keys != std::set<std::string>{"level", "member", "access"} || !isInt(x->get("level")) || !level ||
             *level < 0 || static_cast<size_t>(*level) >= steps->size() || !m || !std::regex_match(m->str(), name) ||
-            x->getString("access") != llvm::StringRef("write") ||
+            (x->getString("access") != llvm::StringRef("write") && x->getString("access") != llvm::StringRef("read")) ||
             !seen.insert(std::to_string(*level) + ":" + spelled + m->str()).second)
           return false;
       }
     }
-  } else if (entry.get("accesses")) return false;
+    // S2: imported read-only calls of a path object (by its level), each named once.
+    if (const auto *v = entry.get("imports")) {
+      const auto *list = v->getAsArray();
+      if (!list || list->empty() || list->size() > 4) return false;
+      std::set<std::string> names;
+      for (const auto &item : *list) {
+        const auto *x = item.getAsObject();
+        const auto f = x ? x->getString("function") : std::nullopt;
+        const auto level = x ? x->getInteger("argument") : std::nullopt;
+        if (!x || keysOf(*x) != std::set<std::string>{"function", "argument"} || !f ||
+            !std::regex_match(f->str(), name) || !isInt(x->get("argument")) || !level || *level < 0 ||
+            static_cast<size_t>(*level) >= steps->size() || !names.insert(f->str()).second)
+          return false;
+      }
+    }
+  } else if (entry.get("accesses") || entry.get("imports")) return false;
   if (const auto *v = entry.get("values")) {
     const auto *list = v->getAsArray();
     if (!list || list->empty() || !entry.get("accesses")) return false;
@@ -368,6 +383,7 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     entryKeys.erase("path");
     entryKeys.erase("accesses");  // E2
     entryKeys.erase("values");
+    entryKeys.erase("imports");  // S2
     bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
                                                           "alignment", "nullable"} &&
               (entry->get("scalars") || (!entry->get("relations") && !entry->get("exit_relations") &&

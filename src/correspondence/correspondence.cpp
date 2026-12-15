@@ -1085,6 +1085,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       std::vector<std::tuple<int64_t, std::vector<std::string>, std::string>> memberWrites;
       std::set<std::string> valueFormals;
       llvm::json::Array footprints;
+      // S2: declared reads (level, embedded member ids, member id) and imported calls (name -> argument level).
+      std::vector<std::tuple<int64_t, std::vector<std::string>, std::string>> memberReads;
+      std::map<std::string, int64_t> imported;
       std::map<std::string, int64_t> pathLocals;
       int64_t table = 0;
       std::map<std::string, std::tuple<std::string, int64_t, int64_t>> slots;
@@ -1110,6 +1113,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     std::function<std::optional<int64_t>(const Value &)> stepLevel =
         [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
     std::function<bool(const Value &)> declaredWrite = [](const Value &) { return false; };
+    // S2: unmodelled conditions over declared reads and imported calls (allocator_correspondence.unmodelled).
+    std::function<bool(const Value &)> unmodelled = [](const Value &) { return false; };
+    std::function<int64_t(const Value &)> unmodelledUses = [](const Value &) -> int64_t { return 0; };
     // E2: a write's value: an integer literal (possibly negated) or a value formal.
     auto writeValue = [](const Value &v0) -> const Value & {
       // through its integer conversions (allocator_correspondence.WRITE_CASTS)
@@ -1188,6 +1194,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("path");
       presentKeys.erase("accesses");  // E2
       presentKeys.erase("values");
+      presentKeys.erase("imports");  // S2
       const auto *inputList = O(spec).getArray("inputs");
       const auto *valueList = O(spec).getArray("values");
       const bool scalarResult = is(spec, "result", "scalar");
@@ -1362,10 +1369,16 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                                                         "unsigned short", "int", "unsigned int", "long",
                                                         "unsigned long", "long long", "unsigned long long"};
             const std::string t = f ? KS(K(*f, "type"), "qualType") : std::string();
+            const bool read = is(x, "access", "read");
+            const std::string plain = f ? GS(K(*f, "type"), "desugaredQualType").value_or(t) : std::string();
             need(count == 1 && !truthyKey(*f, "isBitfield") && t.find("const") == std::string::npos &&
                      t.find("volatile") == std::string::npos &&
-                     integers.count(GS(K(*f, "type"), "desugaredQualType").value_or(t)),
+                     (integers.count(plain) || (read && llvm::StringRef(plain).starts_with("enum "))),
                  "member access differs from its declaration");
+            if (read) {  // S2: a read changes no storage: no disjointness to check
+              entry.memberReads.emplace_back(level, ids, KS(*f, "id"));
+              continue;
+            }
             need(true, "member access layout unavailable");  // (the configured layout is this compilation's)
             const auto &step = (*pathSpec->getArray("steps"))[static_cast<size_t>(level)];
             auto dotted = [](const Value &o) {
@@ -1386,6 +1399,20 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             entry.footprints.push_back(llvm::json::Object{{"level", level}, {"member", written}, {"offset", at},
                                                           {"size", width}, {"path_member", held},
                                                           {"path_offset", heldAt}, {"path_size", heldWidth}});
+          }
+        // S2 (allocator_correspondence): imported read-only calls `int f(T *)` or `int f(const T *)` of the path
+        // object at the declared level, declared in this unit.
+        if (const auto *imports = O(spec).getArray("imports"))
+          for (const auto &x : *imports) {
+            const auto level = *K(x, "argument").getAsInteger();
+            const std::string t = levelTypes[static_cast<size_t>(level)];
+            std::vector<const Value *> decls;
+            for (const auto &d : inner(ast))
+              if (is(d, "kind", "FunctionDecl") && GS(d, "name") == KS(x, "function")) decls.push_back(&d);
+            bool typed = !decls.empty();
+            for (const auto *d : decls) typed = typed && (qual(*d) == "int (" + t + " *)" || qual(*d) == "int (const " + t + " *)");
+            need(typed, "imported call differs from its declaration");
+            entry.imported[KS(x, "function")] = level;
           }
         entry.pathNullable = pathSpec->getBoolean("nullable").value_or(false);
         need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
@@ -1491,6 +1518,54 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             if (pathLevel(*b) == std::optional<int64_t>(static_cast<int64_t>(k))) return static_cast<int64_t>(k);
         return std::nullopt;
       };
+      auto declaredRead = [&](const Value &e) {
+        for (const auto &[level, within, member] : entry.memberReads)
+          if (const auto *b = chainBase(e, within, member))
+            if (pathLevel(*b) == std::optional<int64_t>(level)) return true;
+        return false;
+      };
+      auto importedCall = [&](const Value &e0) {
+        const auto &e = strip(e0);
+        if (kindOf(e) != "CallExpr" || innerOr(e).size() != 2) return false;
+        const auto &callee = strip(innerOr(e)[0], {"FunctionToPointerDecay"});
+        if (kindOf(callee) != "DeclRefExpr" || !G(callee, "referencedDecl") ||
+            !is(K(callee, "referencedDecl"), "kind", "FunctionDecl"))
+          return false;
+        const auto name = GS(K(callee, "referencedDecl"), "name");
+        if (!name || !entry.imported.count(*name)) return false;
+        return pathLevel(strip(innerOr(e)[1], {"NoOp"})) == std::optional<int64_t>(entry.imported.at(*name));
+      };
+      auto unmodelledAtom = [=](const Value &e) {
+        const auto &x = strip(e, {"LValueToRValue", "IntegralCast", "IntegralToBoolean"});
+        return declaredRead(x) || importedCall(x);
+      };
+      auto constantOperand = [](const Value &e0) {
+        const Value *e = &strip(e0, {"IntegralCast", "LValueToRValue"});
+        if (kindOf(*e) == "UnaryOperator" && KS(*e, "opcode") == "-") e = &strip(child(*e), {"IntegralCast"});
+        return kindOf(*e) == "IntegerLiteral" ||
+               (kindOf(*e) == "DeclRefExpr" && G(*e, "referencedDecl") &&
+                is(K(*e, "referencedDecl"), "kind", "EnumConstantDecl"));
+      };
+      unmodelled = [&, unmodelledAtom, constantOperand](const Value &e0) -> bool {
+        if (entry.memberReads.empty() && entry.imported.empty()) return false;
+        const auto &e = strip(e0, {"IntegralToBoolean"});
+        if (kindOf(e) == "UnaryOperator" && KS(e, "opcode") == "!") return unmodelled(child(e));
+        if (kindOf(e) == "BinaryOperator") {
+          const auto op = KS(e, "opcode");
+          const auto &in = innerOr(e);
+          if (in.size() != 2) return false;
+          if (op == "||" || op == "&&") return unmodelled(in[0]) && unmodelled(in[1]);
+          if (op == "==" || op == "!=" || op == "<" || op == "<=" || op == ">" || op == ">=")
+            return (unmodelledAtom(in[0]) && constantOperand(in[1])) || (constantOperand(in[0]) && unmodelledAtom(in[1]));
+          return false;
+        }
+        return unmodelledAtom(e);
+      };
+      unmodelledUses = [&, declaredRead, importedCall](const Value &n) -> int64_t {
+        int64_t here = declaredRead(n) || importedCall(n);
+        for (const auto &c2 : innerOr(n)) here += unmodelledUses(c2);
+        return here;
+      };
       declaredWrite = [&](const Value &lhs) {
         for (const auto &[level, within, member] : entry.memberWrites)
           if (const auto *b = chainBase(lhs, within, member))
@@ -1580,7 +1655,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           for (const auto &c2 : innerOr(n)) here += writes(c2);
           return here;
         };
-        need(pathRefs(body) == static_cast<int64_t>(entry.pathLocals.size()) + tests(body) + dispatchUses + writes(body),
+        need(pathRefs(body) == static_cast<int64_t>(entry.pathLocals.size()) + tests(body) + dispatchUses + writes(body) +
+                 unmodelledUses(body),
              "access path used other than by its admitted reads");
         dispatchUses = countUses(body, receiver);
       } else {
@@ -2394,6 +2470,18 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             dispatchEvent(n, *slot, V(), siteLine(n));
             return false;
           }
+        }
+        if (provider && k == "IfStmt" && !inner(n).empty() && unmodelled(inner(n)[0])) {
+          // S2: an unmodelled condition: one nondeterministic choice (the graph's two-target `edges`).
+          const auto &in = inner(n);
+          if (in.size() < 2) structural();
+          auto ok = next();
+          if (!ok) throw MoreChoices{};
+          events.push_back(V{V("choose")});
+          if (*ok) return visit(in[1]);
+          for (size_t j = 2; j < in.size(); ++j)
+            if (visit(in[j])) return true;
+          return false;
         }
         if (provider && k == "IfStmt") {
           const auto &in = inner(n);
@@ -3237,7 +3325,13 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (op == "try_alloc_sized" || op == "present" || op == "edges" || op == "query" || op == "compare_branch") {
             need(j == ops.size() - 1, "misplaced control transfer");
             std::string target;
-            if (op == "edges") {
+            if (op == "edges" && w.size() == 3 && provider && (!entry.memberReads.empty() || !entry.imported.empty())) {
+              // S2: either successor, paired with the source's unmodelled condition.
+              auto ok = next();
+              need(ok.has_value(), "graph branches differ from source");
+              events.push_back(V{V("choose")});
+              target = *ok ? w[1] : w[2];
+            } else if (op == "edges") {
               if (w.size() != 2) structural();
               target = w[1];
             } else if ((op == "query" || op == "compare_branch") && (factory || (provider && entry.arith))) {
@@ -4061,9 +4155,12 @@ std::vector<std::pair<std::string, std::string>> pathRows(const Object &e, const
   // E2 (entry_premises): each declared member write of a path object: its writability and its separation from R,
   // R's child and every other object are premised; its disjointness from the same object's path member is checked.
   const auto *accesses = e.getArray("accesses");
+  bool anyWrite = false;
   if (accesses)
     for (const auto &a : *accesses) {
       const auto &x = *a.getAsObject();
+      if (x.getString("access") != llvm::StringRef("write")) continue;  // S2: reads premise nothing new
+      anyWrite = true;
       auto dotted = [](const Object &o) {
         std::string out;
         if (const auto *w = o.getArray("within"))
@@ -4080,9 +4177,22 @@ std::vector<std::pair<std::string, std::string>> pathRows(const Object &e, const
                           "object the path reaches; a trusted caller premise, not established here (only the bytes' "
                           "disjointness from " + held + " in the same object is checked, from the configured layout)"});
     }
+  if (const auto *imports = e.getArray("imports"))  // S2 (entry_premises): each imported read-only call
+    for (const auto &c : *imports) {
+      const auto &x = *c.getAsObject();
+      const auto level = *x.getInteger("argument");
+      const std::string L = std::to_string(level), f = x.getString("function")->str();
+      rows.push_back({"C" + L + " import=" + f,
+                      "C" + L + " imported call: " + f + ", called with the object " +
+                          (level == 0 ? "formal " + formal : "step P" + L) +
+                          " designates, is a trusted imported contract, not verified: it preserves every tracked "
+                          "object, its lifetime, permission and loans, the access path's storage and the interface "
+                          "bindings, writes nothing the caller observes, and returns an unconstrained int, used only "
+                          "in a condition; a trusted premise, not established here"});
+    }
   rows.push_back({"I1 identity",
                   "I1 receiver identity: every read of the path in the call reads the same storage with no intervening "
-                  "write " + std::string(accesses ? "to that storage " : "") +
+                  "write " + std::string(anyWrite ? "to that storage " : "") +
                   "in the function (checked in the source by both correspondence checkers) and, by the stability "
                   "of P1-P" + std::to_string(steps->size()) +
                       ", yields the same value; structural equality of the expressions alone is not relied on"});
@@ -4369,11 +4479,13 @@ std::vector<std::string> exitEnsures(const llvm::json::Object &entry) {
                     "only under the interface's declared content preservation (R5) and up to the replacement's "
                     "requested extent; bytes written during the call count only through a checked copy that extends a "
                     "contiguous prefix (no gap), up to its end");
-  if (const auto *list = entry.getArray("accesses"); list && !list->empty()) {
+  if (const auto *list = entry.getArray("accesses"); list && std::any_of(list->begin(), list->end(), [](const auto &a) {
+        return a.getAsObject()->getString("access") == llvm::StringRef("write"); })) {
     // E2 (entry_premises.exit_ensures): the declared member writes.
     std::string names;
     for (const auto &a : *list) {
       const auto &x = *a.getAsObject();
+      if (x.getString("access") != llvm::StringRef("write")) continue;
       std::string m;
       if (const auto *w = x.getArray("within"))
         for (const auto &n : *w) m += n.getAsString()->str() + ".";
@@ -4385,6 +4497,27 @@ std::vector<std::string> exitEnsures(const llvm::json::Object &entry) {
                     "member's configured bytes are disjoint from its object's path member (checked), so the path, the "
                     "receiver identity and every interface binding are unaffected; no value of a written member is "
                     "claimed, and no fact depends on one");
+  }
+  {  // S2 (entry_premises.exit_ensures): unmodelled conditions over declared reads and imported calls.
+    std::vector<std::string> parts;
+    if (const auto *list = entry.getArray("accesses"))
+      for (const auto &a : *list) {
+        const auto &x = *a.getAsObject();
+        if (x.getString("access") != llvm::StringRef("read")) continue;
+        std::string m;
+        if (const auto *w = x.getArray("within"))
+          for (const auto &n : *w) m += n.getAsString()->str() + ".";
+        parts.push_back("the declared read " + m + x.getString("member")->str());
+      }
+    if (const auto *imports = entry.getArray("imports"))
+      for (const auto &c : *imports) parts.push_back("the imported call " + c.getAsObject()->getString("function")->str());
+    if (!parts.empty()) {
+      std::string joined;
+      for (const auto &p : parts) joined += (joined.empty() ? "" : ", ") + p;
+      lines.push_back("unmodelled conditions: every condition over " + joined +
+                      " is taken either way (both successors are verified); no value of a read or call result is "
+                      "claimed, stored or returned, and no fact depends on one");
+    }
   }
   return lines;
 }
