@@ -156,10 +156,14 @@ CASES = [
      "rejected", None),
     ("stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh "
      "symbols", borrowed(APPEND, provs=weak_provider()), "rejected", None),
-    # A caller whose child may be null at the dispatch is not admitted (a limitation of admission, not of the
-    # summary; recorded in docs/production/l3-closure-review.md).
-    ("a caller premising a nullable child: its null alternative is not admitted (limitation)",
+    # E1: a caller whose child may be null is admitted at both of its entry states, and each gets only the classes
+    # of its own child state (completion: retained from the live state, null from the null one). This caller also
+    # declares an initialized prefix, which its null alternative cannot establish at its own return: rejected for
+    # that exit obligation, not by admission (formerly recorded as a limitation of admission).
+    ("a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected)",
      borrowed(COMPLETE_ONLY, child="nullable"), "rejected", None),
+    ("E1: a caller premising a nullable child dispatches completion from both of its child states",
+     borrowed(COMPLETE_ONLY, child="nullable").replace("entry_initialized 2\n", "", 1), "accepted", "entry"),
     ("a nullable root, tested before the dispatch: both alternatives", borrowed(TESTED, nullable=True), "accepted",
      None),
     ("a nullable root, the null alternative returning -1", borrowed(NULL_REFUSES, nullable=True), "accepted", None),
@@ -172,10 +176,11 @@ CASES = [
     ("append through dispatch: 0 with the child kept and with it replaced, -1 with it kept", borrowed(APPEND), "accepted",
      "classes"),
     # L3 review: completion's summary has a null-child class (from its null-child entry). A null outcome ends the
-    # caller's child, so a caller premising a live child cannot give it back on that path (formerly accepted:
-    # the null class left the caller's child live, unsoundly; see docs/production/l3-closure-review.md).
-    ("append, then completion: the null outcome of completion ends the caller's live child (rejected)",
-     borrowed(APPEND_COMPLETE), "rejected", None),
+    # caller's child (formerly accepted: the null class left the caller's child live, unsoundly; then rejected, as
+    # the class applied to a live child too). E1: the class comes only from the null entry, so it is applicable only
+    # to a caller whose child is null; this caller's child is live, and completion keeps it.
+    ("append, then completion: completion's null class is not applicable to a live child (E1)",
+     borrowed(APPEND_COMPLETE), "accepted", None),
     ("destruction through dispatch from the owning caller", CONSUMED.format(record=RECORD, slots=SLOTS) +
      providers(complete=1, destroy=3) + DESTROY, "accepted", None),
     # controls
@@ -265,6 +270,13 @@ with tempfile.TemporaryDirectory() as work:
                 replaced = sum(s["slots"][3].startswith("bytes") for s in states)
                 ok = kept == 4 and replaced == 2
                 detail += f" (child kept in {kept}, replaced in {replaced})"
+            if ok and extra == "entry":
+                # E1: one return from each child state, the live child kept, the null one null (never retained)
+                states = [json.loads(x)["state"] for x in le[:-1]]
+                kept = sum(s["slots"][3].startswith("owner") for s in states)
+                replaced = sum(s["slots"][3].startswith("bytes") for s in states)
+                ok = len(states) == 2 and kept == 1 and replaced == 0
+                detail += f" (child kept in {kept} of {len(states)}, replaced in {replaced})"
         print(f"{'ok  ' if ok else 'FAIL'} {name}: native {nv}, Lean {lv}{detail}")
         if not ok:
             print("     native:", (native.stdout + native.stderr).strip()[:200])

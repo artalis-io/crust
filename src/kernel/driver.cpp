@@ -56,7 +56,7 @@ int main(int argc, char** argv) {
       std::sort(unchanged.begin(), unchanged.end());
       std::cout << "{\"value\":\"" << (cl.value ? std::to_string(*cl.value) : std::string("void")) << "\",\"child\":\""
                 << (cl.child == crust::ChildOutcome::Preserve ? "preserve" : cl.child == crust::ChildOutcome::Replace ? "replace" : "null")
-                << "\",\"unchanged\":[";
+                << "\",\"entry\":\"" << (cl.entryNull ? "null" : "live") << "\",\"unchanged\":[";
       for (size_t k = 0; k < unchanged.size(); ++k) std::cout << (k ? "," : "") << unchanged[k];
       std::cout << "]}\n";
     }

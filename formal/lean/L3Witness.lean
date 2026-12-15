@@ -96,9 +96,9 @@ def wFNull : BlockValues :=
   ⟨[.empty, .bytes (some 0) 2 0, .empty, .null, .empty, .range 0 (2 ^ 64 - 1), .empty, .empty, .empty,
     .facts [], .empty, .empty, .empty, .empty], wHistoryNull, [], 0, 0, 1, 0⟩
 
-def clKept : OutcomeClass := ⟨some 1, .preserve, []⟩
-def clRep : OutcomeClass := ⟨some 1, .replace, []⟩
-def clNull : OutcomeClass := ⟨some 1, .null, []⟩
+def clKept : OutcomeClass := ⟨some 1, .preserve, [], false⟩
+def clRep : OutcomeClass := ⟨some 1, .replace, [], false⟩
+def clNull : OutcomeClass := ⟨some 1, .null, [], true⟩
 
 def st_retained : Store := (classStore wP wCallerStore wS clKept [10]).getD []
 
@@ -148,6 +148,20 @@ theorem w_child_bindings :
     ((classStore wP wCallerStore wS clRep [10]).bind (·[3]?)) = some (.bytes (some 0) 10 0) ∧
     ((classStore wP wCallerStore wS clKept [10]).bind (·[3]?)) = some (.owner (some 0)) ∧
     ((classStore wPn wCallerStore wSn clNull [10]).bind (·[3]?)) = some .null := by decide
+
+/-! E1 non-vacuity (kernel-checked): entry-conditioned applicability. A summary with a class from the live entry
+state (retained) and one from the null entry state (null): a caller whose child is live gets exactly the retained
+class, one whose child is null exactly the null class, and the caller states are read from the stores used above. -/
+
+def wSE : DispatchSummary := {wS with classes := [clKept, clNull]}
+
+theorem w_entry_live : (withEntry wSE (childNullIn wP wCallerStore)).classes = [clKept] := by decide
+theorem w_entry_null :
+    (withEntry wSE (childNullIn wPn [.empty, .bytes (some 0) 2 0, .empty, .null, .empty, .range 0 (2 ^ 64 - 1),
+      .empty, .empty, .empty, .facts [], .empty, .empty, .empty, .empty])).classes = [clNull] := by decide
+-- the filter keeps every class of the caller's state (`mem_withEntry`), on both states
+theorem w_entry_keeps : clKept ∈ (withEntry wSE false).classes ∧ clNull ∈ (withEntry wSE true).classes :=
+  ⟨mem_withEntry (by decide) rfl, mem_withEntry (by decide) rfl⟩
 
 end L3Witness
 end CRust.ResourceCFG

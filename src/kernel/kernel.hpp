@@ -327,8 +327,9 @@ struct OutcomeClass {
     std::optional<std::int64_t> value;
     ChildOutcome child;
     std::vector<unsigned> unchanged;
+    bool entryNull = false;  // E1: every return of the class comes from the entry state whose owned child is null
     bool operator<(const OutcomeClass& o) const {
-        return std::tie(value, child, unchanged) < std::tie(o.value, o.child, o.unchanged);
+        return std::tie(value, child, unchanged, entryNull) < std::tie(o.value, o.child, o.unchanged, o.entryNull);
     }
 };
 struct DispatchSummary {

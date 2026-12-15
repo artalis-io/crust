@@ -64,7 +64,8 @@ def main():
             buf.append(line)
     ns = suite()
     defs = {"onBodySrc": on_body, "onBodyProvider0": provs[0], "appendCompleteSrc": ns["borrowed"](ns["APPEND_COMPLETE"]),
-            "onDataSrc": ns["P"]["on_data"], "completeSrc": ns["P"]["complete"]}
+            "onDataSrc": ns["P"]["on_data"], "completeSrc": ns["P"]["complete"],
+            "e1Src": ns["borrowed"](ns["COMPLETE_ONLY"], child="nullable").replace("entry_initialized 2\n", "", 1)}
     env = dict(os.environ, LEAN_PATH=f"{opts.modules}")
     with tempfile.TemporaryDirectory() as work:
         w = Path(work)
@@ -78,7 +79,7 @@ def main():
         (w / "L3Witness.lean").write_text((root / "formal/lean/L3Witness.lean").read_text())
         subprocess.run([opts.lean, "L3Witness.lean", "-o", "L3Witness.olean"], env=env, check=True, cwd=w)
         names = ["w_replace_extent", "w_value", "w_ranges_retained", "w_ranges_replaced", "w_ranges_null",
-                 "w_child_bindings"]
+                 "w_child_bindings", "w_entry_live", "w_entry_null", "w_entry_keeps"]
         (w / "Ax.lean").write_text("import L3Witness\n" + "".join(
             f"#print axioms CRust.ResourceCFG.L3Witness.{n}\n" for n in names))
         ax = subprocess.run([opts.lean, "Ax.lean"], env=env, capture_output=True, text=True, cwd=w).stdout

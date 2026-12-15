@@ -66,8 +66,13 @@ def witness (callerName : String) (callerSrc : String) (providers : List (Nat ×
     let some P := decodeFunctionGraph psrc | IO.println "  provider does not decode"
     let sumOk := summaryOf P == some S
     let wfP := entryComposes P && exportComposes P
-    let rets := (entryStarts P).flatMap fun q' => returnsOf P q' 64
-    IO.println ("  block " ++ toString q.pc ++ " provider " ++ toString pr ++ ": admitted, " ++ toString out.length ++
+    -- E1: the applicable returns are those from the provider's entry start in the caller's child state
+    let callerNull := childNullIn p F.store
+    let rets := (entryStarts P).flatMap fun q' =>
+      if childNullIn P q'.store == callerNull then (returnsOf P q' 64).map fun x => (x.1, x.2, childNullIn P q'.store)
+      else []
+    IO.println ("  block " ++ toString q.pc ++ " provider " ++ toString pr ++ " (caller child " ++
+      (if callerNull then "null" else "live") ++ "): admitted, " ++ toString out.length ++
       " successors; summaryOf P = S: " ++ toString sumOk ++ "; P well-formed: " ++ toString wfP ++ "; " ++
       toString rets.length ++ " provider returns")
     let common := check "adm(dispatchAdmitted)" (dispatchAdmitted p F slot recv pr args cur fr test) ++
@@ -82,9 +87,9 @@ def witness (callerName : String) (callerSrc : String) (providers : List (Nat ×
         | some l => S.entry.scalars.all fun y => layoutMember l l y.1 == some y.1
         | none => false)
     let mut seen : List String := []
-    for (f, v) in rets do
+    for (f, v, sn) in rets do
       let child := childOutcomeAt P f
-      let cls := S.classes.filter fun cl => cl.value == v && child == some cl.child
+      let cls := S.classes.filter fun cl => cl.value == v && child == some cl.child && cl.entryNull == sn
       match cls with
       | [] => IO.println ("    return value " ++ toString v ++ ": NO CLASS")
       | cl :: _ =>
@@ -101,10 +106,11 @@ def witness (callerName : String) (callerSrc : String) (providers : List (Nat ×
           | none => true
         let fails := common ++ check "returnAdmissible" (returnAdmissible P f) ++
           check "class(child)" (child == some cl.child) ++ check "closureFacts defined" true ++
+          check "E1 applicable (withEntry)" ((withEntry S callerNull).classes.contains cl) ++
           check "U3 RangeOk(provider return)" (rangeOkB P f.store) ++ check "classStore" st.isSome ++
           check "successor in out" succ ++ check "replace: capIndex/fresh" rep ++ check "prefix: postSymbol" pre ++
           check "unchanged" (cl.unchanged.all fun m => (unchangedAt P f).contains m)
-        let key := childStr cl.child ++ " (value " ++ toString v ++ ")"
+        let key := childStr cl.child ++ " (value " ++ toString v ++ ", entry " ++ (if sn then "null" else "live") ++ ")"
         IO.println ("    return, class " ++ key ++ ": " ++ (if fails.isEmpty then "all internal hypotheses hold"
           else "FAILING " ++ toString fails))
         seen := seen ++ [childStr cl.child]
@@ -182,7 +188,9 @@ def semanticReport (callerName : String) (callerSrc : String) (providers : List 
     let some (.facts rows) := F.store[fs]? | pure ()
     let some psrc := providers.lookup pr | pure ()
     let some P := decodeFunctionGraph psrc | pure ()
-    let rets := (entryStarts P).flatMap fun q' => returnsOf P q' 64
+    let callerNull := childNullIn p F.store
+    let rets := (entryStarts P).flatMap fun q' =>
+      if childNullIn P q'.store == callerNull then returnsOf P q' 64 else []
     let mut done : List String := []
     for (f, v) in rets do
       match childOutcomeAt P f with
@@ -196,7 +204,7 @@ def semanticReport (callerName : String) (callerSrc : String) (providers : List 
           IO.println ("  block " ++ toString q.pc ++ " provider " ++ toString pr ++ ", " ++ key ++
             ": semantic premises satisfied; caller " ++ toString ca ++ "; provider " ++ toString (pa.filter fun (_, x) => x != 0 || true).length ++ " symbols")
         | none => pure ()
-    let classes := S.classes.map fun cl => childStr cl.child ++ " " ++ toString cl.value
+    let classes := (withEntry S callerNull).classes.map fun cl => childStr cl.child ++ " " ++ toString cl.value
     IO.println ("  block " ++ toString q.pc ++ ": classes " ++ toString classes ++ "; witnessed " ++ toString done)
 
 
@@ -204,3 +212,5 @@ def semanticReport (callerName : String) (callerSrc : String) (providers : List 
 #eval semanticReport "on_body (production)" onBodySrc [(0, onBodyProvider0)]
 #eval witness "APPEND_COMPLETE (suite caller: on_data then complete)" appendCompleteSrc [(0, onDataSrc), (1, completeSrc)]
 #eval semanticReport "APPEND_COMPLETE (suite)" appendCompleteSrc [(0, onDataSrc), (1, completeSrc)]
+#eval witness "E1 caller: a nullable child, dispatching completion from both child states" e1Src [(0, onDataSrc), (1, completeSrc)]
+#eval semanticReport "E1 caller" e1Src [(0, onDataSrc), (1, completeSrc)]

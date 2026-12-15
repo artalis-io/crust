@@ -3994,6 +3994,10 @@ Result dispatchStep(const Program& p, const State& f, const Block& b, std::vecto
         for (const auto& r : S.entry.relations) if (!k.relation(r)) return Result{"CR008", "dispatch not admitted: E9"};
         if (S.entry.initialized && !k.prefix(*S.entry.initialized)) return Result{"CR008", "dispatch not admitted: E10"};
     }
+    // E1 (Lean dispatchAdmitted): the caller's store and history agree on its owned child (null exactly when no
+    // child lifetime is live)
+    if (!S.consumes && e.child && (f.bindings[e.child->slot] == knownNull) == (f.allocations.count(e.child->slot) > 0))
+        return Result{"CR008", "dispatch not admitted (24)"};
     // the claimed current symbols, and unused fresh symbols
     const auto root = f.allocations.find(e.root);
     if (d.current.size() != S.entry.scalars.size() || d.fresh.size() != S.entry.scalars.size()) return Result{"CR008", "dispatch not admitted (8)"};
@@ -4050,7 +4054,10 @@ Result dispatchStep(const Program& p, const State& f, const Block& b, std::vecto
     };
     std::optional<unsigned> capJ;
     if (S.entry.child) capJ = scalarIndex(S, S.entry.child->cap);
+    const bool callerNull = e.child && f.bindings[e.child->slot] == knownNull;
     for (const auto& cl : S.classes) {
+        // E1 (Lean withEntry): applicable from the caller's child state only (destruction: from any state)
+        if (!S.consumes && cl.entryNull != callerNull) continue;
         State st = f;
         if (S.consumes) {
             // destruction: the record's and its child's lifetimes end, with every permission
@@ -4183,8 +4190,18 @@ std::optional<DispatchSummary> summaryOf(const Program& P) {
         return S;
     }
     const auto entry = entryState(P);
-    std::vector<std::pair<std::pair<std::optional<std::int64_t>, ChildOutcome>, std::vector<unsigned>>> keyed;
-    for (const auto& x : exits) {
+    // E1 (Lean summaryOf): each entry state's returns, keyed with that state's child state (null or live).
+    std::vector<std::pair<CapturedExit, bool>> tagged;
+    for (const auto& seed : entryStates(P)) {
+        std::vector<CapturedExit> own;
+        const std::vector<State> single{seed};
+        if (!analyze(P, nullptr, {}, &single, &own).code.empty()) return {};
+        const bool null = e.child && seed.bindings[e.child->slot] == knownNull;
+        for (auto& x : own) tagged.push_back({std::move(x), null});
+    }
+    using Key = std::tuple<std::optional<std::int64_t>, ChildOutcome, bool>;
+    std::vector<std::pair<Key, std::vector<unsigned>>> keyed;
+    for (const auto& [x, startNull] : tagged) {
         if (x.op != Op::End) continue;
         const Closure self(P, P, x.state);
         const auto root = x.state.allocations.find(e.root);
@@ -4218,9 +4235,9 @@ std::optional<DispatchSummary> summaryOf(const Program& P) {
             if (y != root->second.symbols.end() && y->second == sc.symbol && !root->second.cells.count(sc.member))
                 same.push_back(sc.member);
         }
-        keyed.push_back({{x.value, *child}, same});
+        keyed.push_back({{x.value, *child, startNull}, same});
     }
-    std::vector<std::pair<std::optional<std::int64_t>, ChildOutcome>> keys;
+    std::vector<Key> keys;
     for (const auto& k : keyed) if (std::find(keys.begin(), keys.end(), k.first) == keys.end()) keys.push_back(k.first);
     if (keys.empty()) return {};
     for (const auto& k : keys) {
@@ -4232,7 +4249,7 @@ std::optional<DispatchSummary> summaryOf(const Program& P) {
             for (unsigned m : *common) if (std::find(x.second.begin(), x.second.end(), m) != x.second.end()) next.push_back(m);
             common = std::move(next);
         }
-        S.classes.push_back(OutcomeClass{k.first, k.second, *common});
+        S.classes.push_back(OutcomeClass{std::get<0>(k), std::get<1>(k), *common, std::get<2>(k)});
     }
     return S;
 }

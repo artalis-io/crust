@@ -694,6 +694,8 @@ structure OutcomeClass where
   child : ChildOutcome
   -- scalar members (ordinals) holding their entry symbol at every return of the class
   unchanged : List Nat
+  -- E1: the class's returns all come from the entry state whose owned child is null (true) or live (false)
+  entryNull : Bool := false
   deriving DecidableEq, Repr
 -- The contract a dispatch applies: the provider's entry declarations and premises, and its outcome classes.
 structure DispatchSummary where
@@ -1827,9 +1829,21 @@ theorem dispatchFacts_pc {p s S fs rows current fresh test yes no out x}
     exact dispatchTarget_dest test cl.value yes no
   · cases rest
 
+-- E1: a program's owned child is null in this store (no owned child: false), and in this history (no live child).
+def childNullIn (p : Program) (s : Store) : Bool :=
+  match p.entryRecord.bind (·.child) with
+  | some c => s[c.slot]? == some .null
+  | none => false
+
+-- E1: the classes applicable from an entry state whose owned child is null (`b`), or live. A consuming summary's
+-- (destruction) class applies whatever the child's state.
+def withEntry (S : DispatchSummary) (b : Bool) : DispatchSummary :=
+  if S.consumes then S else {S with classes := S.classes.filter (·.entryNull == b)}
+
 def dispatchStores (p : Program) (s : Store) (provider : Nat) (current fresh : List Slot) (test : Option (Cmp × Int))
     (yes no : Nat) : Option (List Fact) := do
-  let S ← p.dispatchTargets.lookup provider
+  let S0 ← p.dispatchTargets.lookup provider
+  let S := withEntry S0 (childNullIn p s)
   let fs ← p.factsSlot
   let some (.facts rows) := s[fs]? | none
   guard (!S.classes.isEmpty && current.length == S.entry.scalars.length && fresh.length == S.entry.scalars.length)
@@ -2623,6 +2637,12 @@ structure AllocationHistory where
   -- only under R5, and the discharge adds the replacement's captured extent.
   prefixBounds : AllocationName → Option (List Slot) := fun _ => none
 
+-- E1: a program's owned child has no live lifetime in this history (no owned child: false).
+def childNullAt (p : Program) (h : AllocationHistory) : Bool :=
+  match p.entryRecord.bind (·.child) with
+  | some c => (h.live c.slot).isNone
+  | none => false
+
 namespace AllocationHistory
 variable {h : AllocationHistory} {a : LiveAllocation} {new : Option LiveAllocation}
 
@@ -2791,7 +2811,8 @@ def keptHistory (h : AllocationHistory) (p : Program) (S : DispatchSummary) (cl 
 -- lifetimes.
 def dispatchHistory? (h : AllocationHistory) (p : Program) (outcome provider : Nat) (current fresh : List Slot) :
     Option AllocationHistory := do
-  let S ← p.dispatchTargets.lookup provider
+  let S0 ← p.dispatchTargets.lookup provider
+  let S := withEntry S0 (childNullAt p h)
   let cl ← S.classes[outcome / splitCount S]?
   let e ← p.entryRecord
   if S.consumes then h.consumedHistory e else h.keptHistory p S cl e current fresh
@@ -4546,7 +4567,9 @@ def dispatchAdmitted (p : Program) (f : BlockValues) (slot recv provider : Nat) 
         -- claims, fresh symbols, result handling, arguments
         claimsOk S object current fresh && freshOk p f fs current fresh && (test.isNone || !S.void) &&
         args.length == S.inputs.length &&
-        (S.inputs.zip args).all fun (x : (Nat × String) × Nat) => argumentOk p f S args rows x.1.1 x.1.2 x.2
+        (S.inputs.zip args).all fun (x : (Nat × String) × Nat) => argumentOk p f S args rows x.1.1 x.1.2 x.2 &&
+        -- E1: the caller's store and history agree on its owned child (null exactly when no child lifetime is live)
+        (S.consumes || childNullIn p f.store == childNullAt p f.history)
       | none => false
     | _, _ => false
   | _, _, _, _, _ => false
@@ -13630,12 +13653,14 @@ def intersectAll : List (List Nat) → List Nat
   | [] => []
   | l :: rest => l.filter fun m => rest.all (·.contains m)
 
-def keyOf (p : Program) (x : BlockValues × Option Int) : Option ((Option Int × ChildOutcome) × List Nat) :=
-  if returnAdmissible p x.1 then (childOutcomeAt p x.1).map fun c => ((x.2, c), unchangedAt p x.1) else none
+def keyOf (p : Program) (b : Bool) (x : BlockValues × Option Int) :
+    Option ((Option Int × ChildOutcome × Bool) × List Nat) :=
+  if returnAdmissible p x.1 then (childOutcomeAt p x.1).map fun c => ((x.2, c, b), unchangedAt p x.1) else none
 
-def summaryKeys (p : Program) (outs : List (BlockValues × Option Int)) :
-    Option (List ((Option Int × ChildOutcome) × List Nat)) :=
-  outs.mapM (keyOf p)
+-- E1: the keys of one entry start's returns, each with the start's child state (null or live).
+def summaryKeys (p : Program) (b : Bool) (outs : List (BlockValues × Option Int)) :
+    Option (List ((Option Int × ChildOutcome × Bool) × List Nat)) :=
+  outs.mapM (keyOf p b)
 
 -- The provider's own verdict: a borrowed provider's checker, or a consumed-record provider's, from every
 -- premised entry state.
@@ -13649,15 +13674,15 @@ def consumerAccepted (P : Program) : Bool :=
   (entryStarts P).all (safeProviderInvocation P (P.blocks.length + 1))
 
 def summarize (e : EntryRecord) (l : IntegerRecordLayout) (P : Program)
-    (keyed : List ((Option Int × ChildOutcome) × List Nat)) : DispatchSummary :=
+    (keyed : List ((Option Int × ChildOutcome × Bool) × List Nat)) : DispatchSummary :=
   ⟨e, l, P.sizeBits, P.interfaceTable, P.entryInterface, P.receiver, P.voidResult, P.providerInputs,
     P.sourceRegions, P.sourceDisjoint, P.sourceUnshared,
-    (dedupKeys (keyed.map (·.1))).map fun k => ⟨k.1, k.2, intersectAll ((keyed.filter (·.1 == k)).map (·.2))⟩, false,
+    (dedupKeys (keyed.map (·.1))).map fun k => ⟨k.1, k.2.1, intersectAll ((keyed.filter (·.1 == k)).map (·.2)), k.2.2⟩, false,
     P.ownedProjections⟩
 
 def consumedSummary (e : EntryRecord) (l : IntegerRecordLayout) (P : Program) : DispatchSummary :=
   ⟨e, l, P.sizeBits, P.interfaceTable, P.entryInterface, none, true, P.providerInputs, P.sourceRegions,
-    P.sourceDisjoint, P.sourceUnshared, [⟨none, .null, []⟩], true, P.ownedProjections⟩
+    P.sourceDisjoint, P.sourceUnshared, [⟨none, .null, [], false⟩], true, P.ownedProjections⟩
 
 def summaryOf (P : Program) : Option DispatchSummary :=
   match P.entryRecord, P.integerRecord with
@@ -13666,21 +13691,22 @@ def summaryOf (P : Program) : Option DispatchSummary :=
     if P.receiver.isNone then
       if consumerAccepted P then some (consumedSummary e l P) else none
     else if providerAccepted P then
-      match (entryStarts P).mapM (returnOutcomes P (P.blocks.length + 1)) with
+      -- E1: each start's returns keyed with that start's child state
+      match (entryStarts P).mapM (fun q => (returnOutcomes P (P.blocks.length + 1) q).bind
+                                    (summaryKeys P (childNullIn P q.store))) with
       | none => none
-      | some outs =>
-        match summaryKeys P outs.flatten with
-        | none => none
-        | some keyed => if (dedupKeys (keyed.map (·.1))).isEmpty then none else some (summarize e l P keyed)
+      | some ks =>
+        let keyed := ks.flatten
+        if (dedupKeys (keyed.map (·.1))).isEmpty then none else some (summarize e l P keyed)
     else none
   | _, _ => none
 
 theorem summaryOf_spec {P S} (h : summaryOf P = some S) :
     ∃ e l, P.entryRecord = some e ∧ P.integerRecord = some l ∧
       ((P.receiver.isNone = true ∧ consumerAccepted P = true ∧ S = consumedSummary e l P) ∨
-       (P.receiver.isNone = false ∧ providerAccepted P = true ∧ ∃ outs keyed,
-          (entryStarts P).mapM (returnOutcomes P (P.blocks.length + 1)) = some outs ∧
-          summaryKeys P outs.flatten = some keyed ∧ S = summarize e l P keyed)) := by
+       (P.receiver.isNone = false ∧ providerAccepted P = true ∧ ∃ ks,
+          (entryStarts P).mapM (fun q => (returnOutcomes P (P.blocks.length + 1) q).bind
+            (summaryKeys P (childNullIn P q.store))) = some ks ∧ S = summarize e l P ks.flatten)) := by
   unfold summaryOf at h
   split at h
   · rename_i e l he hl
@@ -13695,16 +13721,15 @@ theorem summaryOf_spec {P S} (h : summaryOf P = some S) :
     · rw [if_neg none_] at h
       by_cases ok : providerAccepted P = true
       · rw [if_pos ok] at h
-        cases houts : (entryStarts P).mapM (returnOutcomes P (P.blocks.length + 1)) with
-        | none => simp [houts] at h
-        | some outs =>
-          cases hk : summaryKeys P outs.flatten with
-          | none => simp [houts, hk] at h
-          | some keyed =>
-            by_cases empty : (dedupKeys (keyed.map (·.1))).isEmpty = true
-            · simp [houts, hk, empty] at h
-            · simp only [houts, hk, empty, Bool.false_eq_true, if_false, Option.some.injEq] at h
-              exact .inr ⟨by cases hr : P.receiver <;> simp_all, ok, outs, keyed, rfl, hk, h.symm⟩
+        cases hks : (entryStarts P).mapM (fun q => (returnOutcomes P (P.blocks.length + 1) q).bind
+            (summaryKeys P (childNullIn P q.store))) with
+        | none => simp [hks] at h
+        | some ks =>
+          simp only [hks] at h
+          split at h
+          · cases h
+          · simp only [Option.some.injEq] at h
+            exact .inr ⟨by cases hr : P.receiver <;> simp_all, ok, ks, rfl, h.symm⟩
       · rw [if_neg ok] at h; cases h
   · cases h
 
@@ -13723,13 +13748,15 @@ theorem intersectAll_sub : ∀ {ls : List (List Nat)} {l}, l ∈ ls → ∀ m �
 theorem summary_covers {P S} (h : summaryOf P = some S) (borrowed : P.receiver.isSome = true) {q f r}
     (start : q ∈ entryStarts P) (ret : Returns (providerKind P) P q f r) :
     returnAdmissible P f = true ∧ ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
-      ∀ m ∈ cl.unchanged, m ∈ unchangedAt P f := by
+      (∀ m ∈ cl.unchanged, m ∈ unchangedAt P f) ∧ cl.entryNull = childNullIn P q.store := by
   have notNone : P.receiver.isNone = false := by cases hr : P.receiver <;> simp_all
-  obtain ⟨e, l, _, _, consumed | ⟨_, _, outs, keyed, houts, hk, rfl⟩⟩ := summaryOf_spec h
+  obtain ⟨e, l, _, _, consumed | ⟨_, _, ks, hks, rfl⟩⟩ := summaryOf_spec h
   · rw [notNone] at consumed; cases consumed.1
-  obtain ⟨o, ho, mo⟩ := mapM_option_some_of_mem houts q start
-  have inOuts : (f, outcomeInt _ r) ∈ outs.flatten := List.mem_flatten.mpr ⟨o, mo, returnOutcomes_complete ho ret⟩
-  obtain ⟨y, hy, my⟩ := mapM_option_some_of_mem hk _ inOuts
+  obtain ⟨k, hk, mk⟩ := mapM_option_some_of_mem hks q start
+  simp only [Option.bind_eq_some] at hk
+  obtain ⟨o, ho, hk⟩ := hk
+  obtain ⟨y, hy, my⟩ := mapM_option_some_of_mem hk _ (returnOutcomes_complete ho ret)
+  have mflat : y ∈ ks.flatten := List.mem_flatten.mpr ⟨k, mk, my⟩
   unfold keyOf at hy
   split at hy
   case isFalse => cases hy
@@ -13739,17 +13766,18 @@ theorem summary_covers {P S} (h : summaryOf P = some S) (borrowed : P.receiver.i
   | some c =>
   simp only [hc, Option.map_some', Option.some.injEq] at hy
   subst hy
-  refine ⟨admissible, ⟨outcomeInt _ r, c, intersectAll ((keyed.filter (·.1 == (outcomeInt _ r, c))).map (·.2))⟩, ?_, rfl, rfl, ?_⟩
-  · exact List.mem_map.mpr ⟨(outcomeInt _ r, c), mem_dedupKeys (List.mem_map.mpr ⟨_, my, rfl⟩), rfl⟩
+  refine ⟨admissible, ⟨outcomeInt _ r, c, intersectAll ((ks.flatten.filter (·.1 == (outcomeInt _ r, c, childNullIn P q.store))).map (·.2)),
+    childNullIn P q.store⟩, ?_, rfl, rfl, ?_, rfl⟩
+  · exact List.mem_map.mpr ⟨(outcomeInt _ r, c, childNullIn P q.store), mem_dedupKeys (List.mem_map.mpr ⟨_, mflat, rfl⟩), rfl⟩
   · intro m hm
-    exact intersectAll_sub (List.mem_map.mpr ⟨_, List.mem_filter.mpr ⟨my, by simp⟩, rfl⟩) m hm
+    exact intersectAll_sub (List.mem_map.mpr ⟨_, List.mem_filter.mpr ⟨mflat, by simp⟩, rfl⟩) m hm
 
 -- The summary is bound to the provider: its declarations are the provider's own.
 theorem summary_declarations {P S} (h : summaryOf P = some S) :
     P.entryRecord = some S.entry ∧ P.integerRecord = some S.layout ∧ P.entryInterface = S.iface ∧
       P.interfaceTable = S.table ∧ P.receiver = S.receiver ∧ P.providerInputs = S.inputs ∧
       P.sourceRegions = S.regions ∧ P.sourceDisjoint = S.disjoint ∧ P.sourceUnshared = S.unshared := by
-  obtain ⟨e, l, he, hl, ⟨none_, _, rfl⟩ | ⟨_, _, outs, keyed, _, _, rfl⟩⟩ := summaryOf_spec h
+  obtain ⟨e, l, he, hl, ⟨none_, _, rfl⟩ | ⟨_, _, ks, _, rfl⟩⟩ := summaryOf_spec h
   · exact ⟨he, hl, rfl, rfl, by simpa using none_, rfl, rfl, rfl, rfl⟩
   · exact ⟨he, hl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
@@ -13758,7 +13786,7 @@ theorem summary_declarations {P S} (h : summaryOf P = some S) :
 theorem summary_consumes {P S} (h : summaryOf P = some S) (c : S.consumes = true) :
     P.receiver = none ∧ ∀ q ∈ entryStarts P,
       OutcomePath .void P [] (fun _ => True) (fun g _ => g.store.all vacant = true) q := by
-  obtain ⟨e, l, _, _, ⟨none_, ok, rfl⟩ | ⟨_, _, outs, keyed, _, _, rfl⟩⟩ := summaryOf_spec h
+  obtain ⟨e, l, _, _, ⟨none_, ok, rfl⟩ | ⟨_, _, ks, _, rfl⟩⟩ := summaryOf_spec h
   · simp only [consumerAccepted, Bool.and_eq_true, List.all_eq_true] at ok
     exact ⟨by simpa using none_, fun q mem => safeProviderInvocation_sound (ok.2 q mem)⟩
   · simp [summarize] at c
@@ -15313,14 +15341,50 @@ theorem entryComposes_scalars {P : Program} {e} (h : entryComposes P = true) (he
     simp only [Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none] at this
     exact ⟨(List.getElem?_eq_some_iff.mp this.1.1.1.2).1, this.1.2⟩
   · simp at h
+-- E1: filtering a summary's classes changes nothing but its classes.
+theorem classStore_withEntry {p : Program} {s : Store} {S : DispatchSummary} {b : Bool} {cl : OutcomeClass}
+    {fr : List Slot} : classStore p s (withEntry S b) cl fr = classStore p s S cl fr := by
+  unfold withEntry; split <;> rfl
+
+theorem dispatchRelations_withEntry {p : Program} {S : DispatchSummary} {b : Bool} {cl : OutcomeClass}
+    {cur fr : List Slot} : dispatchRelations p (withEntry S b) cl cur fr = dispatchRelations p S cl cur fr := by
+  unfold withEntry; split <;> rfl
+
+theorem claimsOk_withEntry {S : DispatchSummary} {b : Bool} {object cur fr} :
+    claimsOk (withEntry S b) object cur fr = claimsOk S object cur fr := by
+  unfold withEntry; split <;> rfl
+
+theorem splitCount_withEntry {S : DispatchSummary} {b : Bool} : splitCount (withEntry S b) = splitCount S := by
+  unfold withEntry; split <;> rfl
+
+-- E1 (F-E1.1, completeness of the filter): a class of the summary whose entry state is `b` is applicable to a
+-- caller whose child state is `b`.
+theorem mem_withEntry {S : DispatchSummary} {b : Bool} {cl : OutcomeClass} (h : cl ∈ S.classes)
+    (e : cl.entryNull = b) : cl ∈ (withEntry S b).classes := by
+  unfold withEntry
+  split
+  · exact h
+  · exact List.mem_filter.mpr ⟨h, by simp [e]⟩
+
+/-- E1 (F-E1.1): filtering cannot exclude an applicable outcome. Every verified normal return of a summarized
+provider from an entry start whose child state is the caller's (`b`) is admissible and lies in an applicable class,
+with its value, child outcome and unchanged members. -/
+theorem withEntry_complete {P S} (h : summaryOf P = some S) (borrowed : P.receiver.isSome = true) {q f r} {b : Bool}
+    (start : q ∈ entryStarts P) (ret : Returns (providerKind P) P q f r) (entry : childNullIn P q.store = b) :
+    returnAdmissible P f = true ∧ ∃ cl ∈ (withEntry S b).classes, cl.value = outcomeInt _ r ∧
+      childOutcomeAt P f = some cl.child ∧ ∀ m ∈ cl.unchanged, m ∈ unchangedAt P f := by
+  obtain ⟨adm, cl, hcl, hval, hchild, hunch, hentry⟩ := summary_covers h borrowed start ret
+  exact ⟨adm, cl, mem_withEntry hcl (hentry.trans entry), hval, hchild, hunch⟩
+
 theorem dispatch_summary_core
     {p P : Program} {S : DispatchSummary} {s : Store} {fs : Slot} {rows : List GraphArithmetic.Row}
     {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
     {q : ExecutionPoint} {f : BlockValues} {r : (providerKind P).Evidence} {envc envp : Nat → Int}
     {rowsF : List GraphArithmetic.Row}
+    {b : Bool}
     (sum : summaryOf P = some S) (borrowed : P.receiver.isSome = true)
-    (start : q ∈ entryStarts P) (ret : Returns (providerKind P) P q f r)
-    (facts : dispatchFacts p s S fs rows cur fr test yes no = some out)
+    (start : q ∈ entryStarts P) (ret : Returns (providerKind P) P q f r) (entry : childNullIn P q.store = b)
+    (facts : dispatchFacts p s (withEntry S b) fs rows cur fr test yes no = some out)
     (nd : fr.Nodup) (disj : ∀ k ∈ fr, k ∉ cur)
     (free : ∀ k ∈ fr, ∀ row ∈ rows, row[k+1]?.getD 0 = 0)
     (freshWF : ∀ k ∈ fr, k < p.slots.length ∧ p.literals.lookup k = none)
@@ -15336,9 +15400,12 @@ theorem dispatch_summary_core
         (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
         GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
         ∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i := by
-  obtain ⟨adm, cl, hcl, hval, hchild, hunch⟩ := summary_covers sum borrowed start ret
+  obtain ⟨adm, cl, hcl, hval, hchild, hunch, hentry⟩ := summary_covers sum borrowed start ret
+  have hcl' := mem_withEntry hcl (hentry.trans entry)
   have hdecl := (summary_declarations sum).1
-  obtain ⟨plain, conds, st, hr, hs⟩ := dispatchFacts_class facts hcl
+  obtain ⟨plain, conds, st, hr0, hs0⟩ := dispatchFacts_class facts hcl'
+  have hr : dispatchRelations p S cl cur fr = some (plain, conds) := by rw [← dispatchRelations_withEntry]; exact hr0
+  have hs : classStore p s S cl fr = some st := by rw [← classStore_withEntry]; exact hs0
   -- the provider's declared exit relations hold at this return
   have exitOK : ∀ rel ∈ S.entry.exitRelations, exitRelationHolds P f S.entry rowsF rel = true := by
     by_cases d : P.declaresExit = true
@@ -15396,7 +15463,7 @@ theorem dispatch_summary_core
         omega
   obtain ⟨plainOK, condsOK⟩ := dispatchRelations_good hr good
   obtain ⟨combo, hcombo, comboOK⟩ := conditionCombos_holds conds condsOK
-  refine ⟨cl, hcl, hval, hchild, st, plain, combo, hs, dispatchFacts_complete facts hcl hr hs hcombo, ?_,
+  refine ⟨cl, hcl, hval, hchild, st, plain, combo, hs, dispatchFacts_complete facts hcl' hr0 hs0 hcombo, ?_,
     fun i hi => postEnv_other hi⟩
   intro row mem
   simp only [List.mem_append] at mem
@@ -15427,7 +15494,8 @@ theorem dispatch_summary_sound
     (step : frameTargets p F (.dispatch slot recv pr argList cur fr test yes no) = some out)
     (target : p.dispatchTargets.lookup pr = some S)
     (sum : summaryOf P = some S) (borrowed : P.receiver.isSome = true) (wfP : entryComposes P = true)
-    (start : q ∈ entryStarts P) (ret : Returns (providerKind P) P q f r)
+    (start : q ∈ entryStarts P) (entryState : childNullIn P q.store = childNullIn p F.store)
+    (ret : Returns (providerKind P) P q f r)
     (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
     (hc : GraphArithmetic.Holds rows envc)
     (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
@@ -15453,7 +15521,8 @@ theorem dispatch_summary_sound
     simp only [Option.bind, hrows] at step
     split at step
     · cases step
-    · exact dispatch_summary_core sum borrowed start ret step nd disj free freshWF (claims_sameCur claims) pslots hc hf hp inst
+    · exact dispatch_summary_core sum borrowed start ret entryState step nd disj free freshWF (claims_sameCur claims) pslots
+        hc hf hp inst
   · cases step
 
 -- The range of every fresh symbol after a dispatch: the provider's member value at its return, within size_t
@@ -15594,10 +15663,15 @@ theorem dispatchFacts_index {p s S fs rows cur fr test yes no out cl plain conds
 
 theorem dispatchHistory?_class {h : AllocationHistory} {p : Program} {S : DispatchSummary} {cl : OutcomeClass}
     {e : EntryRecord} {o pr : Nat} {cur fr : List Slot}
-    (hS : p.dispatchTargets.lookup pr = some S) (hcl : S.classes[o / splitCount S]? = some cl)
+    (hS : p.dispatchTargets.lookup pr = some S)
+    (hcl : (withEntry S (childNullAt p h)).classes[o / splitCount S]? = some cl)
     (he : p.entryRecord = some e) :
-    h.dispatchHistory? p o pr cur fr = if S.consumes then h.consumedHistory e else h.keptHistory p S cl e cur fr := by
-  simp [AllocationHistory.dispatchHistory?, hS, hcl, he]
+    h.dispatchHistory? p o pr cur fr =
+      if S.consumes then h.consumedHistory e else h.keptHistory p (withEntry S (childNullAt p h)) cl e cur fr := by
+  simp only [AllocationHistory.dispatchHistory?, hS, bind, Option.bind]
+  rw [splitCount_withEntry, hcl]
+  have hc : (withEntry S (childNullAt p h)).consumes = S.consumes := by unfold withEntry; split <;> rfl
+  simp [he, hc]
 
 theorem range_row_mem {p : Program} {s : Store} {k : Slot} {lo hi : Nat} (h : s[k]? = some (.range lo hi)) :
     rowSub (rowConst p lo) (rowUnit p k) ∈ rangeRows p s := by
@@ -16552,7 +16626,8 @@ theorem dispatch_decoded_sound
     ∃ src P, decodeFunctionGraph src = some P ∧ summaryOf P = some S ∧
       ∀ (q : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
         (rowsF : List GraphArithmetic.Row),
-        P.receiver.isSome = true → q ∈ entryStarts P → Returns (providerKind P) P q f r →
+        P.receiver.isSome = true → q ∈ entryStarts P → childNullIn P q.store = childNullIn p F.store →
+        Returns (providerKind P) P q f r →
         closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
         (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
           envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
@@ -16562,8 +16637,9 @@ theorem dispatch_decoded_sound
             GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
             ∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i := by
   obtain ⟨src, P, hP, _, hS⟩ := decodeCaller_target dec target
-  exact ⟨src, P, hP, hS, fun q f r envp rowsF borrowed start ret hf hp inst =>
-    dispatch_summary_sound step target hS borrowed (decodeFunctionGraph_wf hP).1 start ret hfs hrows hc hf hp inst⟩
+  exact ⟨src, P, hP, hS, fun q f r envp rowsF borrowed start entryState ret hf hp inst =>
+    dispatch_summary_sound step target hS borrowed (decodeFunctionGraph_wf hP).1 start entryState ret hfs hrows hc hf hp
+      inst⟩
 
 
 -- U1 (L3 final invariant closure): a decoded graph's record layout is valid, so a member is its own first
@@ -17314,7 +17390,9 @@ theorem afterEdge_cellsOk {p : Program} {f : BlockValues} {t choices} (i : Nat) 
           split
           · exact ok.retire.retire
           · exact ok.retire
-        · exact ok.kept hroot hobj claims hd
+        · have claims' : claimsOk (withEntry S (childNullAt p f.history)) object cur fr = true := by
+            rw [claimsOk_withEntry]; exact claims
+          exact ok.kept hroot hobj claims' hd
     · cases ft
   all_goals (by_cases z : i = 0 <;> simp only [AllocationHistory.afterEdge, z, if_true, if_false])
   all_goals first
@@ -17492,7 +17570,7 @@ theorem dispatch_sizeBits {p P : Program} {S : DispatchSummary} {F : BlockValues
   rw [hl] at hl1; cases hl1
   -- the provider's side: its summary's layout and entry, whose scalar members have its width
   obtain ⟨e', l', he', hl', alt⟩ := summaryOf_spec sum
-  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, outs, keyed, _, _, hSe⟩
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, ks, _, hSe⟩
   · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
   · subst hSe
     have hxm : x ∈ e'.scalars := List.mem_of_getElem? hx
@@ -17545,7 +17623,8 @@ theorem dispatch_closed_sound
     ∃ src P, decodeFunctionGraph src = some P ∧ summaryOf P = some S ∧
       ∀ (q' : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
         (rowsF : List GraphArithmetic.Row),
-        P.receiver.isSome = true → q' ∈ entryStarts P → Returns (providerKind P) P q' f r →
+        P.receiver.isSome = true → q' ∈ entryStarts P → childNullIn P q'.store = childNullIn p F.store →
+        Returns (providerKind P) P q' f r →
         closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
         (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
           envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
@@ -17556,9 +17635,10 @@ theorem dispatch_closed_sound
             (∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i) ∧
             GraphArithmetic.Holds (rangeRows p st) (postEnv envc fr (postVals P S f envp)) := by
   obtain ⟨src, P, hP, nonNull, hS⟩ := decodeCaller_target dec target
-  refine ⟨src, P, hP, hS, fun q' f r envp rowsF borrowed start ret hf hp inst => ?_⟩
+  refine ⟨src, P, hP, hS, fun q' f r envp rowsF borrowed start entryState ret hf hp inst => ?_⟩
   obtain ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe⟩ :=
-    dispatch_summary_sound step target hS borrowed (decodeFunctionGraph_wf hP).1 start ret hfs hrows hc hf hp inst
+    dispatch_summary_sound step target hS borrowed (decodeFunctionGraph_wf hP).1 start entryState ret hfs hrows hc hf hp
+      inst
   refine ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe, ?_⟩
   -- the admission facts at the dispatch
   have adm : dispatchAdmitted p F slot recv pr argList cur fr test = true := by
@@ -17570,7 +17650,7 @@ theorem dispatch_closed_sound
   -- the provider: its summary's entry, layout and width, its well-formedness
   have wfP := decodeFunctionGraph_wf hP
   obtain ⟨e', l, he', hl, alt⟩ := summaryOf_spec hS
-  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, outs, keyed, _, _, hSe⟩
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, ks, _, hSe⟩
   · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
   have hdecl : P.entryRecord = some S.entry := by rw [hSe]; exact he'
   have hint : P.integerRecord = some l := hl
@@ -17669,7 +17749,8 @@ def main (args : List String) : IO UInt32 := do
       for cl in S.classes do
         let v := match cl.value with | some z => toString z | none => "void"
         let c := match cl.child with | .preserve => "preserve" | .replace => "replace" | .null => "null"
-        IO.println ("{\"value\":\"" ++ v ++ "\",\"child\":\"" ++ c ++ "\",\"unchanged\":[" ++
+        let en := if cl.entryNull then "null" else "live"
+        IO.println ("{\"value\":\"" ++ v ++ "\",\"child\":\"" ++ c ++ "\",\"entry\":\"" ++ en ++ "\",\"unchanged\":[" ++
           ",".intercalate ((cl.unchanged.mergeSort (· ≤ ·)).map toString) ++ "]}")
       IO.println "{\"summary\":\"accepted\"}"
       return 0
