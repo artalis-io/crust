@@ -294,8 +294,49 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
         if (!d || !std::regex_match(d->str(), name) || k + 1 == steps->size()) return false;
         keys.erase("designates");
       }
+      if (x && x->get("within")) {  // E2: embedded struct members leading to the step's pointer member
+        const auto *w = x->getArray("within");
+        if (!w || w->size() != 1) return false;  // one nesting level (configured offsetof designators)
+        for (const auto &n : *w)
+          if (!n.getAsString() || !std::regex_match(n.getAsString()->str(), name)) return false;
+        keys.erase("within");
+      }
       if (keys != std::set<std::string>{"member"} || !m || !std::regex_match(m->str(), name)) return false;
     }
+    // E2: declared member writes on path objects (`level` below the path's length), and value formals.
+    if (const auto *v = entry.get("accesses")) {
+      const auto *list = v->getAsArray();
+      if (!list || list->empty() || list->size() > 16) return false;
+      std::set<std::string> seen;
+      for (const auto &item : *list) {
+        const auto *x = item.getAsObject();
+        auto keys = x ? keysOf(*x) : std::set<std::string>{};
+        const auto level = x ? x->getInteger("level") : std::nullopt;
+        const auto m = x ? x->getString("member") : std::nullopt;
+        std::string spelled;
+        if (x && x->get("within")) {
+          const auto *w = x->getArray("within");
+          if (!w || w->size() != 1) return false;  // one nesting level (configured offsetof designators)
+          for (const auto &n : *w) {
+            if (!n.getAsString() || !std::regex_match(n.getAsString()->str(), name)) return false;
+            spelled += n.getAsString()->str() + ".";
+          }
+          keys.erase("within");
+        }
+        if (keys != std::set<std::string>{"level", "member", "access"} || !isInt(x->get("level")) || !level ||
+            *level < 0 || static_cast<size_t>(*level) >= steps->size() || !m || !std::regex_match(m->str(), name) ||
+            x->getString("access") != llvm::StringRef("write") ||
+            !seen.insert(std::to_string(*level) + ":" + spelled + m->str()).second)
+          return false;
+      }
+    }
+  } else if (entry.get("accesses")) return false;
+  if (const auto *v = entry.get("values")) {
+    const auto *list = v->getAsArray();
+    if (!list || list->empty() || !entry.get("accesses")) return false;
+    std::set<int64_t> seen;
+    for (const auto &n : *list)
+      if (!isInt(&n) || !n.getAsInteger() || *n.getAsInteger() < 1 || !seen.insert(*n.getAsInteger()).second) return false;
   }
   return true;
 }
@@ -325,6 +366,8 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     entryKeys.erase("initialized");
     entryKeys.erase("interface");
     entryKeys.erase("path");
+    entryKeys.erase("accesses");  // E2
+    entryKeys.erase("values");
     bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
                                                           "alignment", "nullable"} &&
               (entry->get("scalars") || (!entry->get("relations") && !entry->get("exit_relations") &&

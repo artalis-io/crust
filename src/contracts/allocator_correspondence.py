@@ -65,6 +65,12 @@ def entry_scalars_match(headers, entry, kinds, extents):
 BYTE_SOURCE_TYPES = ("const char *", "const unsigned char *", "const signed char *", "const void *")
 
 
+# E2: the integer types a declared member write may store (as Clang spells them, desugared).
+WRITE_CASTS = ("LValueToRValue", "IntegralCast", "IntegralToBoolean")
+INTEGER_TYPES = {"_Bool", "char", "signed char", "unsigned char", "short", "unsigned short", "int", "unsigned int",
+                 "long", "unsigned long", "long long", "unsigned long long"}
+
+
 def canonical_ids(ast):
     """Stable names for AST node ids (which are process-local addresses): kind, name, offset."""
     names = {}
@@ -364,16 +370,21 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
              set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized", "interface",
-                         "path"} ==
+                         "path", "accesses", "values"} ==
              {"receiver", "container", "first_member",
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
              spec["receiver"] == 0 and (not borrowing or spec["mode"] in ("shared", "exclusive")) and
-             len(params) == 1 + len(spec.get("inputs", [])) and
+             len(params) == 1 + len(spec.get("inputs", [])) + len(spec.get("values", [])) and
              qual(fn).startswith("int (" if spec.get("result") == "scalar" else "void ("),
              "provider declaration differs from its consumed-record contract")
         # Provider signature (M2a): each further formal has its declared kind, in order.
         provider_inputs = {params[x["parameter"]]["id"]: x["kind"] for x in spec.get("inputs", [])}
+        # E2: value formals, after the inputs, each an `int` used only as a declared member write's value.
+        if spec.get("values"):  # (correspondence.cpp: checked only when declared, as the trace records)
+            need(all(len(spec.get("inputs", [])) < v < len(params) and qual(params[v]) == "int"
+                     for v in spec["values"]), "provider formal type differs from its contract")
+        value_formals = {params[v]["id"] for v in spec.get("values", [])}
         if provider_inputs:
             need(all(qual(params[x["parameter"]]) == "size_t" if x["kind"] == "size" else
                      qual(params[x["parameter"]]) in BYTE_SOURCE_TYPES for x in spec["inputs"]),
@@ -400,6 +411,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         # volatile) of the previous step's record; a `void *` member's object type designated explicitly;
         # the last step's pointee the container's first member type.
         path_steps = []
+        member_writes, footprints, path_member_types = [], [], []  # E2
         if spec.get("path"):
             def record_spelled(t):
                 # The complete RecordDecl a type spelling names: `struct TAG` by its tag; a typedef through its
@@ -432,7 +444,36 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             need(root_type.endswith(" *") and "volatile" not in root_type and "const" not in root_type,
                  "access path root is not an unqualified record pointer")
             current = record_spelled(root_type[:-2])
+            level_types = [root_type[:-2]]
+
+            def packed(rec):
+                return any(a.get("kind") in ("PackedAttr", "MaxFieldAlignmentAttr") for a in rec.get("inner", []))
+
+            def embedded(rec, name):
+                # E2: an embedded (non-pointer, non-array) struct member of a complete, unpacked struct.
+                if rec is None or rec.get("tagUsed") != "struct" or packed(rec):
+                    return None, None
+                fs = [f for f in rec.get("inner", []) if f.get("kind") == "FieldDecl" and f.get("name") == name]
+                if len(fs) != 1 or fs[0].get("isBitfield"):
+                    return None, None
+                t = fs[0]["type"]["qualType"]
+                if "*" in t or "[" in t or "const" in t or "volatile" in t:
+                    return None, None
+                inner = record_spelled(t)
+                return (fs[0], inner) if inner is not None and inner.get("tagUsed") == "struct" else (None, None)
+
+            def along(rec, names):
+                # The embedded members `names` from `rec`: their ids and the record holding the last name's members.
+                ids = []
+                for name in names:
+                    f, rec = embedded(rec, name)
+                    need(f is not None, "access path member differs from its declaration")
+                    ids.append(f["id"])
+                return ids, rec
             for step in spec["path"]["steps"]:
+                within_ids, current = along(current, step.get("within", []))
+                need(current is not None and current.get("tagUsed") == "struct" and not packed(current),
+                     "access path member differs from its declaration")
                 fields = {f.get("name"): f for f in (current or {}).get("inner", []) if f.get("kind") == "FieldDecl"}
                 f = fields.get(step["member"])
                 t = f["type"]["qualType"] if f else ""
@@ -448,8 +489,36 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     target = pointee
                 need("const" not in target and record_spelled(target) is not None,
                      "access path step does not designate a complete record")
-                path_steps.append((f["id"], target, "designates" in step))
+                path_steps.append((f["id"], target, "designates" in step, tuple(within_ids)))
+                path_member_types.append(t)
+                level_types.append(target)
                 current = record_spelled(target)
+            # E2: each declared member write: an integer member (never a bit-field, qualified, union or packed
+            # member) of the path object at its level, its configured byte range disjoint from that object's path
+            # member's. Offsets are the configured compilation's (`__builtin_offsetof`), sizes its `sizeof`.
+            for x in spec.get("accesses", []):
+                level = x["level"]
+                rec = record_spelled(level_types[level])
+                ids, rec = along(rec, x.get("within", []))
+                fs = [f for f in (rec or {}).get("inner", []) if f.get("kind") == "FieldDecl" and
+                      f.get("name") == x["member"]]
+                need(rec is not None and rec.get("tagUsed") == "struct" and not packed(rec) and len(fs) == 1 and
+                     not fs[0].get("isBitfield") and "const" not in fs[0]["type"]["qualType"] and
+                     "volatile" not in fs[0]["type"]["qualType"] and
+                     fs[0]["type"].get("desugaredQualType", fs[0]["type"]["qualType"]) in INTEGER_TYPES,
+                     "member access differs from its declaration")
+                need(offsets is not None, "member access layout unavailable")
+                step = spec["path"]["steps"][level]
+                written = ".".join([*x.get("within", []), x["member"]])
+                held = ".".join([*step.get("within", []), step["member"]])
+                at = offsets(level_types[level], [written, held])
+                width = sizes(fs[0]["type"]["qualType"])
+                held_width = sizes(path_member_types[level])
+                need(at[written] + width <= at[held] or at[held] + held_width <= at[written],
+                     "a member write overlaps the access path's storage")
+                member_writes.append((level, tuple(ids), fs[0]["id"]))
+                footprints.append(dict(level=level, member=written, offset=at[written], size=width,
+                                       path_member=held, path_offset=at[held], path_size=held_width))
             need(first[1] == spec["first_member"] and first[2] == 0 and
                  path_steps[-1][1] == by_name[spec["first_member"]]["type"]["qualType"],
                  "formal is not the container's first member at offset 0")
@@ -507,12 +576,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             if x.get("castKind") == "BitCast":
                 if sub.get("kind") != "ImplicitCastExpr" or sub.get("castKind") != "LValueToRValue":
                     return None
-                m = sub["inner"][0]
-                if m.get("kind") != "MemberExpr" or not m.get("isArrow"):
-                    return None
-                k = path_level(m["inner"][0])
-                if k is None or k >= len(path_steps) or m.get("referencedMemberDecl") != path_steps[k][0] or \
-                        not path_steps[k][2] or qual(x) != path_steps[k][1] + " *":
+                k = step_level(sub["inner"][0])
+                if k is None or not path_steps[k][2] or qual(x) != path_steps[k][1] + " *":
                     return None
                 return k + 1
             if x.get("castKind") != "LValueToRValue":
@@ -520,13 +585,65 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             if sub.get("kind") == "DeclRefExpr":
                 d = sub.get("referencedDecl", {}).get("id")
                 return 0 if d == receiver else path_locals.get(d)
-            if sub.get("kind") == "MemberExpr" and sub.get("isArrow"):
-                k = path_level(sub["inner"][0])
-                if k is None or k >= len(path_steps) or sub.get("referencedMemberDecl") != path_steps[k][0] or \
-                        path_steps[k][2]:
+            if sub.get("kind") == "MemberExpr":
+                k = step_level(sub)
+                if k is None or path_steps[k][2]:
                     return None
                 return k + 1
             return None
+
+        def chain_base(m, within, member):
+            # E2: the base object expression of `X->w1.w2…member` (an arrow into X, then dots through `within`).
+            while m.get("kind") == "ParenExpr":
+                m = m["inner"][0]
+            if m.get("kind") != "MemberExpr" or m.get("referencedMemberDecl") != member:
+                return None
+            if not within:
+                return m["inner"][0] if m.get("isArrow") else None
+            if m.get("isArrow"):
+                return None
+            base = m["inner"][0]
+            for i in reversed(range(len(within))):
+                while base.get("kind") == "ParenExpr":
+                    base = base["inner"][0]
+                if base.get("kind") != "MemberExpr" or base.get("referencedMemberDecl") != within[i] or \
+                        bool(base.get("isArrow")) != (i == 0):
+                    return None
+                base = base["inner"][0]
+            return base
+
+        def step_level(m):
+            # The level k whose path member `m` reads through the path object at level k.
+            for k, (member, _, _, within) in enumerate(path_steps):
+                b = chain_base(m, within, member)
+                if b is not None and path_level(b) == k:
+                    return k
+            return None
+
+        def declared_write(lhs):
+            # E2: `X->…member` for a declared write, X the path object at the declared level.
+            for level, within, member in member_writes:
+                b = chain_base(lhs, within, member)
+                if b is not None and path_level(b) == level:
+                    return True
+            return False
+
+        def write_value(v):
+            # E2: a write's value through its integer conversions: a literal (possibly negated) or a formal.
+            v = strip(v, *WRITE_CASTS)
+            if v.get("kind") == "UnaryOperator" and v.get("opcode") == "-":
+                v = strip(child(v), *WRITE_CASTS)
+            return v
+
+        def write_value_ok(v):
+            v = write_value(v)
+            return v.get("kind") == "IntegerLiteral" or (
+                v.get("kind") == "DeclRefExpr" and v.get("referencedDecl", {}).get("id") in value_formals)
+
+        def writes(n):
+            # E2: the declared member writes in `n` (each's object a path object: one path read).
+            here = int(n.get("kind") == "BinaryOperator" and n.get("opcode") == "=" and declared_write(n["inner"][0]))
+            return here + sum(writes(c) for c in n.get("inner", []))
 
         def recv_load(x):
             if path_steps:
@@ -586,7 +703,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             dispatch_uses = 2 * dispatches(body)
             # Every read of the path is one of: a path local's initializer, a null test of the receiver, or a
             # dispatch's slot read or first argument. No write, address, cast or other use of any path object.
-            need(path_refs(body) == len(path_locals) + tests(body) + dispatch_uses,
+            need(path_refs(body) == len(path_locals) + tests(body) + dispatch_uses + writes(body),
                  "access path used other than by its admitted reads")
             dispatch_uses = receiver_uses(body)
         else:
@@ -635,11 +752,26 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             need(all(uses_of(body, d) == discards_of(body, d) + copy_sources(body, d) + dispatch_sources(body, d)
                      for d, kind in provider_inputs.items() if kind != "size"),
                  "provider formal outside its admitted use")
+        if value_formals:
+            # E2: a value formal is used only as the value of declared member writes.
+            def value_uses(n, decl):
+                here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == decl
+                return int(here) + sum(value_uses(c, decl) for c in n.get("inner", []))
+
+            def write_values(n, decl):
+                if n.get("kind") == "BinaryOperator" and n.get("opcode") == "=" and declared_write(n["inner"][0]):
+                    v = write_value(n["inner"][1])
+                    return int(v.get("kind") == "DeclRefExpr" and v.get("referencedDecl", {}).get("id") == decl)
+                return sum(write_values(c, decl) for c in n.get("inner", []))
+            need(all(value_uses(body, d) == write_values(body, d) for d in value_formals),
+                 "provider formal outside its admitted use")
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
                      extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name),
                      unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar",
-                     interface=interface, path=bool(path_steps), path_level=path_level, path_locals=path_locals)
+                     interface=interface, path=bool(path_steps), path_level=path_level, path_locals=path_locals,
+                     declared_write=declared_write if path_steps else None, write_value_ok=write_value_ok
+                     if path_steps else None, footprints=footprints)
         # Symbolic scalar entry values (M2b): each a declared, modeled size_t member, by ordinal.
         entry["scalar_members"] = []
         entry["size_inputs"] = {x["parameter"]: params[x["parameter"]]["id"] for x in spec.get("inputs", [])
@@ -1371,6 +1503,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             if k == "BinaryOperator":
                 need(n["opcode"] == "=", "unsupported assignment")
                 dst, rhs = n["inner"]
+                if provider and entry.get("declared_write") and entry["declared_write"](dst):
+                    # E2: a declared write of an integer member of a path object, disjoint from the path's
+                    # storage (checked from the configured layout): a literal or a value formal; no event.
+                    need(entry["write_value_ok"](rhs), "unsupported member write value")
+                    return False
                 dst = strip(dst)
                 if factory and dst["kind"] == "DeclRefExpr" and dst["referencedDecl"]["id"] in values:
                     events.append(("vset", dst["referencedDecl"]["id"], value_of(rhs), line(dst)))
@@ -2076,8 +2213,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         # M2c: the path facts slot, and each used `size` formal bound to its scalar local.
         fact_rows = [h for h in headers if h[:1] == ["path_facts"]]
         input_rows = [h for h in headers if h[:1] == ["input_value"]]
+        # The facts slot is lowered for path arithmetic and, since L3c, for every premised interface (also for a
+        # provider without scalars); input rows still need declared size inputs.
         if fact_rows or input_rows:
-            need(entry["arith"] and len(fact_rows) == 1 and len(fact_rows[0]) == 2 and
+            need((entry["arith"] or bool(entry.get("interface"))) and len(fact_rows) == 1 and len(fact_rows[0]) == 2 and
                  kinds.get(fact_rows[0][1]) == "facts" and
                  all(len(h) == 4 and h[1].isdigit() and int(h[1]) in entry["size_inputs"] and
                      kinds.get(h[2]) == "extent" and kinds.get(h[3]) == "symbol" and
@@ -2105,7 +2244,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             **({"borrowed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
                                     "nullable_child": entry["spec"]["nullable"],
-                                    "mode": entry["spec"]["mode"]}} if borrowing else {}),
+                                    "mode": entry["spec"]["mode"],
+                                    **({"member_writes": entry["footprints"]} if entry.get("footprints") else {})}}
+               if borrowing else {}),
             **({"exported_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
                                     "designators": dict(sorted(designators.items())),

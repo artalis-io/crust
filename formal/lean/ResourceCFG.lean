@@ -17676,6 +17676,60 @@ theorem dispatch_closed_sound
 
 end ModularSoundness
 
+/-! E2: member-disjoint writes. A declared write of a path object's integer member emits no operation in the
+graph; its soundness rests on the configured layout alone. Over a byte-addressed store, a write of `w` bytes at
+`a` leaves every load of `u` bytes at `b` unchanged when the ranges are disjoint, by the very test both
+correspondence checkers apply to the configured offsets and sizes (`disjointRanges`). The path member is read
+after the writes with the same value (so I1 and the dispatch's receiver are unaffected); a sequence of such writes
+preserves it as well. `load_store_overlap` shows the test is necessary: an overlapping write can change the load. -/
+namespace MemberWrites
+
+/-- Byte-addressed storage (a value per address). -/
+abbrev Store := Nat → Nat
+
+def store (m : Store) (a w : Nat) (v : Nat → Nat) : Store :=
+  fun x => if a ≤ x ∧ x < a + w then v (x - a) else m x
+
+def load (m : Store) (b u : Nat) : List Nat := (List.range u).map (fun i => m (b + i))
+
+/-- The checkers' test (allocator_correspondence / correspondence.cpp): `at + width <= pathAt || pathAt +
+pathWidth <= at`. -/
+def disjointRanges (a w b u : Nat) : Bool := a + w ≤ b || b + u ≤ a
+
+theorem load_store_disjoint (m : Store) (a w b u : Nat) (v : Nat → Nat) (h : disjointRanges a w b u = true) :
+    load (store m a w v) b u = load m b u := by
+  unfold load
+  apply List.map_congr_left
+  intro i hi
+  have hi' : i < u := List.mem_range.mp hi
+  unfold store
+  have : ¬ (a ≤ b + i ∧ b + i < a + w) := by
+    simp only [disjointRanges, Bool.or_eq_true, decide_eq_true_eq] at h
+    omega
+  simp [this]
+
+/-- A sequence of writes, each `(offset, width, value)`. -/
+def storeAll (m : Store) : List (Nat × Nat × (Nat → Nat)) → Store
+  | [] => m
+  | (a, w, v) :: rest => storeAll (store m a w v) rest
+
+theorem load_storeAll_disjoint (m : Store) (b u : Nat) :
+    ∀ (ws : List (Nat × Nat × (Nat → Nat))), (∀ x ∈ ws, disjointRanges x.1 x.2.1 b u = true) →
+      load (storeAll m ws) b u = load m b u
+  | [], _ => rfl
+  | (a, w, v) :: rest, h => by
+      have hrest := load_storeAll_disjoint (store m a w v) b u rest (fun x hx => h x (List.mem_cons_of_mem _ hx))
+      simp only [storeAll]
+      rw [hrest]
+      exact load_store_disjoint m a w b u v (h _ (List.mem_cons_self ..))
+
+/-- Necessity: without disjointness a write can change the path member's bytes. -/
+theorem load_store_overlap : ∃ (m : Store) (a w b u : Nat) (v : Nat → Nat),
+    disjointRanges a w b u = false ∧ load (store m a w v) b u ≠ load m b u :=
+  ⟨fun _ => 0, 0, 1, 0, 1, fun _ => 1, by decide, by decide⟩
+
+end MemberWrites
+
 end CRust.ResourceCFG
 
 open CRust.ResourceCFG in

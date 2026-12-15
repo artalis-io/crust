@@ -55,7 +55,8 @@ def path_rows(e, formal):
     rows.append(("P0 root", f"P0 path root: formal {formal} is non-null and designates a live, readable object of its "
                             f"declared type throughout the call; a trusted caller premise, not established here"))
     for k, step in enumerate(steps, 1):
-        m, d = step["member"], step.get("designates")
+        # E2: a member reached through embedded struct members is spelled with its path (`req.body_reader`)
+        m, d = ".".join([*step.get("within", []), step["member"]]), step.get("designates")
         rows.append((f"P{k} member={m}" + (f" designates={d}" if d else ""),
                      f"P{k} path step: the object the previous step designates has member {m}, initialized and readable "
                      f"at entry and written by no one during the call (stable); its value designates a live, readable "
@@ -69,9 +70,21 @@ def path_rows(e, formal):
                  + "the address of R's first member, R the record of E1"
                  + ("; the null alternative premises nothing and establishes nothing: the actual null test selects it, "
                     "and no dereference or dispatch is admitted on it" if path["nullable"] else "")))
+    # E2: each declared member write of a path object: its writability and its separation from R, R's child and
+    # every other object are premised; its disjointness from the same object's path member is checked.
+    for a in e.get("accesses", []):
+        m = ".".join([*a.get("within", []), a["member"]])
+        held = ".".join([*steps[a["level"]].get("within", []), steps[a["level"]]["member"]])
+        obj = f"formal {formal}" if a["level"] == 0 else f"the object step P{a['level']} designates"
+        rows.append((f"W{a['level']} write={m}",
+                     f"W{a['level']} member write: the object {obj} designates is writable at member {m} during the "
+                     f"call, and that member's bytes lie outside R, R's owned child and every other object the path "
+                     f"reaches; a trusted caller premise, not established here (only the bytes' disjointness from "
+                     f"{held} in the same object is checked, from the configured layout)"))
     rows.append(("I1 identity",
                  "I1 receiver identity: every read of the path in the call reads the same storage with no intervening "
-                 "write in the function (checked in the source by both correspondence checkers) and, by the stability "
+                 "write " + ("to that storage " if e.get("accesses") else "") +
+                 "in the function (checked in the source by both correspondence checkers) and, by the stability "
                  "of P1-P%d, yields the same value; structural equality of the expressions alone is not relied on"
                  % len(steps)))
     rows.append(("N1 interference",
@@ -144,6 +157,15 @@ def exit_ensures(entry):
                      f"the interface's declared content preservation (R5) and up to the replacement's requested extent; "
                      f"bytes written during the call count only through a checked copy that extends a contiguous prefix "
                      f"(no gap), up to its end")
+    if entry.get("accesses"):
+        # E2: the declared member writes, checked in the source by both correspondence checkers.
+        names = ", ".join(f"{'.'.join([*a.get('within', []), a['member']])} (path level {a['level']})"
+                          for a in entry["accesses"])
+        lines.append(f"declared member writes: the call writes, of the access-path objects, only {names}, each with "
+                     f"an integer literal or a declared value formal, never through another pointer; each member's "
+                     f"configured bytes are disjoint from its object's path member (checked), so the path, the "
+                     f"receiver identity and every interface binding are unaffected; no value of a written member is "
+                     f"claimed, and no fact depends on one")
     return lines
 
 

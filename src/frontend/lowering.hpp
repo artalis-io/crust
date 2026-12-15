@@ -282,8 +282,15 @@ struct ConsumedRecord {
   // L3d: a receiver reached by a stable read-only access path from formal 0: each step's member and the
   // object type its value designates (explicitly, for a `void *` member); the last step's value is the
   // receiver &R->first, or null when the root is nullable.
-  struct PathStep { const FieldDecl *member; QualType target; bool explicitDesignation; std::string designation = {}; };
+  // E2: a step's member may be reached through embedded (non-pointer) struct members (`within`).
+  struct PathStep { const FieldDecl *member; QualType target; bool explicitDesignation; std::string designation = {};
+                    std::vector<const FieldDecl *> within = {}; };
   std::vector<PathStep> path = {};
+  // E2: a declared write of an integer member of the path object at `level` (< the path's length), its configured
+  // byte range disjoint from that object's path member; values: formals used only as such a write's value.
+  struct MemberAccess { unsigned level; std::vector<const FieldDecl *> within; const FieldDecl *member; };
+  std::vector<MemberAccess> accesses = {};
+  std::set<unsigned> valueFormals = {};
   bool rootNullable = false;
   std::string factory = {};  // the exporting factory named by the interface clause (imported provenance)
 };
@@ -315,6 +322,49 @@ struct ParameterEffects {
   const FieldDecl *consumedMember = nullptr;
 };
 using BoundEffects = std::map<const FunctionDecl *, ParameterEffects>;
+// E2: helpers for member accesses through access-path objects (configured layout, embedded members).
+inline bool packedRecord(const RecordDecl *rec) {
+  return rec->hasAttr<PackedAttr>() || rec->hasAttr<MaxFieldAlignmentAttr>();
+}
+// An embedded (non-pointer, non-array) struct member of a complete, unpacked struct (never a union).
+inline const FieldDecl *embeddedField(const RecordDecl *rec, llvm::StringRef name) {
+  rec = rec ? rec->getDefinition() : nullptr;
+  if (!rec || rec->isUnion() || packedRecord(rec)) return nullptr;
+  for (auto *f : rec->fields())
+    if (f->getName() == name) {
+      const auto *inner = f->getType()->getAsRecordDecl();
+      if (f->isBitField() || f->getType().hasQualifiers() || !inner || inner->isUnion() || !inner->getDefinition() ||
+          !f->getType()->isStructureType())
+        return nullptr;
+      return f;
+    }
+  return nullptr;
+}
+// A member's configured bit offset from its path object, through the embedded members leading to it.
+inline uint64_t bitsAlong(ASTContext &ctx, const std::vector<const FieldDecl *> &within, const FieldDecl *member) {
+  uint64_t at = 0;
+  for (const auto *f : within) at += ctx.getFieldOffset(f);
+  return at + ctx.getFieldOffset(member);
+}
+// The base object expression of `X->w1.w2…member` (an arrow into X, then dots through `within`).
+inline const Expr *chainBase(const MemberExpr *m, const std::vector<const FieldDecl *> &within, const FieldDecl *member) {
+  if (!m || m->getMemberDecl() != member) return nullptr;
+  if (within.empty()) return m->isArrow() ? m->getBase() : nullptr;
+  if (m->isArrow()) return nullptr;
+  const Expr *base = m->getBase();
+  for (size_t i = within.size(); i-- > 0;) {
+    const auto *inner = dyn_cast<MemberExpr>(base->IgnoreParens());
+    if (!inner || inner->getMemberDecl() != within[i] || inner->isArrow() != (i == 0)) return nullptr;
+    base = inner->getBase();
+  }
+  return base;
+}
+inline std::string dottedMember(const std::vector<const FieldDecl *> &within, const FieldDecl *member) {
+  std::string out;
+  for (const auto *f : within) out += f->getNameAsString() + ".";
+  return out + member->getNameAsString();
+}
+
 inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effects,
                    const std::string &selected = {}) {
   auto refuseDecl = [&](const NamedDecl *decl, llvm::StringRef reason) {
@@ -536,6 +586,10 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       // Provider signature (M2a): further formals and an int result.
       std::vector<std::pair<unsigned,std::string>> inputs;
       std::map<unsigned, ConsumedRecord::SourcePremises> sources;
+      // E2: the record of each path level, the declared member writes and the value formals.
+      std::vector<const RecordDecl *> levelRecords;
+      std::vector<ConsumedRecord::MemberAccess> memberAccesses;
+      std::set<unsigned> valueFormalSet;
       bool signatureOk = true;
       if (const auto *list = clause ? clause->getArray("inputs") : nullptr) {
         signatureOk = !list->empty();
@@ -589,14 +643,26 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         signatureOk = false;
       const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u) +
                                 (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u) + (exitList ? 1u : 0u) +
-                                (initializedName ? 1u : 0u) + (interfaceClause ? 1u : 0u) + (pathClause ? 1u : 0u);
+                                (initializedName ? 1u : 0u) + (interfaceClause ? 1u : 0u) + (pathClause ? 1u : 0u) +
+                                (clause && clause->get("accesses") ? 1u : 0u) + (clause && clause->get("values") ? 1u : 0u);
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
           (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
         return refuseDecl(fn, "malformed consumed-record contract");
       // The declaration's signature: the receiver, then exactly the declared formals in order,
       // and a void or int result as declared.
-      if (fn->getNumParams() != 1 + inputs.size() ||
+      std::set<unsigned> values;
+      if (const auto *list = clause ? clause->getArray("values") : nullptr)
+        for (const auto &v : *list) {
+          const auto n = v.getAsInteger();
+          if (!n || *n <= static_cast<int64_t>(inputs.size()) || !values.insert(static_cast<unsigned>(*n)).second)
+            return refuseDecl(fn, "malformed consumed-record contract");
+        }
+      for (unsigned k : values)
+        if (k >= fn->getNumParams() || !ctx.hasSameType(fn->getParamDecl(k)->getType(), ctx.IntTy))
+          return refuseDecl(fn, "provider formal type differs from its contract");
+      valueFormalSet = values;
+      if (fn->getNumParams() != 1 + inputs.size() + values.size() ||
           !(scalarResult ? ctx.hasSameType(fn->getReturnType(), ctx.IntTy) : fn->getReturnType()->isVoidType()))
         return refuseDecl(fn, "provider signature differs from its contract");
       const auto *formal = fn->getParamDecl(0);
@@ -624,13 +690,27 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         if (!list || list->empty() || !nul) return refuseDecl(fn, "malformed access path");
         rootNullable = *nul;
         const RecordDecl *current = base;
+        levelRecords.clear();
+        levelRecords.push_back(base ? base->getDefinition() : nullptr);
         for (size_t k = 0; k < list->size(); ++k) {
           const auto *x = (*list)[k].getAsObject();
           const auto member = x ? x->getString("member") : std::nullopt;
           const auto designates = x ? x->getString("designates") : std::nullopt;
+          // E2: the embedded struct members leading to the step's pointer member
+          std::vector<const FieldDecl *> within;
+          if (const auto *w = x ? x->getArray("within") : nullptr)
+            for (const auto &name : *w) {
+              const auto n = name.getAsString();
+              const FieldDecl *inner = n ? embeddedField(current, *n) : nullptr;
+              if (!inner) return refuseDecl(fn, "access path member differs from its declaration");
+              within.push_back(inner);
+              current = inner->getType()->getAsRecordDecl()->getDefinition();
+            }
           const FieldDecl *field = nullptr;
           if (current && (current = current->getDefinition()) && member)
             for (auto *f : current->fields()) if (f->getName() == *member) field = f;
+          if (current && (current->isUnion() || packedRecord(current)))
+            return refuseDecl(fn, "access path member differs from its declaration");
           if (!field || field->isBitField() || field->getType().hasQualifiers() || !field->getType()->isPointerType() ||
               field->getType()->getPointeeType().isVolatileQualified())
             return refuseDecl(fn, "access path member differs from its declaration");
@@ -647,10 +727,43 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
           if (target.isNull() || target.hasQualifiers() || !target->getAsRecordDecl() ||
               !target->getAsRecordDecl()->getDefinition())
             return refuseDecl(fn, "access path step does not designate a complete record");
-          pathSteps.push_back({field, target, designates.has_value(), designates ? designates->str() : std::string()});
+          pathSteps.push_back({field, target, designates.has_value(), designates ? designates->str() : std::string(), within});
           current = target->getAsRecordDecl();
+          levelRecords.push_back(current ? current->getDefinition() : nullptr);
         }
         base = current;
+        // E2: the declared member writes on the path objects, each disjoint from its object's path member.
+        if (const auto *list = clause->getArray("accesses")) {
+          for (const auto &item : *list) {
+            const auto *x = item.getAsObject();
+            const auto level = x ? x->getInteger("level") : std::nullopt;
+            const auto member = x ? x->getString("member") : std::nullopt;
+            if (!x || !level || *level < 0 || static_cast<size_t>(*level) >= pathSteps.size() || !member ||
+                x->getString("access") != llvm::StringRef("write"))
+              return refuseDecl(fn, "malformed member access");
+            const RecordDecl *rec = levelRecords[*level];
+            std::vector<const FieldDecl *> within;
+            if (const auto *w = x->getArray("within"))
+              for (const auto &name : *w) {
+                const auto n = name.getAsString();
+                const FieldDecl *inner = n ? embeddedField(rec, *n) : nullptr;
+                if (!inner) return refuseDecl(fn, "member access differs from its declaration");
+                within.push_back(inner);
+                rec = inner->getType()->getAsRecordDecl()->getDefinition();
+              }
+            const FieldDecl *field = nullptr;
+            if (rec && !rec->isUnion() && !packedRecord(rec))
+              for (auto *f : rec->fields()) if (f->getName() == *member) field = f;
+            if (!field || field->isBitField() || field->getType().hasQualifiers() || !field->getType()->isIntegerType())
+              return refuseDecl(fn, "member access differs from its declaration");
+            const auto &step = pathSteps[*level];
+            const uint64_t at = bitsAlong(ctx, within, field), width = ctx.getTypeSize(field->getType());
+            const uint64_t pathAt = bitsAlong(ctx, step.within, step.member), pathWidth = ctx.getTypeSize(step.member->getType());
+            if (!(at + width <= pathAt || pathAt + pathWidth <= at))
+              return refuseDecl(fn, "a member write overlaps the access path's storage");
+            memberAccesses.push_back({static_cast<unsigned>(*level), within, field});
+          }
+        }
       }
       for (const auto &[ordinal, kind] : inputs) {
         const auto *param = fn->getParamDecl(ordinal);
@@ -699,6 +812,14 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                     if (const auto *found = stray(call->getArg(k))) return found;
                 return nullptr;
               }
+          // E2: a value formal as the value of a declared member write (its level checked where it is lowered)
+          if (const auto *w = dyn_cast<BinaryOperator>(n); w && w->getOpcode() == BO_Assign)
+            if (const auto *v = dyn_cast<DeclRefExpr>(w->getRHS()->IgnoreParenImpCasts()))
+              if (const auto *pv = dyn_cast<ParmVarDecl>(v->getDecl()); pv && valueFormalSet.count(pv->getFunctionScopeIndex()))
+                if (const auto *m = dyn_cast<MemberExpr>(w->getLHS()->IgnoreParens());
+                    m && std::any_of(memberAccesses.begin(), memberAccesses.end(),
+                                     [&](const auto &a) { return m->getMemberDecl() == a.member; }))
+                  return stray(w->getLHS());
           if (const auto *d = dyn_cast<DeclRefExpr>(n))
             if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()); pv && pv->getFunctionScopeIndex() > 0 &&
                 std::none_of(inputs.begin(), inputs.end(), [&](const auto &in) {
@@ -848,6 +969,8 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       }
       if (borrowing) entry.borrow = mode->str();
       entry.path = pathSteps;
+      for (const auto &a : memberAccesses) entry.accesses.push_back({a.level, a.within, a.member});
+      entry.valueFormals = valueFormalSet;
       entry.rootNullable = rootNullable;
       if (interfaceClause && interfaceClause->getString("factory")) entry.factory = interfaceClause->getString("factory")->str();
       if (pathClause && !borrowing) return refuseDecl(fn, "an access-path receiver is borrowed, never consumed");
@@ -1317,8 +1440,11 @@ struct Lower {
       // a designated `void *` member's value, converted to a pointer to the designated object type
       const auto *load = dyn_cast<ImplicitCastExpr>(cast->getSubExpr()->IgnoreParens());
       const auto *m = load && load->getCastKind() == CK_LValueToRValue ? dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
-      if (!m || !m->isArrow()) return std::nullopt;
-      const auto k = pathLevel(m->getBase());
+      if (!m) return std::nullopt;
+      std::optional<unsigned> k;
+      for (size_t j = 0; j < steps.size() && !k; ++j)
+        if (const auto *b = chainBase(m, steps[j].within, steps[j].member))
+          if (const auto l = pathLevel(b); l && *l == j) k = l;
       if (!k || *k >= steps.size() || m->getMemberDecl() != steps[*k].member || !steps[*k].explicitDesignation ||
           !cast->getType()->isPointerType() || !ctx.hasSameType(cast->getType()->getPointeeType(), steps[*k].target))
         return std::nullopt;
@@ -1331,11 +1457,11 @@ struct Lower {
       if (const auto *v = dyn_cast<VarDecl>(d->getDecl()); v && pathLocals.count(v)) return pathLocals.at(v);
       return std::nullopt;
     }
-    if (const auto *m = dyn_cast<MemberExpr>(sub); m && m->isArrow()) {
-      const auto k = pathLevel(m->getBase());
-      if (!k || *k >= steps.size() || m->getMemberDecl() != steps[*k].member || steps[*k].explicitDesignation)
-        return std::nullopt;
-      return *k + 1;
+    if (const auto *m = dyn_cast<MemberExpr>(sub)) {
+      for (size_t j = 0; j < steps.size(); ++j)
+        if (const auto *b = chainBase(m, steps[j].within, steps[j].member))
+          if (const auto k = pathLevel(b); k && *k == j && !steps[j].explicitDesignation) return *k + 1;
+      return std::nullopt;
     }
     return std::nullopt;
   }
@@ -1579,6 +1705,15 @@ struct Lower {
   const ConsumedRecord *consumedEntry = nullptr;
   const ParmVarDecl *consumedReceiver = nullptr;
   std::map<const VarDecl *, unsigned> pathLocals;  // L3d: single-assignment locals holding a path prefix's value
+  // E2: a declared write `X->…member = value`, X a path object at the declared level.
+  bool declaredWrite(const Expr *lhs) const {
+    if (!consumedEntry) return false;
+    const auto *m = dyn_cast<MemberExpr>(lhs->IgnoreParens());
+    for (const auto &a : consumedEntry->accesses)
+      if (const auto *b = chainBase(m, a.within, a.member))
+        if (const auto k = pathLevel(b); k && *k == a.level) return true;
+    return false;
+  }
   const VarDecl *consumedRecordVar = nullptr;
   unsigned consumedRoot = 0;
   bool allowUnmodeled = false;
@@ -2087,9 +2222,11 @@ struct Lower {
       // interference and temporal rows (src/contracts/entry_premises.py renders them).
       trust.insert(prefix + "P0 root");
       for (size_t k = 0; k < e.path.size(); ++k)
-        trust.insert(prefix + "P" + std::to_string(k + 1) + " member=" + e.path[k].member->getNameAsString() +
+        trust.insert(prefix + "P" + std::to_string(k + 1) + " member=" + dottedMember(e.path[k].within, e.path[k].member) +
                      (e.path[k].explicitDesignation ? " designates=" + e.path[k].designation : std::string()));
       trust.insert(prefix + "P" + std::to_string(e.path.size() + 1) + " receiver nullable=" + (e.rootNullable ? "1" : "0"));
+      for (const auto &a : e.accesses)  // E2: each declared member write (its premise row W)
+        trust.insert(prefix + "W" + std::to_string(a.level) + " write=" + dottedMember(a.within, a.member));
       trust.insert(prefix + "I1 identity");
       trust.insert(prefix + "N1 interference");
       trust.insert(prefix + "T1 temporal");
@@ -3858,6 +3995,19 @@ struct Lower {
       return true;
     }
     if (auto *b = dyn_cast<BinaryOperator>(s)) {
+      // E2: a declared write of an integer member of a path object (disjoint from the path's storage, checked
+      // when the contract was read): a literal or a value formal; no operation (the model has no such storage).
+      if (b->getOpcode() == BO_Assign && consumedEntry && !consumedEntry->accesses.empty() && declaredWrite(b->getLHS())) {
+        const Expr *v = b->getRHS()->IgnoreParenImpCasts();
+        if (const auto *u = dyn_cast<UnaryOperator>(v); u && u->getOpcode() == UO_Minus)
+          v = u->getSubExpr()->IgnoreParenImpCasts();
+        bool ok = isa<IntegerLiteral>(v);
+        if (const auto *d = dyn_cast<DeclRefExpr>(v))
+          if (const auto *pv = dyn_cast<ParmVarDecl>(d->getDecl()))
+            ok = consumedEntry->valueFormals.count(pv->getFunctionScopeIndex()) > 0;
+        if (!ok) return fail(loc, "unsupported member write value");
+        return true;
+      }
       if (closedScalar() && consumedEntry && providerArithmetic() && b->isCompoundAssignmentOp())
         return b->getOpcode() == BO_AddAssign ? compoundAdd(b,loc)
                                               : fail(loc,"unsupported compound assignment operator");

@@ -163,5 +163,22 @@ theorem w_entry_null :
 theorem w_entry_keeps : clKept ∈ (withEntry wSE false).classes ∧ clNull ∈ (withEntry wSE true).classes :=
   ⟨mem_withEntry (by decide) rfl, mem_withEntry (by decide) rfl⟩
 
+/-! E2 non-vacuity (kernel-checked): S4's checked footprints (the receipt's `member_writes`, as both checkers
+report them for Keel ee63966's configured KlHttpConn): `body_cut` at [4264, 4268) and `body_error_status` at
+[4268, 4272) are written; the path member `req.body_reader` at [2712, 2720) loads the same bytes afterwards. The
+control: a write overlapping the path member's first byte changes its load (the test is not vacuous). -/
+
+open MemberWrites in
+theorem w_e2_s4 (m : MemberWrites.Store) (v1 v2 : Nat → Nat) :
+    load (storeAll m [(4264, 4, v1), (4268, 4, v2)]) 2712 8 = load m 2712 8 :=
+  load_storeAll_disjoint m 2712 8 _ (by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl <;> rfl)
+
+open MemberWrites in
+theorem w_e2_overlap : disjointRanges 2712 4 2712 8 = false ∧
+    load (store (fun _ => 0) 2712 4 (fun _ => 1)) 2712 8 ≠ load (fun _ => 0) 2712 8 := by decide
+
 end L3Witness
 end CRust.ResourceCFG

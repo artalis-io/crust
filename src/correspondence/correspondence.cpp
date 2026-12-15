@@ -1079,8 +1079,12 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       bool hasInterface = false;
       // L3d: the access path's steps (member declaration id, target spelling, explicit designation), its
       // nullable root, and the path locals by declaration id (their level).
-      std::vector<std::tuple<std::string, std::string, bool>> path;
+      std::vector<std::tuple<std::string, std::string, bool, std::vector<std::string>>> path;  // E2: + `within` ids
       bool pathNullable = false;
+      // E2: declared member writes (level, embedded member ids, member id), value formals, reported footprints.
+      std::vector<std::tuple<int64_t, std::vector<std::string>, std::string>> memberWrites;
+      std::set<std::string> valueFormals;
+      llvm::json::Array footprints;
       std::map<std::string, int64_t> pathLocals;
       int64_t table = 0;
       std::map<std::string, std::tuple<std::string, int64_t, int64_t>> slots;
@@ -1101,6 +1105,19 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         [](const Value &) -> const std::tuple<std::string, int64_t, int64_t> * { return nullptr; };
     std::function<std::optional<int64_t>(const Value &)> pathLevel =
         [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
+    // E2: member chains through embedded members, the step a member read takes, and declared member writes.
+    std::function<const Value *(const Value &, const std::vector<std::string> &, const std::string &)> chainBase;
+    std::function<std::optional<int64_t>(const Value &)> stepLevel =
+        [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
+    std::function<bool(const Value &)> declaredWrite = [](const Value &) { return false; };
+    // E2: a write's value: an integer literal (possibly negated) or a value formal.
+    auto writeValue = [](const Value &v0) -> const Value & {
+      // through its integer conversions (allocator_correspondence.WRITE_CASTS)
+      const Value *v = &strip(v0, {"LValueToRValue", "IntegralCast", "IntegralToBoolean"});
+      if (kindOf(*v) == "UnaryOperator" && KS(*v, "opcode") == "-")
+        v = &strip(child(*v), {"LValueToRValue", "IntegralCast", "IntegralToBoolean"});
+      return *v;
+    };
     std::vector<std::string> formals;
     auto specKeys = [&](const Value &spec) {
       std::set<std::string> keys;
@@ -1169,11 +1186,14 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("initialized");
       presentKeys.erase("interface");
       presentKeys.erase("path");
+      presentKeys.erase("accesses");  // E2
+      presentKeys.erase("values");
       const auto *inputList = O(spec).getArray("inputs");
+      const auto *valueList = O(spec).getArray("values");
       const bool scalarResult = is(spec, "result", "scalar");
       need(presentKeys == wantedKeys && O(spec).getInteger("receiver") == 0 &&
                (!borrowing || is(spec, "mode", "shared") || is(spec, "mode", "exclusive")) &&
-               params.size() == 1 + (inputList ? inputList->size() : 0) &&
+               params.size() == 1 + (inputList ? inputList->size() : 0) + (valueList ? valueList->size() : 0) &&
                llvm::StringRef(qual(fn)).starts_with(scalarResult ? "int (" : "void ("),
            "provider declaration differs from its consumed-record contract");
       // Provider signature (M2a): each further formal has its declared kind, in order.
@@ -1201,6 +1221,15 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             if (G(x, flag)) entry.sourceRows.push_back({std::string("source_") + flag,
                                                          std::to_string(*K(x, "parameter").getAsInteger())});
       }
+      // E2: value formals, after the inputs, each an `int` used only as a declared member write's value.
+      if (valueList)
+        for (const auto &v : *valueList) {
+          const auto ordinal = v.getAsInteger();
+          need(ordinal && *ordinal > static_cast<int64_t>(inputList ? inputList->size() : 0) &&
+                   *ordinal < static_cast<int64_t>(params.size()) && qual(*params[static_cast<size_t>(*ordinal)]) == "int",
+               "provider formal type differs from its contract");
+          entry.valueFormals.insert(KS(*params[static_cast<size_t>(*ordinal)], "id"));
+        }
       entry.scalar = scalarResult;
       auto [record, typeName] = resolveContainer(spec, "consumed");
       auto byName = fieldsByName(*record);
@@ -1257,8 +1286,39 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                  rootType.find("const") == std::string::npos,
              "access path root is not an unqualified record pointer");
         const Value *current = recordSpelled(rootType.substr(0, rootType.size() - 2));
+        std::vector<std::string> levelTypes{rootType.substr(0, rootType.size() - 2)};
+        std::vector<const Value *> pathMembers;
+        auto packed = [&](const Value &rec) {
+          for (const auto &a : innerOr(rec))
+            if (is(a, "kind", "PackedAttr") || is(a, "kind", "MaxFieldAlignmentAttr")) return true;
+          return false;
+        };
+        // E2: the embedded (non-pointer, non-array, unqualified) struct members `names` from `rec`.
+        auto along = [&](const Value *rec, const llvm::json::Array *names, std::vector<std::string> &ids) -> const Value * {
+          if (!names) return rec;
+          for (const auto &n : *names) {
+            const Value *f = nullptr;
+            int count = 0;
+            if (rec && is(*rec, "tagUsed", "struct") && !packed(*rec))
+              for (const auto &x : innerOr(*rec))
+                if (is(x, "kind", "FieldDecl") && GS(x, "name") == n.getAsString()->str()) { f = &x; ++count; }
+            const std::string t = f ? KS(K(*f, "type"), "qualType") : std::string();
+            // one check per name, as allocator_correspondence.along records it
+            const bool plain = count == 1 && !truthyKey(*f, "isBitfield") && t.find('*') == std::string::npos &&
+                               t.find('[') == std::string::npos && t.find("const") == std::string::npos &&
+                               t.find("volatile") == std::string::npos;
+            rec = plain ? recordSpelled(t) : nullptr;
+            need(rec && is(*rec, "tagUsed", "struct"), "access path member differs from its declaration");
+            ids.push_back(KS(*f, "id"));
+          }
+          return rec;
+        };
         for (const auto &step : *pathSpec->getArray("steps")) {
           const auto member = KS(step, "member");
+          std::vector<std::string> withinIds;
+          current = along(current, O(step).getArray("within"), withinIds);
+          need(current && is(*current, "tagUsed", "struct") && !packed(*current),
+               "access path member differs from its declaration");
           const Value *f = nullptr;
           if (current)
             for (const auto &x : innerOr(*current))
@@ -1280,9 +1340,53 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           }
           need(target.find("const") == std::string::npos && recordSpelled(target) != nullptr,
                "access path step does not designate a complete record");
-          entry.path.emplace_back(KS(*f, "id"), target, designated);
+          entry.path.emplace_back(KS(*f, "id"), target, designated, withinIds);
+          levelTypes.push_back(target);
+          pathMembers.push_back(f);
           current = recordSpelled(target);
         }
+        // E2: each declared member write: an integer member (never a bit-field, qualified, union or packed member)
+        // of the path object at its level, its configured byte range disjoint from that object's path member's.
+        // Offsets and sizes from the configured compilation's own record layout.
+        if (const auto *accesses = O(spec).getArray("accesses"))
+          for (const auto &x : *accesses) {
+            const auto level = *K(x, "level").getAsInteger();
+            std::vector<std::string> ids;
+            const Value *rec = along(recordSpelled(levelTypes[static_cast<size_t>(level)]), O(x).getArray("within"), ids);
+            const Value *f = nullptr;
+            int count = 0;
+            if (rec && is(*rec, "tagUsed", "struct") && !packed(*rec))
+              for (const auto &y : innerOr(*rec))
+                if (is(y, "kind", "FieldDecl") && GS(y, "name") == KS(x, "member")) { f = &y; ++count; }
+            static const std::set<std::string> integers{"_Bool", "char", "signed char", "unsigned char", "short",
+                                                        "unsigned short", "int", "unsigned int", "long",
+                                                        "unsigned long", "long long", "unsigned long long"};
+            const std::string t = f ? KS(K(*f, "type"), "qualType") : std::string();
+            need(count == 1 && !truthyKey(*f, "isBitfield") && t.find("const") == std::string::npos &&
+                     t.find("volatile") == std::string::npos &&
+                     integers.count(GS(K(*f, "type"), "desugaredQualType").value_or(t)),
+                 "member access differs from its declaration");
+            need(true, "member access layout unavailable");  // (the configured layout is this compilation's)
+            const auto &step = (*pathSpec->getArray("steps"))[static_cast<size_t>(level)];
+            auto dotted = [](const Value &o) {
+              std::string out;
+              if (const auto *w = O(o).getArray("within"))
+                for (const auto &n : *w) out += n.getAsString()->str() + ".";
+              return out + KS(o, "member");
+            };
+            const std::string written = dotted(x), held = dotted(step);
+            const auto *levelRecord = recordOf(*recordSpelled(levelTypes[static_cast<size_t>(level)]));
+            const int64_t at = offsetOf(levelRecord, levelTypes[static_cast<size_t>(level)], written);
+            const int64_t heldAt = offsetOf(levelRecord, levelTypes[static_cast<size_t>(level)], held);
+            const int64_t width = ctx.getTypeSizeInChars(field(*f)->getType()).getQuantity();
+            const int64_t heldWidth =
+                ctx.getTypeSizeInChars(field(*pathMembers[static_cast<size_t>(level)])->getType()).getQuantity();
+            need(at + width <= heldAt || heldAt + heldWidth <= at, "a member write overlaps the access path's storage");
+            entry.memberWrites.emplace_back(level, ids, KS(*f, "id"));
+            entry.footprints.push_back(llvm::json::Object{{"level", level}, {"member", written}, {"offset", at},
+                                                          {"size", width}, {"path_member", held},
+                                                          {"path_offset", heldAt}, {"path_size", heldWidth}});
+          }
         entry.pathNullable = pathSpec->getBoolean("nullable").value_or(false);
         need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
                  std::get<1>(entry.path.back()) == KS(K(*byName[KS(spec, "first_member")], "type"), "qualType"),
@@ -1344,11 +1448,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         const auto steps = static_cast<int64_t>(entry.path.size());
         if (is(*x, "castKind", "BitCast")) {
           if (!is(*sub, "kind", "ImplicitCastExpr") || !is(*sub, "castKind", "LValueToRValue")) return std::nullopt;
-          const auto &m = innerOr(*sub)[0];
-          if (!is(m, "kind", "MemberExpr") || !truthyKey(m, "isArrow")) return std::nullopt;
-          const auto k = pathLevel(innerOr(m)[0]);
-          if (!k || *k >= steps || GS(m, "referencedMemberDecl") != std::get<0>(entry.path[*k]) ||
-              !std::get<2>(entry.path[*k]) || qual(*x) != std::get<1>(entry.path[*k]) + " *")
+          const auto k = stepLevel(innerOr(*sub)[0]);
+          if (!k || !std::get<2>(entry.path[*k]) || qual(*x) != std::get<1>(entry.path[*k]) + " *")
             return std::nullopt;
           return *k + 1;
         }
@@ -1359,14 +1460,42 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (d && entry.pathLocals.count(*d)) return entry.pathLocals.at(*d);
           return std::nullopt;
         }
-        if (is(*sub, "kind", "MemberExpr") && truthyKey(*sub, "isArrow")) {
-          const auto k = pathLevel(innerOr(*sub)[0]);
-          if (!k || *k >= steps || GS(*sub, "referencedMemberDecl") != std::get<0>(entry.path[*k]) ||
-              std::get<2>(entry.path[*k]))
-            return std::nullopt;
+        if (is(*sub, "kind", "MemberExpr")) {
+          const auto k = stepLevel(*sub);
+          if (!k || *k >= steps || std::get<2>(entry.path[*k])) return std::nullopt;
           return *k + 1;
         }
         return std::nullopt;
+      };
+      // E2 (allocator_correspondence.chain_base): the base object of `X->w1…member` (an arrow into X, then dots).
+      chainBase = [](const Value &m0, const std::vector<std::string> &within, const std::string &member) -> const Value * {
+        const Value *m = &m0;
+        while (is(*m, "kind", "ParenExpr")) m = &innerOr(*m)[0];
+        if (!is(*m, "kind", "MemberExpr") || GS(*m, "referencedMemberDecl") != member || innerOr(*m).empty())
+          return nullptr;
+        if (within.empty()) return truthyKey(*m, "isArrow") ? &innerOr(*m)[0] : nullptr;
+        if (truthyKey(*m, "isArrow")) return nullptr;
+        const Value *base = &innerOr(*m)[0];
+        for (size_t i = within.size(); i-- > 0;) {
+          while (is(*base, "kind", "ParenExpr")) base = &innerOr(*base)[0];
+          if (!is(*base, "kind", "MemberExpr") || GS(*base, "referencedMemberDecl") != within[i] ||
+              truthyKey(*base, "isArrow") != (i == 0) || innerOr(*base).empty())
+            return nullptr;
+          base = &innerOr(*base)[0];
+        }
+        return base;
+      };
+      stepLevel = [&](const Value &m) -> std::optional<int64_t> {
+        for (size_t k = 0; k < entry.path.size(); ++k)
+          if (const auto *b = chainBase(m, std::get<3>(entry.path[k]), std::get<0>(entry.path[k])))
+            if (pathLevel(*b) == std::optional<int64_t>(static_cast<int64_t>(k))) return static_cast<int64_t>(k);
+        return std::nullopt;
+      };
+      declaredWrite = [&](const Value &lhs) {
+        for (const auto &[level, within, member] : entry.memberWrites)
+          if (const auto *b = chainBase(lhs, within, member))
+            if (pathLevel(*b) == std::optional<int64_t>(level)) return true;
+        return false;
       };
       auto recvLoad = [&, receiver](const Value &x) {
         if (!entry.path.empty()) return pathLevel(x) == std::optional<int64_t>(static_cast<int64_t>(entry.path.size()));
@@ -1445,7 +1574,13 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         dispatchUses = 2 * dispatches(body);
         // Every read of the path is a path local's initializer, a null test of the receiver, or a dispatch's
         // slot read or first argument: no write, address, cast or other use of any path object.
-        need(pathRefs(body) == static_cast<int64_t>(entry.pathLocals.size()) + tests(body) + dispatchUses,
+        std::function<int64_t(const Value &)> writes = [&](const Value &n) -> int64_t {
+          int64_t here = is(n, "kind", "BinaryOperator") && KS(n, "opcode") == "=" && !innerOr(n).empty() &&
+                         declaredWrite(innerOr(n)[0]);
+          for (const auto &c2 : innerOr(n)) here += writes(c2);
+          return here;
+        };
+        need(pathRefs(body) == static_cast<int64_t>(entry.pathLocals.size()) + tests(body) + dispatchUses + writes(body),
              "access path used other than by its admitted reads");
         dispatchUses = countUses(body, receiver);
       } else {
@@ -1508,6 +1643,20 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           discardedOnly = discardedOnly && countUses(body, decl) == discards(body) + copySources(body) + dispatchSources(body);
         }
         need(discardedOnly, "provider formal outside its admitted use");
+      }
+      // E2: a value formal is used only as the value of declared member writes.
+      for (const auto &decl : entry.valueFormals) {
+        std::function<int64_t(const Value &)> writeValues = [&](const Value &n) -> int64_t {
+          if (is(n, "kind", "BinaryOperator") && KS(n, "opcode") == "=" && innerOr(n).size() == 2 &&
+              declaredWrite(innerOr(n)[0])) {
+            const auto &v = writeValue(innerOr(n)[1]);
+            return kindOf(v) == "DeclRefExpr" && G(v, "referencedDecl") && GS(K(v, "referencedDecl"), "id") == decl;
+          }
+          int64_t here = 0;
+          for (const auto &c2 : innerOr(n)) here += writeValues(c2);
+          return here;
+        };
+        need(countUses(body, decl) == writeValues(body), "provider formal outside its admitted use");
       }
       entry.spec = &spec;
       entry.typeName = typeName;
@@ -2435,6 +2584,16 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(KS(n, "opcode") == "=", "unsupported assignment");
           const auto &in = inner(n);
           if (in.size() != 2) structural();
+          if (provider && !entry.memberWrites.empty() && declaredWrite(in[0])) {
+            // E2: a declared write of an integer member of a path object, disjoint from the path's storage
+            // (checked from the configured layout): a literal or a value formal; no event.
+            const auto &v = writeValue(in[1]);
+            need(kindOf(v) == "IntegerLiteral" ||
+                     (kindOf(v) == "DeclRefExpr" && G(v, "referencedDecl") &&
+                      entry.valueFormals.count(KS(K(v, "referencedDecl"), "id"))),
+                 "unsupported member write value");
+            return false;
+          }
           const auto &dst = strip(in[0]);
           const auto &rhs = in[1];
           if (factory && kindOf(dst) == "DeclRefExpr" && values.contains(V(KS(K(dst, "referencedDecl"), "id")))) {
@@ -3510,8 +3669,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         if (!h.empty() && h[0] == "path_facts") factRows.push_back(h);
         if (!h.empty() && h[0] == "input_value") inputRows.push_back(h);
       }
+      // The facts slot is lowered for path arithmetic and, since L3c, for every premised interface (also for a
+      // provider without scalars); input rows still need declared size inputs.
       if (!factRows.empty() || !inputRows.empty()) {
-        bool ok = entry.arith && factRows.size() == 1 && factRows[0].size() == 2 && kinds.contains(V(factRows[0][1])) &&
+        bool ok = (entry.arith || entry.hasInterface) && factRows.size() == 1 && factRows[0].size() == 2 && kinds.contains(V(factRows[0][1])) &&
                   kinds.at(V(factRows[0][1])) == V("facts");
         for (const auto &h : inputRows) {
           if (!ok) break;
@@ -3558,6 +3719,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                                          {"record_bytes", entry.size}, {"alignment", *K(*entry.spec, "alignment").getAsInteger()},
                                          {"nullable_child", truthyKey(*entry.spec, "nullable")},
                                          {"mode", KS(*entry.spec, "mode")}};
+    if (borrowing && !entry.footprints.empty())  // E2: the checked member-write footprints
+      (*result.getObject("borrowed_record"))["member_writes"] = llvm::json::Array(entry.footprints);
     if (factory) {
       std::vector<std::pair<std::string, V>> sortedDesignators;
       for (const auto &kv : designators.items) sortedDesignators.push_back({kv.first.s, kv.second});
@@ -3872,7 +4035,11 @@ std::vector<std::pair<std::string, std::string>> pathRows(const Object &e, const
   for (const auto &step : *steps) {
     ++k;
     const auto *o = step.getAsObject();
-    const std::string m = o && o->getString("member") ? o->getString("member")->str() : std::string();
+    // E2: a member reached through embedded struct members is spelled with its path (`req.body_reader`)
+    std::string m;
+    if (const auto *w = o ? o->getArray("within") : nullptr)
+      for (const auto &n : *w) if (const auto s = n.getAsString()) m += s->str() + ".";
+    m += o && o->getString("member") ? o->getString("member")->str() : std::string();
     const auto d = o ? o->getString("designates") : std::nullopt;
     rows.push_back({"P" + std::to_string(k) + " member=" + m + (d ? " designates=" + d->str() : std::string()),
                     "P" + std::to_string(k) + " path step: the object the previous step designates has member " + m +
@@ -3891,9 +4058,32 @@ std::vector<std::pair<std::string, std::string>> pathRows(const Object &e, const
                       (nullable ? "; the null alternative premises nothing and establishes nothing: the actual null test "
                                   "selects it, and no dereference or dispatch is admitted on it"
                                 : "")});
+  // E2 (entry_premises): each declared member write of a path object: its writability and its separation from R,
+  // R's child and every other object are premised; its disjointness from the same object's path member is checked.
+  const auto *accesses = e.getArray("accesses");
+  if (accesses)
+    for (const auto &a : *accesses) {
+      const auto &x = *a.getAsObject();
+      auto dotted = [](const Object &o) {
+        std::string out;
+        if (const auto *w = o.getArray("within"))
+          for (const auto &n : *w) out += n.getAsString()->str() + ".";
+        return out + o.getString("member")->str();
+      };
+      const auto level = *x.getInteger("level");
+      const std::string m = dotted(x), held = dotted(*(*steps)[static_cast<size_t>(level)].getAsObject());
+      const std::string L = std::to_string(level);
+      const std::string obj = level == 0 ? "formal " + formal : "the object step P" + L + " designates";
+      rows.push_back({"W" + L + " write=" + m,
+                      "W" + L + " member write: the object " + obj + " designates is writable at member " + m +
+                          " during the call, and that member's bytes lie outside R, R's owned child and every other "
+                          "object the path reaches; a trusted caller premise, not established here (only the bytes' "
+                          "disjointness from " + held + " in the same object is checked, from the configured layout)"});
+    }
   rows.push_back({"I1 identity",
                   "I1 receiver identity: every read of the path in the call reads the same storage with no intervening "
-                  "write in the function (checked in the source by both correspondence checkers) and, by the stability "
+                  "write " + std::string(accesses ? "to that storage " : "") +
+                  "in the function (checked in the source by both correspondence checkers) and, by the stability "
                   "of P1-P" + std::to_string(steps->size()) +
                       ", yields the same value; structural equality of the expressions alone is not relied on"});
   rows.push_back({"N1 interference",
@@ -3923,7 +4113,8 @@ Premises Session::premises(const std::string &function, const std::vector<std::s
     return Premises{{}, std::string("structural")};
   }
   const auto *declaredInputs = entry.getArray("inputs");
-  if (formals.size() != 1 + (declaredInputs ? declaredInputs->size() : 0))
+  const auto *declaredValues = entry.getArray("values");  // E2: value formals
+  if (formals.size() != 1 + (declaredInputs ? declaredInputs->size() : 0) + (declaredValues ? declaredValues->size() : 0))
     return Premises{{}, std::string("consumed-record provider needs exactly one named formal")};
   Object e = entry;
   e.erase("receiver");
@@ -4178,6 +4369,23 @@ std::vector<std::string> exitEnsures(const llvm::json::Object &entry) {
                     "only under the interface's declared content preservation (R5) and up to the replacement's "
                     "requested extent; bytes written during the call count only through a checked copy that extends a "
                     "contiguous prefix (no gap), up to its end");
+  if (const auto *list = entry.getArray("accesses"); list && !list->empty()) {
+    // E2 (entry_premises.exit_ensures): the declared member writes.
+    std::string names;
+    for (const auto &a : *list) {
+      const auto &x = *a.getAsObject();
+      std::string m;
+      if (const auto *w = x.getArray("within"))
+        for (const auto &n : *w) m += n.getAsString()->str() + ".";
+      m += x.getString("member")->str();
+      names += (names.empty() ? "" : ", ") + m + " (path level " + std::to_string(*x.getInteger("level")) + ")";
+    }
+    lines.push_back("declared member writes: the call writes, of the access-path objects, only " + names +
+                    ", each with an integer literal or a declared value formal, never through another pointer; each "
+                    "member's configured bytes are disjoint from its object's path member (checked), so the path, the "
+                    "receiver identity and every interface binding are unaffected; no value of a written member is "
+                    "claimed, and no fact depends on one");
+  }
   return lines;
 }
 

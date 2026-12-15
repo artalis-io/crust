@@ -65,13 +65,42 @@ def entry_scalars_valid(entry):
         steps = path.get("steps") if isinstance(path, dict) else None
         if not (isinstance(path, dict) and set(path) == {"steps", "nullable"} and isinstance(path["nullable"], bool)
                 and isinstance(steps, list) and 1 <= len(steps) <= 8 and all(
-                    isinstance(x, dict) and set(x) - {"designates"} == {"member"} and isinstance(x["member"], str) and
-                    re.fullmatch(r"[A-Za-z_]\w*", x["member"]) and
+                    isinstance(x, dict) and set(x) - {"designates", "within"} == {"member"} and
+                    isinstance(x["member"], str) and re.fullmatch(r"[A-Za-z_]\w*", x["member"]) and
                     (("designates" not in x) or (isinstance(x["designates"], str) and
-                                                 re.fullmatch(r"[A-Za-z_]\w*", x["designates"])))
+                                                 re.fullmatch(r"[A-Za-z_]\w*", x["designates"]))) and
+                    (("within" not in x) or names_valid(x["within"]))
                     for x in steps) and "designates" not in steps[-1]):
             return False
+        # E2: declared member writes on path objects (`level` below the path's length), and value formals.
+        if "accesses" in entry:
+            accesses, seen = entry["accesses"], set()
+            if not (isinstance(accesses, list) and 1 <= len(accesses) <= 16):
+                return False
+            for x in accesses:
+                if not (isinstance(x, dict) and set(x) - {"within"} == {"level", "member", "access"} and
+                        type(x["level"]) is int and 0 <= x["level"] < len(steps) and isinstance(x["member"], str) and
+                        re.fullmatch(r"[A-Za-z_]\w*", x["member"]) and x["access"] == "write" and
+                        ("within" not in x or names_valid(x["within"]))):
+                    return False
+                key = (x["level"], tuple(x.get("within", [])), x["member"])
+                if key in seen:
+                    return False
+                seen.add(key)
+    elif "accesses" in entry:
+        return False
+    if "values" in entry:
+        values = entry["values"]
+        if not (isinstance(values, list) and values and "accesses" in entry and
+                all(type(v) is int and v >= 1 for v in values) and len(set(values)) == len(values)):
+            return False
     return True
+
+
+def names_valid(names):
+    # E2: one embedded struct member name (the configured `offsetof` designators admit one nesting level).
+    return (isinstance(names, list) and len(names) == 1 and
+            all(isinstance(n, str) and re.fullmatch(r"[A-Za-z_]\w*", n) for n in names))
 
 
 # M5: trusted caller premises a byte-source formal may declare, each separately: a readable region
@@ -103,7 +132,8 @@ def normalize(row):
         entry = row["entry"]
         names = ("container", "first_member", "descriptor", "owned", "extent")
         valid_entry = (isinstance(entry, dict) and
-                       set(entry) - {"scalars", "relations", "exit_relations", "initialized", "interface", "path"} ==
+                       set(entry) - {"scalars", "relations", "exit_relations", "initialized", "interface", "path",
+                                     "accesses", "values"} ==
                        {*names, "alignment", "nullable"} and
                        ("scalars" in entry or not {"relations", "exit_relations", "initialized"} & set(entry)) and
                        entry_scalars_valid(entry) and
