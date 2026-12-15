@@ -1,9 +1,14 @@
-# Proposal: M1 direct modular contract application — revision 2 (for review; not implemented)
+# Proposal: M1 direct modular contract application — revision 3 (final review; not implemented)
 
-- **Revision 1** is `0e82e79`.
-- **What changed.** Revision 2 answers the E1/E2 final-closure directive (§§2–9): the architecture approved in
-  principle, nested providers, exact definitions and theorems, path composition, transitive premises, M2 and M2′,
-  and targets.
+- **Earlier revisions:** revision 1 is `0e82e79`; revision 2 is `56f7072`.
+- **What changed in revision 3** (the M1 final design review):
+  - cycle identity is the configured function definition, independent of contract and receipt digests (§3.1);
+  - the depth, count and text limits are stated over the expanded dependency structure, with counting
+    conventions, and bound actual decoding and verification work (§3.2);
+  - the base case of the nested decoder is a leaf, which corrects revision 2's off-by-one (§2.4);
+  - premises are instantiated with their provenance and discharge reasons (§6);
+  - the inductive soundness argument is stated (§4.1);
+  - the fixture's nesting is genuine, with nested non-vacuity (§§8, 9).
 - **Scope.** Nothing here is implemented. No historical or L3 statement changes. The 571 previously audited axiom
   sets stay as they are.
 - **Line numbers** refer to `formal/lean/ResourceCFG.lean` at `841b782`.
@@ -134,9 +139,11 @@ There are 11 explicit `.dispatch` arms today, each mirrored.
 - **Nested.** A new depth-bounded decoder handles callees that themselves dispatch or call.
 
 ```lean
--- Limits (§3): depth ≤ 3 below the caller, ≤ 16 embedded graphs in total, ≤ 4 MiB of graph text.
+-- Depth convention (§3.2): the caller is at depth 0; a graph embedded in a depth-k graph is at depth k+1.
+-- decodeCallerAt d decodes a graph that may embed graphs down to d levels below it; at 0 it is a leaf:
+-- decodeFunctionGraph, which parses no `provider` block (a nested marker fails to parse, so it is refused).
 def decodeCallerAt : Nat → String → Option Program
-  | 0, source => decodeCaller source            -- depth exhausted: flat only (a nested marker then fails to parse)
+  | 0, source => decodeFunctionGraph source
   | d + 1, source => do
     let (callerLines, providers, directIds) ← splitEmbedded source   -- `provider ID [direct]` … `end_provider`, nested
     let p ← decodeFunctionGraph ("\n".intercalate callerLines)
@@ -148,39 +155,90 @@ def decodeCallerAt : Nat → String → Option Program
     guard (directIds.all fun i => (targets.map (·.1)).contains i)
     return {p with dispatchTargets := targets, directTargets := directIds}
 
+-- The complete nested text is the expanded dependency tree (a repeated dependency is embedded once per
+-- occurrence), so these bounds count every occurrence and every byte that is actually decoded.
 def decodeCallerNested (source : String) : Option Program := do
   guard (source.length ≤ 4 * 1024 * 1024 && embeddedCount source ≤ 16)
   decodeCallerAt 3 source
 
-theorem decodeCallerNested_flat {source p} (noNested : nestedMarkers source = false) :
+-- With no nested and no `direct` markers, nested decoding is the existing flat decoding.
+theorem decodeCallerNested_flat {source p} (noNested : nestedMarkers source = false)
+    (noDirect : directMarkers source = false) :
     decodeCallerNested source = some p ↔ (withinLimits source ∧ decodeCaller source = some p)
+
+-- One level down, for the induction (§4.1).
+theorem decodeCallerAt_target {d : Nat} {src : String} {p : Program} {pr : Nat} {S : DispatchSummary}
+    (h : decodeCallerAt (d + 1) src = some p) (t : p.dispatchTargets.lookup pr = some S) :
+    ∃ src' P, decodeCallerAt d src' = some P ∧ P.entryRootNullable = false ∧ summaryOf P = some S
 ```
 
 `summaryOf` is unchanged. Applied to a decoded callee that carries targets, it already steps through that callee's
 own dispatches and calls with *their* summaries, because `returnOutcomes` and `Returns` step through
 `frameTargets`. This is what makes nesting compositional.
 
-## 3. Nested providers: acyclicity, termination, limits, identity
+## 3. Nested providers: identity, acyclicity, limits, termination
 
-- **Termination.**
-  - `decodeCallerAt` recurses structurally on `d`.
-  - `summaryOf` is already total, with fuel `P.blocks.length + 1`.
-  - The nested provider text is a finite tree, so decoding is bounded by the text.
-- **Acyclicity (initial profile).** The provider dependency graph must be acyclic, by qualified identity
-  (function, linkage, unit SHA-256). This is checked in the binding layer, which owns identities, before any
-  decoding:
-  - **direct recursion** (`f` calls `f`) is refused;
-  - **mutual recursion** (a qualified identity on its own ancestor chain) is refused;
-  - an identity may appear in **several branches** (a DAG). Each occurrence is verified and pinned identically;
-  - there is no recursive verification, no recursive contract and no fixed point.
-- **Limits:**
-  - dependency depth ≤ 3 below the caller;
-  - ≤ 16 embedded graphs in total, counted with multiplicity;
-  - ≤ 4 MiB of graph text;
-  - and the existing per-function work limits.
+### 3.1 Dependency identity and cycles
 
-  Exceeding any limit refuses (`CR008`, "dependency limit"). The limits are configuration constants recorded in
-  each receipt.
+**Two identities, kept apart:**
+- **The definition identity** is what cycle detection compares: `(unit content SHA-256, function name, linkage)`.
+  - It names the underlying function definition in its translation unit.
+  - It deliberately excludes the configuration, the effective contract digest, the verified graph digest and any
+    receipt digest.
+  - So re-pinning the same function under another contract, graph, receipt or configuration cannot make a cycle
+    look acyclic.
+  - Excluding the configuration is the conservative choice: the same source function under two configurations is
+    still a cycle.
+- **The binding identity** is what each edge pins: the L3c pin (function, linkage, unit SHA-256, verified graph
+  SHA-256, effective contract SHA-256) plus the configuration identity checked by the L3c binding.
+  - It is checked independently at every edge and is never used to decide acyclicity.
+
+**Cycle rejection.** Each route computes, before any decoding or provider verification, the chain of definition
+identities from the caller down to each dependency occurrence. It refuses (`CR008`, "dependency cycle") when:
+- **direct recursion:** a direct callee's definition identity equals its caller's;
+- **mutual recursion:** any occurrence's definition identity appears among its ancestors.
+
+**Not a cycle.** The same definition reached through two branches (a DAG) is not a cycle. It is expanded once per
+occurrence (§3.2), and every occurrence must bind to the same pins.
+
+**Not introduced:** no recursive verification, recursive contract, fixed point or verification cache.
+
+### 3.2 Limits, counting conventions and work bounds
+
+**Conventions:**
+- **Depth.** The caller under verification is depth 0. A graph embedded in a depth-*k* graph, whether a dispatch
+  provider or a direct callee, is at depth *k*+1. A leaf is any graph that embeds nothing.
+  - In the target chain, f is at 0, h at 1, g at 2 and `feed_impl` at 3: exactly at the limit.
+- **Occurrences, not identities.** The dependency structure is expanded into a tree. A definition reached by *m*
+  paths is embedded, decoded, summarized and verified *m* times. Every bound counts occurrences.
+- **Embedded graphs** are all graphs at depth ≥ 1 in the expanded tree.
+- **Graph text** is the complete nested kernel-graph text of the caller, including every embedded block.
+
+**Limits** (configuration constants, recorded in each receipt; exceeding any refuses with "dependency limit"):
+
+| Limit | Value | Bounds |
+|---|---|---|
+| Depth | ≤ 3 | decoding recursion (`decodeCallerAt 3`) and verification recursion |
+| Embedded graphs | ≤ 16 occurrences | the number of `decodeFunctionGraph` and `summaryOf` evaluations in the model, and of provider verifications in each route: at most 16 + 1 for the caller |
+| Graph text | ≤ 4 MiB | the bytes decoded and parsed |
+| Per graph | the existing limits | each function's own verification and summary work (`summaryOf` fuel, path and paths-explored limits) |
+
+**Total work** is therefore at most 17 bounded single-function verifications and summaries per caller.
+
+**Order of checks.** The routes check the count and depth limits on the expanded identity tree *before* verifying
+any dependency, so a structure over the limit costs no verification.
+
+### 3.3 Termination
+
+- **Decoding.** `decodeCallerAt` recurses structurally on its depth argument.
+- **Summaries.** `summaryOf` is total, with fuel `P.blocks.length + 1` over finitely many entry starts.
+- **Routes.** Their recursion follows the expanded tree, bounded by depth 3 and 16 occurrences, and they compute
+  identities before recursing.
+
+There is no unbounded recursion anywhere.
+
+### 3.4 Exact identities and conservative refusal
+
 - **Exact identities.**
   - A pin is the L3c pin: function, linkage, unit SHA-256, verified graph SHA-256 and effective contract SHA-256.
   - The effective contract of a callee that itself pins providers *contains those pins*, so the caller's pin
@@ -264,8 +322,7 @@ theorem application_summary_sound
 5. Nesting:
    - `decodeCallerAt` totality and its limits;
    - `decodeCallerNested_flat`;
-   - a nested `decodeCaller_target` (`∃ src P d, decodeCallerAt d src = some P ∧ P.entryRootNullable = false ∧
-     summaryOf P = some S`);
+   - `decodeCallerAt_target` (§2.4);
    - well-formedness of decoded programs that carry targets (`entryComposes`, and the `decodeFunctionGraph_wf`
      analogue);
    - `dispatch_closed_nested_sound` and `call_closed_nested_sound`.
@@ -273,9 +330,62 @@ theorem application_summary_sound
 
 **Not new:** the class, store, history, facts and range lemmas. They are reused verbatim.
 
-**The meaning of nested soundness.** A nested callee's `Returns` steps through its own dependencies' summaries,
-each sound by the same theorem one level down. Soundness of the whole tree is that theorem applied at each level.
-There is no new semantic argument, only the decoding and well-formedness obligations above.
+### 4.1 The inductive soundness argument over admitted acyclic dependencies
+
+**Setting.** The model's semantics of a program `P` is its `Returns` relation. `Returns` steps through
+`frameTargets`, so it applies each of `P`'s own dispatches and calls through the summaries in `P.dispatchTargets`.
+The claim at every level is the existing modular one:
+- a target's summary covers every normal return of that target's own `Returns`, from every entry start;
+- every admitted application of the summary, by `.dispatch` or by `.call`, yields the per-class successors stated
+  in the conclusion.
+
+**Statement, by induction on the decoding depth `d`:**
+
+```lean
+-- the nested counterpart of dispatch_closed_sound / call_closed_sound: for every d, with the caller decoded at
+-- depth d+1, the target's summary is summaryOf of a program decoded at depth d, and the conclusion is the
+-- existing one verbatim
+theorem call_closed_nested_sound {d : Nat}
+    {source : String} {p : Program} {q : ExecutionPoint} {b : Block} {F : BlockValues}
+    {recv pr : Nat} {argList : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat}
+    {out : List Fact} {S : DispatchSummary} {fs : Slot} {rows : List GraphArithmetic.Row} {envc : Nat → Int}
+    (dec : decodeCallerAt (d + 1) source = some p) (reach : Reached p q) (hb : p.blocks[q.pc]? = some b)
+    (hF : evaluateEffects p q b.ops = some F)
+    (step : frameTargets p F (.call recv pr argList cur fr test yes no) = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc) (rangesC : GraphArithmetic.Holds (rangeRows p F.store) envc) :
+    ∃ src P, decodeCallerAt d src = some P ∧ summaryOf P = some S ∧
+      ⟨the remainder of dispatch_closed_sound's conclusion, verbatim⟩
+-- dispatch_closed_nested_sound: the same with `.dispatch slot recv pr …`
+```
+
+**Proof structure.**
+- **Base case, `d = 0`.** The target was decoded by `decodeFunctionGraph`, a leaf. With
+  `decodeCallerNested_flat`, this is the flat setting of the existing `dispatch_closed_sound` and the new
+  `call_closed_sound`, whose statements are unchanged.
+- **Step, `d + 1`.** `decodeCallerAt_target` gives the target as `summaryOf P` with `P` decoded at depth `d`.
+  - The step's conclusion is `application_summary_sound`, reached through `dispatchAdmitted_eq` or `callAdmitted`.
+    It needs only `summaryOf P = some S`, `Returns`, and the well-formedness of `P`.
+  - `P`'s own `Returns` already applies `P`'s targets through their summaries. Those targets are decoded at depth
+    `d − 1`, and their soundness is the induction hypothesis at their own call and dispatch sites in `P`.
+- **What the induction needs.**
+  - well-formedness of decoded programs carrying targets: `entryComposes` and the `decodeFunctionGraph_wf`
+    analogue;
+  - `decodeCallerAt_target`.
+
+  No new semantic argument: each level is an instance of the one application theorem.
+- **Why acyclicity is needed.** The induction is on `d`, which is finite by construction. The definition-identity
+  check of §3.1 additionally refuses structures that would represent recursion, so no level's summary depends on
+  itself through a chain the model cannot see.
+- **What is not proved.** No theorem relates the model's summary semantics to a concrete C execution beyond what
+  L3 already states. M1 adds no claim of that kind.
+
+**Direct-call resolution and the common soundness.** `callAdmitted` unfolds to `directResolves p pr` and
+`applicationAdmitted …`, with the summary `S` the one at `p.dispatchTargets.lookup pr`. `directResolves`
+contributes only that `pr` is a qualified direct target; its qualification (the pins and the definition identity)
+is enforced by the routes and the checkers before decoding. Every soundness conclusion comes from
+`applicationAdmitted` and `summaryOf`, exactly as for dispatch.
 
 ## 5. Access-path composition
 
@@ -294,12 +404,31 @@ discharged as follows:
 
 **Out of scope:** no alias analysis, no container-of, and no identity inferred from two different paths.
 
-## 6. Transitive trusted premises
+## 6. Transitive trusted premises: instantiation, provenance, disposition
 
-Every premise of a direct callee (and, recursively, of its dependencies) ends up in exactly one place: **discharged**
-(model or checker, with the reason recorded), or **propagated** verbatim into the caller's premise list. Both
-checkers compute the callee's premise keys from its pinned normalized contract with the shared renderer
-(`entry_premises` / `pathRows`). They refuse if any key is unaccounted for, or of an unknown class.
+Every premise of a direct callee, and recursively of its dependencies, ends up in exactly one place:
+- **discharged** mechanically, with its reason recorded; or
+- **propagated**, instantiated, into the caller's premise list.
+
+Both checkers compute the callee's premise rows from its pinned normalized contract with the shared renderer
+(`entry_premises` / `pathRows`), independently of each other. They refuse if any row is unaccounted for, or of an
+unknown class.
+
+**Instantiation.** Each callee row is instantiated against the actual call before it is discharged or propagated:
+- **formals:** each callee formal is replaced by the caller's actual argument;
+  - the receiver-path formal becomes the caller's path expression at level *k*, e.g. `c` → `req->_server_ctx`;
+  - a value formal becomes the caller's literal or value formal;
+  - a byte-source or size formal becomes the caller's own formal of that kind;
+- **levels:** the callee's P*j*, W*j* and C*j* are renumbered to the caller's levels *k*+*j*;
+- **resources:** the callee's R (its entry record) is the caller's R. This is the application's receiver identity
+  (`e.root == recv` in `applicationAdmitted`), not an inference.
+
+**Each propagated row carries both forms:**
+- its **instantiated meaning** at the caller, e.g. "the object `c` designates is writable at member `cut`";
+- its **original provenance**: the callee, its pins, its original key, and the call site. For example:
+  `W0 write=cut [from g W0 write=cut, call at f.c:12, g unit 5e…, contract 9a…]`.
+
+Nested propagation appends to the chain (`[from g … via h …]`), so the full provenance remains visible at the top.
 
 | Callee premise class | Disposition at the call site | Recorded as |
 |---|---|---|
@@ -314,12 +443,23 @@ checkers compute the callee's premise keys from its pinned normalized contract w
 | M5 byte-source premises (region, disjoint, unshared) | the argument must be the caller's own byte-source formal with the same premises; **propagated** | the caller's source rows |
 | Conditional path premises (M2′, when implemented) | propagated | annotated |
 
+**Discharge reasons.** Every mechanically discharged row is recorded in the receipt with its reason and site. The
+reasons are a fixed vocabulary:
+- `admission: entryMatchesEntry`, `admission: closureAt`, `admission: interfaceClosure`, `admission: permissionOk`;
+- `composition: P<k+j>`;
+- `identity: caller I1`;
+- `subsumed: caller N1`, `subsumed: caller T1`.
+
+**W and C rows remain trusted unless separately discharged.** No M1 mechanism discharges a W or C row:
+- W is propagated, and the caller's own footprint check re-applies to it in the caller's layout;
+- C is propagated and labelled imported at every depth.
+
 **What this prevents:**
 - **Concealment.** A callee premise missing from the caller's evidence refuses.
-- **Promotion.** A propagated row keeps its class and its `[from …]` provenance chain. A C row is never rendered as
+- **Promotion.** A propagated row keeps its class and its provenance chain. A C row is never rendered as
   established, at any depth.
-- **Unbound identity.** The caller's receipt binds the whole dependency tree (§3): each node's pins, and its
-  premise set as rendered from its pinned contract.
+- **Unbound identity.** The caller's receipt binds the whole dependency tree (§3.4): each node's pins and
+  definition identity, and its premise set as rendered from its pinned contract.
 
 ## 7. M2 and M2′
 
@@ -365,8 +505,8 @@ static int g(SConn *c, const char *at, size_t len) {
     if (c->req.reader) { if (c->req.reader->feed(c->req.reader, at, len) < 0) return -1; }
     return 0;
 }
-/* level 1: a verified caller of g; one more declared write */
-static int h(SConn *c, const char *at, size_t len) { c->owed = 2; return g(c, at, len); }
+/* level 1: a verified caller of g; one more declared write; g's result tested against a literal */
+static int h(SConn *c, const char *at, size_t len) { c->owed = 2; if (g(c, at, len) < 0) return -1; return 0; }
 /* the caller under test: applies h's summary, which embeds g's, which embeds feed_impl's */
 int f(SConn *c, const char *at, size_t len) { if (h(c, at, len) < 0) return -1; return 0; }
 ```
@@ -380,7 +520,27 @@ It exercises:
 - E1 through `feed_impl`'s summary;
 - the result test of a call.
 
-The controls are in §9.
+The fixture uses a fixture-local `SConn` variant with an added `int owed` member. A call's result may only be
+discarded or tested against a literal (the existing two-way `test` form). Returning a call's result directly, which
+would need value-by-value routing, is not proposed.
+
+**Required: genuine nested application, not flattened execution.** The qualification must establish each of these,
+and refuses otherwise:
+1. **h and g are verified as functions in their own right.** Each has its own receipt and graph, verified separately
+   (`crust verify --function h` and `--function g`), and each is pinned by its caller.
+2. **f's lowered graph contains no operation of h, g or `feed_impl`.** It contains exactly one `call` to h's pinned
+   id, and an embedded `provider H direct` block whose graph is byte-identical to h's own verified graph. That
+   graph in turn contains exactly one `call` to g and an embedded g block, which contains one `dispatch` to
+   `feed_impl` and `feed_impl`'s embedded block. The harness checks this structure.
+3. **f's outcome follows the summaries, not the callee bodies:**
+   - a variant g′ whose summary has an additional class (one more literal return) changes the classes applied at
+     h's call site, and then at f's;
+   - substituting g′'s graph under g's pin refuses at h's binding;
+   - substituting it under a correct new pin re-qualifies h, and changes f's receipt.
+4. **The dependency tree in f's receipt** lists f (0), h (1), g (2) and `feed_impl` (3), each with its pins and
+   definition identity.
+5. **The propagated premises appear in f's receipt with provenance.** `W0 write=cut [from g via h]`,
+   `W0 write=owed [from h]` and `C0 import=sconn_resumed [imported by g via h]`, each instantiated at f.
 
 **S1** needs M1, M2′ and M4, as accepted.
 
@@ -412,9 +572,15 @@ Recommended after M1 and the synthetic target, as its own increment.
 - **Dependencies:**
   - direct recursion;
   - mutual recursion (f → g → f);
-  - depth 4;
-  - 17 embedded graphs;
-  - text over the limit.
+  - **cycle evasion attempts**, each still refused as a cycle (§3.1):
+    - the same definition re-pinned under another effective contract;
+    - the same definition under another verified-graph pin;
+    - the same definition under another configuration;
+  - depth 4 (one level beyond `feed_impl`);
+  - 17 embedded graphs, reached by **repetition**: a DAG in which one definition is reached by enough paths that
+    its occurrences, not its identities, exceed 16;
+  - text over 4 MiB;
+  - a limit exceeded with no provider verification performed: the route's recorded verification count must be 0.
 - **Paths:**
   - an argument that is not a path read;
   - an argument at the wrong level;
@@ -435,15 +601,34 @@ Recommended after M1 and the synthetic target, as its own increment.
 - a nested provider block removed or duplicated;
 - `direct` dropped from a provider header.
 
+**Independent correspondence (as check 115 does for E2).** Both checkers run without the lowering, on each caller's
+accepted graph, with source variants that preserve line numbers. Every case must be accepted or refused as listed
+below, with identical traces:
+- **accepted:** f, h and g, each against its own graph;
+- **refused:**
+  - an extra direct call to h;
+  - a call of h removed;
+  - h replaced by a same-signature unpinned function;
+  - the call's argument re-expressed through an alias;
+  - the call moved into a different branch;
+  - the result test changed.
+
 **Non-vacuity:**
-- **Kernel-checked witnesses** (`L3Witness`, `decide` only):
-  - `callAdmitted` holds on a concrete program;
+- **Kernel-checked witnesses** (`L3Witness`, `decide` only, on program terms constructed directly rather than by
+  parsing text):
+  - `callAdmitted` holds on a concrete caller with a direct target;
   - `call_summary_sound`'s hypotheses are all discharged, for a retained, a replaced and a null class;
-  - `decodeCallerAt 2` of a concrete two-level text yields a summary whose classes are those of the composed
-    returns;
+  - **nested:** a concrete two-level structure. A depth-1 callee program `Pg` whose `dispatchTargets` hold a leaf
+    provider's summary, and whose returns therefore pass through that summary. Its `summaryOf Pg` is the target of
+    a `.call` in a depth-0 caller; `callAdmitted` holds there; and `call_summary_sound` applies with every
+    hypothesis discharged, so a nested direct application is exercised in the kernel;
   - `dispatchAdmitted_eq` evaluated on the existing witnesses `wP`, `wS`.
-- **Evaluated evidence** (`NonVacuity.lean`): the synthetic target's nested returns, every class covered, all
-  internal hypotheses holding.
+- **Evaluated evidence** (`NonVacuity.lean`, interpreter): on the actual decoded synthetic chain
+  (`decodeCallerNested` of f's nested kernel-graph text):
+  - h's and g's summaries;
+  - every class of f's call site applied;
+  - all internal hypotheses holding;
+  - each class covered by a nested return through g's summary.
 - **Axiom audit:** new theorems use `propext` and `Quot.sound` only; previously audited axiom sets are unchanged.
 
 ## 10. Native implementation boundaries
@@ -459,18 +644,27 @@ Recommended after M1 and the synthetic target, as its own increment.
   - a `CallExpr` whose direct callee (canonical `FunctionDecl`) is a pinned direct target is lowered to `call`;
   - its first argument must be a path read at a declared level whose remaining path equals the callee's;
   - its further arguments are the callee's inputs, by the existing argument rules;
-  - its result may be discarded, tested against a literal, or returned as a literal outcome;
+  - its result may be discarded or tested against a literal (the existing two-way `test`), nothing else;
   - anything else is refused. There is no inlining and no `callLocal` fallback.
-- **Both correspondence checkers (`allocator_correspondence.py`, `correspondence.cpp`):**
+- **Both correspondence checkers (`allocator_correspondence.py`, `correspondence.cpp`):** each independently, from
+  its own parse, without the lowering:
   - a source `call` event paired with the graph's `call`, as the `dispatch` event is today;
-  - the direct binding (pins, callee identity, canonical type);
-  - suffix composition (§5) and premise accounting (§6);
-  - trace identity;
+  - the direct binding: pins, the callee's canonical declaration, its canonical type against the call's;
+  - suffix composition (§5): members, `within`, designations, nullability, the argument as a path read at level *k*;
+  - premise instantiation and disposition (§6): the instantiated row set, each row's provenance, and the discharge
+    reasons, compared with the route's premise list;
+  - path-use accounting extended to call arguments;
+  - trace identity between the two checkers;
   - the new contract key `calls: [{"function", "id", "argument", pins…}]` in both normalizers.
-- **Route (`native_route.cpp`, `check.py`):**
-  - recursive provider verification over the dependency tree, with the identity chain, acyclicity and limits;
-  - nested kernel-graph embedding;
-  - the receipt's `dependencies` tree.
+- **Route (`native_route.cpp`, `check.py`):** each independently:
+  - computes the expanded dependency tree of definition identities (§3.1);
+  - checks acyclicity and the depth and count limits *before* any provider verification (§3.2);
+  - verifies each occurrence in its own unit, with no cache;
+  - embeds the nested kernel graphs;
+  - writes the receipt's `dependencies` tree (definition identity and pins per node, the parent edge, depth) and the
+    limits applied.
+- **Lean decoder:** `decodeCallerNested` enforces the same limits and depth convention on the text it receives, so
+  a route that passed an over-limit structure would still be refused by the model.
 
 ## 11. Implementation increments (each qualified before the next)
 
@@ -489,10 +683,12 @@ Recommended after M1 and the synthetic target, as its own increment.
    - Path composition and premise accounting.
    - Synthetic suite and corruption controls.
 4. **Nesting.**
-   - `decodeCallerAt` and `decodeCallerNested`, the limits and the acyclicity checks.
-   - The nested theorems.
+   - `decodeCallerAt`, `decodeCallerNested`, `decodeCallerNested_flat` and `decodeCallerAt_target`.
+   - The nested theorems (§4.1).
+   - Definition identity, cycle rejection, the occurrence-counted limits.
    - The kernel reader and route recursion.
-   - The two-level synthetic target (§8) and its controls; nested non-vacuity.
+   - The two-level synthetic target with its genuineness checks (§8), controls and independent correspondence
+     (§9); nested non-vacuity.
 5. **Qualification.** The focused set, then one complete release-tier run, then hosted Linux.
 
 M2, M2′, M4 and S1 are separate and need separate authorization.
