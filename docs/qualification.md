@@ -550,6 +550,28 @@ above read "8 of 19" buffer-reader obligations discharged, which predated
 M5's D1–D6. It now reads 14 of 19. The historical milestone records below it
 are unchanged. L1 changes no obligation's status.
 
+## Production inventory after completion and error dispatch (2026-12-15)
+
+[production/l3-completion-results.md](production/l3-completion-results.md). This records the milestone's sites;
+the obligation counts are unchanged.
+
+| Kind | Count |
+|---|---|
+| **Conditionally verified production dispatch sites** | **3**: `on_body` (http1_parser_llhttp.c:157–167, L3d), `conn_body_error` (http_connection.c:553–557, S4) and `conn_body_complete` (:597–611, S2), at Keel `ee63966`. Each is verified by both routes under explicit premises: access paths (P), identity (I1), non-interference (N1), temporal authority (T1), permission (E3), interface and provenance (E11, E12), member-write writability and separation (W0, S4 and S2), and S2's imported read-only contract C0 for `kl_http_conn_resumed_this_iteration`, which is trusted and whose implementation is not verified |
+| Buffer-reader obligations discharged | **14 of 19** (unchanged). F1 and F7 are partial (F7: three sites under premises; not promoted); C1–C3 are open |
+| Verified buffer-reader providers | **5** (unchanged) |
+| Source-bound contract-closure edges (L1) | **9** (unchanged) |
+| Inductive contract closures (L1) | **1** (unchanged) |
+| Complete production lifecycles | **0** |
+
+**Not promoted.** No imported premise is promoted by this record: C0 stays a trusted premise, and the W0, P, N1 and
+T1 rows stay premises. S1 (`kl_http_request_body_complete`) is not verified (stopped; see the results document
+§7), and S3 and S5 are deferred.
+
+**Qualification.** One complete immutable release-tier run passed **114/114**, with artifacts and sources
+unchanged after qualification (`ci/evidence/l3-completion-2026-12-15/`). The new checks are
+`platform/production-keel-body-error` and `platform/production-keel-body-complete`.
+
 ## `native_verified` activation (2026-12-07)
 
 See [native-verified.md](native-verified.md).
