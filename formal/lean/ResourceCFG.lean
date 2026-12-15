@@ -4567,8 +4567,10 @@ def dispatchAdmitted (p : Program) (f : BlockValues) (slot recv provider : Nat) 
         -- claims, fresh symbols, result handling, arguments
         claimsOk S object current fresh && freshOk p f fs current fresh && (test.isNone || !S.void) &&
         args.length == S.inputs.length &&
-        (S.inputs.zip args).all fun (x : (Nat × String) × Nat) => argumentOk p f S args rows x.1.1 x.1.2 x.2 &&
-        -- E1: the caller's store and history agree on its owned child (null exactly when no child lifetime is live)
+        (S.inputs.zip args).all (fun (x : (Nat × String) × Nat) => argumentOk p f S args rows x.1.1 x.1.2 x.2) &&
+        -- E1: the caller's store and history agree on its owned child (null exactly when no child lifetime is live),
+        -- whatever the number of inputs (a separate conjunct; formerly parsed inside the per-argument `fun`, so it
+        -- was not checked for a provider without inputs)
         (S.consumes || childNullIn p f.store == childNullAt p f.history)
       | none => false
     | _, _ => false
@@ -17546,7 +17548,7 @@ theorem dispatchAdmitted_layout {p : Program} {f : BlockValues} {slot recv pr ar
   split at ok
   case h_2 => cases ok
   simp only [Bool.and_eq_true] at ok
-  exact ⟨S, layout, hS, hl, ok.1.1.1.1.1.1.1.1.1.1.1.1.2⟩
+  exact ⟨S, layout, hS, hl, ok.1.1.1.1.1.1.1.1.1.1.1.1.1.2⟩
 
 /-- U2: at an admitted dispatch from a reachable caller state, the caller's and the provider's size widths agree. -/
 theorem dispatch_sizeBits {p P : Program} {S : DispatchSummary} {F : BlockValues} {slot recv pr args cur fr test}

@@ -52,6 +52,11 @@ def premised(text, slots=SLOTS):
 P = {"on_data": premised(graph(keel / "borrowed/ee63966dcffc/buf_on_data.receipt.json")),
      "complete": premised(graph(keel / "borrowed/ee63966dcffc/buf_on_complete.receipt.json")),
      "destroy": premised(graph(keel / "buf_destroy.receipt.json"))}
+# E1 admission correction: completion's verified graph with one `size` input (unused), so the child-state agreement
+# is exercised with zero (completion), one (this) and two (on_data) provider inputs.
+P["complete1"] = mutate(mutate(P["complete"], "receiver shared\n",
+                               "receiver shared\nprovider_input 1 size\npath_facts 4\ninput_value 1 5 6\n"),
+                        "slot 3 owner\n", "slot 3 owner\nslot 4 facts\nslot 5 extent\nslot 6 symbol\n")
 
 RECORD = "typed_record 0 72 8 64 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\ninterface_table 0 32\n"
 BORROWED = """crust-ir 1
@@ -148,6 +153,52 @@ def weak_provider():
     return "provider 0\n" + text + "\nend_provider\n" + providers(complete=1)
 
 
+# E1 admission correction: the child-state agreement (store null exactly when no child lifetime is live) is a
+# separate admission conjunct, enforced whatever the number of provider inputs. A borrowed exclusive caller with a
+# nullable child may release it through its member (store vacant, history retired) and then null the member; the
+# released-not-nulled state is the one reachable disagreement, and a dispatch there is refused.
+RELEASE = ("  shared 1 13 @10\n  load_descriptor 13 0 0 256 0 @10\n  end 13 @10\n  define_int 0 @10\n"
+           "  release_sized 3 0 member 0 3 ulong 64 448 1 3 @10\n")
+
+
+def after_release(dispatch, null):
+    """The nullable child tested; on its live branch released (and nulled when `null`); then the dispatch."""
+    if null:
+        return ("block 0\n  present 3 @9 1 2\nblock 1\n" + RELEASE + "  set_null 3 @10\n  edges 2\n"
+                "block 2\n  " + dispatch + " @11 3 3\nblock 3\n  return_int 0\n")
+    return ("block 0\n  present 3 @9 1 2\nblock 1\n" + RELEASE + "  " + dispatch + " @11 3 3\n"
+            "block 2\n  edges 3\nblock 3\n  return_int 0\n")
+
+
+def nullable_caller(body, provs=None):
+    return borrowed(body, child="nullable", extra="slot 13 loan\n", provs=provs).replace("entry_initialized 2\n", "", 1)
+
+
+ZERO, ONE, TWO = "dispatch 8 1 1 - - - none", "dispatch 8 1 1 v:5 - - none", "dispatch 0 1 0 s:1,v:5 7,8,9 10,11,12 lt:0"
+ONE_PROVS = providers(on_data=0, complete1=1)
+COMPLETE1_ONLY = "block 0\n  dispatch 8 1 1 v:5 - - none @11 1 1\nblock 1\n  return_int 0\n"
+E1_ADMISSION = [
+    ("E1 admission, zero inputs: a consistent live child", borrowed(COMPLETE_ONLY), "accepted", None),
+    ("E1 admission, zero inputs: consistent live and null child states", nullable_caller(COMPLETE_ONLY), "accepted",
+     "entry"),
+    ("E1 admission, zero inputs: the child released and nulled (consistent), then the dispatch",
+     nullable_caller(after_release(ZERO, True)), "accepted", None),
+    ("E1 admission, zero inputs: the child released, not nulled (store vacant, history retired): refused",
+     nullable_caller(after_release(ZERO, False)), "rejected", None),
+    ("E1 admission, one input: a consistent live child", borrowed(COMPLETE1_ONLY, provs=ONE_PROVS), "accepted", None),
+    ("E1 admission, one input: consistent live and null child states", nullable_caller(COMPLETE1_ONLY, ONE_PROVS),
+     "accepted", "entry"),
+    ("E1 admission, one input: the child released and nulled (consistent), then the dispatch",
+     nullable_caller(after_release(ONE, True), ONE_PROVS), "accepted", None),
+    ("E1 admission, one input: the child released, not nulled: refused",
+     nullable_caller(after_release(ONE, False), ONE_PROVS), "rejected", None),
+    ("E1 admission, two inputs: a consistent live child", borrowed(APPEND), "accepted", "classes"),
+    ("E1 admission, two inputs: the null child state refused by E5 (on_data premises a live child)",
+     nullable_caller(APPEND), "rejected", None),
+    ("E1 admission, two inputs: the child released, not nulled: refused",
+     nullable_caller(after_release(TWO, False)), "rejected", None),
+]
+
 # name, caller graph, expected verdict, check on the return states (None: none)
 CASES = [
     ("frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1)",
@@ -215,7 +266,7 @@ CASES = [
      borrowed(APPEND, provs="provider 0\n" + mutate(P["on_data"], "exit_relation le_if_positive 4 2 4\n", "").rstrip() +
               "\nend_provider\n"), "rejected", None),
     ("no provider embedded for the id", borrowed(APPEND, provs=providers(complete=1)), "rejected", None),
-]
+] + E1_ADMISSION
 
 
 def norm(lines):
@@ -281,6 +332,50 @@ with tempfile.TemporaryDirectory() as work:
         if not ok:
             print("     native:", (native.stdout + native.stderr).strip()[:200])
             failures.append(name)
-total = len(CASES) + len(P)
+    # E1 admission, direct control: the store/history disagreement in which the store says null while the child's
+    # lifetime is live is not reachable by an admitted graph (the member is nulled only when vacant; dispatches and
+    # resizes keep the two in step). It is constructed here from each caller's actual live entry state (the child's
+    # store binding set to null, its lifetime kept), and admission is evaluated by the Lean model's own definitions:
+    # every other condition holds (the receiver is ready, the provider's child premise is met), the agreement does
+    # not, and the dispatch is refused, with zero and with one provider input.
+    probe = work / "E1Admission.lean"
+    probe.write_text("""import ResourceCFG
+open CRust.ResourceCFG
+def probe (path : String) : IO Unit := do
+  let text ← IO.FS.readFile path
+  let some p := decodeCaller text | IO.println "decode failed"
+  let some b := p.blocks[0]? | IO.println "no block"
+  let some e := p.entryRecord | IO.println "no entry record"
+  let some c := e.child | IO.println "no child"
+  match b.term with
+  | .dispatch slot recv pr args cur fr test _ _ =>
+    let some S := p.dispatchTargets.lookup pr | IO.println "no target"
+    for q in entryStarts p do
+      match evaluateEffects p q b.ops with
+      | none => IO.println "effects failed"
+      | some F =>
+        if (F.history.live c.slot).isSome then
+          let F' := {F with store := F.store.set c.slot .null}
+          IO.println s!"inputs={S.inputs.length} consistent={dispatchAdmitted p F slot recv pr args cur fr test} \\
+ready={receiverReady p F'} child={closureChild p (dispatchStub S) F'} \\
+agree={childNullIn p F'.store == childNullAt p F'.history} \\
+inconsistent={dispatchAdmitted p F' slot recv pr args cur fr test}"
+  | _ => IO.println "not a dispatch"
+""")
+    direct = []
+    for name, text in (("zero inputs", nullable_caller(COMPLETE_ONLY)), ("one input", nullable_caller(COMPLETE1_ONLY, ONE_PROVS))):
+        path = work / ("direct-" + name.replace(" ", "-") + ".ir")
+        path.write_text(text)
+        run = work / ("Direct" + str(len(direct)) + ".lean")
+        run.write_text(probe.read_text() + f'#eval probe "{path}"\n')
+        out = subprocess.run([opts.lean, str(run)], cwd=work, env=env, capture_output=True, text=True, timeout=1800)
+        want = f"inputs={0 if name == 'zero inputs' else 1} consistent=true ready=true child=true agree=false inconsistent=false"
+        ok = out.stdout.strip() == want
+        print(f"{'ok  ' if ok else 'FAIL'} E1 admission, direct control ({name}): a null store with a live child lifetime "
+              f"refused by the agreement alone: {out.stdout.strip() or out.stderr.strip()[:200]}")
+        direct.append(ok)
+        if not ok:
+            failures.append("direct control, " + name)
+total = len(CASES) + len(P) + 2
 print(f"{total - len(failures)}/{total} dispatch cases")
 sys.exit(1 if failures else 0)

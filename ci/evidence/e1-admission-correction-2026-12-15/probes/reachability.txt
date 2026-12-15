@@ -1,0 +1,20 @@
+== reachability probes, uncorrected model (modules-e2)
+P5 nullable child, live branch: released, NOT nulled (store vacant, history retired), then completion | native rc 1 CR008 11 dispatch not admitted (3) (possible IR block path 0 1) | Lean rejected 
+P6 nullable child, live branch: released and nulled; both branches then completion (consistent) | native rc 0 native-invocation-checked | Lean accepted 
+P4 nullable child: release, null the member, then completion (consistent: null and retired) | native rc 1 CR001 10 3 has no live allocation lifetime to release (possible IR block path 0) | Lean rejected 
+P3a release the live child, no dispatch (control for the release) | native rc 2 CR900 10 operation outside an exclusive receiver's authority | Lean unsupported 
+P3 release the live child, then completion (zero inputs) | native rc 2 CR900 10 operation outside an exclusive receiver's authority | Lean unsupported 
+P3n the same, the child premised nullable | native rc 1 CR008 11 dispatch not admitted (3) (possible IR block path 0) | Lean rejected 
+P0 completion, consistent live child | native rc 0 native-invocation-checked | Lean accepted 
+P1 set_null on the live child, then completion (zero inputs) | native rc 1 CR002 10 3 null assignment requires a vacant owner slot (possible IR block path 0) | Lean rejected 
+P2 the same, the child premised nullable | native rc 1 CR002 10 3 null assignment requires a vacant owner slot (possible IR block path 0) | Lean rejected 
+== reachability probes, corrected model
+P5 nullable child, live branch: released, NOT nulled (store vacant, history retired), then completion | native rc 1 CR008 11 dispatch not admitted (3) (possible IR block path 0 1) | Lean rejected 
+P6 nullable child, live branch: released and nulled; both branches then completion (consistent) | native rc 0 native-invocation-checked | Lean accepted 
+P4 nullable child: release, null the member, then completion (consistent: null and retired) | native rc 1 CR001 10 3 has no live allocation lifetime to release (possible IR block path 0) | Lean rejected 
+P3a release the live child, no dispatch (control for the release) | native rc 2 CR900 10 operation outside an exclusive receiver's authority | Lean unsupported 
+P3 release the live child, then completion (zero inputs) | native rc 2 CR900 10 operation outside an exclusive receiver's authority | Lean unsupported 
+P3n the same, the child premised nullable | native rc 1 CR008 11 dispatch not admitted (3) (possible IR block path 0) | Lean rejected 
+P0 completion, consistent live child | native rc 0 native-invocation-checked | Lean accepted 
+P1 set_null on the live child, then completion (zero inputs) | native rc 1 CR002 10 3 null assignment requires a vacant owner slot (possible IR block path 0) | Lean rejected 
+P2 the same, the child premised nullable | native rc 1 CR002 10 3 null assignment requires a vacant owner slot (possible IR block path 0) | Lean rejected 

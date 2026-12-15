@@ -1,0 +1,167 @@
+ok   kernel witness w_replace_extent: [propext, Quot.sound]
+ok   kernel witness w_value: [propext]
+ok   kernel witness w_ranges_retained: [propext, Quot.sound]
+ok   kernel witness w_ranges_replaced: [propext, Quot.sound]
+ok   kernel witness w_ranges_null: [propext, Quot.sound]
+ok   kernel witness w_child_bindings: [propext]
+ok   kernel witness w_entry_live: [propext]
+ok   kernel witness w_entry_null: [propext]
+ok   kernel witness w_entry_keeps: [propext]
+ok   kernel witness w_e2_s4: [propext, Quot.sound]
+ok   kernel witness w_e2_overlap: 'CRust.ResourceCFG.L3Witness.w_e2_overlap' does not depend on any axioms
+on_body (production, Keel ee63966, kernel graph b5182f44): 1 reachable dispatch points; caller entryComposes=true
+  block 1 provider 0 (caller child live): admitted, 6 successors; summaryOf P = S: true; P well-formed: true; 52 provider returns
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    outcomes covered: [retained, replaced]
+on_body (production)
+  block 1 provider 0, replaced (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 11 symbols
+  block 1 provider 0, retained (some -1): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 9 symbols
+  block 1 provider 0, retained (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 8 symbols
+  block 1: classes [replaced (some 0), retained (some -1), retained (some 0)]; witnessed [replaced (some 0), retained (some -1), retained (some 0)]
+APPEND_COMPLETE (suite caller: on_data then complete): 5 reachable dispatch points; caller entryComposes=true
+  block 0 provider 0 (caller child live): admitted, 6 successors; summaryOf P = S: true; P well-formed: true; 52 provider returns
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    outcomes covered: [retained, replaced]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+APPEND_COMPLETE (suite)
+  block 0 provider 0, replaced (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 11 symbols
+  block 0 provider 0, retained (some -1): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 9 symbols
+  block 0 provider 0, retained (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 8 symbols
+  block 0: classes [replaced (some 0), retained (some -1), retained (some 0)]; witnessed [replaced (some 0), retained (some -1), retained (some 0)]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(8, 0), (7, 0), (6, 0), (11, 1), (10, 0), (9, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(8, 0), (7, 0), (6, 0), (9, 1), (11, 1), (10, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(7, 0), (6, 0), (10, 0), (8, 0), (9, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(7, 0), (6, 0), (9, 1), (10, 0), (8, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+E1 caller: a nullable child, dispatching completion from both child states: 2 reachable dispatch points; caller entryComposes=true
+  block 0 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 0 provider 1 (caller child null): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class null (value none, entry null): all internal hypotheses hold
+    outcomes covered: [null]
+E1 caller
+  block 0 provider 1, retained none: semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 0 symbols
+  block 0: classes [retained none]; witnessed [retained none]
+  block 0 provider 1, null none: semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 0 symbols
+  block 0: classes [null none]; witnessed [null none]
+110 provider returns evaluated; outcomes covered: ['null', 'replaced', 'retained']
+non-vacuity: kernel witnesses and evaluated evidence hold
+python3 -u tests/contracts/dispatch/nonvacuity/qualification.py --lean $LEAN   331.72s user 1.58s system 100% cpu 5:33.27 total
+rc 0

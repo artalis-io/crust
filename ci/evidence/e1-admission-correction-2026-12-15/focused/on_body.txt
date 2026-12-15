@@ -1,0 +1,28 @@
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_on_data, with its premised interface, is verified in its own unit
+ok   on_body, native route: native_verified
+ok   on_body, qualified route: verified_with_trust, Lean accepted
+ok   both routes: the same caller graph, the same kernel graph with the embedded provider: ["b5182f444a9cae178acb0a0bb73765d4f620d5d78247caf37738e27a006eecf7", "b5182f444a9cae178acb0a0bb73765d4f620d5d78247caf37738e27a006eecf7"]
+ok   both routes: the same cross-unit binding of buf_on_data (all nine checks, its contract pinned)
+ok   both routes: the same effective contract scope (caller and provider)
+ok   both routes: the same premises: []
+ok   premise row present: P0 path root
+ok   premise row present: P1 path step
+ok   premise row present: P2 path step
+ok   premise row present: P3 path step
+ok   premise row present: P4 receiver
+ok   premise row present: I1 receiver identity
+ok   premise row present: N1 non-interference
+ok   premise row present: T1 temporal authority
+ok   premise row present: E3 loan
+ok   premise row present: E11 interface
+ok   premise row present: E12 interface provenance
+ok   control, a pin for another function (buf_on_complete: another slot type): unsupported: ["Clang rejected production TU: error: CR851: contract declaration binding failed for on_body\n", "Clang rejected production TU: error: CR851: contract declaration binding failed for on_body\n1 error generated.\n"]
+ok   control, a shared loan: no permission for the exclusive provider: rejected: ["CR008 163 dispatch not admitted (4) (possible IR block path 0 1)", "CR008 163 dispatch not admitted (4) (possible IR block path 0 1)\n"]
+ok   control, an incorrect designation of p->data (KlHttpRequest): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http1_parser_llhttp.c:157:12: error: CR851: access path step", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http1_parser_llhttp.c:157:12: erro
+ok   control, a contract substitution: another effective contract pinned for the same unit and graph: unsupported: ["cross-TU binding of provider 0: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f", "cross-TU binding of provider 0: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8
+ok   control, a receipt substitution: the provider's graph pinned without its interface premise: unsupported: ["cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)", "cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336
+25/25 production dispatch checks
+python3 -u tests/ownership_adoption/keel_dispatch.py "${KA[@]}" --results   397.09s user 29.94s system 129% cpu 5:30.69 total
+rc 0

@@ -1,0 +1,3 @@
+DIFF on_body: native.dispatch_providers
+ok   conn_body_error: identical in every semantic field (status, graphs, kernel graph, premises, ensures, bindings, Lean verdict, controls, checks)
+ok   conn_body_complete: identical in every semantic field (status, graphs, kernel graph, premises, ensures, bindings, Lean verdict, controls, checks)

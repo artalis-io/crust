@@ -1,0 +1,24 @@
+--- /Users/mark/.claude/jobs/f96eef8d/tmp/e1fix/ResourceCFG.before-fix.lean	2026-12-15 22:19:22.745449105 +0100
++++ formal/lean/ResourceCFG.lean	2026-12-15 22:23:44.084753718 +0100
+@@ -4567,8 +4567,10 @@
+         -- claims, fresh symbols, result handling, arguments
+         claimsOk S object current fresh && freshOk p f fs current fresh && (test.isNone || !S.void) &&
+         args.length == S.inputs.length &&
+-        (S.inputs.zip args).all fun (x : (Nat × String) × Nat) => argumentOk p f S args rows x.1.1 x.1.2 x.2 &&
+-        -- E1: the caller's store and history agree on its owned child (null exactly when no child lifetime is live)
++        (S.inputs.zip args).all (fun (x : (Nat × String) × Nat) => argumentOk p f S args rows x.1.1 x.1.2 x.2) &&
++        -- E1: the caller's store and history agree on its owned child (null exactly when no child lifetime is live),
++        -- whatever the number of inputs (a separate conjunct; formerly parsed inside the per-argument `fun`, so it
++        -- was not checked for a provider without inputs)
+         (S.consumes || childNullIn p f.store == childNullAt p f.history)
+       | none => false
+     | _, _ => false
+@@ -17546,7 +17548,7 @@
+   split at ok
+   case h_2 => cases ok
+   simp only [Bool.and_eq_true] at ok
+-  exact ⟨S, layout, hS, hl, ok.1.1.1.1.1.1.1.1.1.1.1.1.2⟩
++  exact ⟨S, layout, hS, hl, ok.1.1.1.1.1.1.1.1.1.1.1.1.1.2⟩
+ 
+ /-- U2: at an admitted dispatch from a reachable caller state, the caller's and the provider's size widths agree. -/
+ theorem dispatch_sizeBits {p P : Program} {S : DispatchSummary} {F : BlockValues} {slot recv pr args cur fr test}

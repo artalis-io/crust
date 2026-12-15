@@ -1,0 +1,6 @@
+== direct control, uncorrected model
+inputs=0 consistent=true ready=true child=true agree=false inconsistent=true
+inputs=1 consistent=true ready=true child=true agree=false inconsistent=false
+== direct control, corrected model
+inputs=0 consistent=true ready=true child=true agree=false inconsistent=false
+inputs=1 consistent=true ready=true child=true agree=false inconsistent=false
