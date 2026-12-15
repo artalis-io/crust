@@ -1,0 +1,192 @@
+{
+  "arena_mixed": {
+    "alignment_premise": [
+      "allocator contract arena_get: declared alignment guarantee of 8 bytes for every successful acquisition (a declared premise, not proved of the implementation)"
+    ],
+    "driver": "verified_with_trust",
+    "interface": "arena",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 6
+    },
+    "qualified": true
+  },
+  "arena_pointer": {
+    "alignment_premise": [
+      "allocator contract arena_get: declared alignment guarantee of 8 bytes for every successful acquisition (a declared premise, not proved of the implementation)"
+    ],
+    "driver": "verified_with_trust",
+    "interface": "arena",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 0
+    },
+    "qualified": true
+  },
+  "failures": [],
+  "lean_return_values": {
+    "arena_mixed": 6,
+    "arena_pointer": 0,
+    "pool_mixed": 3,
+    "pool_pointer": 1,
+    "pool_reacquire": 4,
+    "pool_siblings": 9,
+    "two_pools": 2
+  },
+  "mutations": {
+    "pool_mixed: alignment premise strengthened beyond the declared contract": {
+      "correspondence": "refused: alignment premise differs from the declared acquisition contract",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_mixed: captured extent and release size changed together": {
+      "correspondence": "refused: acquisition operand, extent or site differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_mixed: member alignment claim changed": {
+      "correspondence": "refused: configured record layout differs from the source declaration",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_pointer: pointer representation flipped": {
+      "correspondence": "refused: typed member access differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_siblings: same-typed sibling substituted in a load": {
+      "correspondence": "refused: typed member access differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "two_pools: acquiring and releasing instance changed together": {
+      "correspondence": "refused: source operand is bound to different graph slots",
+      "kernel": "accepted",
+      "lean": "accepted"
+    }
+  },
+  "no_alignment": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 10 typed access lacks live aligned record storage (possible IR block path 0 1 3 5)\n"
+  },
+  "pool_mixed": {
+    "alignment_premise": [
+      "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)"
+    ],
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 3
+    },
+    "qualified": true
+  },
+  "pool_pointer": {
+    "alignment_premise": [
+      "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)"
+    ],
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 1
+    },
+    "qualified": true
+  },
+  "pool_reacquire": {
+    "alignment_premise": [
+      "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)"
+    ],
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 4
+    },
+    "qualified": true
+  },
+  "pool_siblings": {
+    "alignment_premise": [
+      "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)"
+    ],
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 9
+    },
+    "qualified": true
+  },
+  "read_after_release": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "sanitizer",
+    "qualified": true,
+    "reason": "CR001 11 1 has no live permission on this path (possible IR block path 0 1 3 5)\n"
+  },
+  "short_extent": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 10 typed access lacks live aligned record storage (possible IR block path 0 1 3 5)\n"
+  },
+  "stale_reacquire": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 15 typed load requires an initialized member (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "two_pools": {
+    "alignment_premise": [
+      "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)"
+    ],
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 2
+    },
+    "qualified": true
+  },
+  "two_records": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_instances/fixtures/two_records.c:4:5: error: CR851: one configured record per invocation\n    4 | int two_records(PoolAllocator *pool)\n      |     ^\n1 error generated.\n"
+  },
+  "uninitialized_read": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 10 typed load requires an initialized member (possible IR block path 0 1 3 5)\n"
+  },
+  "weak_alignment": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 10 typed access lacks live aligned record storage (possible IR block path 0 1 3 5)\n"
+  },
+  "wrong_instance": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR006 12 release through allocator instance '1' differs from acquiring instance '0' (possible IR block path 0 1 3 5)\n"
+  },
+  "wrong_size": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 12 executed release size differs from captured allocation extent (possible IR block path 0 1 3 5)\n"
+  }
+}

@@ -1,0 +1,34 @@
+ok   summary of on_data: identical: [{'value': '0', 'child': 'replace', 'entry': 'live', 'unchanged': [4]}, {'value': '-1', 'child': 'preserve', 'entry': 'live', 'unchanged': [2, 3, 4]}, {'value': '0', 'child': 'preserve', 'entry': 'live', 'unchanged': [3, 4]}]
+ok   summary of complete: identical: [{'value': 'void', 'child': 'preserve', 'entry': 'live', 'unchanged': []}, {'value': 'void', 'child': 'null', 'entry': 'null', 'unchanged': []}]
+ok   summary of destroy: identical: [{'value': 'void', 'child': 'null', 'entry': 'live', 'unchanged': []}]
+ok   frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1): native accepted, Lean accepted, 7 return states identical
+ok   frame control: without that fact, len + 1 after the dispatch is not admitted: native rejected, Lean rejected
+ok   stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh symbols: native rejected, Lean rejected
+ok   a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected): native rejected, Lean rejected
+ok   E1: a caller premising a nullable child dispatches completion from both of its child states: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   a nullable root, tested before the dispatch: both alternatives: native accepted, Lean accepted, 6 return states identical
+ok   a nullable root, the null alternative returning -1: native accepted, Lean accepted, 6 return states identical
+ok   a live root with the same test (its null branch unreachable): native accepted, Lean accepted, 6 return states identical
+ok   a nullable root dispatched without its null test: native rejected, Lean rejected
+ok   a nullable root with the test inverted: the dispatch on the null alternative: native rejected, Lean rejected
+ok   a provider premising a nullable root (a provider's receiver is premised live): native unsupported, Lean unsupported
+ok   append through dispatch: 0 with the child kept and with it replaced, -1 with it kept: native accepted, Lean accepted, 6 return states identical (child kept in 4, replaced in 2)
+ok   append, then completion: completion's null class is not applicable to a live child (E1): native accepted, Lean accepted, 6 return states identical
+ok   destruction through dispatch from the owning caller: native accepted, Lean accepted
+ok   an exclusive provider from a shared loan: no permission: native rejected, Lean rejected
+ok   destruction from a borrowed caller: no ownership: native rejected, Lean rejected
+ok   a dispatch after destruction: the lifetime and permission ended: native rejected, Lean rejected
+ok   the slot of another provider (on_complete's) named for on_data: native rejected, Lean rejected
+ok   a receiver whose interface binds the slot elsewhere: native rejected, Lean rejected
+ok   a provider premising another interface: native rejected, Lean rejected
+ok   current symbols claimed in the wrong order: native rejected, Lean rejected
+ok   a fresh symbol that is an extent literal (72 for max_size): native rejected, Lean rejected
+ok   a fresh symbol that is a current one: native rejected, Lean rejected
+ok   a byte source without the caller's unshared premise: native rejected, Lean rejected
+ok   a provider that is not verified (no R5: its prefix obligation fails) is refused: native unsupported, Lean unsupported
+ok   a provider with a stronger contract (an unconditional len <= max_size) substituted: premise not met: native rejected, Lean rejected
+ok   a provider guaranteeing less (no limit exit relation) substituted: admitted, but the caller's own limit obligation is then not established: native rejected, Lean rejected
+ok   no provider embedded for the id: native rejected, Lean rejected
+31/31 dispatch cases
+python3 -u tests/contracts/dispatch/graphs.py --kernel $B/src/kernel/crust-ir  1216.72s user 6.71s system 99% cpu 20:27.10 total
+rc 0

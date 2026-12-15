@@ -1,0 +1,125 @@
+[
+ {
+  "function": "kl_malloc",
+  "linkage": "external",
+  "effect": "allocator_acquire",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "size": 1,
+   "copy": "same_instance"
+  }
+ },
+ {
+  "function": "kl_free",
+  "linkage": "external",
+  "effect": "allocator_release",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "base": 1,
+   "size": 2
+  }
+ },
+ {
+  "function": "buf_on_error",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [
+   {
+    "parameter": 0,
+    "permission": "shared"
+   }
+  ],
+  "effects": [],
+  "result": {
+   "void": true
+  },
+  "entry": {
+   "container": "KlHttpBufReader",
+   "first_member": "base",
+   "alignment": 8,
+   "descriptor": "alloc",
+   "owned": "data",
+   "nullable": true,
+   "extent": "cap",
+   "interface": {
+    "slots": {
+     "on_data": 0,
+     "on_complete": 1,
+     "on_error": 2,
+     "destroy": 3
+    }
+   }
+  }
+ },
+ {
+  "function": "conn_body_error",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [
+   {
+    "parameter": 0,
+    "permission": "shared"
+   }
+  ],
+  "effects": [],
+  "result": {
+   "void": true
+  },
+  "entry": {
+   "container": "KlHttpBufReader",
+   "first_member": "base",
+   "alignment": 8,
+   "descriptor": "alloc",
+   "owned": "data",
+   "nullable": true,
+   "extent": "cap",
+   "interface": {
+    "slots": {
+     "on_data": 0,
+     "on_complete": 1,
+     "on_error": 2,
+     "destroy": 3
+    },
+    "providers": [
+     {
+      "id": 2,
+      "function": "buf_on_error",
+      "linkage": "internal",
+      "source_sha256": "8723c4479a12717b86672fc13d70d6af2e09c15b518f16381627c2a7b092426f",
+      "graph_sha256": "e38897773c5fcab8f4027c74a1cae08f221ae4f477a93975c50b3322eb574403",
+      "contract_sha256": "7bf50ec41764d7da642d38acbbb2316058da68a71e4e3d68fb4ab4b85a6d2247"
+     }
+    ],
+    "factory": "kl_http_body_reader_buffer"
+   },
+   "path": {
+    "steps": [
+     {
+      "member": "body_reader",
+      "within": [
+       "req"
+      ]
+     }
+    ],
+    "nullable": true
+   },
+   "accesses": [
+    {
+     "level": 0,
+     "member": "body_cut",
+     "access": "write"
+    },
+    {
+     "level": 1,
+     "member": "body_error_status",
+     "access": "write"
+    }
+   ],
+   "values": [
+    1
+   ]
+  }
+ }
+]

@@ -1,0 +1,155 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "3a33c720ac90da2a99ebe05f1da596ab53cfb6d0f2c65d054e020c81e2691168",
+  "contract_binding": "bound",
+  "contracts_sha256": "1f712208c8c8c0894c4537729d2f82ffd5823c2d4a82876323a73098ccbffc99",
+  "dependencies": {
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/fixtures/pool_fixed.c": "8326890da2efb9b8db3ae75f76323473626b98809acff8a7c42c30294275f636",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/include/factories.h": "e70b6160c0a1dfcd68299967b4060c87ad4e9496973d4460ee7e5afb83424d7d",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_instances/include/arena.h": "b93346d86ffa2fab21cb27d6669e9e0e8a6b97e8df2de89fbef62cc06c5ad9db",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_instances/include/pool.h": "efd01b7923b5929ace09e6f90c7b4963f9e11264a3d2e1a42b2c201e158194ce",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+  },
+  "effective_contracts_sha256": "b856354ce67bf78ffd7d5a68fdfdfe281d2a76b0278bc56df3919d1f7ed8f0d8",
+  "ensures": [
+    "every path returns NULL with nothing live, or the address of the constructed record's first member, carrying the ownership of the record and its owned child",
+    "a successful exit satisfies every exit premise: the record is the whole allocation from the premised instance with its premised alignment; its descriptor member references the instance's storage; its owned child is installed, captured from the instance with a positive extent, and related to the extent member, which holds exactly that extent",
+    "these exit premises are E1-E7 of the consumed-record provider entry contract except that alignment holds only through the declared allocator guarantee; no production call sequence or lifecycle is established"
+  ],
+  "evidence_class": "production-function factory under explicit formal premises; successful exit established, not lifecycle evidence",
+  "function": "pool_fixed",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function pointer 32\ntyped_record 0 56 8 64 fn:64:0:8 fn:64:8:8 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8 ulong:64:48:8\naggregate_result 1 0 5\nowned_field 5 0 3\nexit_record 1 0 2 8\nexit_descriptor 2 0\nexit_child 5 5\nowned_extent 5 0 5\ndesignator 0 fixed_data\ndesignator 1 fixed_drop\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 56\nextent_literal 4 32\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 extent\nslot 4 symbol\nslot 5 owner\nblock 0\n  query 0 @9 2 1\nblock 1\n  export_null @9\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  allocator_require 0 0 @11\n  try_alloc_sized 1 0 2 @11 5 5\nblock 5\n  present 1 @12 7 6\nblock 6\n  export_null @12\n  return\nblock 7\n  edges 9\nblock 8\n  edges 9\nblock 9\n  value_set 3 4 @13\n  store_function 1 0 0 0 0 @14\n  store_function 1 0 1 64 1 @15\n  store_descriptor 1 0 2 128 0 @16\n  allocator_require 0 0 @17\n  try_alloc_sized 5 0 3 field 1 0 3 @17 10 10\nblock 10\n  present 5 @18 12 11\nblock 11\n  define_int 56 @19\n  define_int 0 @19\n  release_sized 1 0 11 0 11 1 @19\n  export_null @20\n  return\nblock 12\n  edges 14\nblock 13\n  edges 14\nblock 14\n  define_int 0 @22\n  store_member 1 0 4 ulong 64 256 14 0 @22\n  store_value 1 0 5 320 3 @23\n  store_value 1 0 6 384 3 @24\n  export_record 1 @25\n  return\nblock 15\n  return\n",
+    "trust": [
+      "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+      "designator 0=fixed_data: the stored address of this function; that later dispatch reaches it is not established",
+      "designator 1=fixed_drop: the stored address of this function; that later dispatch reaches it is not established",
+      "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+      "pool_fixed.alloc=crust.allocator.instance struct PoolAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+      "pool_fixed.req=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+      "pool_fixed.unused=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+      "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+      "pool_valid=crust.query: a pure int query of the descriptor formal (checked against its inline definition); its result is not interpreted: both outcomes are explored, and neither establishes designation, validity or behavioural compliance of the allocator",
+      "sizeof(PoolBuf)=56: Clang's layout of this complete type under the configured target"
+    ]
+  },
+  "operands": {
+    "BinaryOperator": 7,
+    "CStyleCastExpr": 5,
+    "CallExpr": 4,
+    "CompoundStmt": 2,
+    "DeclRefExpr": 27,
+    "IfStmt": 3,
+    "ImplicitCastExpr": 37,
+    "IntegerLiteral": 5,
+    "MemberExpr": 11,
+    "ReturnStmt": 4,
+    "UnaryOperator": 4,
+    "integer_result_types": 25
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "01fd732f4d08b8173c9258898a5f1e51f46923c210040b7eee84a47fe01270ce",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_instances/include"
+    ],
+    "namespace_sha256": "1246c9efac6455eaa4eaa8aaec8b83b80f9db09802a098c8edd39720655255e8",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+    "designator 0=fixed_data: the stored address of this function; that later dispatch reaches it is not established",
+    "designator 1=fixed_drop: the stored address of this function; that later dispatch reaches it is not established",
+    "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "pool_fixed.alloc=crust.allocator.instance struct PoolAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+    "pool_fixed.req=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+    "pool_fixed.unused=crust.factory.discarded: any value; only discarded by a void cast, and no access, validity or ownership is derived from it",
+    "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "pool_valid=crust.query: a pure int query of the descriptor formal (checked against its inline definition); its result is not interpreted: both outcomes are explored, and neither establishes designation, validity or behavioural compliance of the allocator",
+    "sizeof(PoolBuf)=56: Clang's layout of this complete type under the configured target",
+    "no external interference with tracked allocations"
+  ],
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/fixtures/pool_fixed.c",
+  "source_correspondence": {
+    "checked": "first-member result, exit declarations against the contract and layout, discarded formals, the converted input, descriptor query purity and outcomes, size_t locals, comparisons and their outcomes, value-sized acquisitions, value and function member stores, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+    "descriptor_formals": 1,
+    "exported_record": {
+      "alignment": 8,
+      "container": "PoolBuf",
+      "designators": {
+        "fixed_data": "0",
+        "fixed_drop": "1"
+      },
+      "first_member": "base",
+      "queries": [
+        "pool_valid"
+      ],
+      "record_bytes": 56
+    },
+    "feasible_source_paths": 4,
+    "graph_sha256": "c2a541634ce9adf164718bc18df1f53a41e56e4b613cb0e793a6e29142546f3c",
+    "sizeof_extents": {
+      "PoolBuf": 56
+    },
+    "source_sha256": "8326890da2efb9b8db3ae75f76323473626b98809acff8a7c42c30294275f636"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+    "engine": "Lean ResourceCFG.checkFactory",
+    "graph_sha256": "c2a541634ce9adf164718bc18df1f53a41e56e4b613cb0e793a6e29142546f3c",
+    "lean_model": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "91ad81a07f8c34d42cb3b3ceb5ce190a4c08ea05944761a05c0a6abdc0953d75"
+      },
+      "artifacts_sha256": "0df53abe75b6199a2343aaa8b55f2822b5b9d5c10c6c5a6fb022df11d58746c3",
+      "format": "crust-lean-model/2",
+      "key": "162e2015a85be02f0f14044d9e2817b5befb8bc5b1ec6d2bd37ae1d27885f25c",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "a48d40883551d9b52ed8472a796d1e95c6c6f0014f85edf185adaa1b3cc91a93"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "model_sha256": "a48d40883551d9b52ed8472a796d1e95c6c6f0014f85edf185adaa1b3cc91a93",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "exported-record construction: every path returns NULL with nothing live or exports the record satisfying every exit premise",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

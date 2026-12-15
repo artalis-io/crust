@@ -1,0 +1,49 @@
+5f5c9299122af8137e51d883bae3f72d8ebc2aa3
+ M ci/qualification.py
+ M docs/production/adoption-metrics.md
+ M docs/production/l3-dispatch.md
+ M docs/production/l3-soundness.md
+ M formal/lean/L3Witness.lean
+ M formal/lean/ResourceCFG.lean
+ M src/contracts/allocator_correspondence.py
+ M src/contracts/check.py
+ M src/contracts/entry_premises.py
+ M src/contracts/function_effects.py
+ M src/correspondence/correspondence.cpp
+ M src/frontend/lowering.hpp
+ M src/frontend/native_route.cpp
+ M src/kernel/driver.cpp
+ M src/kernel/kernel.cpp
+ M src/kernel/kernel.hpp
+ M tests/contracts/dispatch/graphs.py
+ M tests/contracts/dispatch/nonvacuity/NonVacuity.lean
+ M tests/contracts/dispatch/nonvacuity/qualification.py
+ M tests/contracts/dispatch_source/qualification.py
+?? docs/production/l3-completion-results.md
+?? tests/contracts/dispatch_source/fixtures/cond_forward.c
+?? tests/contracts/dispatch_source/fixtures/cond_import_alias.c
+?? tests/contracts/dispatch_source/fixtures/cond_import_local.c
+?? tests/contracts/dispatch_source/fixtures/cond_mixed.c
+?? tests/contracts/dispatch_source/fixtures/cond_negated.c
+?? tests/contracts/dispatch_source/fixtures/cond_nonconstant.c
+?? tests/contracts/dispatch_source/fixtures/cond_read_local.c
+?? tests/contracts/dispatch_source/fixtures/cond_read_value.c
+?? tests/contracts/dispatch_source/fixtures/cond_undeclared_call.c
+?? tests/contracts/dispatch_source/fixtures/cond_volatile.c
+?? tests/contracts/dispatch_source/fixtures/member_write.c
+?? tests/contracts/dispatch_source/fixtures/member_write_after.c
+?? tests/contracts/dispatch_source/fixtures/member_write_bitfield.c
+?? tests/contracts/dispatch_source/fixtures/member_write_cast.c
+?? tests/contracts/dispatch_source/fixtures/member_write_compound.c
+?? tests/contracts/dispatch_source/fixtures/member_write_negative.c
+?? tests/contracts/dispatch_source/fixtures/member_write_packed.c
+?? tests/contracts/dispatch_source/fixtures/member_write_path.c
+?? tests/contracts/dispatch_source/fixtures/member_write_pointer.c
+?? tests/contracts/dispatch_source/fixtures/member_write_read.c
+?? tests/contracts/dispatch_source/fixtures/member_write_union.c
+?? tests/contracts/dispatch_source/fixtures/member_write_value_use.c
+?? tests/contracts/dispatch_source/include/members.h
+?? tests/ownership_adoption/keel/dispatch/ee63966dcffc/conn_body_complete.receipt.json
+?? tests/ownership_adoption/keel/dispatch/ee63966dcffc/conn_body_error.receipt.json
+?? tests/ownership_adoption/keel_body_complete.py
+?? tests/ownership_adoption/keel_body_error.py

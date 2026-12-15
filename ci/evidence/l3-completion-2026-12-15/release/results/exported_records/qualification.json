@@ -1,0 +1,177 @@
+{
+  "arena_factory": {
+    "driver": "verified_with_trust",
+    "interface": "arena",
+    "native": {
+      "constructed": 9,
+      "leaks": 0,
+      "runs": 54
+    },
+    "qualified": true
+  },
+  "cap_before_data": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 27 exported child's extent is not related to its extent member (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "cap_constant": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 27 exported child's extent is not related to its extent member (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "cap_from_limit": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "invariant",
+    "qualified": true,
+    "reason": "CR008 27 exported child's extent is not related to its extent member (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "capacity_read": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/fixtures/capacity_read.c:7:15: error: CR851: unsupported scalar condition operands\n    7 | struct vbase *capacity_read(PoolAllocator *alloc, const void *req, void *user_dat"
+  },
+  "child_extracted": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR007 28 export requires the live owned child (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "convert_discarded": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/fixtures/convert_discarded.c:7:15: error: CR851: unsupported converted input\n    7 | struct vbase *convert_discarded(PoolAllocator *alloc, const void *req, void *user_data)"
+  },
+  "descriptor_unset": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR006 26 exported descriptor member does not reference the premised storage (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "exit alignment above the declared guarantee": {
+    "driver": "rejected",
+    "qualified": true,
+    "reason": "CR008 27 exported record lacks the premised alignment (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "extent member substituted in the contract": {
+    "driver": "rejected",
+    "qualified": true,
+    "reason": "CR008 28 exported child's extent is not related to its extent member (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "failures": [],
+  "leak_partial": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "leak",
+    "qualified": true,
+    "reason": "CR004 0 1 remains live at return (possible IR block path 0 2 4 5 7 9 12 13 14 15)\n"
+  },
+  "mutations": {
+    "pool_factory: callback addresses exchanged between the members": {
+      "correspondence": "refused: function designator differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_factory: capacity comparison weakened to >=": {
+      "correspondence": "refused: comparison operator or site differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_factory: extent member moved with its exit premise to max_size": {
+      "correspondence": "refused: exit declarations differ from the exported-record contract",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_factory: validity query removed": {
+      "correspondence": "refused: source and CFG execution sites differ",
+      "kernel": "accepted",
+      "lean": "accepted"
+    }
+  },
+  "no declared alignment guarantee": {
+    "driver": "rejected",
+    "qualified": true,
+    "reason": "CR008 17 typed access lacks live aligned record storage (possible IR block path 0 2 4 5 7 9 12 13)\n"
+  },
+  "no_validity_check": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "acquisition not preceded by the declared descriptor query"
+  },
+  "null_after_success": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "leak",
+    "qualified": true,
+    "reason": "CR004 0 1 remains live at return (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "null_callback": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/fixtures/null_callback.c:7:15: error: CR851: unsupported function member store\n    7 | struct vbase *null_callback(PoolAllocator *alloc, const void *req, void *user_data) {"
+  },
+  "owned member substituted in the contract": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_records/fixtures/pool_factory.c:8:15: error: CR851: exported-record members diff"
+  },
+  "pool_factory": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "constructed": 9,
+      "leaks": 0,
+      "runs": 54
+    },
+    "qualified": true
+  },
+  "pool_fixed": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "constructed": 9,
+      "leaks": 0,
+      "runs": 54
+    },
+    "qualified": true
+  },
+  "reassigned_size": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 28 exported child's extent is not related to its extent member (possible IR block path 0 2 4 5 7 9 12 13 14 16 18)\n"
+  },
+  "unchecked_limit": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 19 acquisition size may be zero (possible IR block path 0 2 4 5 7 9 10 12)\n"
+  },
+  "validity_voided": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "acquisition not preceded by the declared descriptor query"
+  },
+  "wrong_cleanup_size": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 21 executed release size differs from captured allocation extent (possible IR block path 0 2 4 5 7 9 12 13 14 15)\n"
+  },
+  "zero_capacity": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 19 acquisition size may be zero (possible IR block path 0 2 4 5 7 9 12 13)\n"
+  }
+}

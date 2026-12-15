@@ -530,3 +530,36 @@ unchanged before and after.
   - an authorized change to the replay's time limit, which would need a new snapshot.
 
   Neither has been done.
+
+## 11. Completion and error dispatch extensions (E1, E2)
+
+[l3-completion-results.md](l3-completion-results.md) has the full account. `ResourceCFG` now has 668 theorems
+(659 before).
+
+**E1, entry-conditioned summaries.**
+- **Representation.** Classes record their provider entry state (`OutcomeClass.entryNull`). A dispatch applies
+  `withEntry S (childNullIn p s)`, which is the identity for consuming summaries.
+- **Completeness.** `withEntry_complete` states that every normal return from an entry with the caller's child state
+  is covered.
+- **Invariance.** `dispatchRelations_withEntry`, `claimsOk_withEntry`, `splitCount_withEntry` and
+  `classStore_withEntry` keep U1–U3, the bridges and the ranges unchanged.
+- **Changed statements.** Eight L3 statements (`dispatch_summary_core`, `dispatch_summary_sound`, the decoded and
+  closed composites, and four summary lemmas) gain the entry-state hypothesis. The new admission conjunct discharges
+  it, and no historical statement changes.
+
+**E2, member-disjoint writes.**
+- **No executable change.** A declared member write emits no operation, so the model's definitions are unchanged.
+- **The lemma behind the checkers' test.** `MemberWrites.load_store_disjoint` and `load_storeAll_disjoint` prove
+  that the test both checkers apply to the configured layout (`disjointRanges`) preserves the path member's bytes.
+  `load_store_overlap` shows the test is necessary.
+- **Premised, not proved.** Separation from other objects and writability (the W rows) are premises.
+
+**S2 conditions.** They use the existing nondeterministic `Term.edges`, with no new semantics. The imported call's
+contract (C rows) is a trusted premise.
+
+**Axioms.** The 571 previously audited axiom sets are unchanged. The new theorems use `propext` and `Quot.sound`
+(or nothing); there is no `sorryAx` and no new `Classical.choice`.
+
+**Non-vacuity.**
+- Kernel witnesses: `w_entry_live`, `w_entry_null`, `w_entry_keeps`, `w_e2_s4` and `w_e2_overlap`.
+- Evaluated evidence: filtered by entry state, with all hypotheses holding.

@@ -1,0 +1,34 @@
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_on_error, with its premised interface, is verified in its own unit
+ok   buf_on_error, qualified route: verified_with_trust, Lean accepted
+ok   conn_body_error, native route: native_verified
+ok   conn_body_error, qualified route: verified_with_trust, Lean accepted
+ok   both routes: the same caller graph, the same kernel graph with the embedded provider: ["f5626208accc37fe7db687da283065c18162ce25a656bd416c09ee42c94d4427", "f5626208accc37fe7db687da283065c18162ce25a656bd416c09ee42c94d4427"]
+ok   both routes: the same cross-unit binding of buf_on_error (all nine checks, its contract pinned)
+ok   both routes: the same effective contract scope (caller and provider)
+ok   both routes: the same premises: []
+ok   premise row present: P0 path root
+ok   premise row present: P1 path step: the object the previous step designates has member req.body_reader
+ok   premise row present: P2 receiver
+ok   premise row present: W0 member write: the object formal c designates is writable at member body_cut
+ok   premise row present: W0 member write: the object formal c designates is writable at member body_error_status
+ok   premise row present: I1 receiver identity
+ok   premise row present: N1 non-interference
+ok   premise row present: T1 temporal authority
+ok   premise row present: E3 loan
+ok   premise row present: E11 interface
+ok   premise row present: E12 interface provenance
+ok   both routes: the same checked member-write footprints, each disjoint from req.body_reader: [[{"level": 0, "member": "body_cut", "offset": 4264, "path_member": "req.body_reader", "path_offset": 2712, "path_size": 8, "size": 4}, {"level": 0, "member": "body_error_status", "offset": 4268, "path_member": "req.body_reader", "path_offset": 2712, "path_size": 8, "size": 4}], [{"level": 0, "membe
+ok   both routes: the declared member writes are stated in the ensures
+ok   control, an undeclared write (body_error_status omitted from the accesses): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: provider formal stat", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, a missing value formal (status not declared): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: provider signature d", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, a write declared on another path level (the receiver's object): unsupported: ["unsupported borrowed-receiver entry contract", "unsupported borrowed-receiver entry contract"]
+ok   control, the path member itself declared as a write (req.body_reader): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: member access differ", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, the embedded member undeclared (body_reader as a member of the connection): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: access path member d", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, a pin for another function (buf_on_complete: the same slot type, another slot): unsupported: ["Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_error\n", "Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_error\n1 error generated.\n"]
+ok   control, a contract substitution: another effective contract pinned for the same unit and graph: unsupported: ["cross-TU binding of provider 2: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f", "cross-TU binding of provider 2: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8
+ok   control, a receipt substitution: the provider's graph pinned without its interface premise: unsupported: ["cross-TU binding of provider 2: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)", "cross-TU binding of provider 2: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336
+31/31 production dispatch checks
+python3 -u tests/ownership_adoption/keel_body_error.py "${KA[@]}" --results   37.02s user 23.00s system 96% cpu 1:02.03 total
+rc 0

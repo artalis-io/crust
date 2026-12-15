@@ -1,0 +1,549 @@
+{
+ "cases": [
+  {
+   "case": "instance pool_mixed",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "instance pool_pointer",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "instance pool_siblings",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "instance pool_reacquire",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "instance two_pools",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "instance arena_mixed",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "instance arena_pointer",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "instance uninitialized_read",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "instance read_after_release",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "instance stale_reacquire",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "instance wrong_instance",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "instance wrong_size",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "instance short_extent",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "instance two_records",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "instance no_alignment",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "instance weak_alignment",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory pool_factory",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "factory arena_factory",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "factory pool_fixed",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "factory leak_partial",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory wrong_cleanup_size",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory unchecked_limit",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory zero_capacity",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory cap_from_limit",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory cap_constant",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory reassigned_size",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory cap_before_data",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory descriptor_unset",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory child_extracted",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory null_after_success",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory convert_discarded",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "factory null_callback",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "factory capacity_read",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "factory no_validity_check",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "factory validity_voided",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "factory extent member substituted",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory owned member substituted",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "factory exit alignment above the guarantee",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory without a declared alignment",
+   "ok": true,
+   "python": "rejected",
+   "native": "rejected",
+   "problems": []
+  },
+  {
+   "case": "factory pool_pair_make",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "factory arena_pair_make",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "provider pool_dispose",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "provider arena_dispose",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "provider pool_dispose_len",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "provider pool_twin",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "provider pool_inspect",
+   "ok": true,
+   "python": "unsupported",
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "provider pool_pair_dispose",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "provider arena_pair_dispose",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "provider pool_pair_dispose_len",
+   "ok": true,
+   "python": "verified_with_trust",
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "compose pool pair",
+   "ok": true,
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "compose arena pair",
+   "ok": true,
+   "native": "native_verified",
+   "problems": []
+  },
+  {
+   "case": "compose pool pair, len consumer",
+   "ok": true,
+   "native": "unsupported",
+   "problems": []
+  },
+  {
+   "case": "control cross-unit pair pool_factory -> pool_dispose",
+   "ok": true,
+   "status": "unsupported",
+   "failure": null,
+   "reason": "Clang rejected production TU: error: CR851: expected one selected definition\n",
+   "exit": 2
+  },
+  {
+   "case": "control cross-unit pair pool_factory -> pool_twin",
+   "ok": true,
+   "status": "unsupported",
+   "failure": null,
+   "reason": "Clang rejected production TU: error: CR851: expected one selected definition\n",
+   "exit": 2
+  },
+  {
+   "case": "control unknown argument",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "unrecognized or repeated argument: --bogus",
+   "exit": 2
+  },
+  {
+   "case": "control missing --function",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "verify requires --function",
+   "exit": 2
+  },
+  {
+   "case": "control missing value",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "missing value for --contracts",
+   "exit": 2
+  },
+  {
+   "case": "control prohibited flag -O2",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "unsupported compilation flag: -O2",
+   "exit": 2
+  },
+  {
+   "case": "control prohibited flag -mcpu=native",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "unsupported compilation flag: -mcpu=native",
+   "exit": 2
+  },
+  {
+   "case": "control reserved macro",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "reserved or repeated configuration macro: CRUST_ANALYSIS",
+   "exit": 2
+  },
+  {
+   "case": "control foreign target",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "only the pinned driver's native target is admitted",
+   "exit": 2
+  },
+  {
+   "case": "control missing contracts file",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "contract file unreadable or exceeds size budget",
+   "exit": 2
+  },
+  {
+   "case": "control malformed contracts",
+   "ok": true,
+   "status": "unsupported",
+   "failure": null,
+   "reason": "malformed contract: [1:2, byte=2]: Expected object key",
+   "exit": 2
+  },
+  {
+   "case": "control non-integer contract number",
+   "ok": true,
+   "status": "unsupported",
+   "failure": null,
+   "reason": "contract numbers must be integers",
+   "exit": 2
+  },
+  {
+   "case": "control oversized contracts",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "contract file unreadable or exceeds size budget",
+   "exit": 2
+  },
+  {
+   "case": "control function absent from the source",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "no allocator-instance, factory or consumed-record provider contract for pool_absent (outside the nat",
+   "exit": 2
+  },
+  {
+   "case": "control function without its contract",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "no allocator-instance, factory or consumed-record provider contract for pool_valid (outside the nati",
+   "exit": 2
+  },
+  {
+   "case": "control selected function differs from the contract's definition",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "no allocator-instance, factory or consumed-record provider contract for arena_factory (outside the n",
+   "exit": 2
+  },
+  {
+   "case": "control contract outside the native route (inspection)",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "configuration",
+   "reason": "no allocator-instance, factory or consumed-record provider contract for pool_factory (outside the na",
+   "exit": 2
+  },
+  {
+   "case": "control compiler identity mismatch (libclang-cpp)",
+   "ok": true,
+   "status": "unsupported",
+   "reason": "compiler identity differs from the identity recorded at build time: libclang-cpp"
+  },
+  {
+   "case": "control compiler identity mismatch (libllvm)",
+   "ok": true,
+   "status": "unsupported",
+   "reason": "compiler identity differs from the identity recorded at build time: libllvm"
+  },
+  {
+   "case": "control dependency change recorded",
+   "ok": true,
+   "changed": [
+    "/private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpfzucnx06/copy/typed/pool.h"
+   ]
+  },
+  {
+   "case": "control header outside the configured roots",
+   "ok": true,
+   "status": "unsupported",
+   "failure": null,
+   "reason": "frozen preprocessing failed: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpfzucnx06/co",
+   "exit": 2
+  },
+  {
+   "case": "control non-header include",
+   "ok": true,
+   "status": "unsupported",
+   "failure": null,
+   "reason": "frozen preprocessing failed: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpfzucnx06/co",
+   "exit": 2
+  },
+  {
+   "case": "control unreadable source",
+   "ok": true,
+   "status": "unsupported",
+   "failure": "infrastructure",
+   "reason": "translation snapshot exceeds admission budget or is unreadable",
+   "exit": 2
+  },
+  {
+   "case": "control injected compiler environment ignored",
+   "ok": true
+  }
+ ],
+ "failures": []
+}

@@ -1,0 +1,77 @@
+{
+  "builds": [
+    {
+      "artifacts_sha256": "0df53abe75b6199a2343aaa8b55f2822b5b9d5c10c6c5a6fb022df11d58746c3",
+      "key": "162e2015a85be02f0f14044d9e2817b5befb8bc5b1ec6d2bd37ae1d27885f25c",
+      "rebuild": false,
+      "replaced_damaged_entry": false,
+      "roots": [
+        "Ownership",
+        "ResourceCFG"
+      ],
+      "seconds": 253.427
+    },
+    {
+      "artifacts_sha256": "8ed8fdd738a75814953edea340469088edd6d89df81e3fd850373f6dfe18e0da",
+      "key": "00c93a5406ff83fa0bde8d214630e315729faaef29f8063ef60caf8b17659712",
+      "rebuild": false,
+      "replaced_damaged_entry": false,
+      "roots": [
+        "Temporal"
+      ],
+      "seconds": 1.332
+    }
+  ],
+  "command_seconds": 12769.376,
+  "model_build_seconds": 257.0,
+  "models": {
+    "ResourceCFG": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "91ad81a07f8c34d42cb3b3ceb5ce190a4c08ea05944761a05c0a6abdc0953d75"
+      },
+      "artifacts_sha256": "0df53abe75b6199a2343aaa8b55f2822b5b9d5c10c6c5a6fb022df11d58746c3",
+      "format": "crust-lean-model/2",
+      "key": "162e2015a85be02f0f14044d9e2817b5befb8bc5b1ec6d2bd37ae1d27885f25c",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "a48d40883551d9b52ed8472a796d1e95c6c6f0014f85edf185adaa1b3cc91a93"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "Temporal": {
+      "artifacts": {
+        "Temporal.olean": "645d417c00a893d7189967d1622f0f49a09320b67b379ab975a87e1b9d7e7fc7"
+      },
+      "artifacts_sha256": "8ed8fdd738a75814953edea340469088edd6d89df81e3fd850373f6dfe18e0da",
+      "format": "crust-lean-model/2",
+      "key": "00c93a5406ff83fa0bde8d214630e315729faaef29f8063ef60caf8b17659712",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Temporal",
+          "source_sha256": "c070a1006b3dc53453e5e465e1894c1a740c0f20d934feb788d31372fb436e81"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    }
+  },
+  "pin": "162e2015a85be02f0f14044d9e2817b5befb8bc5b1ec6d2bd37ae1d27885f25c:0df53abe75b6199a2343aaa8b55f2822b5b9d5c10c6c5a6fb022df11d58746c3,00c93a5406ff83fa0bde8d214630e315729faaef29f8063ef60caf8b17659712:8ed8fdd738a75814953edea340469088edd6d89df81e3fd850373f6dfe18e0da",
+  "post_run_verification": "passed",
+  "returncode": 0
+}

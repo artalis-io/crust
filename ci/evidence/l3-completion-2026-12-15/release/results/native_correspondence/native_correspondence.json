@@ -1,0 +1,5490 @@
+{
+ "comparisons": 867,
+ "by_origin": {
+  "fixture": 98,
+  "corruption": 17,
+  "graph mutation": 588,
+  "encoding": 32,
+  "source mutation": 118,
+  "lowering refused": 22,
+  "adversarial": 14
+ },
+ "failures": [],
+ "obligation_messages": 220,
+ "exercised": 156,
+ "classified": {
+  "native alphabet refusal; Python accepts": 6,
+  "native alphabet refusal; Python refuses: unexpected graph prerequisites": 11,
+  "native alphabet refusal; Python refuses: unsupported control edge": 2,
+  "native alphabet refusal; Python refuses: misplaced control transfer": 2,
+  "native alphabet refusal; Python refuses: graph slot kind differs from source operand": 2,
+  "native alphabet refusal; Python refuses: release operand, size, base displacement or site differs": 1
+ },
+ "never_exercised": [
+  "a copy destination must be the receiver's owned member",
+  "a copy source must be a byte-source formal with a declared region",
+  "a dispatch statement has one successor",
+  "a member write overlaps the access path's storage",
+  "a resize result must be tested by the next statement",
+  "a void * path member needs an explicit designation",
+  "access path member differs from its declaration",
+  "access path root is not an unqualified record pointer",
+  "access path step does not designate a complete record",
+  "access path used other than by its admitted reads",
+  "alignment binding configuration header is not the analysed unit's",
+  "alignment binding constant differs from the analysed unit's",
+  "an access-path local's type differs from the path's",
+  "an explicit designation applies to a void * member only",
+  "checked arithmetic differs",
+  "checked arithmetic differs from its declaration",
+  "checked arithmetic operand differs",
+  "compound assignment operand is not a size_t value",
+  "copy destination, source, end or site differs",
+  "copy differs from its declaration",
+  "copy offset or length operand differs",
+  "declared acquisition alignment differs from its binding",
+  "dispatch argument differs",
+  "dispatch receiver or symbols differ from the entry",
+  "dispatch slot, provider, result test or site differs",
+  "entry scalar member differs from its contract",
+  "graph dispatch tests differ from source",
+  "graph entry root differs from the contract",
+  "graph resizes differ from source",
+  "imported call differs from its declaration",
+  "interface base is not a struct",
+  "interface base is not uniquely declared",
+  "interface layout unavailable",
+  "interface slots differ from the base's function-pointer members",
+  "malformed dispatch",
+  "member access differs from its declaration",
+  "member access layout unavailable",
+  "more than one declared resize",
+  "path arithmetic declarations differ from the provider signature",
+  "provider formal outside its admitted use",
+  "provider formal type differs from its contract",
+  "receiver mode differs from the borrowed-receiver contract",
+  "record provider returns only integer literals",
+  "resize base is not the receiver's owned member",
+  "resize extent operand differs",
+  "resize extents must be size_t values",
+  "resize interface formals differ from contract",
+  "resize lacks its null test",
+  "resize outside an exclusive receiver with path arithmetic",
+  "resize result, allocator, child or site differs",
+  "unsupported compound assignment",
+  "unsupported compound assignment operator",
+  "unsupported copy destination",
+  "unsupported copy operand",
+  "unsupported copy: no path facts",
+  "unsupported dispatch argument: a byte-source formal or a size_t value",
+  "unsupported dispatch result use: an int result compared with an int literal",
+  "unsupported indirect call: the callee must be the receiver's own interface slot",
+  "unsupported member write value",
+  "unsupported scalar comparison operand",
+  "unsupported scalar condition operands",
+  "unsupported size_t local initializer",
+  "value load differs from its declaration",
+  "value member load differs"
+ ],
+ "refusals_compared": {
+  "alignment premise differs from the declared acquisition contract": 3,
+  "configured record layout differs from the source declaration": 13,
+  "acquisition operand, extent or site differs": 4,
+  "unexpected graph prerequisites": 114,
+  "descriptor check outside an acquisition": 16,
+  "typed member access differs": 4,
+  "malformed return": 24,
+  "unaccounted allocator invocation operation value_add": 1,
+  "member store operand is not an executed literal": 1,
+  "structural": 129,
+  "graph slot kind differs from source operand": 7,
+  "misplaced control transfer": 44,
+  "unaccounted allocator invocation operation call_local": 1,
+  "source and CFG execution sites differ": 9,
+  "source operand is bound to different graph slots": 2,
+  "acquisition lacks its descriptor check": 14,
+  "loan does not bracket exactly one member read": 22,
+  "release operand, size, base displacement or site differs": 9,
+  "unsupported control edge": 31,
+  "returned result differs": 3,
+  "unaccounted allocator invocation operation view_range": 1,
+  "unaccounted allocator invocation operation v": 1,
+  "unaccounted allocator invocation operation slot": 1,
+  "missing control transfer": 11,
+  "descriptor member read differs": 1,
+  "end of an unknown loan": 2,
+  "member outside the configured record": 1,
+  "graph uses a slot with no source operand": 2,
+  "acquisition destination differs": 1,
+  "owned members differ from the record's children": 4,
+  "unaccounted allocator invocation operation write": 1,
+  "unaccounted allocator invocation operation entry_scalar": 1,
+  "unaccounted allocator invocation operation block": 1,
+  "typed record premise without typed source access": 2,
+  "unaccounted allocator invocation operation ptr": 1,
+  "unaccounted allocator invocation operation read": 1,
+  "owned member declaration differs from the source member": 1,
+  "entry declarations differ from the consumed-record contract": 9,
+  "unaccounted allocator invocation operation try_alloc": 1,
+  "unaccounted allocator invocation operation default": 1,
+  "function designator differs": 3,
+  "comparison operator or site differs": 1,
+  "exit declarations differ from the exported-record contract": 4,
+  "scalar local assignment differs": 1,
+  "unaccounted allocator invocation operation read_field": 1,
+  "unaccounted allocator invocation operation positive": 1,
+  "misplaced record export": 2,
+  "misplaced null result": 3,
+  "acquisition not preceded by the declared descriptor query": 18,
+  "unaccounted allocator invocation operation exit_descriptor": 1,
+  "too many acquisition outcomes": 1,
+  "unaccounted executable source operation WhileStmt": 1,
+  "unaccounted executable source operation SwitchStmt": 1,
+  "unaccounted executable source operation GotoStmt": 1,
+  "unaccounted call": 1,
+  "unsupported comparison": 1,
+  "unsupported assignment destination": 1,
+  "unsupported pointer member operand": 1,
+  "unsupported released pointer": 1,
+  "unsupported released pointer displacement": 1,
+  "descriptor operand is not a local descriptor": 1,
+  "descriptor write exposes a tracked pointer": 1,
+  "unsupported descriptor place": 1
+ },
+ "cases": [
+  {
+   "case": "typed_instances pool_mixed",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / alignment premise strengthened beyond the declared contract",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "alignment premise differs from the declared acquisition contract"
+  },
+  {
+   "case": "typed_instances pool_mixed / member alignment claim changed",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "typed_instances pool_mixed / captured extent and release size changed together",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "acquisition operand, extent or site differs"
+  },
+  {
+   "case": "typed_instances pool_mixed / graph unexpected-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / graph unexpected-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / graph wrong-keyword 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_mixed / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_mixed / graph drop-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding crlf line endings",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding carriage-return line endings",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding vertical-tab and form-feed separators",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding tab and unit-separator whitespace",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding no-break space separator",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding line separator U+2028",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding Arabic-Indic digit",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding fullwidth digit",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_mixed / encoding non-ASCII identifier",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_mixed / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_pointer",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_pointer / pointer representation flipped",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "typed member access differs"
+  },
+  {
+   "case": "typed_instances pool_pointer / graph boundary-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "typed_instances pool_pointer / graph unexpected-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "typed_instances pool_pointer / graph wrong-keyword 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation value_add"
+  },
+  {
+   "case": "typed_instances pool_pointer / graph duplicate-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_pointer / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_pointer / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "typed_instances pool_pointer / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_siblings",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_siblings / same-typed sibling substituted in a load",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "typed member access differs"
+  },
+  {
+   "case": "typed_instances pool_siblings / graph drop-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "member store operand is not an executed literal"
+  },
+  {
+   "case": "typed_instances pool_siblings / graph empty-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances pool_siblings / graph swap-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "typed_instances pool_siblings / graph boundary-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "graph slot kind differs from source operand"
+  },
+  {
+   "case": "typed_instances pool_siblings / graph boundary-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "typed_instances pool_siblings / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_siblings / source member substituted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_reacquire",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances pool_reacquire / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances pool_reacquire / graph wrong-keyword 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation call_local"
+  },
+  {
+   "case": "typed_instances pool_reacquire / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances pool_reacquire / graph unexpected-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "typed_instances pool_reacquire / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances pool_reacquire / graph duplicate-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "typed_instances pool_reacquire / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances two_pools",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances two_pools / acquiring and releasing instance changed together",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "source operand is bound to different graph slots"
+  },
+  {
+   "case": "typed_instances two_pools / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances two_pools / graph unexpected-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "typed_instances two_pools / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances two_pools / graph invalid-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "typed_instances two_pools / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances two_pools / graph whitespace 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances arena_mixed",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances arena_mixed / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances arena_mixed / graph invalid-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "alignment premise differs from the declared acquisition contract"
+  },
+  {
+   "case": "typed_instances arena_mixed / graph wrong-keyword 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances arena_mixed / graph invalid-location 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "typed_instances arena_mixed / graph empty-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances arena_mixed / graph empty-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances arena_mixed / source member substituted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances arena_pointer",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances arena_pointer / graph drop-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "typed_instances arena_pointer / graph reorder-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "typed_instances arena_pointer / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances arena_pointer / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances arena_pointer / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances arena_pointer / graph bad-header 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances arena_pointer / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances uninitialized_read",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances uninitialized_read / graph unexpected-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "typed_instances uninitialized_read / graph swap-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "typed_instances uninitialized_read / graph missing-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "typed_instances uninitialized_read / graph swap-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "typed_instances uninitialized_read / graph truncated-file 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "typed_instances uninitialized_read / graph random-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances uninitialized_read / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances uninitialized_read / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances read_after_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances read_after_release / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances read_after_release / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "typed_instances read_after_release / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "typed_instances read_after_release / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances read_after_release / graph shifted-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "returned result differs"
+  },
+  {
+   "case": "typed_instances read_after_release / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances stale_reacquire",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances stale_reacquire / graph missing-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances stale_reacquire / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances stale_reacquire / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "typed_instances stale_reacquire / graph invalid-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances stale_reacquire / graph invalid-identifier 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "typed_instances stale_reacquire / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances stale_reacquire / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_instance",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_instance / graph invalid-identifier 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation view_range"
+  },
+  {
+   "case": "typed_instances wrong_instance / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_instance / graph shifted-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "typed member access differs"
+  },
+  {
+   "case": "typed_instances wrong_instance / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_instance / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances wrong_instance / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "typed_instances wrong_instance / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_size",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_size / graph whitespace 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_size / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "typed_instances wrong_size / graph unexpected-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances wrong_size / graph empty-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances wrong_size / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances wrong_size / graph reorder-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances wrong_size / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_size / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances wrong_size / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances short_extent",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances short_extent / graph bad-header 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances short_extent / graph empty-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances short_extent / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "typed_instances short_extent / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances short_extent / graph invalid-identifier 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances short_extent / graph swap-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "typed_instances no_alignment",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances no_alignment / graph reorder-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "typed_instances no_alignment / graph invalid-identifier 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation v"
+  },
+  {
+   "case": "typed_instances no_alignment / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition operand, extent or site differs"
+  },
+  {
+   "case": "typed_instances no_alignment / graph wrong-keyword 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "typed_instances no_alignment / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances no_alignment / graph invalid-location 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances no_alignment / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances weak_alignment",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances weak_alignment / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "typed member access differs"
+  },
+  {
+   "case": "typed_instances weak_alignment / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances weak_alignment / graph shifted-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "graph slot kind differs from source operand"
+  },
+  {
+   "case": "typed_instances weak_alignment / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances weak_alignment / graph invalid-identifier 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances weak_alignment / graph invalid-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "typed_instances weak_alignment / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances weak_alignment / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "typed_instances two_records",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_ins"
+  },
+  {
+   "case": "descriptor_fields store_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields store_release / graph boundary-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields store_release / graph empty-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields store_release / graph bad-header 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields store_release / graph invalid-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "descriptor_fields store_release / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation slot"
+  },
+  {
+   "case": "descriptor_fields store_release / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields store_release / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields field_allocates",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields field_allocates / graph truncated-file 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields field_allocates / graph invalid-identifier 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "descriptor_fields field_allocates / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "descriptor_fields field_allocates / graph wrong-keyword 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "descriptor_fields field_allocates / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "descriptor_fields field_allocates / graph invalid-identifier 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields two_instances",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields two_instances / stored and subsequently used designation changed together",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "source operand is bound to different graph slots"
+  },
+  {
+   "case": "descriptor_fields two_instances / graph reorder-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields two_instances / graph shifted-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "graph slot kind differs from source operand"
+  },
+  {
+   "case": "descriptor_fields two_instances / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields two_instances / graph shifted-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields two_instances / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields two_instances / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite / graph whitespace 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite / graph invalid-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite / graph wrong-keyword 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite / graph invalid-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite / graph reorder-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "descriptor_fields copied_before_overwrite / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields copied_before_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields copied_before_release / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "descriptor_fields copied_before_release / graph truncated-file 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "descriptor_fields copied_before_release / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields copied_before_release / graph empty-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields copied_before_release / graph duplicate-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "descriptor_fields copied_before_release / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields overwrite_restored",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / graph invalid-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "graph slot kind differs from source operand"
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / graph shifted-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields overwrite_restored / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields siblings",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields siblings / same-typed descriptor member substituted in a read",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "descriptor member read differs"
+  },
+  {
+   "case": "descriptor_fields siblings / graph wrong-keyword 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "descriptor_fields siblings / graph invalid-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "descriptor_fields siblings / graph bad-header 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields siblings / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "descriptor_fields siblings / graph duplicate-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields siblings / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields siblings / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields siblings / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields reacquire",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields reacquire / graph shifted-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields reacquire / graph bad-header 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields reacquire / graph swap-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "descriptor_fields reacquire / graph boundary-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields reacquire / graph duplicate-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "descriptor_fields reacquire / graph whitespace 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields reacquire / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields reacquire / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields arena_box",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields arena_box / graph truncated-file 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields arena_box / graph invalid-location 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "descriptor_fields arena_box / graph random-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields arena_box / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields arena_box / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "descriptor_fields arena_box / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields arena_box / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields arena_box / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields arena_box / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields uninitialized",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields uninitialized / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields uninitialized / graph truncated-file 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields uninitialized / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields uninitialized / graph truncated-file 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields uninitialized / graph invalid-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields uninitialized / graph shifted-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "descriptor_fields uninitialized / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields conditional",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields conditional / graph boundary-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "descriptor_fields conditional / graph invalid-location 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "descriptor_fields conditional / graph shifted-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition operand, extent or site differs"
+  },
+  {
+   "case": "descriptor_fields conditional / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields conditional / graph shifted-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "descriptor_fields conditional / graph swap-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "descriptor_fields conditional / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / graph shifted-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / graph swap-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / graph boundary-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "end of an unknown loan"
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / graph truncated-file 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / graph duplicate-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields overwrite_before_release / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields after_destruction",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields after_destruction / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields after_destruction / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields after_destruction / graph shifted-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "member outside the configured record"
+  },
+  {
+   "case": "descriptor_fields after_destruction / graph invalid-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "descriptor_fields after_destruction / graph empty-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields after_destruction / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields after_destruction / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields after_destruction / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields after_destruction / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields stale_reacquire",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / graph shifted-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / graph wrong-keyword 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / graph drop-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / encoding frozen: graph invalid-numeral 0",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "descriptor_fields stale_reacquire / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields wrong_member",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields wrong_member / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields wrong_member / graph truncated-file 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields wrong_member / graph swap-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "descriptor_fields wrong_member / graph missing-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "descriptor_fields wrong_member / graph random-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "graph uses a slot with no source operand"
+  },
+  {
+   "case": "descriptor_fields wrong_member / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields wrong_member / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields wrong_member / source member substituted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields wrong_member / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "descriptor_fields null_member",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/descripto"
+  },
+  {
+   "case": "descriptor_fields zero_member",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/descripto"
+  },
+  {
+   "case": "descriptor_fields opaque_member",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/descripto"
+  },
+  {
+   "case": "owned_fields acquire_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields acquire_release / graph wrong-keyword 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields acquire_release / graph reorder-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields acquire_release / graph swap-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields acquire_release / graph missing-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "owned_fields acquire_release / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields acquire_release / graph random-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields acquire_release / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields acquire_release / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields two_children",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields two_children / same-typed sibling members exchanged in the acquisition destinations",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "acquisition destination differs"
+  },
+  {
+   "case": "owned_fields two_children / graph reorder-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "owned_fields two_children / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "owned_fields two_children / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields two_children / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields two_children / graph drop-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "owned members differ from the record's children"
+  },
+  {
+   "case": "owned_fields two_children / graph boundary-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "returned result differs"
+  },
+  {
+   "case": "owned_fields two_children / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields two_children / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields install_local",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields install_local / installation removed and the release redirected to the local",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "owned_fields install_local / graph wrong-keyword 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation write"
+  },
+  {
+   "case": "owned_fields install_local / graph shifted-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields install_local / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields install_local / graph empty-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields install_local / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields install_local / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields install_local / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields extract",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields extract / graph invalid-identifier 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields extract / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields extract / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields extract / graph empty-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields extract / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields extract / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation entry_scalar"
+  },
+  {
+   "case": "owned_fields extract / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": "graph uses a slot with no source operand"
+  },
+  {
+   "case": "owned_fields through_member",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields through_member / graph shifted-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "owned_fields through_member / graph shifted-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields through_member / graph random-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "owned_fields through_member / graph boundary-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "owned_fields through_member / graph shifted-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields through_member / graph invalid-location 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "owned_fields through_member / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields through_member / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields null_members",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields null_members / graph boundary-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields null_members / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation block"
+  },
+  {
+   "case": "owned_fields null_members / graph wrong-keyword 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "owned members differ from the record's children"
+  },
+  {
+   "case": "owned_fields null_members / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields null_members / graph unexpected-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields null_members / graph empty-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields null_members / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields null_members / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields reacquire",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields reacquire / graph wrong-keyword 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields reacquire / graph unexpected-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields reacquire / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields reacquire / graph unexpected-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields reacquire / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields reacquire / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields reacquire / encoding frozen: graph invalid-numeral 4",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "graph slot kind differs from source operand"
+  },
+  {
+   "case": "owned_fields reacquire / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields arena_crate",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields arena_crate / graph reorder-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields arena_crate / graph shifted-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields arena_crate / graph boundary-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields arena_crate / graph unexpected-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields arena_crate / graph drop-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields arena_crate / graph invalid-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "graph slot kind differs from source operand"
+  },
+  {
+   "case": "owned_fields arena_crate / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields arena_crate / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields arena_crate / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields overwrite_live",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields overwrite_live / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields overwrite_live / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields overwrite_live / graph swap-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields overwrite_live / graph boundary-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields overwrite_live / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "owned_fields overwrite_live / graph boundary-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields overwrite_live / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields overwrite_live / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields overwrite_live / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields double_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields double_release / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields double_release / graph shifted-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "owned_fields double_release / graph bad-header 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields double_release / graph swap-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "owned_fields double_release / graph invalid-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields double_release / graph invalid-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "owned_fields double_release / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": "typed record premise without typed source access"
+  },
+  {
+   "case": "owned_fields outstanding_child",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields outstanding_child / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields outstanding_child / graph invalid-identifier 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields outstanding_child / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "owned_fields outstanding_child / graph invalid-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields outstanding_child / graph unexpected-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields outstanding_child / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "owned_fields outstanding_child / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_instance",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_instance / graph invalid-location 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_instance / graph invalid-identifier 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields wrong_instance / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields wrong_instance / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields wrong_instance / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "owned_fields wrong_instance / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields wrong_instance / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_extent",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_extent / graph invalid-identifier 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation ptr"
+  },
+  {
+   "case": "owned_fields wrong_extent / graph wrong-keyword 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields wrong_extent / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_extent / graph boundary-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields wrong_extent / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields wrong_extent / graph whitespace 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_extent / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields wrong_extent / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields descriptor_overwrite",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields descriptor_overwrite / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields descriptor_overwrite / graph random-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields descriptor_overwrite / graph bad-header 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields descriptor_overwrite / graph boundary-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "owned_fields descriptor_overwrite / graph boundary-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "owned_fields descriptor_overwrite / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields descriptor_overwrite / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_record_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_record_release / graph reorder-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields after_record_release / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "owned_fields after_record_release / graph boundary-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields after_record_release / graph invalid-identifier 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation read"
+  },
+  {
+   "case": "owned_fields after_record_release / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields after_record_release / graph invalid-identifier 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields after_record_release / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_child_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_child_release / graph missing-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_child_release / graph bad-header 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields after_child_release / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_child_release / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields after_child_release / graph boundary-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "owned_fields after_child_release / graph empty-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_child_release / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields after_child_release / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields stale_reacquire",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields stale_reacquire / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields stale_reacquire / graph random-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields stale_reacquire / graph bad-header 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields stale_reacquire / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields stale_reacquire / graph boundary-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition operand, extent or site differs"
+  },
+  {
+   "case": "owned_fields stale_reacquire / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields extracted_leak",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields extracted_leak / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields extracted_leak / graph invalid-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields extracted_leak / graph drop-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields extracted_leak / graph duplicate-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields extracted_leak / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields extracted_leak / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields null_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields null_release / graph shifted-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "owned_fields null_release / graph bad-header 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields null_release / graph duplicate-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "owned_fields null_release / graph missing-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields null_release / graph drop-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "owned_fields null_release / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields local_after_install",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields local_after_install / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "owned_fields local_after_install / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields local_after_install / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "owned member declaration differs from the source member"
+  },
+  {
+   "case": "owned_fields local_after_install / graph shifted-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields local_after_install / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "owned_fields local_after_install / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "owned_fields opaque_member",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/owned_fie"
+  },
+  {
+   "case": "owned_fields sibling_move",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/owned_fie"
+  },
+  {
+   "case": "consumed_records pool_destroy",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy / nullable child premise narrowed to a live child",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "consumed_records pool_destroy / entry alignment premise strengthened",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "consumed_records pool_destroy / extent premise and release size moved together to the length member",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "consumed_records pool_destroy / graph unexpected-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "owned members differ from the record's children"
+  },
+  {
+   "case": "consumed_records pool_destroy / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "consumed_records pool_destroy / graph bad-header 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records pool_destroy / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "consumed_records pool_destroy / graph shifted-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding crlf line endings",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding carriage-return line endings",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding vertical-tab and form-feed separators",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding tab and unit-separator whitespace",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding no-break space separator",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding line separator U+2028",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding Arabic-Indic digit",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding fullwidth digit",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy / encoding non-ASCII identifier",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy_live",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy_live / graph unexpected-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "consumed_records pool_destroy_live / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy_live / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records pool_destroy_live / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy_live / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records pool_destroy_live / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records arena_destroy",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records arena_destroy / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records arena_destroy / graph whitespace 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "consumed_records arena_destroy / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records arena_destroy / graph empty-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records arena_destroy / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records arena_destroy / graph boundary-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "consumed_records arena_destroy / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records wrong_size_member",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records wrong_size_member / graph invalid-location 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "consumed_records wrong_size_member / graph unexpected-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records wrong_size_member / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records wrong_size_member / graph swap-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "consumed_records wrong_size_member / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records wrong_size_member / graph reorder-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records record_first",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records record_first / graph invalid-identifier 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records record_first / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records record_first / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records record_first / graph duplicate-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "end of an unknown loan"
+  },
+  {
+   "case": "consumed_records record_first / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records record_first / graph empty-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records double_release",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records double_release / graph invalid-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records double_release / graph truncated-file 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records double_release / graph boundary-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "consumed_records double_release / graph boundary-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records double_release / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records double_release / graph reorder-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records missing_child",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records missing_child / graph wrong-keyword 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "consumed_records missing_child / graph reorder-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records missing_child / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records missing_child / graph truncated-file 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records missing_child / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation try_alloc"
+  },
+  {
+   "case": "consumed_records missing_child / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records missing_child / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records leaked_record",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records leaked_record / graph unexpected-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records leaked_record / graph reorder-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "consumed_records leaked_record / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records leaked_record / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records leaked_record / graph duplicate-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "consumed_records leaked_record / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "consumed_records cap_overwritten",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records cap_overwritten / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records cap_overwritten / graph swap-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "consumed_records cap_overwritten / graph missing-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records cap_overwritten / graph random-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records cap_overwritten / graph invalid-location 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records cap_overwritten / graph duplicate-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records cap_overwritten / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records unguarded_null",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records unguarded_null / graph reorder-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records unguarded_null / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records unguarded_null / graph swap-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records unguarded_null / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records unguarded_null / graph random-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "consumed_records unguarded_null / graph reorder-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records wrong_record_size",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records wrong_record_size / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records wrong_record_size / graph swap-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records wrong_record_size / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "consumed_records wrong_record_size / graph wrong-keyword 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation default"
+  },
+  {
+   "case": "consumed_records wrong_record_size / graph boundary-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "consumed_records wrong_record_size / graph invalid-identifier 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "consumed_records wrong_record_size / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records misplaced_base",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/consumed_"
+  },
+  {
+   "case": "consumed_records foreign_base",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/consumed_"
+  },
+  {
+   "case": "consumed_records pool_destroy (unsupported contract)",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/consumed_"
+  },
+  {
+   "case": "consumed_records receiver_reused",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/consumed_"
+  },
+  {
+   "case": "consumed_records base_accessed",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/consumed_"
+  },
+  {
+   "case": "consumed_records extent member substituted in the contract",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records extent member substituted in the contract / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "consumed_records extent member substituted in the contract / graph reorder-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "consumed_records extent member substituted in the contract / graph missing-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "consumed_records extent member substituted in the contract / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "consumed_records extent member substituted in the contract / graph invalid-identifier 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "consumed_records extent member substituted in the contract / graph drop-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "consumed_records owned member substituted in the contract",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "unsupported consumed-record entry contract"
+  },
+  {
+   "case": "exported_records pool_factory",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_factory / callback addresses exchanged between the members",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "function designator differs"
+  },
+  {
+   "case": "exported_records pool_factory / capacity comparison weakened to >=",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "comparison operator or site differs"
+  },
+  {
+   "case": "exported_records pool_factory / validity query removed",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "exported_records pool_factory / extent member moved with its exit premise to max_size",
+   "origin": "corruption",
+   "problem": null,
+   "refused": "exit declarations differ from the exported-record contract"
+  },
+  {
+   "case": "exported_records pool_factory / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "exported_records pool_factory / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "exported_records pool_factory / graph shifted-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "alignment premise differs from the declared acquisition contract"
+  },
+  {
+   "case": "exported_records pool_factory / graph swap-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "exported_records pool_factory / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records pool_factory / graph invalid-identifier 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records pool_factory / encoding crlf line endings",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_factory / encoding carriage-return line endings",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_factory / encoding vertical-tab and form-feed separators",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "exported_records pool_factory / encoding tab and unit-separator whitespace",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_factory / encoding no-break space separator",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_factory / encoding line separator U+2028",
+   "origin": "encoding",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_factory / encoding Arabic-Indic digit",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records pool_factory / encoding fullwidth digit",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records pool_factory / encoding non-ASCII identifier",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records pool_factory / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records arena_factory",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records arena_factory / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records arena_factory / graph invalid-location 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records arena_factory / graph unexpected-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records arena_factory / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records arena_factory / graph invalid-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records arena_factory / graph boundary-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "scalar local assignment differs"
+  },
+  {
+   "case": "exported_records pool_fixed",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_fixed / graph unexpected-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_fixed / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "exit declarations differ from the exported-record contract"
+  },
+  {
+   "case": "exported_records pool_fixed / graph missing-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records pool_fixed / graph wrong-keyword 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation read_field"
+  },
+  {
+   "case": "exported_records pool_fixed / graph shifted-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records pool_fixed / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records leak_partial",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records leak_partial / graph whitespace 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records leak_partial / graph duplicate-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "exported_records leak_partial / graph boundary-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records leak_partial / graph empty-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records leak_partial / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records leak_partial / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records leak_partial / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records wrong_cleanup_size",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records wrong_cleanup_size / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records wrong_cleanup_size / graph swap-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records wrong_cleanup_size / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records wrong_cleanup_size / graph shifted-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records wrong_cleanup_size / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records wrong_cleanup_size / graph duplicate-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records wrong_cleanup_size / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records unchecked_limit",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records unchecked_limit / graph shifted-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records unchecked_limit / graph shifted-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "function designator differs"
+  },
+  {
+   "case": "exported_records unchecked_limit / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records unchecked_limit / graph random-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records unchecked_limit / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "exported_records unchecked_limit / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records unchecked_limit / encoding frozen: graph invalid-numeral 4",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records unchecked_limit / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records zero_capacity",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records zero_capacity / graph whitespace 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records zero_capacity / graph bad-header 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records zero_capacity / graph empty-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records zero_capacity / graph duplicate-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "exported_records zero_capacity / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "exported_records zero_capacity / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records zero_capacity / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_from_limit",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_from_limit / graph shifted-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_from_limit / graph invalid-identifier 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation positive"
+  },
+  {
+   "case": "exported_records cap_from_limit / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records cap_from_limit / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "exported_records cap_from_limit / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced record export"
+  },
+  {
+   "case": "exported_records cap_from_limit / graph boundary-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_from_limit / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_from_limit / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_constant",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_constant / graph truncated-file 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records cap_constant / graph boundary-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_constant / graph duplicate-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced null result"
+  },
+  {
+   "case": "exported_records cap_constant / graph swap-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "exported_records cap_constant / graph invalid-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced record export"
+  },
+  {
+   "case": "exported_records cap_constant / graph bad-header 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records cap_constant / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records reassigned_size",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records reassigned_size / graph missing-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records reassigned_size / graph swap-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records reassigned_size / graph drop-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "function designator differs"
+  },
+  {
+   "case": "exported_records reassigned_size / graph random-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records reassigned_size / graph unexpected-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records reassigned_size / graph boundary-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records reassigned_size / encoding frozen: graph invalid-numeral 2",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "exported_records reassigned_size / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_before_data",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_before_data / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "exported_records cap_before_data / graph invalid-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records cap_before_data / graph shifted-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "exit declarations differ from the exported-record contract"
+  },
+  {
+   "case": "exported_records cap_before_data / graph invalid-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "exported_records cap_before_data / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_before_data / graph invalid-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "exported_records cap_before_data / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records cap_before_data / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records descriptor_unset",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records descriptor_unset / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "exported_records descriptor_unset / graph drop-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "exported_records descriptor_unset / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records descriptor_unset / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records descriptor_unset / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "exported_records descriptor_unset / graph shifted-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "exported_records descriptor_unset / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records child_extracted",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records child_extracted / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records child_extracted / graph bad-header 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records child_extracted / graph random-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "owned members differ from the record's children"
+  },
+  {
+   "case": "exported_records child_extracted / graph swap-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records child_extracted / graph invalid-location 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records child_extracted / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records null_after_success",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records null_after_success / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records null_after_success / graph invalid-location 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "exported_records null_after_success / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records null_after_success / graph truncated-file 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "exported_records null_after_success / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records null_after_success / graph whitespace 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records null_after_success / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records null_after_success / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records convert_discarded",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_"
+  },
+  {
+   "case": "exported_records null_callback",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_"
+  },
+  {
+   "case": "exported_records capacity_read",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_"
+  },
+  {
+   "case": "exported_records no_validity_check",
+   "origin": "fixture",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / graph wrong-keyword 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / graph random-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / graph random-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / source member substituted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records no_validity_check / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records validity_voided",
+   "origin": "fixture",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records validity_voided / graph invalid-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records validity_voided / graph invalid-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records validity_voided / graph duplicate-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records validity_voided / graph unexpected-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records validity_voided / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records validity_voided / graph unexpected-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records extent member substituted in the contract",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / graph truncated-file 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "configured record layout differs from the source declaration"
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / graph invalid-identifier 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / graph bad-header 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": "acquisition not preceded by the declared descriptor query"
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records extent member substituted in the contract / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records owned member substituted in the contract",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/exported_"
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee / graph invalid-identifier 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee / graph random-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee / graph duplicate-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee / graph shifted-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee / graph invalid-location 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "returned result differs"
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "exported_records exit alignment above the declared guarantee / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records no declared alignment guarantee",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "exported_records no declared alignment guarantee / graph truncated-file 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records no declared alignment guarantee / graph boundary-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "exported_records no declared alignment guarantee / graph random-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced null result"
+  },
+  {
+   "case": "exported_records no declared alignment guarantee / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "exported_records no declared alignment guarantee / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "exported_records no declared alignment guarantee / graph drop-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "sizeof_extents primitives",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents primitives / graph invalid-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "sizeof_extents primitives / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents primitives / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents primitives / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "sizeof_extents primitives / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "sizeof_extents primitives / graph shifted-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "sizeof_extents primitives / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents primitives / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding / graph boundary-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents padding / graph swap-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "sizeof_extents padding / graph boundary-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding / graph invalid-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "graph slot kind differs from source operand"
+  },
+  {
+   "case": "sizeof_extents padding / graph invalid-location 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding / graph whitespace 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents nested",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents nested / graph wrong-keyword 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents nested / graph boundary-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents nested / graph shifted-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "sizeof_extents nested / graph empty-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents nested / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents nested / graph drop-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents arrays",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents arrays / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "sizeof_extents arrays / graph empty-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents arrays / graph whitespace 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents arrays / graph swap-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "sizeof_extents arrays / graph swap-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "release operand, size, base displacement or site differs"
+  },
+  {
+   "case": "sizeof_extents arrays / graph missing-operand 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents arrays / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents arrays / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents typedefs",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents typedefs / graph invalid-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "sizeof_extents typedefs / graph invalid-identifier 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents typedefs / graph unexpected-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents typedefs / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents typedefs / graph invalid-location 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents typedefs / graph empty-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "sizeof_extents typedefs / encoding frozen: graph invalid-numeral 4",
+   "origin": "encoding",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents typedefs / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents typedefs / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents target_layout",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents target_layout / graph swap-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "sizeof_extents target_layout / graph wrong-keyword 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unaccounted allocator invocation operation exit_descriptor"
+  },
+  {
+   "case": "sizeof_extents target_layout / graph invalid-location 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "sizeof_extents target_layout / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents target_layout / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents target_layout / graph shifted-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents target_layout / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents target_layout / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents mixed",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents mixed / graph drop-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "sizeof_extents mixed / graph truncated-file 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents mixed / graph unexpected-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents mixed / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents mixed / graph drop-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "sizeof_extents mixed / graph boundary-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "sizeof_extents mixed / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding_ignored",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents padding_ignored / graph duplicate-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents padding_ignored / graph reorder-lines 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents padding_ignored / graph swap-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents padding_ignored / graph shifted-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "sizeof_extents padding_ignored / graph shifted-numeral 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "sizeof_extents padding_ignored / graph invalid-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "sizeof_extents padding_ignored / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents wrong_type",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents wrong_type / graph bad-header 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents wrong_type / graph invalid-location 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents wrong_type / graph wrong-keyword 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents wrong_type / graph missing-operand 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents wrong_type / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "sizeof_extents wrong_type / graph truncated-file 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents wrong_type / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents wrong_type / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents wrong_type / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents incomplete",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/sizeof_ex"
+  },
+  {
+   "case": "sizeof_extents vla",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/sizeof_ex"
+  },
+  {
+   "case": "sizeof_extents expression_operand",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/sizeof_ex"
+  },
+  {
+   "case": "sizeof_extents scaled",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/sizeof_ex"
+  },
+  {
+   "case": "sizeof_extents empty_record",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/sizeof_ex"
+  },
+  {
+   "case": "sizeof_extents void_type",
+   "origin": "lowering refused",
+   "problem": null,
+   "refused": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/sizeof_ex"
+  },
+  {
+   "case": "sizeof_extents undersized_access",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents undersized_access / graph truncated-file 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "sizeof_extents undersized_access / graph boundary-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "acquisition lacks its descriptor check"
+  },
+  {
+   "case": "sizeof_extents undersized_access / graph boundary-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "sizeof_extents undersized_access / graph duplicate-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "sizeof_extents undersized_access / graph unexpected-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "sizeof_extents undersized_access / graph drop-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "missing control transfer"
+  },
+  {
+   "case": "sizeof_extents undersized_access / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": "typed record premise without typed source access"
+  },
+  {
+   "case": "sizeof_extents undersized_access / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_make",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_make / graph drop-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "composition pool_pair_make / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "composition pool_pair_make / graph drop-line 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "composition pool_pair_make / graph shifted-numeral 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "exit declarations differ from the exported-record contract"
+  },
+  {
+   "case": "composition pool_pair_make / graph duplicate-line 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced null result"
+  },
+  {
+   "case": "composition pool_pair_make / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "composition pool_pair_make / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_make / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_dispose",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_dispose / graph wrong-keyword 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition pool_pair_dispose / graph missing-operand 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "composition pool_pair_dispose / graph missing-operand 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "composition pool_pair_dispose / graph bad-header 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition pool_pair_dispose / graph wrong-keyword 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "composition pool_pair_dispose / graph whitespace 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_dispose / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_make",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_make / graph reorder-lines 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition arena_pair_make / graph whitespace 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_make / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "composition arena_pair_make / graph random-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "composition arena_pair_make / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_make / graph random-line 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition arena_pair_make / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_make / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_dispose",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_dispose / graph random-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition arena_pair_dispose / graph empty-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "composition arena_pair_dispose / graph truncated-file 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "composition arena_pair_dispose / graph reorder-lines 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition arena_pair_dispose / graph whitespace 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_dispose / graph shifted-numeral 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unsupported control edge"
+  },
+  {
+   "case": "composition arena_pair_dispose / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition arena_pair_dispose / source statement deleted",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_dispose_len",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "composition pool_pair_dispose_len / graph invalid-numeral 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "composition pool_pair_dispose_len / graph bad-header 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition pool_pair_dispose_len / graph bad-header 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "composition pool_pair_dispose_len / graph invalid-location 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "loan does not bracket exactly one member read"
+  },
+  {
+   "case": "composition pool_pair_dispose_len / graph missing-operand 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "entry declarations differ from the consumed-record contract"
+  },
+  {
+   "case": "composition pool_pair_dispose_len / graph bad-header 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "composition pool_pair_dispose_len / source statement duplicated",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "adversarial exhaust",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "too many acquisition outcomes"
+  },
+  {
+   "case": "adversarial at_limit",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "source and CFG execution sites differ"
+  },
+  {
+   "case": "adversarial loop",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unaccounted executable source operation WhileStmt"
+  },
+  {
+   "case": "adversarial branch_switch",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unaccounted executable source operation SwitchStmt"
+  },
+  {
+   "case": "adversarial jump",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unaccounted executable source operation GotoStmt"
+  },
+  {
+   "case": "adversarial other_call",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unaccounted call"
+  },
+  {
+   "case": "adversarial value_comparison",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unsupported comparison"
+  },
+  {
+   "case": "adversarial scalar_assignment",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unsupported assignment destination"
+  },
+  {
+   "case": "adversarial pointer_operand",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unsupported pointer member operand"
+  },
+  {
+   "case": "adversarial released_difference",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unsupported released pointer"
+  },
+  {
+   "case": "adversarial released_typed_displacement",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unsupported released pointer displacement"
+  },
+  {
+   "case": "adversarial global_descriptor",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "descriptor operand is not a local descriptor"
+  },
+  {
+   "case": "adversarial descriptor_copy",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "adversarial descriptor_copy / graph empty-line 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "malformed return"
+  },
+  {
+   "case": "adversarial descriptor_copy / graph random-line 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "adversarial descriptor_copy / graph reorder-lines 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "adversarial descriptor_copy / graph drop-line 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "adversarial descriptor_copy / graph reorder-lines 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "adversarial descriptor_copy / graph reorder-lines 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "descriptor check outside an acquisition"
+  },
+  {
+   "case": "adversarial descriptor_copy / source statements swapped",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "adversarial descriptor_write",
+   "origin": "fixture",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "adversarial descriptor_write / graph missing-operand 0",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "adversarial descriptor_write / graph boundary-numeral 1",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "structural"
+  },
+  {
+   "case": "adversarial descriptor_write / graph invalid-numeral 2",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "adversarial descriptor_write / graph whitespace 3",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "adversarial descriptor_write / graph bad-header 4",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "unexpected graph prerequisites"
+  },
+  {
+   "case": "adversarial descriptor_write / graph wrong-keyword 5",
+   "origin": "graph mutation",
+   "problem": null,
+   "refused": "misplaced control transfer"
+  },
+  {
+   "case": "adversarial descriptor_write / source literal changed",
+   "origin": "source mutation",
+   "problem": null,
+   "refused": null
+  },
+  {
+   "case": "adversarial descriptor_exposes",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "descriptor write exposes a tracked pointer"
+  },
+  {
+   "case": "adversarial descriptor_place",
+   "origin": "adversarial",
+   "problem": null,
+   "refused": "unsupported descriptor place"
+  }
+ ]
+}

@@ -1,0 +1,282 @@
+{
+  "+=: a shared receiver": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission"
+  },
+  "+=: an unsigned int operand": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported scalar comparison operand",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported scalar comparison operand"
+  },
+  "+=: unguarded (may wrap)": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> 0",
+        "success -> 0"
+      ],
+      "wraps": [
+        "max_size=0 len=SIZE_MAX",
+        "max_size=64 len=SIZE_MAX"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 10 unsigned addition not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 10 unsigned addition not established without wrap (possible IR block path 0)"
+  },
+  "R5 interface, no declared obligations (lines 15-30)": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "R5: growth with len unchanged, len <= cap and the prefix declared (established by the fallback)": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "R5: growth, then len := the new capacity (claims the new bytes)": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 7 9 10 12 14 16 17 20 21 22 24 26 27)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 7 9 10 12 14 16 17 20 21 22 24 26 27)"
+  },
+  "buf_on_data ee63966 lines 15-30 and 40 (without the copy), exit relations len <= cap and max_size > 0 => len <= max_size": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "declared len <= cap: an append after the room test": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "declared len <= cap: the limit test alone (no room test)": {
+    "execution": {
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4 7 9)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4 7 9)"
+  },
+  "declared len <= cap: the same append (violated at return)": {
+    "execution": {
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4)"
+  },
+  "declared len <= cap: two returns, one past the capacity": {
+    "execution": {
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4 5)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4 5)"
+  },
+  "declared max_size > 0 => len <= max_size: the guard and limit test, then the append": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "failures": [],
+  "mutations": {
+    "+=: the member substituted (max_size for len)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "value member store differs",
+      "python": "value member store differs"
+    },
+    "+=: the operand substituted": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source operand is bound to different graph slots",
+      "python": "source operand is bound to different graph slots"
+    },
+    "an exit relation header dropped, the contract unchanged": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    },
+    "an exit relation's members altered (cap > 0 => len <= cap)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    },
+    "the R5 header dropped while the contract claims R5": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    }
+  },
+  "no R5: the resize keeps no prefix evidence": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26 27)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26 27)"
+  },
+  "the same with the initialized prefix declared (the copy is M5)": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 7 9 11 27)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 7 9 11 27)"
+  },
+  "undeclared: an append bounded only against wrap": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  }
+}

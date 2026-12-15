@@ -1,0 +1,408 @@
+{
+ "capabilities": {
+  "new": [
+   "declared member reads (unconstrained, conditions only)",
+   "imported read-only call contract (C0)",
+   "unmodelled conditions as the model's existing nondeterministic edges"
+  ],
+  "reused": [
+   "L3a-L3d dispatch",
+   "closed chain",
+   "L1 provider receipt (buf_on_complete)",
+   "E1 entry-conditioned summaries",
+   "E2 embedded path step and declared writes",
+   "the B1 fix"
+  ]
+ },
+ "checks": [
+  {
+   "check": "Keel is the pinned revision, with unmodified tracked sources",
+   "detail": {
+    "modified": "",
+    "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+   },
+   "ok": true
+  },
+  {
+   "check": "Keel configures its allocation alignment, with the pinned configured header",
+   "detail": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+   "ok": true
+  },
+  {
+   "check": "buf_on_complete, with its premised interface, is verified in its own unit",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "buf_on_complete, qualified route: verified_with_trust, Lean accepted",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "conn_body_complete, native route: native_verified",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "conn_body_complete, qualified route: verified_with_trust, Lean accepted",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "both routes: the same caller graph, the same kernel graph with the embedded provider",
+   "detail": [
+    "fda80966c9be529cfd5ac9ba9192a71ad7eee8c58168f4eebf6301acf3b8931c",
+    "fda80966c9be529cfd5ac9ba9192a71ad7eee8c58168f4eebf6301acf3b8931c"
+   ],
+   "ok": true
+  },
+  {
+   "check": "both routes: the same cross-unit binding of buf_on_complete (all nine checks, its contract pinned)",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "both routes: the same effective contract scope (caller and provider)",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "both routes: the same premises",
+   "detail": [],
+   "ok": true
+  },
+  {
+   "check": "premise row present: P0 path root",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: P1 path step: the object the previous step designates has member req.body_reader",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: P2 receiver",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: W0 member write: the object formal c designates is writable at member body_complete_owed",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: C0 imported call: kl_http_conn_resumed_this_iteration, called with the object formal c designates, is a trusted imported contract, not verified",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: I1 receiver identity",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: N1 non-interference",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: T1 temporal authority",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: E3 loan",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: E11 interface",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "premise row present: E12 interface provenance",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "both routes: the same checked member-write footprints, each disjoint from req.body_reader",
+   "detail": [
+    [
+     {
+      "level": 0,
+      "member": "body_complete_owed",
+      "offset": 4304,
+      "path_member": "req.body_reader",
+      "path_offset": 2712,
+      "path_size": 8,
+      "size": 4
+     }
+    ],
+    [
+     {
+      "level": 0,
+      "member": "body_complete_owed",
+      "offset": 4304,
+      "path_member": "req.body_reader",
+      "path_offset": 2712,
+      "path_size": 8,
+      "size": 4
+     }
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "check": "both routes: the declared member writes are stated in the ensures",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "both routes: the unmodelled condition is stated in the ensures, both successors verified",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "the condition is one nondeterministic choice in the graph (a two-target edges), the owed and the dispatch alternatives both present",
+   "detail": null,
+   "ok": true
+  },
+  {
+   "check": "both routes: the same number of feasible source paths",
+   "detail": [
+    6,
+    6
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, an undeclared read (state omitted from the accesses): unsupported",
+   "detail": [
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c",
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c"
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, the imported call undeclared: unsupported",
+   "detail": [
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c",
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c"
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, an import of a function with another signature (kl_http_conn_body_cut: void): unsupported",
+   "detail": [
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: imported call differ",
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: imported call differ"
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, a read declared as a write (state: an enum member): unsupported",
+   "detail": [
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c",
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c"
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, the write undeclared (body_complete_owed): unsupported",
+   "detail": [
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported destinat",
+    "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported destinat"
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, a pin for another function (buf_on_error: the same slot type, another slot): unsupported",
+   "detail": [
+    "Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_complete\n",
+    "Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_complete\n1 error generated.\n"
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, a contract substitution: another effective contract pinned for the same unit and graph: unsupported",
+   "detail": [
+    "cross-TU binding of provider 1: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f",
+    "cross-TU binding of provider 1: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f"
+   ],
+   "ok": true
+  },
+  {
+   "check": "control, a receipt substitution: the provider's graph pinned without its interface premise: unsupported",
+   "detail": [
+    "cross-TU binding of provider 1: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)",
+    "cross-TU binding of provider 1: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)"
+   ],
+   "ok": true
+  }
+ ],
+ "controls": [
+  {
+   "control": "an undeclared read (state omitted from the accesses)",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar condition operands\n  597 | static int conn_body_complete(KlHttpConn *c) {\n      |            ^\n",
+   "reference": "unsupported"
+  },
+  {
+   "control": "the imported call undeclared",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar condition operands\n  597 | static int conn_body_complete(KlHttpConn *c) {\n      |            ^\n",
+   "reference": "unsupported"
+  },
+  {
+   "control": "an import of a function with another signature (kl_http_conn_body_cut: void)",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: imported call differs from its declaration on conn_body_complete\n  597 | static int conn_body_complete(KlHttpConn *c) {\n      |            ^\nerror: CR851: contract declaration binding failed for conn_body_complete\n",
+   "reference": "unsupported"
+  },
+  {
+   "control": "a read declared as a write (state: an enum member)",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar condition operands\n  597 | static int conn_body_complete(KlHttpConn *c) {\n      |            ^\n",
+   "reference": "unsupported"
+  },
+  {
+   "control": "the write undeclared (body_complete_owed)",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported destination place\n  597 | static int conn_body_complete(KlHttpConn *c) {\n      |            ^\n",
+   "reference": "unsupported"
+  },
+  {
+   "control": "a pin for another function (buf_on_error: the same slot type, another slot)",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_complete\n",
+   "reference": "unsupported"
+  },
+  {
+   "control": "a contract substitution: another effective contract pinned for the same unit and graph",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "cross-TU binding of provider 1: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f0e9)",
+   "reference": "unsupported"
+  },
+  {
+   "control": "a receipt substitution: the provider's graph pinned without its interface premise",
+   "expected": "unsupported",
+   "native": "unsupported",
+   "reason": "cross-TU binding of provider 1: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)",
+   "reference": "unsupported"
+  }
+ ],
+ "evidence_class": "production dispatch site under explicit premises (S2; F7 not promoted)",
+ "graph": "crust-ir 1\nscalar_function int 32\ntyped_record 0 72 8 64 desc:64:32:8 own:64:40:8 ulong:64:48:8 ulong:64:56:8 ulong:64:64:8\ninterface_table 0 32\naggregate_borrow 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nreceiver shared\nentry_root_nullable\nentry_interface 0:0 8:1 16:2 24:3\npath_facts 4\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 facts\nblock 0\n  present 1 @599 2 1\nblock 1\n  return_int 1\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  edges 5 6\nblock 5\n  return_int 0\nblock 6\n  edges 8\nblock 7\n  edges 8\nblock 8\n  dispatch 8 1 1 - - - none @609 9 9\nblock 9\n  return_int 1\nblock 10\n  return\n",
+ "imported_contracts": [
+  {
+   "argument": "formal c (path level 0)",
+   "contract": "read-only: preserves tracked objects, lifetimes, permissions and loans, the access path's storage and the interface bindings; int result unconstrained, used only in a condition",
+   "function": "kl_http_conn_resumed_this_iteration",
+   "status": "trusted premise C0; its implementation (src/protocols/http/http_server_core.c:685-688) is not verified"
+  }
+ ],
+ "keel": {
+  "configured_header_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+  "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+ },
+ "member_writes": [
+  {
+   "level": 0,
+   "member": "body_complete_owed",
+   "offset": 4304,
+   "path_member": "req.body_reader",
+   "path_offset": 2712,
+   "path_size": 8,
+   "size": 4
+  }
+ ],
+ "native": {
+  "contracts_sha256": "deb8c969dfaefa0f31a07e89e6a188c45dcd7bcfcf2035c027ba3da4ef9b81c2",
+  "dispatch_providers": [
+   {
+    "binding": [
+     "the receipt is of the pinned function buf_on_complete",
+     "its unit is the pinned one (content sha256 8723c4479a12717b86672fc13d70d6af2e09c15b518f16381627c2a7b092426f)",
+     "its verified graph is the pinned qualified one (sha256 e38897773c5fcab8f4027c74a1cae08f221ae4f477a93975c50b3322eb574403)",
+     "its effective contract is the pinned one (unit-scoped rows, sha256 2e54c46d17db1ba5055b9dc1b86008d1e681a372ea0cb7b60f31a676cad83d68)",
+     "the same compiler identity and effective preprocessing configuration",
+     "its definition is in its own unit with the pinned linkage (internal)",
+     "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+     "the slot's canonical type and calling convention are the definition's",
+     "the configured record layout and interface table agree"
+    ],
+    "contracts_sha256": "deb8c969dfaefa0f31a07e89e6a188c45dcd7bcfcf2035c027ba3da4ef9b81c2",
+    "effective_contracts_sha256": "2e54c46d17db1ba5055b9dc1b86008d1e681a372ea0cb7b60f31a676cad83d68",
+    "function": "buf_on_complete",
+    "graph_sha256": "e38897773c5fcab8f4027c74a1cae08f221ae4f477a93975c50b3322eb574403",
+    "id": 1,
+    "linkage": "internal",
+    "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+    "slot": "on_complete",
+    "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_body_reader_buffer.c",
+    "source_sha256": "8723c4479a12717b86672fc13d70d6af2e09c15b518f16381627c2a7b092426f",
+    "status": "native_verified"
+   }
+  ],
+  "ensures": [
+   "at every normal return the lent record is given back in its entry lifetime, with its entry evidence, its descriptor member designating the instance and its owned child installed and related (or, where the entry admits it, null): checked on the actual exit state",
+   "nothing else is live and no loan is outstanding at return",
+   "every cell of the record is unchanged (shared receiver)",
+   "the entry premises are not established here; callers must establish them",
+   "declared member writes: the call writes, of the access-path objects, only body_complete_owed (path level 0), each with an integer literal or a declared value formal, never through another pointer; each member's configured bytes are disjoint from its object's path member (checked), so the path, the receiver identity and every interface binding are unaffected; no value of a written member is claimed, and no fact depends on one",
+   "unmodelled conditions: every condition over the declared read stream.read_paused, the declared read state, the imported call kl_http_conn_resumed_this_iteration is taken either way (both successors are verified); no value of a read or call result is claimed, stored or returned, and no fact depends on one",
+   "each dispatch is applied through its bound provider's summary, derived from the provider's verified normal returns in its own unit: every normal-return outcome is covered; no termination of the provider, no abnormal exit, and no equality between invocations is claimed or assumed"
+  ],
+  "graph_sha256": "0fddd0630c6f52f5e032af97b9b48207be312cf9aff5d519421797cd540c4d6b",
+  "kernel_graph_sha256": "fda80966c9be529cfd5ac9ba9192a71ad7eee8c58168f4eebf6301acf3b8931c",
+  "source_sha256": "b1aabc1aa109b1d1a183c4a82f0d1b1dbc37869272b62248bc39fca439eea8e2",
+  "status": "native_verified",
+  "trusted_premises": [
+   "kl_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "kl_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "conn_body_complete.c=crust.entry.E1 record KlHttpBufReader: R is a live allocation holding exactly one complete KlHttpBufReader object; the record is the whole allocation, with captured extent 72 bytes (sizeof(KlHttpBufReader)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+   "conn_body_complete.c=crust.entry.E2 receiver: c is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at c is that member of the live R of E1 (premised; offset 0 alone does not establish it); c and the downcast pointer designate one resource R with one owner",
+   "conn_body_complete.c=crust.entry.E3 loan (shared): the caller lends R and every child R owns for the call and keeps their ownership; the call may read R and its child, and writes, releases, moves or replaces none of them (every cell of R is unchanged at every return); at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+   "conn_body_complete.c=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+   "conn_body_complete.c=crust.entry.E5 owned child: R->data is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)",
+   "conn_body_complete.c=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+   "conn_body_complete.c=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+   "conn_body_complete.c=crust.entry.E11 interface: R->base's function-pointer table carries the interface (slot destroy bound to provider 3, slot on_complete bound to provider 1, slot on_data bound to provider 0, slot on_error bound to provider 2); a trusted entry premise (the factory's established binding, carried by contract closure, or imported), not established here; it grants no ownership, loan or dispatch authority, which E3 and each call's admission state separately",
+   "conn_body_complete.c=crust.entry.E12 interface provenance: the interface of E11 is the one the factory kl_http_body_reader_buffer exported for R's lifetime, imported as a premise; neither that export nor the binding of a slot to its provider is established here (see the bound providers)",
+   "conn_body_complete.c=crust.entry.P0 path root: formal c is non-null and designates a live, readable object of its declared type throughout the call; a trusted caller premise, not established here",
+   "conn_body_complete.c=crust.entry.P1 path step: the object the previous step designates has member req.body_reader, initialized and readable at entry and written by no one during the call (stable); its value designates a live, readable object of the member's declared pointee type; a trusted premise, not established here",
+   "conn_body_complete.c=crust.entry.P2 receiver: the last step's value is either null or the address of R's first member, R the record of E1; the null alternative premises nothing and establishes nothing: the actual null test selects it, and no dereference or dispatch is admitted on it",
+   "conn_body_complete.c=crust.entry.W0 member write: the object formal c designates is writable at member body_complete_owed during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.body_reader in the same object is checked, from the configured layout)",
+   "conn_body_complete.c=crust.entry.C0 imported call: kl_http_conn_resumed_this_iteration, called with the object formal c designates, is a trusted imported contract, not verified: it preserves every tracked object, its lifetime, permission and loans, the access path's storage and the interface bindings, writes nothing the caller observes, and returns an unconstrained int, used only in a condition; a trusted premise, not established here",
+   "conn_body_complete.c=crust.entry.I1 receiver identity: every read of the path in the call reads the same storage with no intervening write to that storage in the function (checked in the source by both correspondence checkers) and, by the stability of P1-P1, yields the same value; structural equality of the expressions alone is not relied on",
+   "conn_body_complete.c=crust.entry.N1 non-interference: no other agent reads or writes R, its owned child or any object on the access path during the call; a trusted premise, separate from E3's permission and from T1",
+   "conn_body_complete.c=crust.entry.T1 temporal authority: R is not destroyed, and its interface not replaced, before the call returns; the lifecycle that installs and clears the receiver is premised, not established; a trusted premise, separate from E3 and N1",
+   "no external interference with tracked allocations"
+  ]
+ },
+ "provider": {
+  "contracts_sha256": "b251ebf5e20272418f0125866e9ed38004100bfa017308ad52bf4bf6095efb8a",
+  "function": "buf_on_complete",
+  "graph_sha256": "e38897773c5fcab8f4027c74a1cae08f221ae4f477a93975c50b3322eb574403",
+  "lean": "accepted",
+  "reference": "verified_with_trust",
+  "source_sha256": "8723c4479a12717b86672fc13d70d6af2e09c15b518f16381627c2a7b092426f",
+  "status": "native_verified"
+ },
+ "reference": {
+  "kernel_graph_sha256": "fda80966c9be529cfd5ac9ba9192a71ad7eee8c58168f4eebf6301acf3b8931c",
+  "lean": "accepted",
+  "status": "verified_with_trust"
+ },
+ "scope": "this dispatch site only: conditional on the premised buffered-reader interface or NULL, on the premised writability and separation of body_complete_owed, and on the imported read-only contract of kl_http_conn_resumed_this_iteration (C0, trusted, its implementation not verified); no claim for the carry pass that delivers an owed on_complete, arbitrary readers, route handlers, or the connection layer's lifecycle; normal returns only",
+ "site": "Keel ee63966dcffc src/protocols/http/http_connection.c:597-611 conn_body_complete, unmodified"
+}

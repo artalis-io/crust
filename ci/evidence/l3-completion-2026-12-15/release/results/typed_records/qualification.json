@@ -1,0 +1,155 @@
+{
+  "callback_member": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_records/fixtures/callback_member.c:11:5: error: CR851: unsupported integer record member\n   11 | int callback_member(void)\n      |     ^\n1 error generated.\n"
+  },
+  "char_member": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_records/fixtures/char_member.c:11:5: error: CR851: unsupported integer record member\n   11 | int char_member(void)\n      |     ^\n1 error generated.\n"
+  },
+  "failures": [],
+  "lean_return_values": {
+    "nullable_null": 0,
+    "nullable_set": 1,
+    "out_of_order": 2,
+    "overwrite": 1,
+    "partial": 5,
+    "siblings": 9,
+    "unsigned_member": 4
+  },
+  "local_static": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_records/fixtures/local_static.c:3:5: error: CR851: expected plain initialized automatic declaration\n    3 | int local_static(void)\n      |     ^\n1 error generated.\n"
+  },
+  "mutations": {
+    "nullable_null: same-typed pointer member substituted in store and test": {
+      "correspondence": "refused: source and CFG execution sites, operands or control flow differ",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "nullable_set: pointer representation flipped": {
+      "correspondence": "refused: source and CFG execution sites, operands or control flow differ",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "out_of_order: allocator alignment premise strengthened": {
+      "correspondence": "refused: configured record, extent or allocator premise differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "out_of_order: member alignment claim changed": {
+      "correspondence": "refused: configured record, extent or allocator premise differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "siblings: same-typed sibling substituted in a load": {
+      "correspondence": "refused: source and CFG execution sites, operands or control flow differ",
+      "kernel": "accepted",
+      "lean": "accepted"
+    }
+  },
+  "nullable_null": {
+    "driver": "verified_with_trust",
+    "dump_round_trip": true,
+    "native": 0,
+    "qualified": true,
+    "trusted": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ]
+  },
+  "nullable_set": {
+    "driver": "verified_with_trust",
+    "dump_round_trip": true,
+    "native": 1,
+    "qualified": true,
+    "trusted": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ]
+  },
+  "out_of_order": {
+    "driver": "verified_with_trust",
+    "dump_round_trip": true,
+    "native": 2,
+    "qualified": true,
+    "trusted": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ]
+  },
+  "overwrite": {
+    "driver": "verified_with_trust",
+    "dump_round_trip": true,
+    "native": 1,
+    "qualified": true,
+    "trusted": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ]
+  },
+  "partial": {
+    "driver": "verified_with_trust",
+    "dump_round_trip": true,
+    "native": 5,
+    "qualified": true,
+    "trusted": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ]
+  },
+  "pointer_compare": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_records/fixtures/pointer_compare.c:4:5: error: CR851: unsupported scalar initializer\n    4 | int pointer_compare(void)\n      |     ^\n1 error generated.\n"
+  },
+  "read_after_free": {
+    "driver": "rejected",
+    "native": "sanitizer",
+    "qualified": true,
+    "reason": "CR001 10 1 has no live permission on this path (possible IR block path 0 1 3 5)\n"
+  },
+  "self_pointer": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_records/fixtures/self_pointer.c:4:5: error: CR851: unsupported pointer member operand\n    4 | int self_pointer(void)\n      |     ^\n1 error generated.\n"
+  },
+  "siblings": {
+    "driver": "verified_with_trust",
+    "dump_round_trip": true,
+    "native": 9,
+    "qualified": true,
+    "trusted": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ]
+  },
+  "uninitialized_pointer": {
+    "driver": "rejected",
+    "qualified": true,
+    "reason": "CR008 9 pointer test requires an initialized member (possible IR block path 0 1 3 5)\n"
+  },
+  "uninitialized_read": {
+    "driver": "rejected",
+    "qualified": true,
+    "reason": "CR008 9 typed load requires an initialized member (possible IR block path 0 1 3 5)\n"
+  },
+  "unsigned_member": {
+    "driver": "verified_with_trust",
+    "dump_round_trip": true,
+    "native": 4,
+    "qualified": true,
+    "trusted": [
+      "linked allocator and release implement the ISO C allocation contract",
+      "no external interference"
+    ]
+  },
+  "unsigned_wrap": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/release-milestone/snapshot/tests/contracts/typed_records/fixtures/unsigned_wrap.c:3:5: error: CR851: unsupported converted assignment operand\n    3 | int unsigned_wrap(void)\n      |     ^\n1 error generated.\n"
+  }
+}

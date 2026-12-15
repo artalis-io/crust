@@ -1,0 +1,12 @@
+provider a/reader.c   native_verified  source 020a75876451 graph 5802e17e3653
+provider b/reader.c   native_verified  source 8f8a62ca9524 graph 202a13687f39
+provider c/reader.c   native_verified  source e88e5d9dca1c graph e8fa5596cd6c
+provider c/plain.c    native_verified  source ec1277f13b94 graph d4506d9ef7f8
+provider d/reader.c   native_verified  source 6e9a63d92c78 graph 5802e17e3653
+provider e/reader.c   rejected         source 62b248ff2609 graph 04c851a6804b
+FAIL the caller over unit A's provider, pinned to A: native native_verified, reference unsupported -- reference unsupported: dispatch provider 0 is not verified in its own translation unit: unsupported compiled model does not match the model sources
+FAIL a caller unit defining its own static feed_impl: never resolved by name: native native_verified, reference unsupported -- reference unsupported: dispatch provider 0 is not verified in its own translation unit: unsupported compiled model does not match the model sources
+FAIL unit B's same-named static, pinned to B: its own evidence: native native_verified, reference unsupported -- reference unsupported: dispatch provider 0 is not verified in its own translation unit: unsupported compiled model does not match the model sources
+FAIL A's pin, B's unit supplied: same static name, another unit: native unsupported, reference unsupported -- reference reason 'dispatch provider 0 is not verified in its own translation unit: unsupported compiled model does not match the model sources'
+FAIL A's unit with B's graph pinned: receipt substitution: native unsupported, reference unsupported -- reference reason 'dispatch provider 0 is not verified in its own translation unit: unsupported compiled model does not match the model sources'
+FAIL A's unit with B's unit digest pinned: unit substitution: native unsupported, reference unsupported -- reference reason 'dispatch provider 0 is not verified in its own translation unit: unsupported compiled model does not match the model sources'

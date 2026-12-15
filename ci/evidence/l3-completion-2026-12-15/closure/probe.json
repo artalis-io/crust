@@ -1,0 +1,100 @@
+{
+ "member_write": {
+  "python": null,
+  "native": null,
+  "identical": true,
+  "py_needs": 170,
+  "na_needs": 170
+ },
+ "comma": {
+  "python": "unsupported assignment",
+  "native": "unsupported assignment",
+  "identical": true,
+  "py_needs": 50,
+  "na_needs": 50
+ },
+ "compound": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "duplicate_write_POSITIVE": {
+  "python": null,
+  "native": null,
+  "identical": true,
+  "py_needs": 178,
+  "na_needs": 178
+ },
+ "increment": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "nested_in_condition": {
+  "python": "expected direct binding",
+  "native": "expected direct binding",
+  "identical": true,
+  "py_needs": 50,
+  "na_needs": 50
+ },
+ "nested_in_value": {
+  "python": "unsupported member write value",
+  "native": "unsupported member write value",
+  "identical": true,
+  "py_needs": 53,
+  "na_needs": 53
+ },
+ "nonliteral_value": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "other_object_write": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "path_member_write": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "pointer_write": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "undeclared_after_dispatch": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "undeclared_member": {
+  "python": "access path used other than by its admitted reads",
+  "native": "access path used other than by its admitted reads",
+  "identical": true,
+  "py_needs": 44,
+  "na_needs": 44
+ },
+ "write_in_dispatch_arg": {
+  "python": "unsupported scalar comparison operand",
+  "native": "unsupported scalar comparison operand",
+  "identical": true,
+  "py_needs": 60,
+  "na_needs": 60
+ }
+}

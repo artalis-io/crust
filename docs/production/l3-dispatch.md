@@ -158,6 +158,13 @@ The receipt is produced by `tests/ownership_adoption/keel_dispatch.py`, with pro
 - **Independence.** Formal soundness does not rest on differential agreement. The kernel's verdict on an
   embedded provider is the provider's own: it is refused unless verified (`CR902`).
 
+## Extensions: completion and error dispatch
+
+E1 (entry-conditioned summaries), E2 (member-disjoint writes through access-path objects), and the S2
+capabilities (declared reads, one imported read-only call, unmodelled conditions) extend L3d. They add two more
+production sites: `conn_body_error` (S4) and `conn_body_complete` (S2). See
+[l3-completion-results.md](l3-completion-results.md).
+
 ## Not in L3
 
 Excluded:

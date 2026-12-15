@@ -1,0 +1,6 @@
+usage: keel_body_complete.py [-h] --root ROOT --driver DRIVER --crust CRUST
+                             --lean LEAN --system SYSTEM --results RESULTS
+                             [--write]
+keel_body_complete.py: error: the following arguments are required: --root, --driver, --crust, --lean, --system
+python3 -u tests/ownership_adoption/keel_body_complete.py $KA --results $Q/s2  0.05s user 0.01s system 95% cpu 0.061 total
+rc 2
