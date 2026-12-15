@@ -369,6 +369,15 @@ def inventory():
                   "header's identity, the slot's canonical type, the configured layout; controls for same-named "
                   "statics in different units, receipt and contract substitution, layout and configuration "
                   "mismatch, an unverified provider and unstable receivers; synthetic units, not production evidence"),
+        dict(id="platform/e2-correspondence", tier="platform", group="contracts", needs=["build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/dispatch_source/e2_correspondence.py --crust {crust} --system {system} "
+                 "--clang {clang} --audit {audit} --work {results}/e2_correspondence/work "
+                 "--results {results}/e2_correspondence",
+             note="E2 independent correspondence: both correspondence checkers, each run without the lowering, given "
+                  "the accepted graph of the E2 caller (member_write.c) and 13 line-preserving source variants; 2 "
+                  "accepted, 12 refused with the recorded reasons, identical traces in all 14; the E2 closure "
+                  "review's probe (ci/evidence/l3-completion-2026-12-15/closure); synthetic, not production evidence"),
         dict(id="contracts/entry-scalars", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/entry_scalars/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} --modules {modules} "
