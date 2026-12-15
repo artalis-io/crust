@@ -90,6 +90,22 @@ corrected before any counted run:
 
 No axiom set of an earlier theorem changed.
 
+## `check-115/`: the probe as a registered check (after the release run)
+
+After acceptance, the `closure/` probe was registered as `platform/e2-correspondence` (release inventory 115): the
+standalone script `tests/contracts/dispatch_source/e2_correspondence.py`, with the 13 variants unchanged in
+`tests/contracts/dispatch_source/fixtures/e2_correspondence/` (`duplicate_write_POSITIVE.c` renamed
+`duplicate_write.c`).
+
+**It is not part of the 114/114 release run above, which predates it, and no complete release was repeated for it.**
+
+| File | Contents |
+|---|---|
+| `report.json` | the registered check run through `ci/qualification.py` (1 passed, 0 failed) |
+| `results/e2-correspondence.json` | its 14/14 cases |
+| `sources.sha256` | the runner, check, fixture and header hashes, unchanged across the run |
+| `negative-control.e2-correspondence.json` | a temporary copy expecting `duplicate_write` refused fails (13/14, rc 1), so the check can fail |
+
 ## Other
 
 `s1-stop-attempt.md` is the S1 stop report: the current pipeline's refusals and the missing capabilities M1–M4.

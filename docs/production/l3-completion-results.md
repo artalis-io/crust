@@ -407,3 +407,13 @@ reaches; a trusted caller premise, not established here."
 Compiled binaries are not archived. The working tree's executable and test files are byte-identical to the
 release snapshot's manifest; only this document changed afterwards, and the archive is new.
 
+## 14. After acceptance: check 115
+
+- **Registration.** The closure probe of §12 is registered as `platform/e2-correspondence` and runs both checkers
+  independently. The release inventory is 115.
+- **Qualification.** It was qualified separately: 14/14 standalone, and 1 passed through the runner, with a
+  negative control. The complete release-tier evidence remains 114/114 (§11), and no complete release was repeated
+  for this registration.
+- **Records:** `ci/evidence/l3-completion-2026-12-15/check-115/`.
+- **Freeze.** E1 and E2 semantics are frozen.
+

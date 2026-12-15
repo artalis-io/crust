@@ -572,6 +572,21 @@ T1 rows stay premises. S1 (`kl_http_request_body_complete`) is not verified (sto
 unchanged after qualification (`ci/evidence/l3-completion-2026-12-15/`). The new checks are
 `platform/production-keel-body-error` and `platform/production-keel-body-complete`.
 
+### Check 115: `platform/e2-correspondence` (2026-12-15, after acceptance)
+
+- **What it is.** The E2 closure review's independent correspondence probe is registered as a permanent check, so
+  the release inventory is now **115**.
+- **What it checks.** Both correspondence checkers, each run without the lowering, get the accepted graph of the E2
+  caller and 13 line-preserving variants. 2 are accepted and 12 refused with the recorded reasons; traces are
+  identical in all 14.
+- **How it was qualified.** On its own, not by a new release run:
+  - the standalone run: 14/14;
+  - the run through `ci/qualification.py`: 1 passed, 0 failed, with sources unchanged;
+  - a negative control: an altered expectation fails (13/14).
+- **What the release covers.** The complete release-tier run remains the **114/114** run above, which predates this
+  check.
+- **Records:** `ci/evidence/l3-completion-2026-12-15/check-115/`.
+
 ## `native_verified` activation (2026-12-07)
 
 See [native-verified.md](native-verified.md).

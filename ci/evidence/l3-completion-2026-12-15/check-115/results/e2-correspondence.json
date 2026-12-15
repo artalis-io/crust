@@ -1,0 +1,114 @@
+[
+ {
+  "case": "member_write",
+  "checks": 170,
+  "expected": null,
+  "identical": true,
+  "native": null,
+  "python": null
+ },
+ {
+  "case": "comma",
+  "checks": 50,
+  "expected": "unsupported assignment",
+  "identical": true,
+  "native": "unsupported assignment",
+  "python": "unsupported assignment"
+ },
+ {
+  "case": "compound",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "duplicate_write",
+  "checks": 178,
+  "expected": null,
+  "identical": true,
+  "native": null,
+  "python": null
+ },
+ {
+  "case": "increment",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "nested_in_condition",
+  "checks": 50,
+  "expected": "expected direct binding",
+  "identical": true,
+  "native": "expected direct binding",
+  "python": "expected direct binding"
+ },
+ {
+  "case": "nested_in_value",
+  "checks": 53,
+  "expected": "unsupported member write value",
+  "identical": true,
+  "native": "unsupported member write value",
+  "python": "unsupported member write value"
+ },
+ {
+  "case": "nonliteral_value",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "other_object_write",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "path_member_write",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "pointer_write",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "undeclared_after_dispatch",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "undeclared_member",
+  "checks": 44,
+  "expected": "access path used other than by its admitted reads",
+  "identical": true,
+  "native": "access path used other than by its admitted reads",
+  "python": "access path used other than by its admitted reads"
+ },
+ {
+  "case": "write_in_dispatch_arg",
+  "checks": 60,
+  "expected": "unsupported scalar comparison operand",
+  "identical": true,
+  "native": "unsupported scalar comparison operand",
+  "python": "unsupported scalar comparison operand"
+ }
+]
