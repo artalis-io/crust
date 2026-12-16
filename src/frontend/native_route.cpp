@@ -346,6 +346,35 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
       }
     }
   } else if (entry.get("accesses") || entry.get("imports")) return false;
+  // M1 (function_effects.entry_scalars_valid): direct calls of qualified providers: pinned identity, a target id
+  // distinct from every other, the access-path level of the call's first argument.
+  if (const auto *v = entry.get("calls")) {
+    const auto *list = v->getAsArray();
+    const auto *path = entry.getObject("path");
+    const auto *steps = path ? path->getArray("steps") : nullptr;
+    if (!list || list->empty() || list->size() > 16 || !steps) return false;
+    static const std::regex fname("[A-Za-z_]\\w*"), hex("[0-9a-f]{64}");
+    std::set<int64_t> ids;
+    std::set<int64_t> interfaceIds;
+    if (const auto *iface = entry.getObject("interface"))
+      if (const auto *pins = iface->getArray("providers"))
+        for (const auto &p : *pins)
+          if (const auto *q = p.getAsObject(); q && q->getInteger("id")) interfaceIds.insert(*q->getInteger("id"));
+    for (const auto &item : *list) {
+      const auto *x = item.getAsObject();
+      if (!x || keysOf(*x) != std::set<std::string>{"id", "function", "linkage", "source_sha256", "graph_sha256",
+                                                    "contract_sha256", "argument"})
+        return false;
+      const auto id = x->getInteger("id"), level = x->getInteger("argument");
+      const auto f = x->getString("function"), l = x->getString("linkage");
+      if (!isInt(x->get("id")) || !id || *id < 0 || !isInt(x->get("argument")) || !level || *level < 0 ||
+          static_cast<size_t>(*level) > steps->size() || !f || !std::regex_match(f->str(), fname) || !l ||
+          (*l != "internal" && *l != "external") || !ids.insert(*id).second || interfaceIds.count(*id))
+        return false;
+      for (const char *k : {"source_sha256", "graph_sha256", "contract_sha256"})
+        if (!x->getString(k) || !std::regex_match(x->getString(k)->str(), hex)) return false;
+    }
+  }
   if (const auto *v = entry.get("values")) {
     const auto *list = v->getAsArray();
     if (!list || list->empty() || !entry.get("accesses")) return false;
@@ -384,6 +413,7 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     entryKeys.erase("accesses");  // E2
     entryKeys.erase("values");
     entryKeys.erase("imports");  // S2
+    entryKeys.erase("calls");  // M1
     bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
                                                           "alignment", "nullable"} &&
               (entry->get("scalars") || (!entry->get("relations") && !entry->get("exit_relations") &&
@@ -1127,6 +1157,20 @@ llvm::json::Object interfaceEvidence(ASTContext &ctx, const llvm::json::Object &
     }
   }
   if (definitions != 1) out.erase("definition");
+  // M1: each declared direct callee's canonical type and calling convention as this unit declares it.
+  if (const auto *calls = param ? param->getArray("calls") : nullptr) {
+    llvm::json::Object callees;
+    for (const auto &item : *calls) {
+      const auto name = item.getAsObject() ? item.getAsObject()->getString("function") : std::nullopt;
+      if (!name) continue;
+      for (auto *d : ctx.getTranslationUnitDecl()->decls())
+        if (auto *fd = dyn_cast<FunctionDecl>(d); fd && fd->getName() == *name)
+          callees[name->str()] = llvm::json::Object{
+              {"type", QualType(ctx.getCanonicalType(ctx.getPointerType(fd->getType()))).getAsString()},
+              {"calling_convention", convention(fd->getType())}, {"variadic", fd->isVariadic()}};
+    }
+    out["callees"] = std::move(callees);
+  }
   if (containers != 1 || !record || !first) return out;
   for (const auto *f : record->fields()) {
     if (f->getName() != *first) continue;
@@ -1281,15 +1325,21 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     const auto *iface = param ? param->getObject("interface") : nullptr;
     return iface ? iface->getArray("providers") : nullptr;
   };
+  // M1: a direct-call pin (`calls`) scopes rows as an interface provider pin does.
+  auto callsOf = [](const llvm::json::Object *r) -> const llvm::json::Array * {
+    const auto *param = r ? r->getObject("parameter") : nullptr;
+    return param ? param->getArray("calls") : nullptr;
+  };
   for (const auto &row : normalized)
-    if (const auto *pins = pinsOf(row.getAsObject()))
-      for (const auto &p : *pins)
-        if (const auto *q = p.getAsObject(); q && q->getString("function")) pinnedProviders.insert(q->getString("function")->str());
+    for (const auto *pins : {pinsOf(row.getAsObject()), callsOf(row.getAsObject())})
+      if (pins)
+        for (const auto &p : *pins)
+          if (const auto *q = p.getAsObject(); q && q->getString("function")) pinnedProviders.insert(q->getString("function")->str());
   auto inUnitOf = [&](const llvm::json::Object *r, const std::string &selected) {
     const auto f = r ? r->getString("function") : std::nullopt;
     if (!f) return true;
     if (pinnedProviders.count(f->str()) && *f != selected) return false;
-    if (pinsOf(r) && pinnedProviders.count(selected) && *f != selected) return false;
+    if ((pinsOf(r) || callsOf(r)) && pinnedProviders.count(selected) && *f != selected) return false;
     return true;
   };
 
@@ -1824,6 +1874,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   // table rows must agree. Only then is its graph embedded for the kernel. No name is resolved in any other
   // scope: a static provider is the definition in its pinned unit.
   llvm::json::Array dispatchProviders;
+  std::vector<std::string> inheritedPremises;  // M1: the direct callees' propagated premises, instantiated
+  llvm::json::Array dependencyTree;  // M1: the expanded tree, preorder: depth, id, definition identity, pins
   if (!composing && !lowered.empty()) {
     auto &l = lowered[0];
     std::set<int64_t> ids;
@@ -1834,23 +1886,128 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
         std::istringstream words(text);
         std::string op, slot, recv, id;
         if (words >> op >> slot >> recv >> id && op == "dispatch") ids.insert(std::stoll(id));
+        else if (op == "call") ids.insert(std::stoll(recv));  // M1: `call RECV PROVIDER …` (the third word is the id)
       }
     }
     const auto row = rowOf(o.functions[0]);
     const auto *param = row.getObject("parameter");
     const auto *iface = param ? param->getObject("interface") : nullptr;
-    if (!ids.empty() && (!iface || !iface->getArray("providers")))
+    // M1: the direct callees' pins (`calls`), beside the interface providers' pins.
+    std::map<int64_t, const llvm::json::Object *> callPins;
+    if (const auto *calls = param ? param->getArray("calls") : nullptr)
+      for (const auto &c : *calls)
+        if (const auto *q = c.getAsObject(); q && q->getInteger("id")) callPins[*q->getInteger("id")] = q;
+    bool anyInterface = false;
+    for (const auto id : ids) anyInterface = anyInterface || !callPins.count(id);
+    if (anyInterface && (!iface || !iface->getArray("providers")))
       return unsupported({"a dispatch provider is not pinned by the caller's contract", ""});
     if (iface)
       if (const auto *slots = iface->getObject("slots"))
         for (const auto &kv : *slots) slotOf[*kv.second.getAsInteger()] = kv.first.str();
+    // M1: the dependency structure, from the supplied contracts, before any verification: each node a
+    // definition identity (its unit's content digest, the function, its linkage; never a path,
+    // contract, graph, receipt or configuration digest). Refused: a dependency cycle (a node whose identity is on
+    // its ancestor chain), an id naming two functions, a missing unit, more than depth 3 or 16 embedded graph
+    // occurrences (the structure expanded into a tree, a repeated dependency counted per occurrence).
+    auto depsOf = [&](const std::string &fn) {
+      std::vector<std::tuple<int64_t, std::string, std::string>> deps;  // id, function, linkage
+      const auto r = rowOf(fn);
+      const auto *pp = r.getObject("parameter");
+      if (const auto *ifc = pp ? pp->getObject("interface") : nullptr)
+        if (const auto *pins = ifc->getArray("providers"))
+          for (const auto &x : *pins)
+            if (const auto *q = x.getAsObject(); q && q->getInteger("id") && q->getString("function"))
+              deps.emplace_back(*q->getInteger("id"), q->getString("function")->str(),
+                                q->getString("linkage") ? q->getString("linkage")->str() : std::string());
+      if (const auto *calls = pp ? pp->getArray("calls") : nullptr)
+        for (const auto &x : *calls)
+          if (const auto *q = x.getAsObject(); q && q->getInteger("id") && q->getString("function"))
+            deps.emplace_back(*q->getInteger("id"), q->getString("function")->str(),
+                              q->getString("linkage") ? q->getString("linkage")->str() : std::string());
+      return deps;
+    };
+    auto identityOf = [&](const std::string &unit, const std::string &fn, const std::string &linkage) {
+      const auto bytes = readFile(unit, 64u * 1024u * 1024u);
+      // the unit by content (a copy at another path is the same unit), the function, its linkage
+      return (bytes ? sha(*bytes) : std::string("unreadable:") + unit) + "|" + fn + "|" + linkage;
+    };
+    std::map<int64_t, std::string> idFunction;
+    size_t occurrences = 0;
+    auto pinsOf = [&](const std::string &fn, int64_t id) {
+      llvm::json::Object pins;
+      const auto r = rowOf(fn);
+      const auto *pp = r.getObject("parameter");
+      auto scan = [&](const llvm::json::Array *a) {
+        if (a)
+          for (const auto &x : *a)
+            if (const auto *q = x.getAsObject(); q && q->getInteger("id") == id)
+              for (const char *k : {"source_sha256", "graph_sha256", "contract_sha256"})
+                if (auto v = q->getString(k)) pins[k] = v->str();
+      };
+      if (const auto *ifc = pp ? pp->getObject("interface") : nullptr) scan(ifc->getArray("providers"));
+      scan(pp ? pp->getArray("calls") : nullptr);
+      return pins;
+    };
+    std::set<int64_t> treeIds;
+    std::optional<Refusal> treeRefusal;
+    std::function<void(const std::string &, size_t, std::vector<std::string> &)> walk =
+        [&](const std::string &fn, size_t depth, std::vector<std::string> &ancestors) {
+          for (const auto &[id, dep, linkage] : depsOf(fn)) {
+            if (treeRefusal) return;
+            if (idFunction.count(id) && idFunction.at(id) != dep) {
+              treeRefusal = Refusal{"dependency id " + std::to_string(id) + " names two functions", ""};
+              return;
+            }
+            idFunction[id] = dep;
+            treeIds.insert(id);
+            if (depth + 1 > 3 || ++occurrences > 16) {
+              treeRefusal = Refusal{"dependency limit: depth 3 and 16 embedded graphs (no dependency verified)", ""};
+              return;
+            }
+            if (!o.providers.count(id)) {
+              treeRefusal = Refusal{"no translation unit supplied for dispatch provider " + std::to_string(id), "configuration"};
+              return;
+            }
+            const auto unit = realPath(o.providers.at(id));
+            const auto identity = identityOf(unit.value_or(o.providers.at(id)), dep, linkage);
+            if (std::find(ancestors.begin(), ancestors.end(), identity) != ancestors.end()) {
+              treeRefusal = Refusal{"dependency cycle: " + dep + " is its own dependency (by definition identity)", ""};
+              return;
+            }
+            {
+              const auto bytes = readFile(unit.value_or(o.providers.at(id)), 64u * 1024u * 1024u);
+              dependencyTree.push_back(llvm::json::Object{
+                  {"depth", int64_t(depth + 1)}, {"id", id}, {"function", dep}, {"linkage", linkage},
+                  {"unit", unit.value_or(o.providers.at(id))}, {"unit_sha256", bytes ? sha(*bytes) : std::string()},
+                  {"pinned_by", fn}, {"pins", pinsOf(fn, id)}});
+            }
+            ancestors.push_back(identity);
+            walk(dep, depth + 1, ancestors);
+            ancestors.pop_back();
+          }
+        };
+    {
+      const auto rootRow = rowOf(o.functions[0]);
+      const std::string rootLinkage = rootRow.getString("linkage") ? rootRow.getString("linkage")->str() : "";
+      std::vector<std::string> ancestors{identityOf(*source, o.functions[0], rootLinkage)};
+      const auto rootBytes = readFile(*source, 64u * 1024u * 1024u);
+      dependencyTree.push_back(llvm::json::Object{{"depth", int64_t(0)}, {"function", o.functions[0]},
+                                                  {"linkage", rootLinkage}, {"unit", *source},
+                                                  {"unit_sha256", rootBytes ? sha(*rootBytes) : std::string()}});
+      walk(o.functions[0], 0, ancestors);
+    }
+    if (treeRefusal) return unsupported(*treeRefusal);
     for (const auto &[id, path] : o.providers)
-      if (!ids.count(id)) return unsupported({"--provider " + std::to_string(id) + " is not dispatched by the caller", "configuration"});
+      if (!ids.count(id) && !treeIds.count(id))
+        return unsupported({"--provider " + std::to_string(id) + " is not dispatched by the caller", "configuration"});
     std::string embedded;
     for (const auto id : ids) {
       const llvm::json::Object *pin = nullptr;
-      for (const auto &p : *iface->getArray("providers"))
-        if (const auto *q = p.getAsObject(); q && q->getInteger("id") == id) pin = q;
+      const bool direct = callPins.count(id) > 0;
+      if (direct) pin = callPins.at(id);
+      else
+        for (const auto &p : *iface->getArray("providers"))
+          if (const auto *q = p.getAsObject(); q && q->getInteger("id") == id) pin = q;
       if (!pin) return unsupported({"dispatch provider " + std::to_string(id) + " is not pinned by the caller's contract", ""});
       if (!o.providers.count(id))
         return unsupported({"no translation unit supplied for dispatch provider " + std::to_string(id), "configuration"});
@@ -1865,6 +2022,17 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       for (const auto &x : o.systems) call.insert(call.end(), {"--system", x});
       for (const auto &c : o.cflags) call.insert(call.end(), {"--cflag", c});
       if (o.target) call.insert(call.end(), {"--target", *o.target});
+      // M1: the callee's own dependencies' units (its subtree), and nothing else
+      {
+        std::set<int64_t> sub;
+        std::function<void(const std::string &)> collect = [&](const std::string &fn) {
+          for (const auto &[cid, dep, linkage] : depsOf(fn))
+            if (sub.insert(cid).second) collect(dep);
+        };
+        collect(function);
+        for (const auto cid : sub)
+          if (o.providers.count(cid)) call.insert(call.end(), {"--provider", std::to_string(cid) + "=" + o.providers.at(cid)});
+      }
       call.push_back(*providerSource);
       std::vector<llvm::StringRef> callArgs(call.begin(), call.end());
       const std::string out = (scratch + "/provider-" + std::to_string(id) + ".json").str();
@@ -1910,9 +2078,31 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       const auto *definition = fieldOf(pe, "definition");
       const auto *slotFacts = fieldOf(fieldOf(&ce, "base"), "slots");
       const auto *slot = slotOf.count(id) && slotFacts ? slotFacts->getObject(slotOf.at(id)) : nullptr;
-      std::string providerIr;
+      // M1: a direct callee's type and convention as the caller's unit declares it (in place of a slot's)
+      const auto *calleeFacts = fieldOf(&ce, "callees");
+      const auto *callee = direct && calleeFacts ? calleeFacts->getObject(function) : nullptr;
+      std::string providerIr, providerKernel;
       if (const auto *lw = r->getObject("lowering"))
         providerIr = str(lw, "ir");
+      // M1: a callee with dependencies of its own is embedded with them: its receipt's kernel graph (whose digest
+      // it reports and which, its embedded blocks removed, is its pinned verified graph); a leaf as its graph.
+      providerKernel = providerIr;
+      if (r->get("kernel_ir")) {
+        const auto k = str(r, "kernel_ir");
+        std::string flat;
+        {
+          std::istringstream in(k);
+          unsigned depth = 0;
+          for (std::string t; std::getline(in, t);) {
+            if (t.rfind("provider ", 0) == 0) { ++depth; continue; }
+            if (t == "end_provider" && depth) { --depth; continue; }
+            if (!depth) flat += t + "\n";
+          }
+        }
+        if (sha(k) != str(r, "kernel_graph_sha256") || flat != providerIr + (providerIr.empty() || providerIr.back() == '\n' ? "" : "\n"))
+          return unsupported({"provider " + std::to_string(id) + "'s embedded graph is not its verified graph with its dependencies", ""});
+        providerKernel = k;
+      }
       auto rowsOf = [](const std::string &ir, const char *head) {
         std::vector<std::string> rows;
         std::istringstream in(ir);
@@ -1946,10 +2136,15 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                                             same(fieldOf(fieldOf(&ce, "base"), "slots"), fieldOf(fieldOf(pe, "base"), "slots")),
                    "the container and its interface base are declared by one shared header, the same path and "
                    "content in both units, outside both main files"); },
-               [&] { return bindingNeed(slot && definition && str(slot, "type") == str(definition, "type") &&
-                                            slot->getInteger("calling_convention") == definition->getInteger("calling_convention") &&
-                                            definition->getBoolean("variadic") == std::optional<bool>(false),
-                   "the slot's canonical type and calling convention are the definition's"); },
+               [&] { return direct
+                   ? bindingNeed(callee && definition && str(callee, "type") == str(definition, "type") &&
+                                     callee->getInteger("calling_convention") == definition->getInteger("calling_convention") &&
+                                     definition->getBoolean("variadic") == std::optional<bool>(false),
+                                 "the call's canonical callee type and calling convention are the definition's")
+                   : bindingNeed(slot && definition && str(slot, "type") == str(definition, "type") &&
+                                     slot->getInteger("calling_convention") == definition->getInteger("calling_convention") &&
+                                     definition->getBoolean("variadic") == std::optional<bool>(false),
+                                 "the slot's canonical type and calling convention are the definition's"); },
                [&] { return bindingNeed(!providerIr.empty() && rowsOf(providerIr, "typed_record") == rowsOf(l.ir, "typed_record") &&
                                             rowsOf(providerIr, "integer_record") == rowsOf(l.ir, "integer_record") &&
                                             rowsOf(providerIr, "interface_table") == rowsOf(l.ir, "interface_table"),
@@ -1957,18 +2152,114 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
         if ((refused = check())) break;
       }
       if (refused) return unsupported(*refused);
-      embedded += "provider " + std::to_string(id) + "\n" + providerIr + (providerIr.empty() || providerIr.back() == '\n' ? "" : "\n") +
+      // M1: a direct callee's contract (from the supplied contracts, the content its pinned effective digest covers)
+      // composed with the caller's: the same record, the caller's path from the call's level, its member writes
+      // declared by the caller; then every premise of its receipt discharged (with its reason) or propagated.
+      llvm::json::Array premiseRecord;
+      if (direct) {
+        const llvm::json::Object *calleeParam = nullptr;
+        for (const auto &row : normalized)
+          if (const auto *q = row.getAsObject(); q && q->getString("function") == llvm::StringRef(function) &&
+                                                 (q->getString("effect") == llvm::StringRef("borrowed_record") ||
+                                                  q->getString("effect") == llvm::StringRef("consumed_record")))
+            calleeParam = q->getObject("parameter");
+        const auto level = static_cast<size_t>(*pin->getInteger("argument"));
+        const auto *callerPath = param ? param->getObject("path") : nullptr;
+        const auto *callerSteps = callerPath ? callerPath->getArray("steps") : nullptr;
+        const auto *calleePath = calleeParam ? calleeParam->getObject("path") : nullptr;
+        const auto *calleeSteps = calleePath ? calleePath->getArray("steps") : nullptr;
+        llvm::json::Array suffix;
+        if (callerSteps)
+          for (size_t k = level; k < callerSteps->size(); ++k) suffix.push_back((*callerSteps)[k]);
+        const llvm::json::Array noSteps;
+        bool writesDeclared = calleeParam != nullptr;
+        if (const auto *ws = calleeParam ? calleeParam->getArray("accesses") : nullptr)
+          for (const auto &a : *ws) {
+            const auto *x = a.getAsObject();
+            if (!x || x->getString("access") != llvm::StringRef("write")) continue;
+            llvm::json::Object want(*x);
+            want["level"] = *x->getInteger("level") + static_cast<int64_t>(level);
+            bool found = false;
+            if (const auto *mine = param ? param->getArray("accesses") : nullptr)
+              for (const auto &b : *mine) found = found || b == llvm::json::Value(llvm::json::Object(want));
+            writesDeclared = writesDeclared && found;
+          }
+        for (const Check &check : std::vector<Check>{
+                 Check([&] { return bindingNeed(calleeParam && param && calleeParam->getString("container") == param->getString("container") &&
+                                                    calleeParam->getString("first_member") == param->getString("first_member"),
+                     "the callee's record is the caller's (container and first member)"); }),
+                 [&] { return bindingNeed(llvm::json::Value(llvm::json::Array(calleeSteps ? *calleeSteps : noSteps)) ==
+                                              llvm::json::Value(std::move(suffix)),
+                     "the callee's access path is the caller's path from the call's level"); },
+                 [&] { return bindingNeed(writesDeclared,
+                     "every member write of the callee is declared by the caller at the composed level"); }}) {
+          if ((refused = check())) break;
+        }
+        if (refused) return unsupported(*refused);
+        std::set<std::string> callerRows;
+        for (const auto &t : l.trust) if (auto s_ = t.getAsString()) callerRows.insert(s_->str());
+        callerRows.insert("no external interference with tracked allocations");
+        const std::string marker = "=crust.entry.";
+        if (const auto *rows = r->getArray("trusted_premises"))
+          for (const auto &rowValue : *rows) {
+            const std::string row = rowValue.getAsString() ? rowValue.getAsString()->str() : std::string();
+            const auto at = row.find(marker);
+            std::string disposition = "discharged", reason;
+            if (at == std::string::npos) {
+              if (callerRows.count(row)) reason = "subsumed: identical caller premise";
+              else if (row.find("=crust.provider.byte_source.") != std::string::npos ||
+                       row.find("=crust.provider.size:") != std::string::npos) {
+                // a callee input premise (its formal's region or size), for the call's argument: propagated
+                disposition = "propagated";
+                reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
+                         ") at access-path level " + std::to_string(level) + "; a callee input premise, for the call's argument]";
+              } else
+                return unsupported({"an unaccounted-for premise of direct callee " + function + ": " + row.substr(0, 120), ""});
+            } else {
+              const std::string rest = row.substr(at + marker.size());
+              const std::string key = rest.substr(0, rest.find(' '));
+              const char cls = key.empty() ? '?' : key[0];
+              const std::string num = key.size() > 1 ? key.substr(1) : std::string();
+              const bool numeric = !num.empty() && std::all_of(num.begin(), num.end(), ::isdigit);
+              if (cls == 'E' && numeric) {
+                const int e = std::stoi(num);
+                reason = e == 11 || e == 12 ? "admission: interfaceClosure"
+                       : e == 8 || e == 9 ? "admission: closureAt"
+                                          : "admission: entryMatchesEntry, closureAt, permissionOk";
+              } else if (cls == 'P' && numeric) reason = "composition: P" + std::to_string(std::stoi(num) + level);
+              else if (key == "I1") reason = "identity: caller I1";
+              else if (key == "N1") reason = "subsumed: caller N1";
+              else if (key == "T1") reason = "subsumed: caller T1";
+              else if ((cls == 'W' || cls == 'C') && numeric) {
+                disposition = "propagated";
+                const std::string instantiated = std::string(1, cls) + std::to_string(std::stoi(num) + level);
+                reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
+                         ") at access-path level " + std::to_string(level) + "; instantiated key " + instantiated + "]";
+              } else
+                return unsupported({"an unaccounted-for premise of direct callee " + function + ": " + key, ""});
+            }
+            if (disposition == "propagated") inheritedPremises.push_back(reason);
+            premiseRecord.push_back(llvm::json::Object{{"premise", row}, {"disposition", disposition},
+                                                       {"reason", disposition == "propagated" ? std::string("propagated") : reason}});
+          }
+      }
+      embedded += "provider " + std::to_string(id) + (direct ? " direct" : "") + "\n" + providerKernel + (providerKernel.empty() || providerKernel.back() == '\n' ? "" : "\n") +
                   "end_provider\n";
       llvm::json::Array checked;
       for (const auto &c : checks) checked.push_back(c);
       dispatchProviders.push_back(llvm::json::Object{
-          {"id", id}, {"slot", slotOf.count(id) ? slotOf.at(id) : ""}, {"function", function},
+          {"id", id},
+          {"slot", direct ? llvm::json::Value(nullptr) : llvm::json::Value(slotOf.count(id) ? slotOf.at(id) : "")},
+          {"function", function},
           {"linkage", pinned("linkage")}, {"source", *providerSource}, {"source_sha256", str(r, "source_sha256")},
           {"graph_sha256", str(r, "graph_sha256")}, {"contracts_sha256", str(r, "contracts_sha256")},
           {"effective_contracts_sha256", str(r, "effective_contracts_sha256")},
           {"status", status}, {"binding", std::move(checked)},
-          {"provenance", "the slot's binding to this provider is the E11 entry premise (imported), not established here; "
-                         "the provider's own verification is mechanically established in its unit"}});
+          {"kind", direct ? "direct" : "interface"}, {"premises", std::move(premiseRecord)},
+          {"provenance", direct ? "a direct call of the pinned definition (its identity bound by the nine checks); the "
+                                  "callee's own verification is mechanically established in its unit"
+                                : "the slot's binding to this provider is the E11 entry premise (imported), not established here; "
+                                  "the provider's own verification is mechanically established in its unit"}});
     }
     if (!embedded.empty()) {
       const auto at = l.ir.find("\nblock 0\n");
@@ -2009,6 +2300,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     for (const auto &t : trust) premises.push_back(t);
     for (const auto &p : bindingPremises) premises.push_back(p);
     premises.push_back("no external interference with tracked allocations");
+    if (n == 0)
+      for (const auto &p : inheritedPremises) premises.push_back(p);  // M1: never discharged here; never promoted
     const bool sharedReceiver = l.program.receiver == crust::ReceiverMode::Shared;
     for (unsigned k = 0; ensuresFor(l.effect, k, sharedReceiver); ++k) ensures.push_back(ensuresFor(l.effect, k, sharedReceiver));
     if (l.effect == "borrowed_record") {
@@ -2024,6 +2317,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     if (!l.interfaceEvidence.empty()) row["interface_binding"] = llvm::json::Object(l.interfaceEvidence);
     if (!l.kernelIr.empty()) {
       row["kernel_graph_sha256"] = sha(l.kernelIr);
+      row["kernel_ir"] = l.kernelIr;  // M1: the verified graph with its embedded dependencies (a caller embeds it)
+      row["dependency_tree"] = llvm::json::Array(dependencyTree);
       row["dispatch_providers"] = llvm::json::Array(dispatchProviders);
     }
     if (l.kernel.code.empty() && l.program.scalarSignatureBits) {

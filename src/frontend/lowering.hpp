@@ -295,6 +295,10 @@ struct ConsumedRecord {
   // result unconstrained and used only in a condition.
   struct ImportedCall { const FunctionDecl *function; unsigned level; };
   std::vector<ImportedCall> imports = {};
+  // M1: direct calls of qualified providers (pinned by the contract; bound and verified by the route): the callee's
+  // canonical declaration, its target id, and the access-path level whose value is the call's first argument.
+  struct DirectCallee { const FunctionDecl *function; unsigned id; unsigned level; };
+  std::vector<DirectCallee> directCalls = {};
   std::set<unsigned> valueFormals = {};
   bool rootNullable = false;
   std::string factory = {};  // the exporting factory named by the interface clause (imported provenance)
@@ -595,6 +599,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       std::vector<const RecordDecl *> levelRecords;
       std::vector<ConsumedRecord::MemberAccess> memberAccesses;
       std::vector<ConsumedRecord::ImportedCall> importedCalls;
+      std::vector<ConsumedRecord::DirectCallee> directCallees;
       std::set<unsigned> valueFormalSet;
       bool signatureOk = true;
       if (const auto *list = clause ? clause->getArray("inputs") : nullptr) {
@@ -651,7 +656,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                                 (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u) + (exitList ? 1u : 0u) +
                                 (initializedName ? 1u : 0u) + (interfaceClause ? 1u : 0u) + (pathClause ? 1u : 0u) +
                                 (clause && clause->get("accesses") ? 1u : 0u) + (clause && clause->get("values") ? 1u : 0u) +
-                                (clause && clause->get("imports") ? 1u : 0u);
+                                (clause && clause->get("imports") ? 1u : 0u) + (clause && clause->get("calls") ? 1u : 0u);
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
           (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
@@ -800,6 +805,23 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
             importedCalls.push_back({callee, static_cast<unsigned>(*level)});
           }
         }
+        // M1: direct callees, by their canonical declaration in this unit (never resolved by name alone across units).
+        if (const auto *list = clause->getArray("calls")) {
+          for (const auto &item : *list) {
+            const auto *x = item.getAsObject();
+            const auto name = x ? x->getString("function") : std::nullopt;
+            const auto id = x ? x->getInteger("id") : std::nullopt;
+            const auto level = x ? x->getInteger("argument") : std::nullopt;
+            if (!x || !name || !id || *id < 0 || !level || *level < 0 || static_cast<size_t>(*level) > pathSteps.size())
+              return refuseDecl(fn, "malformed direct call");
+            const FunctionDecl *callee = nullptr;
+            for (auto *d : ctx.getTranslationUnitDecl()->decls())
+              if (auto *f = dyn_cast<FunctionDecl>(d); f && f->getName() == *name) callee = f->getCanonicalDecl();
+            if (!callee || callee == fn->getCanonicalDecl() || callee->getNumParams() < 1 || callee->isVariadic())
+              return refuseDecl(fn, "direct callee differs from its declaration");
+            directCallees.push_back({callee, static_cast<unsigned>(*id), static_cast<unsigned>(*level)});
+          }
+        }
       }
       for (const auto &[ordinal, kind] : inputs) {
         const auto *param = fn->getParamDecl(ordinal);
@@ -848,6 +870,18 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                     if (const auto *found = stray(call->getArg(k))) return found;
                 return nullptr;
               }
+          // M1: a direct call of a declared callee (lowered and checked there): its arguments after the first may be
+          // declared formals.
+          if (const auto *call = dyn_cast<CallExpr>(n); call && call->getDirectCallee() && call->getNumArgs() >= 1 &&
+              std::any_of(directCallees.begin(), directCallees.end(), [&](const auto &dc) {
+                return dc.function == call->getDirectCallee()->getCanonicalDecl(); })) {
+            if (const auto *found = stray(call->getArg(0))) return found;
+            for (unsigned k = 1; k < call->getNumArgs(); ++k)
+              if (const auto *a = dyn_cast<DeclRefExpr>(call->getArg(k)->IgnoreParenImpCasts());
+                  !a || !isa<ParmVarDecl>(a->getDecl()))
+                if (const auto *found = stray(call->getArg(k))) return found;
+            return nullptr;
+          }
           // E2: a value formal as the value of a declared member write (its level checked where it is lowered)
           if (const auto *w = dyn_cast<BinaryOperator>(n); w && w->getOpcode() == BO_Assign)
             if (const auto *v = dyn_cast<DeclRefExpr>(w->getRHS()->IgnoreParenImpCasts()))
@@ -1007,6 +1041,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       entry.path = pathSteps;
       for (const auto &a : memberAccesses) entry.accesses.push_back(a);
       entry.imports = importedCalls;
+      entry.directCalls = directCallees;
       entry.valueFormals = valueFormalSet;
       entry.rootNullable = rootNullable;
       if (interfaceClause && interfaceClause->getString("factory")) entry.factory = interfaceClause->getString("factory")->str();
@@ -1560,8 +1595,62 @@ struct Lower {
     for (size_t k = 0; k < consumedEntry->scalars.size(); ++k) entrySymbols[consumedEntry->scalars[k]] = d.fresh[k];
     return d;
   }
+  // M1: the declared direct callee a call names, by canonical declaration.
+  const ConsumedRecord::DirectCallee *directCallee(const CallExpr *c) const {
+    const auto *f = c ? c->getDirectCallee() : nullptr;
+    if (!f || !consumedEntry) return nullptr;
+    for (const auto &dc : consumedEntry->directCalls)
+      if (dc.function == f->getCanonicalDecl()) return &dc;
+    return nullptr;
+  }
+  // M1: a direct call `g(x, a…)` of a declared callee, x the caller's access-path value at the declared level (the
+  // receiver itself at the path's length): lowered as `call`, with the same arguments and scalar symbols as a dispatch.
+  std::optional<DispatchCall> directDispatch(const CallExpr *c) {
+    const auto loc = c->getExprLoc();
+    const auto *dc = directCallee(c);
+    if (!dc || c->getNumArgs() < 1 || !consumedEntry || consumedEntry->path.empty()) {
+      fail(loc, "unsupported direct call: only a declared callee of an access-path caller");
+      return std::nullopt;
+    }
+    const auto level = dc->level == consumedEntry->path.size() ? (receiverExpr(c->getArg(0)) ? std::optional<unsigned>(dc->level) : std::nullopt)
+                                                               : pathLevel(c->getArg(0));
+    if (!level || *level != dc->level) {
+      fail(loc, "unsupported direct call: the first argument must be the access path's value at the declared level");
+      return std::nullopt;
+    }
+    DispatchCall d;
+    d.direct = true;
+    d.slot = 0;
+    d.recv = consumedRoot;
+    d.provider = dc->id;
+    for (unsigned k = 1; k < c->getNumArgs(); ++k) {
+      const auto *ref = dyn_cast<DeclRefExpr>(c->getArg(k)->IgnoreParenImpCasts());
+      const auto *pv = ref ? dyn_cast<ParmVarDecl>(ref->getDecl()) : nullptr;
+      if (pv && std::any_of(consumedEntry->inputs.begin(), consumedEntry->inputs.end(), [&](const auto &in) {
+            return in.first == pv->getFunctionScopeIndex() && in.second == "byte_source"; })) {
+        d.args.push_back(pv->getFunctionScopeIndex());
+        d.argKinds.push_back('s');
+        continue;
+      }
+      const auto v = providerValue(c->getArg(k));
+      if (!v || !v->slot) {
+        fail(c->getArg(k)->getExprLoc(), "unsupported direct-call argument: a byte-source formal or a size_t value");
+        return std::nullopt;
+      }
+      d.args.push_back(static_cast<unsigned>(v->value));
+      d.argKinds.push_back('v');
+    }
+    factsSlot();
+    for (const auto *field : consumedEntry->scalars) {
+      d.current.push_back(entrySymbols.at(field));
+      d.fresh.push_back(static_cast<unsigned>(program.slots.size()));
+      program.slots.push_back({field->getNameAsString() + "-after-call",Kind::Symbol});
+    }
+    for (size_t k = 0; k < consumedEntry->scalars.size(); ++k) entrySymbols[consumedEntry->scalars[k]] = d.fresh[k];
+    return d;
+  }
   bool dispatchStatement(const CallExpr *c) {
-    auto d = receiverDispatch(c);
+    auto d = directCallee(c) ? directDispatch(c) : receiverDispatch(c);
     if (!d) return false;
     const unsigned next = fresh();
     auto &block = program.blocks[current];
@@ -2971,7 +3060,8 @@ struct Lower {
     }
     if (const auto *cmp = dyn_cast<BinaryOperator>(e); cmp && cmp->isComparisonOp())
       if (const auto *call = dyn_cast<CallExpr>(cmp->getLHS()->IgnoreParenImpCasts());
-          call && !call->getDirectCallee() && consumedEntry && !consumedEntry->interfaceSlots.empty()) {
+          call && consumedEntry && ((!call->getDirectCallee() && !consumedEntry->interfaceSlots.empty()) ||
+                                    directCallee(call))) {
         const Expr *rhs = cmp->getRHS()->IgnoreParenImpCasts();
         bool minus = false;
         if (const auto *u = dyn_cast<UnaryOperator>(rhs); u && u->getOpcode() == UO_Minus) {
@@ -2981,7 +3071,7 @@ struct Lower {
         const auto *k = dyn_cast<IntegerLiteral>(rhs);
         if (!k || !ctx.hasSameType(call->getType(), ctx.IntTy))
           return fail(cmp->getExprLoc(), "unsupported dispatch result use: an int result compared with an int literal");
-        auto d = receiverDispatch(call);
+        auto d = directCallee(call) ? directDispatch(call) : receiverDispatch(call);
         if (!d) return false;
         const auto op = cmp->getOpcode();
         const char *name = op == BO_LT ? "lt" : op == BO_LE ? "le" : op == BO_GT ? "gt" : op == BO_GE ? "ge" :
@@ -4063,6 +4153,7 @@ struct Lower {
     }
     if (auto *c = dyn_cast<CallExpr>(s)) {
       if (!c->getDirectCallee() && consumedEntry && !consumedEntry->interfaceSlots.empty()) return dispatchStatement(c);
+      if (directCallee(c)) return dispatchStatement(c);  // M1: a direct call of a declared callee
       if (!closedScalar()) return call(c,nullptr);
       if (c->getType()->isVoidType() && bound && bound->count(c->getDirectCallee()) &&
           bound->at(c->getDirectCallee()).exclusiveReceiver) {

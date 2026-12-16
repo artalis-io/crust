@@ -17,4 +17,9 @@ typedef struct { int cut; int paused; St state; Req req; volatile int vol; } SCo
 int sconn_resumed(const SConn *c);
 int sconn_other(const SConn *c);
 void sconn_touch(SConn *c);
+
+/* M1: a connection for nested direct calls (f -> h -> g -> the reader's feed): integer members written at two
+   levels, one read, an imported read-only query. Synthetic. */
+typedef struct { int cut; int owed; int paused; Req req; } NConn;
+int nconn_resumed(const NConn *c);
 #endif

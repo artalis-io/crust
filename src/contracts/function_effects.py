@@ -96,8 +96,29 @@ def entry_scalars_valid(entry):
                     0 <= x["argument"] < len(steps) for x in imports) and
                     len({x["function"] for x in imports}) == len(imports)):
                 return False
-    elif "accesses" in entry or "imports" in entry:
-        return False
+    # M1: direct calls of qualified providers. Each: its pinned identity (function, linkage, unit, verified graph and
+    # effective contract digests), a target id distinct from every other target id, and the access-path level whose
+    # value is the call's first argument (the path's length: the receiver itself).
+    if "calls" in entry:
+        calls, ids = entry["calls"], set()
+        pins_ = (entry.get("interface") or {}).get("providers") or []
+        if not (isinstance(calls, list) and 1 <= len(calls) <= 16 and "path" in entry):
+            return False
+        for x in calls:
+            if not (isinstance(x, dict) and set(x) == {"id", "function", "linkage", "source_sha256", "graph_sha256",
+                                                       "contract_sha256", "argument"} and
+                    type(x["id"]) is int and x["id"] >= 0 and type(x["argument"]) is int and
+                    0 <= x["argument"] <= len(entry["path"]["steps"]) and
+                    isinstance(x["function"], str) and re.fullmatch(r"[A-Za-z_]\w*", x["function"]) and
+                    x["linkage"] in ("internal", "external") and
+                    all(isinstance(x[k], str) and re.fullmatch(r"[0-9a-f]{64}", x[k])
+                        for k in ("source_sha256", "graph_sha256", "contract_sha256")) and
+                    x["id"] not in ids and all(p.get("id") != x["id"] for p in pins_)):
+                return False
+            ids.add(x["id"])
+    if "accesses" in entry or "imports" in entry:
+        if "path" not in entry:
+            return False
     if "values" in entry:
         values = entry["values"]
         if not (isinstance(values, list) and values and "accesses" in entry and
@@ -142,7 +163,7 @@ def normalize(row):
         names = ("container", "first_member", "descriptor", "owned", "extent")
         valid_entry = (isinstance(entry, dict) and
                        set(entry) - {"scalars", "relations", "exit_relations", "initialized", "interface", "path",
-                                     "accesses", "values", "imports"} ==
+                                     "accesses", "values", "imports", "calls"} ==
                        {*names, "alignment", "nullable"} and
                        ("scalars" in entry or not {"relations", "exit_relations", "initialized"} & set(entry)) and
                        entry_scalars_valid(entry) and

@@ -1108,6 +1108,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         [](const Value &) -> const std::tuple<std::string, int64_t, int64_t> * { return nullptr; };
     std::function<std::optional<int64_t>(const Value &)> pathLevel =
         [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
+    // M1 (allocator_correspondence.direct_call): a direct call of a declared callee; its target id.
+    std::function<std::optional<int64_t>(const Value &)> directCall =
+        [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
     // E2: member chains through embedded members, the step a member read takes, and declared member writes.
     std::function<const Value *(const Value &, const std::vector<std::string> &, const std::string &)> chainBase;
     std::function<std::optional<int64_t>(const Value &)> stepLevel =
@@ -1195,6 +1198,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("accesses");  // E2
       presentKeys.erase("values");
       presentKeys.erase("imports");  // S2
+      presentKeys.erase("calls");  // M1
       const auto *inputList = O(spec).getArray("inputs");
       const auto *valueList = O(spec).getArray("values");
       const bool scalarResult = is(spec, "result", "scalar");
@@ -1601,6 +1605,31 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         for (const auto &c : innerOr(x)) n += dispatches(c);
         return n;
       };
+      // M1: `g(x, …)`, g a declared direct callee (a function, by declaration), x the access path's value at the
+      // declared level (the receiver at the path's length).
+      std::map<std::string, std::pair<int64_t, int64_t>> calls_;  // function -> (id, argument level)
+      if (const auto *list = O(spec).getArray("calls"))
+        for (const auto &x : *list)
+          calls_[KS(x, "function")] = {*K(x, "id").getAsInteger(), *K(x, "argument").getAsInteger()};
+      directCall = [&, calls_](const Value &n) -> std::optional<int64_t> {
+        if (!is(n, "kind", "CallExpr") || innerOr(n).size() < 2 || calls_.empty()) return std::nullopt;
+        const auto &callee = strip(innerOr(n)[0], {"FunctionToPointerDecay"});
+        if (kindOf(callee) != "DeclRefExpr" || !G(callee, "referencedDecl") ||
+            !is(K(callee, "referencedDecl"), "kind", "FunctionDecl"))
+          return std::nullopt;
+        const auto name = GS(K(callee, "referencedDecl"), "name");
+        if (!name || !calls_.count(*name)) return std::nullopt;
+        const auto &c = calls_.at(*name);
+        const auto at = entry.path.empty() ? std::nullopt : pathLevel(innerOr(n)[1]);
+        need(at == std::optional<int64_t>(c.second),
+             "unsupported direct call: the first argument must be the access path's value at the declared level");
+        return c.first;
+      };
+      std::function<int64_t(const Value &)> directs = [&](const Value &x) -> int64_t {
+        int64_t n = directCall(x).has_value();
+        for (const auto &c : innerOr(x)) n += directs(c);
+        return n;
+      };
       int64_t dispatchUses = 0;
       if (!entry.path.empty()) {
         // L3d: the path's locals, in declaration order (each a single-assignment local of the path type).
@@ -1655,8 +1684,9 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           for (const auto &c2 : innerOr(n)) here += writes(c2);
           return here;
         };
+        const int64_t directUses = directs(body);  // (its checks recorded here, as the Python sum evaluates it last)
         need(pathRefs(body) == static_cast<int64_t>(entry.pathLocals.size()) + tests(body) + dispatchUses + writes(body) +
-                 unmodelledUses(body),
+                 unmodelledUses(body) + directUses,
              "access path used other than by its admitted reads");
         dispatchUses = countUses(body, receiver);
       } else {
@@ -1703,7 +1733,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           };
           // L3c: also a dispatch argument, unchanged.
           std::function<int64_t(const Value &)> dispatchSources = [&](const Value &x) -> int64_t {
-            if (dispatchCall(x)) {
+            if (dispatchCall(x) || directCall(x)) {
               int64_t n = 0;
               const auto &in = inner(x);
               for (size_t i = 2; i < in.size(); ++i) {
@@ -2396,6 +2426,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         std::string op;
         int64_t value;
         bool neg;
+        std::optional<int64_t> direct = std::nullopt;  // M1: a direct call's target id (no slot)
       };
       auto dispatchTest = [&](const Value &t) -> std::optional<DispatchTest> {
         const auto &t0 = strip(t);
@@ -2406,19 +2437,23 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         if (operands.size() != 2) structural();
         const auto &call = strip(operands[0]);
         const auto *slot = dispatchCall(call);
-        if (!slot) return std::nullopt;
+        std::optional<int64_t> direct;
+        if (!slot) {
+          direct = directCall(call);  // M1
+          if (!direct) return std::nullopt;
+        }
         const auto &rhs = strip(operands[1]);
         const bool minus = kindOf(rhs) == "UnaryOperator" && KS(rhs, "opcode") == "-";
         const auto &literal = minus ? strip(child(rhs)) : rhs;
         need(qual(call) == "int" && kindOf(literal) == "IntegerLiteral",
              "unsupported dispatch result use: an int result compared with an int literal");
         const int64_t k = pyint(K(literal, "value"));
-        return DispatchTest{&call, &cmp, slot, comparisons.at(KS(cmp, "opcode")), minus ? -k : k, neg};
+        return DispatchTest{&call, &cmp, slot, comparisons.at(KS(cmp, "opcode")), minus ? -k : k, neg, direct};
       };
       // The slot's configured offset, its provider, the arguments after the receiver (a byte-source formal
       // by ordinal, or a size_t value), the result test, the site.
-      auto dispatchEvent = [&](const Value &call, const std::tuple<std::string, int64_t, int64_t> &slot, V test,
-                               int64_t at) {
+      auto dispatchEvent = [&](const Value &call, const std::tuple<std::string, int64_t, int64_t> *slot, V test,
+                               int64_t at, std::optional<int64_t> direct = std::nullopt) {
         std::vector<V> args;
         const auto &in = inner(call);
         for (size_t i = 2; i < in.size(); ++i) {
@@ -2441,7 +2476,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(value[0] == V("v"), "unsupported dispatch argument: a byte-source formal or a size_t value");
           args.push_back(value);
         }
-        events.push_back(V{V("dispatch"), V(std::get<1>(slot)), V(std::get<2>(slot)), V::list(args), test, V(at)});
+        if (direct)  // M1: a direct call's event (no slot)
+          events.push_back(V{V("call"), V(*direct), V::list(args), test, V(at)});
+        else
+          events.push_back(V{V("dispatch"), V(std::get<1>(*slot)), V(std::get<2>(*slot)), V::list(args), test, V(at)});
       };
       std::function<bool(const Value &)> visit = [&](const Value &n) -> bool {
         const auto k = kindOf(n);
@@ -2467,7 +2505,11 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         }
         if (provider && k == "CallExpr") {
           if (const auto *slot = dispatchCall(n)) {
-            dispatchEvent(n, *slot, V(), siteLine(n));
+            dispatchEvent(n, slot, V(), siteLine(n));
+            return false;
+          }
+          if (const auto direct = directCall(n)) {  // M1: a direct call of a declared callee
+            dispatchEvent(n, nullptr, V(), siteLine(n), direct);
             return false;
           }
         }
@@ -2487,7 +2529,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           const auto &in = inner(n);
           if (in.size() < 2) structural();
           if (auto dt = dispatchTest(in[0])) {
-            dispatchEvent(*dt->call, *dt->slot, V{V(dt->op), V(dt->value)}, siteLine(*dt->cmp));
+            dispatchEvent(*dt->call, dt->slot, V{V(dt->op), V(dt->value)}, siteLine(*dt->cmp), dt->direct);
             auto ok = next();
             if (!ok) throw MoreChoices{};
             if (*ok != dt->neg) return visit(in[1]);
@@ -3322,6 +3364,52 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             transferred = true;
             break;
           }
+          if (op == "call" && provider) {
+            // M1: call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO (the dispatch form without the slot)
+            need(j == ops.size() - 1 && w.size() == 10, "malformed call");
+            auto split = [](const std::string &x) {
+              std::vector<std::string> out;
+              if (x == "-") return out;
+              std::istringstream in(x);
+              for (std::string item; std::getline(in, item, ',');) out.push_back(item);
+              return out;
+            };
+            const auto cur = split(w[4]), fresh = split(w[5]);
+            bool ok = !storage.empty() && w[1] == hw(storage[0], 1) && cur == current && fresh.size() == current.size() &&
+                      std::set<std::string>(fresh.begin(), fresh.end()).size() == fresh.size();
+            for (const auto &x : fresh)
+              ok = ok && kinds.contains(V(x)) && kinds.at(V(x)) == V("symbol") && !seenSymbols.count(x) &&
+                   !extents.contains(V(x));
+            need(ok, "call receiver or symbols differ from the entry");
+            seenSymbols.insert(fresh.begin(), fresh.end());
+            current = fresh;
+            std::vector<V> gargs;
+            for (const auto &x : split(w[3])) {
+              const auto colon = x.find(':');
+              if (colon == std::string::npos) structural();
+              const auto k_ = x.substr(0, colon), v_ = x.substr(colon + 1);
+              gargs.push_back(k_ == "s" ? V{V("s"), pyintV(v_)} : V{V("v"), V(v_)});
+            }
+            V gtest;
+            std::string target;
+            if (w[6] == "none") {
+              need(w[8] == w[9], "a call statement has one successor");
+              target = w[8];
+            } else {
+              const auto colon = w[6].find(':');
+              if (colon == std::string::npos) structural();
+              auto ok2 = next();
+              need(ok2.has_value(), "graph call tests differ from source");
+              gtest = V{V(w[6].substr(0, colon)), pyintV(w[6].substr(colon + 1))};
+              target = *ok2 ? w[8] : w[9];
+            }
+            events.push_back(V{V("call"), pyintV(w[2]), V::list(gargs), gtest, pyintV(llvm::StringRef(w[7]).substr(1))});
+            const auto t = pyintStr(target);
+            need(static_cast<int64_t>(pc) < t && t < static_cast<int64_t>(blocks.size()), "unsupported control edge");
+            pc = static_cast<size_t>(t);
+            transferred = true;
+            break;
+          }
           if (op == "try_alloc_sized" || op == "present" || op == "edges" || op == "query" || op == "compare_branch") {
             need(j == ops.size() - 1, "misplaced control transfer");
             std::string target;
@@ -3698,6 +3786,14 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(ok, "dispatch argument differs");
           need(s[1] == g[1] && s[2] == g[2] && s[4] == g[4] && s[5] == g[5],
                "dispatch slot, provider, result test or site differs");
+        } else if (kind == "call") {  // M1
+          bool ok = s[2].l.size() == g[2].l.size();
+          for (size_t k2 = 0; ok && k2 < s[2].l.size(); ++k2) {
+            const V &x = s[2].l[k2], &y = g[2].l[k2];
+            ok = x[0] == y[0] && (x[0] == V("s") ? x == y : bind(x[1], y[1], "extent").truthy());
+          }
+          need(ok, "call argument differs");
+          need(s[1] == g[1] && s[3] == g[3] && s[4] == g[4], "call target, result test or site differs");
         } else if (kind == "bytecopy") {
           for (int k2 = 2; k2 <= 3; ++k2) {
             const V &x = s[k2], &y = g[k2];
@@ -3739,6 +3835,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             for (size_t k2 = 1; k2 < std::min<size_t>(5, w.size()); ++k2) ok = ok && binding.hasValue(V(w[k2]));
           else if (w[0] == "dispatch" && w.size() > 4 && w[4] != "-") {
             std::istringstream in(w[4]);
+            for (std::string item; std::getline(in, item, ',');)
+              if (llvm::StringRef(item).starts_with("v:")) ok = ok && binding.hasValue(V(item.substr(2)));
+          } else if (w[0] == "call" && w.size() > 3 && w[3] != "-") {  // M1
+            std::istringstream in(w[3]);
             for (std::string item; std::getline(in, item, ',');)
               if (llvm::StringRef(item).starts_with("v:")) ok = ok && binding.hasValue(V(item.substr(2)));
           }

@@ -137,6 +137,16 @@ def facts(tx, source, row, function):
                                  type=_spelled(tx, source, "&" + function),
                                  variadic=bool(d.get("variadic")),
                                  linkage="internal" if d.get("storageClass") == "static" else "external")
+    # M1: each declared direct callee's canonical type as this unit declares it.
+    calls = spec.get("calls") or []
+    if calls:
+        out["callees"] = {}
+        for c in calls:
+            decls = [n for n in _probe(tx, source, "", c["function"]) if n.get("kind") == "FunctionDecl" and
+                     n.get("name") == c["function"]]
+            if decls:
+                out["callees"][c["function"]] = dict(type=_spelled(tx, source, "&" + c["function"]),
+                                                     variadic=bool(decls[0].get("variadic")))
     return out
 
 
@@ -167,7 +177,7 @@ def rows_of(ir, head):
     return [line for line in ir.splitlines() if line.startswith(head + " ")]
 
 
-def bind(pin, receipt, caller_facts, caller_ir, caller_source, provider_source, caller_profile, slot):
+def bind(pin, receipt, caller_facts, caller_ir, caller_source, provider_source, caller_profile, slot, direct=False):
     """The binding checks, in order; the first that fails refuses. Returns the checks made."""
     checks = []
 
@@ -206,9 +216,15 @@ def bind(pin, receipt, caller_facts, caller_ir, caller_source, provider_source, 
          (caller_facts.get("base") or {}).get("slots") == (pe.get("base") or {}).get("slots"),
          "the container and its interface base are declared by one shared header, the same path and content in both "
          "units, outside both main files")
-    slot_type = ((caller_facts.get("base") or {}).get("slots") or {}).get(slot, {}).get("type")
-    need(slot_type is not None and slot_type == definition.get("type") and definition.get("variadic") is False,
-         "the slot's canonical type and calling convention are the definition's")
+    if direct:
+        callee = (caller_facts.get("callees") or {}).get(pin["function"]) or {}
+        need(callee.get("type") is not None and callee.get("type") == definition.get("type") and
+             callee.get("variadic") is False and definition.get("variadic") is False,
+             "the call's canonical callee type and calling convention are the definition's")
+    else:
+        slot_type = ((caller_facts.get("base") or {}).get("slots") or {}).get(slot, {}).get("type")
+        need(slot_type is not None and slot_type == definition.get("type") and definition.get("variadic") is False,
+             "the slot's canonical type and calling convention are the definition's")
     provider_ir = (receipt.get("lowering") or {}).get("ir") or ""
     need(provider_ir and all(rows_of(provider_ir, h) == rows_of(caller_ir, h)
                              for h in ("typed_record", "integer_record", "interface_table")),
@@ -221,7 +237,9 @@ def in_unit_of(rows, selected):
     in that unit's run, and the rows that pin providers bind only outside it."""
     def pins(r):
         p = r.get("parameter")
-        return ((p.get("interface") or {}).get("providers") if isinstance(p, dict) else None) or None
+        # M1: a direct-call pin (`calls`) scopes rows as an interface provider pin does
+        return (((p.get("interface") or {}).get("providers") or []) + (p.get("calls") or [])
+                if isinstance(p, dict) else []) or None
     pinned = {p["function"] for r in rows for p in (pins(r) or [])}
     return [r for r in rows if not ((r.get("function") in pinned and r.get("function") != selected) or
                                     (pins(r) and selected in pinned and r.get("function") != selected))]

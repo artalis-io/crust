@@ -370,7 +370,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
              set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized", "interface",
-                         "path", "accesses", "values", "imports"} ==
+                         "path", "accesses", "values", "imports", "calls"} ==
              {"receiver", "container", "first_member",
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
@@ -732,6 +732,26 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                  "unsupported indirect call: the callee must be the receiver's own interface slot")
             return interface["slots"][m["referencedMemberDecl"]]
 
+        calls_ = {x["function"]: x for x in spec.get("calls", [])}
+
+        def direct_call(n):
+            # M1: `g(x, …)`, g a declared direct callee (a function, by declaration), x the access path's value at
+            # the declared level (the receiver at the path's length). Returns the callee's target id.
+            if n.get("kind") != "CallExpr" or len(n.get("inner", [])) < 2 or not calls_:
+                return None
+            callee = strip(n["inner"][0], "FunctionToPointerDecay")
+            ref_ = callee.get("referencedDecl", {})
+            if callee.get("kind") != "DeclRefExpr" or ref_.get("kind") != "FunctionDecl" or ref_.get("name") not in calls_:
+                return None
+            c = calls_[ref_["name"]]
+            at = path_level(n["inner"][1]) if path_steps else None
+            need(at == c["argument"], "unsupported direct call: the first argument must be the access path's value at "
+                                      "the declared level")
+            return c["id"]
+
+        def directs(n):
+            return int(direct_call(n) is not None) + sum(directs(c) for c in n.get("inner", []))
+
         def dispatches(n):
             return int(dispatch_call(n) is not None) + sum(dispatches(c) for c in n.get("inner", []))
         if path_steps:
@@ -768,7 +788,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             # Every read of the path is one of: a path local's initializer, a null test of the receiver, or a
             # dispatch's slot read or first argument. No write, address, cast or other use of any path object.
             need(path_refs(body) == len(path_locals) + tests(body) + dispatch_uses + writes(body) +
-                 unmodelled_uses(body),
+                 unmodelled_uses(body) + directs(body),
                  "access path used other than by its admitted reads")
             dispatch_uses = receiver_uses(body)
         else:
@@ -808,8 +828,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 return sum(copy_sources(c, decl) for c in n.get("inner", []))
 
             def dispatch_sources(n, decl):
-                # L3c: a byte-source formal passed, unchanged, as a dispatch argument.
-                if dispatch_call(n) is not None:
+                # L3c: a byte-source formal passed, unchanged, as a dispatch argument (M1: or a direct call's).
+                if dispatch_call(n) is not None or direct_call(n) is not None:
                     return sum(int(strip(a, "LValueToRValue").get("kind") == "DeclRefExpr" and
                                    strip(a, "LValueToRValue").get("referencedDecl", {}).get("id") == decl)
                                for a in n["inner"][2:])
@@ -1356,7 +1376,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             call = strip(cmp["inner"][0])
             slot_ = dispatch_call(call)
             if slot_ is None:
-                return None
+                dc = direct_call(call)  # M1
+                if dc is None:
+                    return None
+                slot_ = (None, None, dc)  # None: no slot (slot names are identifiers)
             rhs = strip(cmp["inner"][1])
             minus = rhs.get("kind") == "UnaryOperator" and rhs.get("opcode") == "-"
             literal = strip(child(rhs)) if minus else rhs
@@ -1368,7 +1391,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         def dispatch_event(call, slot_, test, at):
             # The slot (its configured offset), the provider bound to it, the arguments after the receiver
             # (a byte-source formal by ordinal, or a size_t value), the result test, the site.
-            _, offset, provider_id = slot_
+            kind_, offset, provider_id = slot_
             args = []
             for a in call["inner"][2:]:
                 d = strip(a, "LValueToRValue")
@@ -1382,7 +1405,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 value = pvalue(a, site_line)
                 need(value[0] == "v", "unsupported dispatch argument: a byte-source formal or a size_t value")
                 args.append(value)
-            events.append(("dispatch", offset, provider_id, args, test, at))
+            if kind_ is None:  # M1: a direct call's event (no slot)
+                events.append(("call", provider_id, args, test, at))
+            else:
+                events.append(("dispatch", offset, provider_id, args, test, at))
 
         def visit(n):
             k = n["kind"]
@@ -1409,6 +1435,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 slot_ = dispatch_call(n)
                 if slot_ is not None:
                     dispatch_event(n, slot_, None, site_line(n))
+                    return False
+                dc = direct_call(n)  # M1: a direct call of a declared callee
+                if dc is not None:
+                    dispatch_event(n, (None, None, dc), None, site_line(n))
                     return False
             if provider and k == "IfStmt" and entry.get("unmodelled") and entry["unmodelled"](n["inner"][0]):
                 # S2: an unmodelled condition: one nondeterministic choice (the graph's two-target `edges`).
@@ -1919,6 +1949,31 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     need(pc < int(target) < len(blocks), "unsupported control edge")
                     pc = int(target)
                     break
+                if op == "call" and provider:
+                    # M1: call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO (the dispatch form without the slot)
+                    need(j == len(ops) - 1 and len(w) == 10, "malformed call")
+                    _, recv, provider_id, args, cur, fr, test, loc, yes, no = w
+                    fresh_ = [] if fr == "-" else fr.split(",")
+                    need(recv == storage[0][1] and (cur.split(",") if cur != "-" else []) == current and
+                         len(fresh_) == len(current) == len(set(fresh_)) and
+                         all(kinds.get(x) == "symbol" and x not in seen_symbols and x not in extents for x in fresh_),
+                         "call receiver or symbols differ from the entry")
+                    seen_symbols.update(fresh_)
+                    current = fresh_
+                    gargs = [] if args == "-" else [tuple(x.split(":")) for x in args.split(",")]
+                    gargs = [("s", int(v)) if k_ == "s" else ("v", v) for k_, v in gargs]
+                    if test == "none":
+                        need(yes == no, "a call statement has one successor")
+                        gtest, target = None, yes
+                    else:
+                        top, tk = test.split(":")
+                        ok = next(choices, None)
+                        need(ok is not None, "graph call tests differ from source")
+                        gtest, target = (top, int(tk)), (yes if ok else no)
+                    events.append(("call", int(provider_id), gargs, gtest, int(loc[1:])))
+                    need(pc < int(target) < len(blocks), "unsupported control edge")
+                    pc = int(target)
+                    break
                 if op in ("try_alloc_sized", "present", "edges", "query", "compare_branch"):
                     need(j == len(ops) - 1, "misplaced control transfer")
                     if op == "edges" and len(w) == 3 and provider and (entry.get("reads") or entry.get("imports")):
@@ -2256,6 +2311,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                          for x, y in zip(s[3], g[3])), "dispatch argument differs")
                 need(s[1] == g[1] and s[2] == g[2] and s[4] == g[4] and s[5] == g[5],
                      "dispatch slot, provider, result test or site differs")
+            elif s[0] == "call":
+                need(len(s[2]) == len(g[2]) and
+                     all(x[0] == y[0] and (x == y if x[0] == "s" else bind(x[1], y[1], "extent"))
+                         for x, y in zip(s[2], g[2])), "call argument differs")
+                need(s[1] == g[1] and s[3] == g[3] and s[4] == g[4], "call target, result test or site differs")
             elif s[0] == "bytecopy":
                 for x, y in ((s[2], g[2]), (s[3], g[3])):
                     need(x[0] == y[0] == "v" and bind(x[1], y[1], "extent"), "copy offset or length operand differs")
@@ -2279,6 +2339,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             w[1:3] if w and w[0] == "move" else w[1:6] if w and w[0] == "resize_child" else
             w[1:5] if w and w[0] == "copy_bytes" else
             [x.split(":")[1] for x in w[4].split(",") if x.startswith("v:")] if w and w[0] == "dispatch" and w[4] != "-"
+            else [x.split(":")[1] for x in w[3].split(",") if x.startswith("v:")] if w and w[0] == "call" and w[3] != "-"
             else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,

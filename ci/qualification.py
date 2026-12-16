@@ -369,6 +369,29 @@ def inventory():
                   "header's identity, the slot's canonical type, the configured layout; controls for same-named "
                   "statics in different units, receipt and contract substitution, layout and configuration "
                   "mismatch, an unverified provider and unstable receivers; synthetic units, not production evidence"),
+        dict(id="platform/direct-calls", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/direct_calls/qualification.py --crust {crust} --driver {driver} "
+                 "--lean {lean} --system {system} --clang {clang} --audit {audit} --work {results}/direct_calls/work "
+                 "--results {results}/direct_calls",
+             note="M1 direct calls of qualified leaf callees from source, both routes: the callee verified in its own "
+                  "unit and pinned; the L3c binding with the call's callee type; composition (record, path from the "
+                  "call's level, declared writes); every callee premise discharged with its reason or propagated (W, "
+                  "C) with provenance; identity, write, level, permission, null-alternative and function-pointer "
+                  "controls; call-term correspondence corruptions with identical traces; synthetic"),
+        dict(id="platform/direct-calls-nested", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/direct_calls/nested.py --crust {crust} --driver {driver} --kernel {kernel} "
+                 "--lean {lean} --modules {modules} --system {system} --clang {clang} --audit {audit} "
+                 "--work {results}/direct_calls_nested/work --results {results}/direct_calls_nested --jobs 4",
+             note="M1 nested direct calls f -> h -> g -> feed_impl, both routes: genuine nested application (h and g "
+                  "verified and pinned; f's graph holds only the call, its kernel graph embeds h's, h's g's, g's "
+                  "feed_impl's, byte for byte; the g' variant changes the summary classes at g and h and f's return "
+                  "states, native = Lean; substitution refused; the receipt's dependency tree; W, C and input "
+                  "premises propagated with provenance); identity, dependency (cycles, cycle evasion, depth, "
+                  "occurrence limits), path, permission and premise controls; independent correspondence of f, h, g "
+                  "and six line-preserving f variants with identical traces; kernel-text controls (blocks removed or "
+                  "duplicated, direct dropped, depth 4, 17 occurrences, over 4 MiB); synthetic"),
         dict(id="platform/e2-correspondence", tier="platform", group="contracts", needs=["build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/dispatch_source/e2_correspondence.py --crust {crust} --system {system} "

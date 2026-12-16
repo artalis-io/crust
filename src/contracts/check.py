@@ -363,6 +363,7 @@ def main():
                     rows = json.loads(contract_bytes, object_pairs_hook=object_fields)
                     need(isinstance(rows,list), "expected standalone declarations")
                     normalized_rows = [normalize(row) for row in rows]
+                    all_normalized_rows = normalized_rows  # M1: the direct callees' rows (before unit scoping)
                     import dispatch_binding
                     normalized_rows = dispatch_binding.in_unit_of(normalized_rows, args.admit_function)
                     # Alignment derived from a public configuration constant: bound from this
@@ -466,26 +467,108 @@ def main():
                     if isinstance(provider_row.get("parameter"), dict) and provider_row["parameter"].get("interface"):
                         interface_facts = dispatch_binding.facts(tx, source, provider_row, args.admit_function)
                     kernel_ir, dispatch_providers = lowered["ir"], []
+                    inherited_premises = []  # M1: the direct callees' propagated premises, instantiated
                     dispatched = sorted({int(line.split()[3]) for line in lowered["ir"].splitlines()
-                                         if line.split()[:1] == ["dispatch"]})
+                                         if line.split()[:1] == ["dispatch"]} |
+                                        # M1: `call RECV PROVIDER …`: the direct callees
+                                        {int(line.split()[2]) for line in lowered["ir"].splitlines()
+                                         if line.split()[:1] == ["call"]})
                     supplied = {}
                     for item in args.provider:
                         key, _, path = item.partition("=")
                         need(re.fullmatch(r"0|[1-9][0-9]{0,8}", key) and path and int(key) not in supplied,
                              "malformed or repeated --provider binding: " + item)
                         supplied[int(key)] = Path(path)
-                    extra = sorted(set(supplied) - set(dispatched))
+                    # M1 (native_route): the dependency structure, from the supplied contracts, before any
+                    # verification; each node a definition identity (unit content digest, function,
+                    # linkage). Refused: a cycle, an id naming two functions, a missing unit, more than depth 3 or 16
+                    # embedded graph occurrences (expanded into a tree, a repeated dependency counted per occurrence).
+                    contract_rows = json.loads(supplied_contract)  # all supplied rows (the bytes read), unscoped
+
+                    def deps_of(fn):
+                        r = next((x for x in contract_rows if x.get("function") == fn), None)
+                        prm = (r or {}).get("entry")  # the supplied row (normalized: its "parameter")
+                        prm = prm if isinstance(prm, dict) else {}
+                        out = [(q["id"], q["function"], q.get("linkage", "")) for q in
+                               ((prm.get("interface") or {}).get("providers") or [])
+                               if isinstance(q, dict) and "id" in q and "function" in q]
+                        out += [(q["id"], q["function"], q.get("linkage", "")) for q in prm.get("calls") or []
+                                if isinstance(q, dict) and "id" in q and "function" in q]
+                        return out
+
+                    def identity_of(unit, fn, linkage):
+                        try:
+                            digest = hashlib.sha256(Path(unit).read_bytes()).hexdigest()
+                        except OSError:
+                            digest = "unreadable"
+                        # the unit by content (a copy at another path is the same unit), function, linkage
+                        return "%s|%s|%s" % (digest if digest != "unreadable" else "unreadable:" + unit, fn, linkage)
+
+                    id_function, tree_ids, occurrences = {}, set(), [0]
+
+                    def pins_of(fn, did):
+                        r = next((x for x in contract_rows if x.get("function") == fn), None) or {}
+                        prm = r.get("entry") if isinstance(r.get("entry"), dict) else {}
+                        for q in list((prm.get("interface") or {}).get("providers") or []) + list(prm.get("calls") or []):
+                            if isinstance(q, dict) and q.get("id") == did:
+                                return {k: q[k] for k in ("source_sha256", "graph_sha256", "contract_sha256") if k in q}
+                        return {}
+
+                    def unit_digest(unit):
+                        try:
+                            return hashlib.sha256(Path(unit).read_bytes()).hexdigest()
+                        except OSError:
+                            return ""
+                    dependency_tree = [{"depth": 0, "function": args.admit_function,
+                                        "linkage": provider_row.get("linkage", ""), "unit": str(source.resolve()),
+                                        "unit_sha256": unit_digest(source.resolve())}]
+
+                    def walk(fn, depth, ancestors):
+                        for did, dep, linkage in deps_of(fn):
+                            need(id_function.setdefault(did, dep) == dep, "dependency id %d names two functions" % did)
+                            tree_ids.add(did)
+                            occurrences[0] += 1
+                            need(depth + 1 <= 3 and occurrences[0] <= 16,
+                                 "dependency limit: depth 3 and 16 embedded graphs (no dependency verified)")
+                            need(did in supplied, "no translation unit supplied for dispatch provider %d" % did)
+                            node = identity_of(str(supplied[did].resolve()), dep, linkage)
+                            need(node not in ancestors,
+                                 "dependency cycle: %s is its own dependency (by definition identity)" % dep)
+                            dependency_tree.append({"depth": depth + 1, "id": did, "function": dep, "linkage": linkage,
+                                                    "unit": str(supplied[did].resolve()),
+                                                    "unit_sha256": unit_digest(supplied[did].resolve()),
+                                                    "pinned_by": fn, "pins": pins_of(fn, did)})
+                            walk(dep, depth + 1, ancestors + [node])
+                    walk(args.admit_function, 0, [identity_of(str(source.resolve()), args.admit_function,
+                                                              provider_row.get("linkage", ""))])
+                    extra = sorted(set(supplied) - set(dispatched) - tree_ids)
                     need(not extra, "--provider %d is not dispatched by the caller" % (extra or [0])[0])
                     pins = {p["id"]: p for p in ((provider_row.get("parameter") or {}).get("interface") or {})
                             .get("providers", [])} if isinstance(provider_row.get("parameter"), dict) else {}
                     slot_of = {v: k for k, v in (((provider_row.get("parameter") or {}).get("interface") or {})
                                                  .get("slots") or {}).items()} if pins else {}
+                    # M1: the direct callees' pins
+                    call_pins = {c["id"]: c for c in ((provider_row.get("parameter") or {}).get("calls") or [])} \
+                        if isinstance(provider_row.get("parameter"), dict) else {}
+                    pins = {**pins, **call_pins}
                     embedded = ""
                     for pid in dispatched:
                         need(pid in pins, "dispatch provider %d is not pinned by the caller's contract" % pid)
                         need(pid in supplied, "no translation unit supplied for dispatch provider %d" % pid)
                         pin, where = pins[pid], supplied[pid].resolve(strict=True)
-                        run = subprocess.run(dispatch_binding.provider_command(args, where, pin["function"]),
+                        sub = set()
+
+                        def collect(fn):
+                            for cid, dep, _ in deps_of(fn):
+                                if cid not in sub:
+                                    sub.add(cid)
+                                    collect(dep)
+                        collect(pin["function"])
+                        command = dispatch_binding.provider_command(args, where, pin["function"])
+                        for cid in sorted(sub):  # M1: the callee's own dependencies' units (its subtree)
+                            if cid in supplied:
+                                command += ["--provider", "%d=%s" % (cid, supplied[cid])]
+                        run = subprocess.run(command,
                                              capture_output=True, text=True, timeout=7200)
                         try:
                             provider_receipt = json.loads(run.stdout.strip().splitlines()[-1])
@@ -496,11 +579,98 @@ def main():
                                  pid, provider_receipt.get("status"), provider_receipt.get("reason", "")))
                         try:
                             checks = dispatch_binding.bind(pin, provider_receipt, interface_facts or {}, lowered["ir"],
-                                                           source, where, tx.profile, slot_of.get(pid))
+                                                           source, where, tx.profile, slot_of.get(pid),
+                                                           direct=pid in call_pins)
                         except dispatch_binding.Refused as refusal:
                             need(False, str(refusal))
+                        premise_record = []
+                        if pid in call_pins:
+                            # M1 (native_route): the direct callee's contract composed with the caller's, then every
+                            # premise of its receipt discharged (with its reason) or propagated.
+                            prefix = "cross-TU binding of provider %d: " % pid
+                            caller_param = provider_row["parameter"]
+                            callee_param = next((r["parameter"] for r in all_normalized_rows
+                                                 if r.get("function") == pin["function"] and
+                                                 r.get("effect") in ("borrowed_record", "consumed_record")), None)
+                            level = pin["argument"]
+                            need(callee_param is not None and
+                                 callee_param.get("container") == caller_param.get("container") and
+                                 callee_param.get("first_member") == caller_param.get("first_member"),
+                                 prefix + "the callee's record is the caller's (container and first member)")
+                            checks.append("the callee's record is the caller's (container and first member)")
+                            need(((callee_param.get("path") or {}).get("steps") or []) ==
+                                 ((caller_param.get("path") or {}).get("steps") or [])[level:],
+                                 prefix + "the callee's access path is the caller's path from the call's level")
+                            checks.append("the callee's access path is the caller's path from the call's level")
+                            need(all(dict(a, level=a["level"] + level) in (caller_param.get("accesses") or [])
+                                     for a in callee_param.get("accesses") or [] if a.get("access") == "write"),
+                                 prefix + "every member write of the callee is declared by the caller at the composed "
+                                          "level")
+                            checks.append("every member write of the callee is declared by the caller at the composed "
+                                          "level")
+                            caller_rows = set(lowered["trust"]) | {"no external interference with tracked allocations"}
+                            for row in provider_receipt.get("requires") or []:
+                                at = row.find("=crust.entry.")
+                                disposition, reason = "discharged", None
+                                if at < 0:
+                                    if row in caller_rows:
+                                        reason = "subsumed: identical caller premise"
+                                    elif "=crust.provider.byte_source." in row or "=crust.provider.size:" in row:
+                                        # a callee input premise (its formal's region or size), for the call's
+                                        # argument: propagated, not discharged
+                                        disposition = "propagated"
+                                        reason = ("%s [inherited via the direct call of %s (target %d) at access-path "
+                                                  "level %d; a callee input premise, for the call's argument]" % (
+                                                      row, pin["function"], pid, level))
+                                    else:
+                                        need(False, "an unaccounted-for premise of direct callee %s: %s" % (
+                                            pin["function"], row[:120]))
+                                else:
+                                    key = row[at + len("=crust.entry."):].split(" ")[0]
+                                    cls, num = key[:1], key[1:]
+                                    if cls == "E" and num.isdigit():
+                                        reason = ("admission: interfaceClosure" if int(num) in (11, 12) else
+                                                  "admission: closureAt" if int(num) in (8, 9) else
+                                                  "admission: entryMatchesEntry, closureAt, permissionOk")
+                                    elif cls == "P" and num.isdigit():
+                                        reason = "composition: P%d" % (int(num) + level)
+                                    elif key == "I1":
+                                        reason = "identity: caller I1"
+                                    elif key == "N1":
+                                        reason = "subsumed: caller N1"
+                                    elif key == "T1":
+                                        reason = "subsumed: caller T1"
+                                    elif cls in ("W", "C") and num.isdigit():
+                                        disposition = "propagated"
+                                        reason = ("%s [inherited via the direct call of %s (target %d) at access-path "
+                                                  "level %d; instantiated key %s%d]" % (row, pin["function"], pid, level,
+                                                                                        cls, int(num) + level))
+                                    else:
+                                        need(False, "an unaccounted-for premise of direct callee %s: %s" % (
+                                            pin["function"], key))
+                                if disposition == "propagated":
+                                    inherited_premises.append(reason)
+                                premise_record.append({"premise": row, "disposition": disposition,
+                                                       "reason": "propagated" if disposition == "propagated" else reason})
                         provider_ir = provider_receipt["lowering"]["ir"]
-                        embedded += "provider %d\n%s%send_provider\n" % (pid, provider_ir,
+                        if provider_receipt.get("kernel_ir") is not None:
+                            # M1: a callee with dependencies of its own, embedded with them (its kernel graph:
+                            # reported by digest and, its embedded blocks removed, its pinned verified graph)
+                            k, flat, depth_ = provider_receipt["kernel_ir"], [], 0
+                            for t in k.splitlines():
+                                if t.startswith("provider "):
+                                    depth_ += 1
+                                elif t == "end_provider" and depth_:
+                                    depth_ -= 1
+                                elif not depth_:
+                                    flat.append(t)
+                            need(hashlib.sha256(k.encode()).hexdigest() == provider_receipt.get("kernel_graph_sha256")
+                                 and "".join(x + "\n" for x in flat) == provider_ir + (
+                                     "" if provider_ir.endswith("\n") or not provider_ir else "\n"),
+                                 "provider %d's embedded graph is not its verified graph with its dependencies" % pid)
+                            provider_ir = k
+                        embedded += "provider %d%s\n%s%send_provider\n" % (pid, " direct" if pid in call_pins else "",
+                                                                          provider_ir,
                                                                           "" if provider_ir.endswith("\n") else "\n")
                         dispatch_providers.append({
                             "id": pid, "slot": slot_of.get(pid), "function": pin["function"], "linkage": pin["linkage"],
@@ -509,9 +679,13 @@ def main():
                             "contracts_sha256": provider_receipt.get("contracts_sha256"),
                             "effective_contracts_sha256": provider_receipt.get("effective_contracts_sha256"),
                             "status": provider_receipt["status"], "binding": checks,
-                            "provenance": "the slot's binding to this provider is the E11 entry premise (imported), "
-                                          "not established here; the provider's own verification is mechanically "
-                                          "established in its unit"})
+                            "kind": "direct" if pid in call_pins else "interface", "premises": premise_record,
+                            "provenance": ("a direct call of the pinned definition (its identity bound by the nine "
+                                           "checks); the callee's own verification is mechanically established in its "
+                                           "unit") if pid in call_pins else
+                                          ("the slot's binding to this provider is the E11 entry premise (imported), "
+                                           "not established here; the provider's own verification is mechanically "
+                                           "established in its unit")})
                     if embedded:
                         at = kernel_ir.find("\nblock 0\n")
                         need(at >= 0, "caller graph has no first block")
@@ -522,6 +696,7 @@ def main():
                     need(checked.returncode == 0 and checked.stdout == "native-invocation-checked\n",
                          "native invocation refused: " + checked.stderr[:500])
                     trust_lines = sorted(lowered["trust"])
+                    inherited_lines = inherited_premises  # M1: appended after the caller's own premises
                     if provider_row["effect"] in ("consumed_record", "borrowed_record"):
                         # The entry premises are derived from the contract's entry object; lowering
                         # must report exactly the premises that object determines (no omission).
@@ -544,7 +719,7 @@ def main():
                     result.update(status="verified_with_trust",ownership="native-invocation-checked",witness=proof,
                                   contract_binding="bound",source_correspondence=correspondence,lowering=lowered,
                                   requires=trust_lines + [derived_alignment.premise(b) for b in bindings] +
-                                           ["no external interference with tracked allocations"],
+                                           ["no external interference with tracked allocations"] + inherited_lines,
                                   ensures=(["every path returns NULL with nothing live, or the address of the constructed "
                                             "record's first member, carrying the ownership of the record and its owned child",
                                             "a successful exit satisfies every exit premise: the record is the whole "
@@ -592,7 +767,8 @@ def main():
                     if dispatch_providers:
                         result["ensures"] = list(result["ensures"]) + [
                             "each dispatch is applied through its bound provider's summary, derived from the provider's verified normal returns in its own unit: every normal-return outcome is covered; no termination of the provider, no abnormal exit, and no equality between invocations is claimed or assumed"]
-                        result.update(dispatch_providers=dispatch_providers,
+                        result.update(dispatch_providers=dispatch_providers, kernel_ir=kernel_ir,
+                                      dependency_tree=dependency_tree,
                                       kernel_graph_sha256=hashlib.sha256(kernel_ir.encode()).hexdigest())
                 elif configured and any(r["function"] == args.admit_function and r["effect"] == "scalar_function"
                                         for r in json.loads(contract_bytes)):
