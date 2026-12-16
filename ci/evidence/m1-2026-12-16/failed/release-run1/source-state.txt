@@ -1,0 +1,27 @@
+3a17bd603a051d56f201ee14b3906c3ee506b607
+ M ci/qualification.py
+ M formal/lean/ResourceCFG.lean
+ M src/contracts/allocator_correspondence.py
+ M src/contracts/check.py
+ M src/contracts/dispatch_binding.py
+ M src/contracts/function_effects.py
+ M src/correspondence/correspondence.cpp
+ M src/frontend/lowering.hpp
+ M src/frontend/native_route.cpp
+ M src/kernel/kernel.cpp
+ M src/kernel/kernel.hpp
+ M src/kernel/reader.cpp
+ M tests/contracts/dispatch/graphs.py
+ M tests/contracts/dispatch/nonvacuity/NonVacuity.lean
+ M tests/contracts/dispatch/nonvacuity/qualification.py
+ M tests/contracts/dispatch_source/include/members.h
+?? formal/lean/M1Witness.lean
+?? tests/contracts/direct_calls/
+?? tests/contracts/dispatch/nonvacuity/nested_f.kernel.ir
+?? tests/contracts/dispatch/nonvacuity/nested_variant_f.kernel.ir
+?? tests/contracts/dispatch_source/fixtures/call_fnptr.c
+?? tests/contracts/dispatch_source/fixtures/call_leaf.c
+?? tests/contracts/dispatch_source/fixtures/call_untested.c
+?? tests/contracts/dispatch_source/fixtures/nested.c
+?? tests/contracts/dispatch_source/fixtures/nested_correspondence/
+?? tests/contracts/dispatch_source/fixtures/nested_variant.c

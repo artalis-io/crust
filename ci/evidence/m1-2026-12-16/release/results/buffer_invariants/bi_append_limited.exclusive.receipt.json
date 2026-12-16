@@ -1,0 +1,163 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "b209588d9f0655e907b4f16ec0c4df02fb9850a085569b64da4d6fd261fa12ca",
+  "contract_binding": "bound",
+  "contracts_sha256": "2a57cc9310d96ad612c9228e6ce81b03217372e821ee3893551c8683d560298e",
+  "dependencies": {
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/buffer_invariants/fixtures/bi_append_limited.c": "63e9dec6c2f026a53b7141e089d8fd4331477e3806318c198bf159d5ba7076c8",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/consumed_records/include/containers.h": "43156d268c8d242c0f54d432f5f5e48aa0a4e2c65ea6674e24acb38166de41b9",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/entry_scalars/include/limited.h": "97566a40fb7036995740f59d6c7b6c50d1f2e5984fe077d2afa82dc3184bff86",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/receiver_resize/include/pool_resize.h": "66376e4e4a3028b7bf3c2802f5216b97cdb6da3b535ce62a1442a4a3912b0c6f",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/typed_instances/include/arena.h": "b93346d86ffa2fab21cb27d6669e9e0e8a6b97e8df2de89fbef62cc06c5ad9db",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/typed_instances/include/pool.h": "efd01b7923b5929ace09e6f90c7b4963f9e11264a3d2e1a42b2c201e158194ce",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stdint.h": "f43783466c93f77a6464274ebf18f9e4cc46f0d90770ddee2993c6cf39f7514f"
+  },
+  "effective_contracts_sha256": "36af9e53f85e59898fe41505a9062dd1385d90d9ecf9249a07ae35225ffaa471",
+  "ensures": [
+    "at every normal return the lent record is given back in its entry lifetime, with its entry evidence, its descriptor member designating the instance and its owned child installed and related (or, where the entry admits it, null): checked on the actual exit state",
+    "nothing else is live and no loan is outstanding at return",
+    "the entry premises are not established here; callers must establish them",
+    "declared exit relation: at every normal return, if R->max_size > 0 then R->len <= R->max_size, over the members' current values, entailed by the path facts at that return"
+  ],
+  "evidence_class": "production-function provider of a borrowed receiver under explicit entry premises; not a call sequence, dispatch or lifecycle",
+  "function": "bi_append_limited",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function int 32\ntyped_record 0 72 8 64 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8 ulong:64:48:8 uint:32:56:4 long:64:64:8\naggregate_borrow 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 live\nreceiver exclusive\nentry_scalar 2 4\nentry_scalar 3 5\nentry_scalar 4 6\nentry_relation le 2 3\nentry_relation le_if_positive 4 2 4\nexit_relation le_if_positive 4 2 4\nprovider_input 1 byte_source\nprovider_input 2 size\npath_facts 7\ninput_value 2 8 9\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nslot 5 symbol\nslot 6 symbol\nslot 7 facts\nslot 8 extent\nslot 9 symbol\nslot 10 extent\nslot 11 loan\nslot 12 extent\nslot 13 symbol\nslot 14 extent\nslot 15 loan\nslot 16 extent\nslot 17 loan\nslot 18 extent\nslot 19 loan\nslot 20 extent\nslot 21 symbol\nslot 22 extent\nslot 23 loan\nslot 24 extent\nslot 25 symbol\nblock 0\n  shared 1 11 @10\n  load_value 11 0 2 256 10 4 @10\n  end 11 @10\n  value_sub 12 c:18446744073709551615 v:10 13 @10\n  compare_branch gt v:8 v:12 @10 1 2\nblock 1\n  return_int -1\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  shared 1 15 @12\n  load_value 15 0 4 384 14 6 @12\n  end 15 @12\n  compare_branch gt v:14 c:0 @12 5 7\nblock 5\n  shared 1 17 @12\n  load_value 17 0 4 384 16 6 @12\n  end 17 @12\n  shared 1 19 @12\n  load_value 19 0 2 256 18 4 @12\n  end 19 @12\n  value_sub 20 v:16 v:18 21 @12\n  compare_branch gt v:8 v:20 @12 6 7\nblock 6\n  return_int -1\nblock 7\n  edges 9\nblock 8\n  edges 9\nblock 9\n  shared 1 23 @14\n  load_value 23 0 2 256 22 4 @14\n  end 23 @14\n  value_add 24 v:22 v:8 25 @14\n  store_value 1 0 2 256 24 @14\n  return_int 0\nblock 10\n  return\n",
+    "trust": [
+      "bi_append_limited.data=crust.provider.byte_source: any pointer value; no ownership, initialization, accessible extent, non-aliasing or length is assumed; not used, except discarded",
+      "bi_append_limited.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type",
+      "bi_append_limited.self=crust.entry.E1 record=LimitBuf extent=72 alignment=8",
+      "bi_append_limited.self=crust.entry.E2 first_member=base",
+      "bi_append_limited.self=crust.entry.E3 loan mode=exclusive",
+      "bi_append_limited.self=crust.entry.E4 descriptor=alloc",
+      "bi_append_limited.self=crust.entry.E5 owned=data nullable=0",
+      "bi_append_limited.self=crust.entry.E6 owned=data extent=cap",
+      "bi_append_limited.self=crust.entry.E7 loans=none",
+      "bi_append_limited.self=crust.entry.E8 scalars=len,cap,max_size",
+      "bi_append_limited.self=crust.entry.E9 len<=cap",
+      "bi_append_limited.self=crust.entry.E9 max_size>0=>len<=max_size",
+      "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+      "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+      "pool_realloc=crust.allocator.resize: for the live base (formal 1) from the instance designated by formal 0, with its exact current extent (formal 2) and a positive request (formal 3): failure returns null and leaves the base allocated, unchanged and the caller's (R1); success ends the base's allocation, even at the same address (R2), and returns a fresh base from the same instance (R3) of at least the requested extent (R4); no contents are assumed preserved; published allocator obligations, assumed, not verified of any allocator"
+    ]
+  },
+  "operands": {
+    "BinaryOperator": 6,
+    "CStyleCastExpr": 2,
+    "CompoundAssignOperator": 1,
+    "CompoundStmt": 1,
+    "DeclRefExpr": 10,
+    "IfStmt": 2,
+    "ImplicitCastExpr": 15,
+    "IntegerLiteral": 5,
+    "MemberExpr": 5,
+    "ReturnStmt": 3,
+    "UnaryOperator": 2,
+    "integer_result_types": 30
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "24621837f8582dcd31a4ef9da4364204d43aafdbdc05d7964d87e0754a804d0f",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/entry_scalars/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/consumed_records/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/typed_instances/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/receiver_resize/include"
+    ],
+    "namespace_sha256": "b032fdbfa20500a608b566eaa1fabe5918dc8bcc913356a4ae95fe039c2044e1",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "bi_append_limited.data=crust.provider.byte_source: any pointer value; no ownership, initialization, accessible extent, non-aliasing or length is assumed; not used, except discarded",
+    "bi_append_limited.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type",
+    "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "pool_realloc=crust.allocator.resize: for the live base (formal 1) from the instance designated by formal 0, with its exact current extent (formal 2) and a positive request (formal 3): failure returns null and leaves the base allocated, unchanged and the caller's (R1); success ends the base's allocation, even at the same address (R2), and returns a fresh base from the same instance (R3) of at least the requested extent (R4); no contents are assumed preserved; published allocator obligations, assumed, not verified of any allocator",
+    "bi_append_limited.self=crust.entry.E1 record LimitBuf: R is a live allocation holding exactly one complete LimitBuf object; the record is the whole allocation, with captured extent 72 bytes (sizeof(LimitBuf)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+    "bi_append_limited.self=crust.entry.E2 receiver: self is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at self is that member of the live R of E1 (premised; offset 0 alone does not establish it); self and the downcast pointer designate one resource R with one owner",
+    "bi_append_limited.self=crust.entry.E3 loan (exclusive): the caller lends R and every child R owns for the call and keeps their ownership; the call may write R's members and its child within the admitted record operations; at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+    "bi_append_limited.self=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+    "bi_append_limited.self=crust.entry.E5 owned child: R->data is a live allocation C owned by R through that member, captured from I with captured extent K > 0",
+    "bi_append_limited.self=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+    "bi_append_limited.self=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+    "bi_append_limited.self=crust.entry.E8 scalars: R->len, R->cap, R->max_size are initialized at entry; each holds a value of type size_t, an entry symbol of its own, independent of every other unless a relation (E9) states otherwise; R->cap's entry symbol is the child's captured extent K of E6 (one symbol, by the extent relation; when the child is null it is only a size_t value); no other member is initialized by this premise",
+    "bi_append_limited.self=crust.entry.E9 relation: at entry, R->len <= R->cap; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+    "bi_append_limited.self=crust.entry.E9 relation: at entry, if R->max_size > 0 then R->len <= R->max_size; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+    "no external interference with tracked allocations"
+  ],
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/buffer_invariants/fixtures/bi_append_limited.c",
+  "source_correspondence": {
+    "borrowed_record": {
+      "alignment": 8,
+      "container": "LimitBuf",
+      "first_member": "base",
+      "mode": "exclusive",
+      "nullable_child": false,
+      "record_bytes": 72
+    },
+    "checked": "downcast to the container's first member, entry declarations against the contract and layout, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+    "descriptor_formals": 0,
+    "feasible_source_paths": 4,
+    "graph_sha256": "f3fbcfaf1df07b0d5e493f5d85f9c3eaae3e4a3c07bd7b8eba62dcea4b0318f5",
+    "source_sha256": "63e9dec6c2f026a53b7141e089d8fd4331477e3806318c198bf159d5ba7076c8"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+    "engine": "Lean ResourceCFG.safeInvocation",
+    "graph_sha256": "f3fbcfaf1df07b0d5e493f5d85f9c3eaae3e4a3c07bd7b8eba62dcea4b0318f5",
+    "lean_model": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "f828aec944aeba566ac802b235adf4693b5576268787681499926bb30f6b900e"
+      },
+      "artifacts_sha256": "8f5930db9eb13afbcc1084b0ba6821bf4e5ed057b78aa940791b6435b8bb4f35",
+      "format": "crust-lean-model/2",
+      "key": "eea07b2cf68c7281666e7b703157f579cc789cb2b2e56c4e0680ea0642dd7f67",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "eb98fb21a94941d2c1e7061081bbe40c68d230ae9814ab7d86018a6713d02e89"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "model_sha256": "eb98fb21a94941d2c1e7061081bbe40c68d230ae9814ab7d86018a6713d02e89",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "closed single-program invocation under bound allocator premises",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

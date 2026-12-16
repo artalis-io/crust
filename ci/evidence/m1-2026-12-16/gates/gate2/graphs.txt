@@ -1,0 +1,57 @@
+ok   summary of on_data: identical: [{'value': '0', 'child': 'replace', 'entry': 'live', 'unchanged': [4]}, {'value': '-1', 'child': 'preserve', 'entry': 'live', 'unchanged': [2, 3, 4]}, {'value': '0', 'child': 'preserve', 'entry': 'live', 'unchanged': [3, 4]}]
+ok   summary of complete: identical: [{'value': 'void', 'child': 'preserve', 'entry': 'live', 'unchanged': []}, {'value': 'void', 'child': 'null', 'entry': 'null', 'unchanged': []}]
+ok   summary of destroy: identical: [{'value': 'void', 'child': 'null', 'entry': 'live', 'unchanged': []}]
+ok   summary of complete1: identical: [{'value': 'void', 'child': 'preserve', 'entry': 'live', 'unchanged': []}, {'value': 'void', 'child': 'null', 'entry': 'null', 'unchanged': []}]
+ok   frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1): native accepted, Lean accepted, 7 return states identical
+ok   frame control: without that fact, len + 1 after the dispatch is not admitted: native rejected, Lean rejected
+ok   stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh symbols: native rejected, Lean rejected
+ok   a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected): native rejected, Lean rejected
+ok   E1: a caller premising a nullable child dispatches completion from both of its child states: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   a nullable root, tested before the dispatch: both alternatives: native accepted, Lean accepted, 6 return states identical
+ok   a nullable root, the null alternative returning -1: native accepted, Lean accepted, 6 return states identical
+ok   a live root with the same test (its null branch unreachable): native accepted, Lean accepted, 6 return states identical
+ok   a nullable root dispatched without its null test: native rejected, Lean rejected
+ok   a nullable root with the test inverted: the dispatch on the null alternative: native rejected, Lean rejected
+ok   a provider premising a nullable root (a provider's receiver is premised live): native unsupported, Lean unsupported
+ok   append through dispatch: 0 with the child kept and with it replaced, -1 with it kept: native accepted, Lean accepted, 6 return states identical (child kept in 4, replaced in 2)
+ok   append, then completion: completion's null class is not applicable to a live child (E1): native accepted, Lean accepted, 6 return states identical
+ok   destruction through dispatch from the owning caller: native accepted, Lean accepted
+ok   an exclusive provider from a shared loan: no permission: native rejected, Lean rejected
+ok   destruction from a borrowed caller: no ownership: native rejected, Lean rejected
+ok   a dispatch after destruction: the lifetime and permission ended: native rejected, Lean rejected
+ok   the slot of another provider (on_complete's) named for on_data: native rejected, Lean rejected
+ok   a receiver whose interface binds the slot elsewhere: native rejected, Lean rejected
+ok   a provider premising another interface: native rejected, Lean rejected
+ok   current symbols claimed in the wrong order: native rejected, Lean rejected
+ok   a fresh symbol that is an extent literal (72 for max_size): native rejected, Lean rejected
+ok   a fresh symbol that is a current one: native rejected, Lean rejected
+ok   a byte source without the caller's unshared premise: native rejected, Lean rejected
+ok   a provider that is not verified (no R5: its prefix obligation fails) is refused: native unsupported, Lean unsupported
+ok   a provider with a stronger contract (an unconditional len <= max_size) substituted: premise not met: native rejected, Lean rejected
+ok   a provider guaranteeing less (no limit exit relation) substituted: admitted, but the caller's own limit obligation is then not established: native rejected, Lean rejected
+ok   no provider embedded for the id: native rejected, Lean rejected
+ok   E1 admission, zero inputs: a consistent live child: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, zero inputs: consistent live and null child states: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   E1 admission, zero inputs: the child released and nulled (consistent), then the dispatch: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, zero inputs: the child released, not nulled (store vacant, history retired): refused: native rejected, Lean rejected
+ok   E1 admission, one input: a consistent live child: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, one input: consistent live and null child states: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   E1 admission, one input: the child released and nulled (consistent), then the dispatch: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, one input: the child released, not nulled: refused: native rejected, Lean rejected
+ok   E1 admission, two inputs: a consistent live child: native accepted, Lean accepted, 6 return states identical (child kept in 4, replaced in 2)
+ok   E1 admission, two inputs: the null child state refused by E5 (on_data premises a live child): native rejected, Lean rejected
+ok   E1 admission, two inputs: the child released, not nulled: refused: native rejected, Lean rejected
+ok   M1: a direct call of completion (zero inputs) from a live child: native accepted, Lean accepted, 1 return states identical
+ok   M1: a direct call of completion from a nullable child: both child states, entry-conditioned: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   M1: a direct call of on_data (two inputs, result test): kept and replaced classes: native accepted, Lean accepted, 6 return states identical (child kept in 4, replaced in 2)
+ok   M1: a direct call and a dispatch in one caller (completion as both kinds of target): native accepted, Lean accepted, 1 return states identical
+ok   M1 control: a call of a provider embedded only as a dispatch target (not a direct target): native rejected, Lean rejected
+ok   M1 control: a call of an id with no embedded provider: native rejected, Lean rejected
+ok   M1 control: a direct exclusive target from a shared caller (no permission): native rejected, Lean rejected
+ok   M1 control: a fresh symbol that is an extent literal (Gap A, for a call): native rejected, Lean rejected
+ok   M1 control: a call of on_data from a nullable child (its null state refused by E5): native rejected, Lean rejected
+ok   E1 admission, direct control (zero inputs): a null store with a live child lifetime refused by the agreement alone: inputs=0 consistent=true ready=true child=true agree=false inconsistent=false
+ok   E1 admission, direct control (one input): a null store with a live child lifetime refused by the agreement alone: inputs=1 consistent=true ready=true child=true agree=false inconsistent=false
+54/54 dispatch cases
+python3 -u tests/contracts/dispatch/graphs.py --kernel $B/src/kernel/crust-ir  2582.66s user 14.08s system 99% cpu 43:30.41 total
+rc 0

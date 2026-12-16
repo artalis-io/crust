@@ -1,0 +1,146 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "b209588d9f0655e907b4f16ec0c4df02fb9850a085569b64da4d6fd261fa12ca",
+  "contract_binding": "bound",
+  "contracts_sha256": "905613990befcce0017d0e92acfb4425a57ee2b99499fe74eb84cce4552b6bfe",
+  "dependencies": {
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/typed_records/fixtures/common.h": "ca4ee7639a5e4fe1ea4ad6e9349a52a2ab8da6520009ed88a3794241f4a661a0",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/typed_records/fixtures/overwrite.c": "776d1a5543fc40488754a8a451bb70cfd28e9e5b55a7922032158a6411ad7e7f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+  },
+  "effective_contracts_sha256": "d9adfdfa48ee08c8638e169ab4b8bf8dc3a3aea3a22e7500f05ee6ab1a1a41de",
+  "function": "overwrite",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function int 32\ntyped_record 0 32 8 64 int:32:0:4 long:64:8:8 ptr:64:16:8 ptr:64:24:8\nallocator_alignment 0 8\nsize_bits 64\nextent_literal 2 32\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 loan\nslot 4 loan\nblock 0\n  try_alloc_sized 1 0 2 @6 1 1\nblock 1\n  present 1 @7 3 2\nblock 2\n  define_int 0 @8\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  store_pointer 1 0 2 128 nonnull @9\n  define_int 1 @10\n  store_member 1 0 0 int 32 0 5 1 @10\n  store_pointer 1 0 2 128 null @11\n  define_int 3 @12\n  store_member 1 0 0 int 32 0 5 4 @12\n  shared 1 3 @13\n  test_pointer 3 0 2 128 @13\n  end 3 @13\n  shared 1 4 @14\n  load_member 4 0 0 int 32 0 @14\n  end 4 @14\n  destroy_with 1 0 @15\n  not_equal_int 5 10 5 7 @16\n  return_value 5 13\nblock 6\n  return\n",
+    "trust": [
+      "ISO C allocation family: fresh suitably aligned base of requested extent or null; free consumes that base"
+    ]
+  },
+  "operands": {
+    "BinaryOperator": 6,
+    "CStyleCastExpr": 2,
+    "CallExpr": 2,
+    "CompoundStmt": 1,
+    "DeclRefExpr": 12,
+    "IfStmt": 1,
+    "ImplicitCastExpr": 20,
+    "IntegerLiteral": 5,
+    "MemberExpr": 6,
+    "ReturnStmt": 2,
+    "UnaryOperator": 1,
+    "integer_result_types": 19
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "4a594e73f2e1228616f03dca62bd7f2ce9ec889f11ffd775bef2c124a7dd3b32",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/typed_records/fixtures"
+    ],
+    "namespace_sha256": "4cdc86c9422ca182285cb885138a53964ef17a91380afa9b15038115e8e97ed8",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "linked allocator and release implement the ISO C allocation contract",
+    "no external interference"
+  ],
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/typed_records/fixtures/overwrite.c",
+  "source_correspondence": "both nullable paths, allocation family, complete record layout, scalar definitions, loads, stores and returns checked",
+  "status": "verified_with_trust",
+  "typed_store_layout": {
+    "sites": 2,
+    "status": "source_layout_checked"
+  },
+  "typed_store_ranges": {
+    "allocation_alignment": "not_established",
+    "allocation_extent": "not_established",
+    "assignments": [
+      {
+        "member_ordinal": 0,
+        "offset_bits": 0,
+        "record_bits": 256,
+        "required_member_alignment_bits": 32,
+        "required_record_alignment_bits": 64,
+        "tu_assignment": "0x7d161e4f8",
+        "tu_base": "0x7d161e490",
+        "tu_converted_rhs": "0x7d161e4d8",
+        "tu_destination": "0x7d161e4a8",
+        "tu_member_decl": "0x7d161d820",
+        "tu_record_decl": "0x7d161d788",
+        "width_bits": 32
+      },
+      {
+        "member_ordinal": 0,
+        "offset_bits": 0,
+        "record_bits": 256,
+        "required_member_alignment_bits": 32,
+        "required_record_alignment_bits": 64,
+        "tu_assignment": "0x7d161e6c0",
+        "tu_base": "0x7d161e658",
+        "tu_converted_rhs": "0x7d161e6a0",
+        "tu_destination": "0x7d161e670",
+        "tu_member_decl": "0x7d161d820",
+        "tu_record_decl": "0x7d161d788",
+        "width_bits": 32
+      }
+    ],
+    "status": "subobject_ranges_checked",
+    "typed_initialization": "not_established"
+  },
+  "witness": {
+    "engine": "Lean ResourceCFG.safeInvocation",
+    "graph_sha256": "2e265da92cca1154fd36244a51ac2c8083add0b4f6b655ef18c75ac2669ae3bb",
+    "lean_model": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "f828aec944aeba566ac802b235adf4693b5576268787681499926bb30f6b900e"
+      },
+      "artifacts_sha256": "8f5930db9eb13afbcc1084b0ba6821bf4e5ed057b78aa940791b6435b8bb4f35",
+      "format": "crust-lean-model/2",
+      "key": "eea07b2cf68c7281666e7b703157f579cc789cb2b2e56c4e0680ea0642dd7f67",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "eb98fb21a94941d2c1e7061081bbe40c68d230ae9814ab7d86018a6713d02e89"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "model_sha256": "eb98fb21a94941d2c1e7061081bbe40c68d230ae9814ab7d86018a6713d02e89",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "closed single-program invocation under bound allocator premises",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

@@ -1,0 +1,29 @@
+ok   the leaf callee mark_owed is verified in its own unit by both routes
+ok   conn_mark's direct call: native_verified and verified_with_trust (Lean accepted)
+ok   both routes: the same caller graph and kernel graph (the callee embedded as a direct target)
+ok   both routes: the same binding (nine checks and three composition checks) and premise accounting
+ok   both routes: the same premises, in order
+ok   every premise of the callee's receipt is accounted for, once
+ok   the callee's W0 and C0 rows are propagated into the caller's premises, with provenance
+ok   no propagated row is rendered as established (each keeps its trusted wording)
+ok   control, a pin for another function: unsupported
+ok   control, a unit substitution: unsupported
+ok   control, a graph substitution: unsupported
+ok   control, a contract substitution: unsupported
+ok   control, the callee's write not declared by the caller: unsupported
+ok   control, the call's argument at another level (the receiver's): unsupported
+ok   control, an exclusive callee under a shared caller: unsupported-or-rejected
+ok   control, the call without the caller's null test (the callee's root premised non-null): rejected
+ok   control, the callee through a function-pointer variable: unsupported
+ok   correspondence, unmutated: accepted (traces identical: True)
+ok   correspondence, another target id: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, the result test's constant changed: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, the result test dropped: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, the call site moved: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, successors swapped: 'returned result differs' (traces identical: True)
+ok   correspondence, current symbols reordered: 'call receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, a fresh symbol reusing a current one: 'call receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, the call turned into a dispatch: 'source and CFG event kinds differ' (traces identical: True)
+26/26 direct-call checks
+python3 -u tests/contracts/direct_calls/qualification.py "${CA[@]}" --work     52.88s user 38.44s system 96% cpu 1:34.83 total
+rc 0

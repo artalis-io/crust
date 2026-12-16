@@ -1,0 +1,199 @@
+{
+  "acquire_release": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 1
+    },
+    "qualified": true
+  },
+  "after_child_release": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR001 14 3 has no initialized pointer to test (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "after_record_release": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "sanitizer",
+    "qualified": true,
+    "reason": "CR001 12 field of an absent owner (possible IR block path 0 1 3 5 6 7 9)\n"
+  },
+  "arena_crate": {
+    "driver": "verified_with_trust",
+    "interface": "arena",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 8
+    },
+    "qualified": true
+  },
+  "descriptor_overwrite": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR006 15 release through allocator instance '1' differs from acquiring instance '0' (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "double_release": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "abort",
+    "qualified": true,
+    "reason": "CR001 14 3 has no live allocation lifetime to release (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "extract": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 4
+    },
+    "qualified": true
+  },
+  "extracted_leak": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": {
+      "leaks": 8,
+      "schedules": 5,
+      "value": 1
+    },
+    "qualified": true,
+    "reason": "CR004 0 5 remains live at return (possible IR block path 0 1 3 5 6 8 10 12 14)\n"
+  },
+  "failures": [],
+  "install_local": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 3
+    },
+    "qualified": true
+  },
+  "local_after_install": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR001 14 3 has no live allocation lifetime to release (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "mutations": {
+    "install_local: installation removed and the release redirected to the local": {
+      "correspondence": "refused: source and CFG execution sites differ",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "two_children: same-typed sibling members exchanged in the acquisition destinations": {
+      "correspondence": "refused: acquisition destination differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    }
+  },
+  "null_members": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 6
+    },
+    "qualified": true
+  },
+  "null_release": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR001 12 3 has no live allocation lifetime to release (possible IR block path 0 1 3 5 6 7 9)\n"
+  },
+  "opaque_member": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/owned_fields/fixtures/opaque_member.c:3:5: error: CR851: unsupported owned member operand\n    3 | int opaque_member(PoolAllocator *pool)\n      |     ^\n1 error generated.\n"
+  },
+  "outstanding_child": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": {
+      "leaks": 8,
+      "schedules": 5,
+      "value": 1
+    },
+    "qualified": true,
+    "reason": "CR003 9 1 has an outstanding owned field (possible IR block path 0 1 3 5 6)\n"
+  },
+  "overwrite_live": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": {
+      "leaks": 8,
+      "schedules": 5,
+      "value": 1
+    },
+    "qualified": true,
+    "reason": "CR002 13 3 already owns a resource (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "reacquire": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 7
+    },
+    "qualified": true
+  },
+  "sibling_move": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/owned_fields/fixtures/sibling_move.c:3:5: error: CR851: unsupported owned member operand\n    3 | int sibling_move(PoolAllocator *pool)\n      |     ^\n1 error generated.\n"
+  },
+  "stale_reacquire": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR001 19 3 has no initialized pointer to test (possible IR block path 0 1 3 5 6 8 10 11 13 15)\n"
+  },
+  "through_member": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 5
+    },
+    "qualified": true
+  },
+  "two_children": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 2
+    },
+    "qualified": true
+  },
+  "wrong_extent": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 13 executed release size differs from captured allocation extent (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "wrong_instance": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR006 13 release through allocator instance '1' differs from acquiring instance '0' (possible IR block path 0 1 3 5 6 8 10)\n"
+  }
+}

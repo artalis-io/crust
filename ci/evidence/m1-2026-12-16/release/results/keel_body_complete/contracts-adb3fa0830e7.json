@@ -1,0 +1,136 @@
+[
+ {
+  "function": "kl_malloc",
+  "linkage": "external",
+  "effect": "allocator_acquire",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "size": 1,
+   "copy": "same_instance"
+  }
+ },
+ {
+  "function": "kl_free",
+  "linkage": "external",
+  "effect": "allocator_release",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "base": 1,
+   "size": 2
+  }
+ },
+ {
+  "function": "buf_on_complete",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [
+   {
+    "parameter": 0,
+    "permission": "shared"
+   }
+  ],
+  "effects": [],
+  "result": {
+   "void": true
+  },
+  "entry": {
+   "container": "KlHttpBufReader",
+   "first_member": "base",
+   "alignment": 8,
+   "descriptor": "alloc",
+   "owned": "data",
+   "nullable": true,
+   "extent": "cap",
+   "interface": {
+    "slots": {
+     "on_data": 0,
+     "on_complete": 1,
+     "on_error": 2,
+     "destroy": 3
+    }
+   }
+  }
+ },
+ {
+  "function": "conn_body_complete",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [
+   {
+    "parameter": 0,
+    "permission": "shared"
+   }
+  ],
+  "effects": [],
+  "result": {
+   "scalar": true
+  },
+  "entry": {
+   "container": "KlHttpBufReader",
+   "first_member": "base",
+   "alignment": 8,
+   "descriptor": "alloc",
+   "owned": "data",
+   "nullable": true,
+   "extent": "cap",
+   "interface": {
+    "slots": {
+     "on_data": 0,
+     "on_complete": 1,
+     "on_error": 2,
+     "destroy": 3
+    },
+    "providers": [
+     {
+      "id": 1,
+      "function": "buf_on_complete",
+      "linkage": "internal",
+      "source_sha256": "8723c4479a12717b86672fc13d70d6af2e09c15b518f16381627c2a7b092426f",
+      "graph_sha256": "40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca",
+      "contract_sha256": "2e54c46d17db1ba5055b9dc1b86008d1e681a372ea0cb7b60f31a676cad83d68"
+     }
+    ],
+    "factory": "kl_http_body_reader_buffer"
+   },
+   "imports": [
+    {
+     "function": "kl_http_conn_resumed_this_iteration",
+     "argument": 0
+    }
+   ],
+   "path": {
+    "steps": [
+     {
+      "member": "body_reader",
+      "within": [
+       "req"
+      ]
+     }
+    ],
+    "nullable": true
+   },
+   "accesses": [
+    {
+     "level": 0,
+     "member": "read_paused",
+     "within": [
+      "stream"
+     ],
+     "access": "read"
+    },
+    {
+     "level": 0,
+     "member": "state",
+     "access": "read"
+    },
+    {
+     "level": 0,
+     "member": "body_complete_owed",
+     "access": "write"
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,17 @@
+14174a14175,14176
+> -- The size limit (4 MiB, decodeCallerNested's) comes first: m1Markers scans the whole text. A text over the limit
+> -- is refused whatever its form (the native reader refuses any input over 1 MiB).
+14176c14178,14179
+<   if m1Markers source then decodeCallerNested source else decodeCaller source
+---
+>   if source.utf8ByteSize > 4 * 1024 * 1024 then none
+>   else if m1Markers source then decodeCallerNested source else decodeCaller source
+18429c18432,18437
+<     let some P := decodeFunctionGraph (← IO.FS.readFile path) | IO.println "{\"summary\":\"unsupported\"}"; return 2
+---
+>     -- M1: a provider with embedded dependencies of its own (a direct callee that dispatches or calls) is decoded
+>     -- as a caller (decodeCallerCLI); every other text as before.
+>     let text ← IO.FS.readFile path
+>     let decoded := if (text.splitOn "\n").any (·.startsWith "provider ") then decodeCallerCLI text
+>       else decodeFunctionGraph text
+>     let some P := decoded | IO.println "{\"summary\":\"unsupported\"}"; return 2

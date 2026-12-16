@@ -587,6 +587,18 @@ unchanged after qualification (`ci/evidence/l3-completion-2026-12-15/`). The new
   check.
 - **Records:** `ci/evidence/l3-completion-2026-12-15/check-115/`.
 
+### M1 direct modular contract application (2026-12-16, returned for review)
+
+- **New checks.** Two checks are registered, so the release inventory is now **117**:
+  - `platform/direct-calls`: leaf direct callees, both routes, 26 checks;
+  - `platform/direct-calls-nested`: the nested chain `f -> h -> g -> feed_impl`, its genuineness, controls,
+    independent correspondence and kernel-text limits, 73 checks.
+- **Qualification.**
+  - One complete immutable release-tier run passed **117/117** in 16 060 s, with the 60 s replay limit unchanged.
+  - An earlier complete run failed, 115/117, and is recorded separately: a missing classification row for the new
+    `call` directive (fixed), and a load-induced Lean replay timeout (not an M1 regression).
+- **Records:** `ci/evidence/m1-2026-12-16/`. Results and deviations: `docs/production/m1-results.md`.
+
 ## `native_verified` activation (2026-12-07)
 
 See [native-verified.md](native-verified.md).

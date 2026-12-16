@@ -1,0 +1,3 @@
+check output identical to gate 2
+axioms identical to gate 2
+model diff since increment 2: 12 lines

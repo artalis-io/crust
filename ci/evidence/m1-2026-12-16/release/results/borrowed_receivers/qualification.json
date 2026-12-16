@@ -1,0 +1,285 @@
+{
+  "arena_on_complete (shared)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": {
+      "correspondence": true,
+      "ensures": true,
+      "graph": true,
+      "premises": true
+    },
+    "lean": "accepted",
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "failures": [],
+  "mutations": {
+    "pool_on_complete (shared): entry alignment premise strengthened": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "entry declarations differ from the consumed-record contract",
+      "python": "entry declarations differ from the consumed-record contract"
+    },
+    "pool_on_complete (shared): nullable child premise narrowed to a live child": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "entry declarations differ from the consumed-record contract",
+      "python": "entry declarations differ from the consumed-record contract"
+    },
+    "pool_on_complete (shared): receiver mode widened to exclusive in the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    },
+    "pool_reset (exclusive): contract and graph both claim a shared receiver; the store dropped": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source and CFG execution sites differ",
+      "python": "source and CFG execution sites differ"
+    },
+    "pool_reset (exclusive): the source's member store dropped from the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source and CFG execution sites differ",
+      "python": "source and CFG execution sites differ"
+    },
+    "pool_reset (exclusive): the stored value changed (b->len = 7)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "typed member access differs",
+      "python": "typed member access differs"
+    }
+  },
+  "pool_acquire (exclusive)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_acquire.c:4:6: error: CR851: lowered graph violates the instruction forms: consumed-record provider adm",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_acquire.c:4:6: error: CR851: lowered graph violates the instruction forms: consumed-record provider adm",
+    "same_refusal": true
+  },
+  "pool_cap_overwritten (exclusive)": {
+    "native": "rejected",
+    "native_reason": "CR008 0 borrowed receiver's child extent is no longer related to its extent member (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 borrowed receiver's child extent is no longer related to its extent member (possible IR block path 0)\n",
+    "same_refusal": true
+  },
+  "pool_child_escape (shared)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_child_escape.c:6:6: error: CR851: unsupported destination place\n    6 | void pool_child_escape(struct v",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_child_escape.c:6:6: error: CR851: unsupported destination place\n    6 | void pool_child_escape(struct v",
+    "same_refusal": true
+  },
+  "pool_clear_child (exclusive)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": {
+      "correspondence": true,
+      "ensures": true,
+      "graph": true,
+      "premises": true
+    },
+    "lean": "accepted",
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "pool_clear_child (exclusive-live)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_clear_child.c:5:6: error: CR851: lowered graph violates the instruction forms: operation outside an exc",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_clear_child.c:5:6: error: CR851: lowered graph violates the instruction forms: operation outside an exc",
+    "same_refusal": true
+  },
+  "pool_clear_child (shared)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_clear_child.c:5:6: error: CR851: lowered graph violates the instruction forms: operation outside a shar",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_clear_child.c:5:6: error: CR851: lowered graph violates the instruction forms: operation outside a shar",
+    "same_refusal": true
+  },
+  "pool_descriptor_null (exclusive)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_descriptor_null.c:4:6: error: CR851: unsupported descriptor member operand\n    4 | void pool_descriptor",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_descriptor_null.c:4:6: error: CR851: unsupported descriptor member operand\n    4 | void pool_descriptor",
+    "same_refusal": true
+  },
+  "pool_descriptor_swap (exclusive)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_descriptor_swap.c:6:6: error: CR851: unsupported descriptor member operand\n    6 | void pool_descriptor",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_descriptor_swap.c:6:6: error: CR851: unsupported descriptor member operand\n    6 | void pool_descriptor",
+    "same_refusal": true
+  },
+  "pool_escape (shared)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_escape.c:6:6: error: CR851: unsupported destination place\n    6 | void pool_escape(struct vbase *self)\n",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_escape.c:6:6: error: CR851: unsupported destination place\n    6 | void pool_escape(struct vbase *self)\n",
+    "same_refusal": true
+  },
+  "pool_len_read (shared)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_len_read.c:4:6: error: CR851: unsupported scalar condition operands\n    4 | void pool_len_read(struct v",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_len_read.c:4:6: error: CR851: unsupported scalar condition operands\n    4 | void pool_len_read(struct v",
+    "same_refusal": true
+  },
+  "pool_on_complete (exclusive)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": {
+      "correspondence": true,
+      "ensures": true,
+      "graph": true,
+      "premises": true
+    },
+    "lean": "accepted",
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "pool_on_complete (shared)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": {
+      "correspondence": true,
+      "ensures": true,
+      "graph": true,
+      "premises": true
+    },
+    "lean": "accepted",
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "pool_one_return (exclusive)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_one_return.c:4:6: error: CR851: lowered graph violates the instruction forms: operation outside an excl",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_one_return.c:4:6: error: CR851: lowered graph violates the instruction forms: operation outside an excl",
+    "same_refusal": true
+  },
+  "pool_peek (shared)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": {
+      "correspondence": true,
+      "ensures": true,
+      "graph": true,
+      "premises": true
+    },
+    "lean": "accepted",
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "pool_release_child (exclusive)": {
+    "native": "rejected",
+    "native_reason": "CR007 0 borrowed receiver's owned child released or replaced without restoring the invariant (possible IR block path 0 1 3)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR007 0 borrowed receiver's owned child released or replaced without restoring the invariant (possible IR block path 0 1 3)\n",
+    "same_refusal": true
+  },
+  "pool_release_record (exclusive)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_release_record.c:4:6: error: CR851: lowered graph violates the instruction forms: operation outside an ",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_release_record.c:4:6: error: CR851: lowered graph violates the instruction forms: operation outside an ",
+    "same_refusal": true
+  },
+  "pool_reset (exclusive)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": {
+      "correspondence": true,
+      "ensures": true,
+      "graph": true,
+      "premises": true
+    },
+    "lean": "accepted",
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "pool_reset (exclusive-arena)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_reset.c:4:6: error: CR851: entry descriptor member has no declared allocator interface\n    4 | void poo",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_reset.c:4:6: error: CR851: entry descriptor member has no declared allocator interface\n    4 | void poo",
+    "same_refusal": true
+  },
+  "pool_reset (shared)": {
+    "native": "unsupported",
+    "native_reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_reset.c:4:6: error: CR851: lowered graph violates the instruction forms: operation outside a shared rec",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m1/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_reset.c:4:6: error: CR851: lowered graph violates the instruction forms: operation outside a shared rec",
+    "same_refusal": true
+  },
+  "pool_unused (shared)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": {
+      "correspondence": true,
+      "ensures": true,
+      "graph": true,
+      "premises": true
+    },
+    "lean": "accepted",
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  }
+}

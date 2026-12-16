@@ -1,0 +1,26 @@
+{
+ "pairs": 833,
+ "base_pairs": 19,
+ "mismatches": 0,
+ "native_verdicts": {
+  "accepted": 46,
+  "rejected": 275,
+  "unsupported": 512
+ },
+ "exit_levels": {
+  "exits": 582,
+  "transported": 211,
+  "refused": 9,
+  "consumer_rejected": 130
+ },
+ "seed": 20261206,
+ "native_latency_seconds": {
+  "median": 0.10944762453436852,
+  "max": 0.16934174951165915,
+  "samples": 380
+ },
+ "native_peak_rss_bytes": 19251200,
+ "native_pairs_per_second_including_process_start": 9.3,
+ "lean_batch_seconds": 3.2,
+ "failures": []
+}

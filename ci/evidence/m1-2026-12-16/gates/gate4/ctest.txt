@@ -1,0 +1,10 @@
+Test project /tmp/crust-n4-work/relbuild
+    Start 10: kernel
+1/2 Test #10: kernel ...........................   Passed    0.46 sec
+    Start 15: independent-kernel-review
+2/2 Test #15: independent-kernel-review ........   Passed    0.26 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.74 sec
+rc 0
