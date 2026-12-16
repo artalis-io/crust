@@ -208,9 +208,113 @@ def semanticReport (callerName : String) (callerSrc : String) (providers : List 
     IO.println ("  block " ++ toString q.pc ++ ": classes " ++ toString classes ++ "; witnessed " ++ toString done)
 
 
+/-! M1: nested direct application, evaluated on the actual decoded chain (`decodeCallerAt`, the depth the text
+needs: f's kernel graph at 3). At every reachable application point (a `dispatch` or a direct `call`), the provider
+is decoded from its embedded text one level down, its summary is the target's (`summaryOf P = S`), the admission
+(`dispatchAdmitted` or `callAdmitted`) holds, and each of the provider's returns satisfies the internal hypotheses
+of the summary soundness theorem (`call_summary_sound` / `dispatch_summary_sound`: the same list as `witness`). A
+return is marked as through a nested application when its path in the provider passed one of the provider's own
+`dispatch` or `call` points (h's returns through g's summary; g's through feed_impl's). Each embedded provider is
+then evaluated in turn, one level down. -/
+
+partial def applicationPoints (p : Program) (q : ExecutionPoint) (fuel : Nat) : List ExecutionPoint :=
+  if fuel = 0 then [] else
+  let here := match p.blocks[q.pc]? with
+    | some b => match b.term with | .dispatch .. | .call .. => [q] | _ => []
+    | none => []
+  here ++ match allNextPoints p q with
+    | some ns => ns.flatMap fun q' => applicationPoints p q' (fuel - 1)
+    | none => []
+
+partial def returnsVia (P : Program) (q : ExecutionPoint) (fuel : Nat) (via : Bool) :
+    List (BlockValues × Option Int × Bool) :=
+  if fuel = 0 then [] else
+  let here := via || match P.blocks[q.pc]? with
+    | some b => match b.term with | .dispatch .. | .call .. => true | _ => false
+    | none => false
+  match allNextPoints P q with
+  | none => match evaluateOutcomeAt (providerKind P) P q [] with
+    | some (f, r) => [(f, outcomeInt _ r, here)]
+    | none => []
+  | some ns => ns.flatMap fun q' => returnsVia P q' (fuel - 1) here
+
+partial def nestedWitness (name : String) (src : String) (depth : Nat) : IO Unit := do
+  let some p := decodeCallerAt depth src | IO.println (name ++ ": does not decode at depth " ++ toString depth)
+  let some (_, provs) := splitEmbedded (src.splitOn "\n") 0 none [] [] [] | IO.println (name ++ ": does not split")
+  let starts := entryStarts p ++ nullRootStarts p
+  let pts := starts.flatMap fun q => applicationPoints p q 64
+  IO.println ("M1 " ++ name ++ " (depth " ++ toString depth ++ "): " ++ toString pts.length ++
+    " reachable application points; entryComposes=" ++ toString (entryComposes p))
+  for q in pts do
+    let some b := p.blocks[q.pc]? | IO.println "  no block"
+    let some F := evaluateEffects p q b.ops | IO.println "  effects fail"
+    let some (kind, pr, cur, fr, adm) := (match b.term with
+      | .dispatch slot recv pr args cur fr test _ _ =>
+        some ("dispatch", pr, cur, fr, dispatchAdmitted p F slot recv pr args cur fr test)
+      | .call recv pr args cur fr test _ _ =>
+        some ("direct call", pr, cur, fr, callAdmitted p F recv pr args cur fr test)
+      | _ => none) | IO.println "  not an application"
+    let some out := frameTargets p F b.term | IO.println ("  block " ++ toString q.pc ++ ": not admitted")
+    let some S := p.dispatchTargets.lookup pr | IO.println "  no target"
+    let some fs := p.factsSlot | IO.println "  no facts slot"
+    let some (.facts rows) := F.store[fs]? | IO.println "  no facts"
+    let some (_, _, ls) := provs.find? (·.1 == pr) | IO.println "  no embedded provider"
+    let some P := decodeCallerAt (depth - 1) ("\n".intercalate ls) | IO.println "  provider does not decode"
+    let sumOk := summaryOf P == some S
+    let callerNull := childNullIn p F.store
+    let rets := (entryStarts P).flatMap fun q' =>
+      if childNullIn P q'.store == callerNull then
+        (returnsVia P q' 64 false).map fun (f, v, via) => (f, v, childNullIn P q'.store, via)
+      else []
+    IO.println ("  block " ++ toString q.pc ++ " " ++ kind ++ " of provider " ++ toString pr ++ " (caller child " ++
+      (if callerNull then "null" else "live") ++ "): admitted, " ++ toString out.length ++
+      " successors; summaryOf P = S: " ++ toString sumOk ++ "; " ++ toString rets.length ++ " provider returns")
+    let common := check "summaryOf P = S" sumOk ++ check "adm" adm ++
+      check "U2 CellsOk(caller)" (cellsOkB p F.history p.slots.length) ++
+      check "U2 widths" (S.entry.scalars.isEmpty || p.sizeBits == P.sizeBits) ++
+      check "wfP" (entryComposes P) ++
+      check "borrowed" P.receiver.isSome ++ check "keep(!consumes)" (!S.consumes) ++
+      check "hdecl" (P.entryRecord == some S.entry) ++ check "noExit" P.exitRecord.isNone ++
+      check "nd" (decide fr.Nodup) ++ check "disj" (fr.all fun k => !cur.contains k) ++
+      check "freshEmpty" (fr.all fun k => decide (F.store[k]? = some .empty)) ++
+      check "freshWF" (fr.all fun k => decide (k < p.slots.length) && (p.literals.lookup k).isNone) ++
+      check "U1 hlay" (match P.integerRecord with
+        | some l => S.entry.scalars.all fun y => layoutMember l l y.1 == some y.1
+        | none => false)
+    let mut seen : List String := []
+    for (f, v, sn, via) in rets do
+      let child := childOutcomeAt P f
+      let cls := S.classes.filter fun cl => cl.value == v && child == some cl.child && cl.entryNull == sn
+      match cls with
+      | [] => IO.println ("    return value " ++ toString v ++ ": NO CLASS")
+      | cl :: _ =>
+        let st := classStore p F.store S cl fr
+        let rep : Bool := cl.child != .replace || (match capIndex S with
+          | some j => (fr[j]?).isSome
+          | none => false)
+        let fails := common ++ check "returnAdmissible" (returnAdmissible P f) ++
+          check "class(child)" (child == some cl.child) ++
+          check "E1 applicable (withEntry)" ((withEntry S callerNull).classes.contains cl) ++
+          check "U3 RangeOk(provider return)" (rangeOkB P f.store) ++ check "classStore" st.isSome ++
+          check "replace: capIndex/fresh" rep ++
+          check "unchanged" (cl.unchanged.all fun m => (unchangedAt P f).contains m)
+        let key := childStr cl.child ++ " (value " ++ toString v ++ ", entry " ++ (if sn then "null" else "live") ++ ")"
+        IO.println ("    return, class " ++ key ++ ": " ++ (if fails.isEmpty then "all internal hypotheses hold"
+          else "FAILING " ++ toString fails) ++ "; through a nested application: " ++ toString via)
+        seen := seen ++ [key ++ (if via then " via" else "")]
+    let applicable := (withEntry S callerNull).classes.map fun cl =>
+      childStr cl.child ++ " (value " ++ toString cl.value ++ ", entry " ++ (if cl.entryNull then "null" else "live") ++ ")"
+    IO.println ("    M1 applicable classes " ++ toString applicable.eraseDups ++ "; covered " ++ toString seen.eraseDups)
+  if depth > 1 then
+    for (id, _, ls) in provs do
+      nestedWitness (name ++ " > provider " ++ toString id) ("\n".intercalate ls) (depth - 1)
+
+
 #eval witness "on_body (production, Keel ee63966, kernel graph b5182f44)" onBodySrc [(0, onBodyProvider0)]
 #eval semanticReport "on_body (production)" onBodySrc [(0, onBodyProvider0)]
 #eval witness "APPEND_COMPLETE (suite caller: on_data then complete)" appendCompleteSrc [(0, onDataSrc), (1, completeSrc)]
 #eval semanticReport "APPEND_COMPLETE (suite)" appendCompleteSrc [(0, onDataSrc), (1, completeSrc)]
 #eval witness "E1 caller: a nullable child, dispatching completion from both child states" e1Src [(0, onDataSrc), (1, completeSrc)]
 #eval semanticReport "E1 caller" e1Src [(0, onDataSrc), (1, completeSrc)]
+#eval nestedWitness "f (M1 nested synthetic chain f > h > g > feed_impl)" nestedFSrc 3
+#eval nestedWitness "f' (M1 nested variant: g' without dispatch)" nestedVariantSrc 3

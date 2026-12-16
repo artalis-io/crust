@@ -199,6 +199,60 @@ E1_ADMISSION = [
      nullable_caller(after_release(TWO, False)), "rejected", None),
 ]
 
+# M1: direct calls (`call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO`) of qualified direct targets
+# (`provider ID direct`), applied through the same summaries and the same application as a dispatch; only target
+# resolution differs (the direct-target table, not the receiver's interface slot).
+def direct(**ids):
+    return "".join(f"provider {i} direct\n{P[name].rstrip()}\nend_provider\n" for name, i in ids.items())
+
+
+CALL_COMPLETE = "block 0\n  call 1 1 - - - none @11 1 1\nblock 1\n  return_int 0\n"
+CALL_APPEND = ("block 0\n  call 1 0 s:1,v:5 7,8,9 10,11,12 lt:0 @10 1 2\nblock 1\n  return_int -1\n"
+               "block 2\n  return_int 0\n")
+CALL_THEN_DISPATCH = ("block 0\n  call 1 2 v:5 - - none @11 1 1\nblock 1\n  dispatch 8 1 1 - - - none @12 2 2\n"
+                      "block 2\n  return_int 0\n")
+
+
+def nested_callee(provs=None):
+    """M1 nesting: a borrowed callee that itself dispatches completion (its own embedded target), without entry
+    scalars, relations or inputs; embedded in a caller as a direct target (depth 2 below the caller)."""
+    text = borrowed(COMPLETE_ONLY, provs=providers(complete=1) if provs is None else provs)
+    drop = ("provider_input ", "source_region ", "source_disjoint ", "source_unshared ", "input_value ",
+            "entry_scalar ", "entry_relation ", "exit_relation ", "entry_initialized ")
+    return "".join(line + "\n" for line in text.splitlines() if not line.startswith(drop))
+
+
+CALL_NESTED = "block 0\n  call 1 1 - - - none @10 1 1\nblock 1\n  return_int 0\n"
+CALLS = [
+    ("M1: a nested direct call: the direct callee itself dispatches completion (depth 2)",
+     borrowed(CALL_NESTED, provs=providers(on_data=0) + "provider 1 direct\n" + nested_callee().rstrip() +
+              "\nend_provider\n"), "accepted", None),
+    ("M1 control: the nested callee's own target removed (its summary is refused)",
+     borrowed(CALL_NESTED, provs=providers(on_data=0) + "provider 1 direct\n" + nested_callee(provs="").rstrip() +
+              "\nend_provider\n"), "unsupported", None),
+    ("M1: a direct call of completion (zero inputs) from a live child", borrowed(CALL_COMPLETE, provs=providers(on_data=0) +
+     direct(complete=1)), "accepted", None),
+    ("M1: a direct call of completion from a nullable child: both child states, entry-conditioned",
+     nullable_caller(CALL_COMPLETE, providers(on_data=0) + direct(complete=1)), "accepted", "entry"),
+    ("M1: a direct call of on_data (two inputs, result test): kept and replaced classes",
+     borrowed(CALL_APPEND, provs=direct(on_data=0) + providers(complete=1)), "accepted", "classes"),
+    ("M1: a direct call and a dispatch in one caller (completion as both kinds of target)",
+     borrowed(CALL_THEN_DISPATCH, provs=providers(on_data=0, complete=1) + direct(complete1=2)), "accepted", None),
+    # controls
+    ("M1 control: a call of a provider embedded only as a dispatch target (not a direct target)",
+     borrowed(CALL_COMPLETE, provs=providers(on_data=0, complete=1)), "rejected", None),
+    ("M1 control: a call of an id with no embedded provider",
+     borrowed(CALL_COMPLETE.replace("call 1 1", "call 1 7"), provs=providers(on_data=0) + direct(complete=1)),
+     "rejected", None),
+    ("M1 control: a direct exclusive target from a shared caller (no permission)",
+     borrowed(CALL_APPEND, mode="shared", provs=direct(on_data=0) + providers(complete=1)), "rejected", None),
+    ("M1 control: a fresh symbol that is an extent literal (Gap A, for a call)",
+     borrowed(CALL_APPEND.replace("7,8,9 10,11,12", "7,8,9 10,11,2"), provs=direct(on_data=0) + providers(complete=1)),
+     "rejected", None),
+    ("M1 control: a call of on_data from a nullable child (its null state refused by E5)",
+     nullable_caller(CALL_APPEND, direct(on_data=0) + providers(complete=1)), "rejected", None),
+]
+
 # name, caller graph, expected verdict, check on the return states (None: none)
 CASES = [
     ("frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1)",
@@ -266,7 +320,7 @@ CASES = [
      borrowed(APPEND, provs="provider 0\n" + mutate(P["on_data"], "exit_relation le_if_positive 4 2 4\n", "").rstrip() +
               "\nend_provider\n"), "rejected", None),
     ("no provider embedded for the id", borrowed(APPEND, provs=providers(complete=1)), "rejected", None),
-] + E1_ADMISSION
+] + E1_ADMISSION + CALLS
 
 
 def norm(lines):

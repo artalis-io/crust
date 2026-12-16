@@ -1,0 +1,108 @@
+import ResourceCFG
+namespace CRust.ResourceCFG
+namespace M1Witness
+
+/-! M1 non-vacuity (kernel-checked; no `native_decide`). A caller decoded by the model's own decoder
+(`decodeCallerCLI` of a graph-suite caller) and printed as a term: its block 0 directly calls completion, a qualified
+direct target (`provider 1 direct`). At its live entry state the call is admitted by `callAdmitted` (direct resolution
+and the common `applicationAdmitted`), and its successors are completion's one applicable class (the retained class
+from the live entry; the null class is from the null entry, E1). Without the direct-target mark the same call is not
+admitted. -/
+def wC : Program := { slots := [CRust.ResourceCFG.Kind.allocator, CRust.ResourceCFG.Kind.owner, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.owner, CRust.ResourceCFG.Kind.facts, CRust.ResourceCFG.Kind.extent, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol], shape := some { parent := 1, allocator := some 0, children := [3] }, blocks := [{ ops := [], term := CRust.ResourceCFG.Term.call 1 1 [] [] [] none 1 1 }, { ops := [], term := CRust.ResourceCFG.Term.ret (CRust.ResourceCFG.Exit.scalar (CRust.ResourceCFG.CInt.Expr.literal { signed := true, bits := 32, rank := 3 } 0)) }], localStorage := false, intent := CRust.ResourceCFG.Intent.drop, relations := [], sizeBits := some 64, literals := [(2, 72)], initializedThrough := [], resizeSizes := [], viewIndices := [], metadataResults := [], prefixes := [], windows := [], projection := none, firstMember := none, scalarHeader := [], scalarBranches := [], scalarRequests := [], scalarCreations := [], ownedProjections := [({ record := 0, member := 1 }, 3)], consumedChildren := [], boundChild := none, voidEntries := [], localEntries := [], integerRecord := some { declaration := 0, bytes := 72, alignment := 8, pointerBits := 64, members := [{ offset := 32, alignment := 8, kind := CRust.ResourceCFG.MemberKind.descriptor }, { offset := 40, alignment := 8, kind := CRust.ResourceCFG.MemberKind.owned }, { offset := 48, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 56, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 64, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }] }, allocatorAlignments := [], allocatorInstances := [0], sharedFormal := none, scalarSignature := some { parameters := [], result := { signed := true, bits := 32, rank := 3 } }, voidResult := false, entryRecord := some { root := 1, inst := 0, key := 2, alignment := 8, descriptor := some (0, 0), child := some { slot := 3, cap := 3, nullable := false }, scalars := [(2, 7), (3, 8), (4, 9)], relations := [CRust.ResourceCFG.EntryRelation.le 2 3, CRust.ResourceCFG.EntryRelation.leIfPositive 4 2 4], exitRelations := [CRust.ResourceCFG.EntryRelation.le 2 3, CRust.ResourceCFG.EntryRelation.leIfPositive 4 2 4], initialized := some 2, prefixPreserved := false }, borrowShape := true, receiver := some (CRust.ResourceCFG.ReceiverMode.exclusive), providerInputs := [(1, "byte_source"), (2, "size")], factsSlot := some 4, inputValues := [(2, 5, 6)], sourceRegions := [(1, 2)], sourceDisjoint := [1], sourceUnshared := [1], interfaceTable := some (0, 32), entryInterface := some [(0, 0), (8, 1), (16, 2), (24, 3)], pointerResult := false, tokens := [], ownedExtents := [], exitRecord := none, designators := [], dispatchTargets := [(1, { entry := { root := 1, inst := 0, key := 2, alignment := 8, descriptor := some (0, 0), child := some { slot := 3, cap := 3, nullable := true }, scalars := [], relations := [], exitRelations := [], initialized := none, prefixPreserved := false }, layout := { declaration := 0, bytes := 72, alignment := 8, pointerBits := 64, members := [{ offset := 32, alignment := 8, kind := CRust.ResourceCFG.MemberKind.descriptor }, { offset := 40, alignment := 8, kind := CRust.ResourceCFG.MemberKind.owned }, { offset := 48, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 56, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 64, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }] }, sizeBits := some 64, table := some (0, 32), iface := some [(0, 0), (8, 1), (16, 2), (24, 3)], receiver := some (CRust.ResourceCFG.ReceiverMode.shared), void := true, inputs := [], regions := [], disjoint := [], unshared := [], classes := [{ value := none, child := CRust.ResourceCFG.ChildOutcome.preserve, unchanged := [], entryNull := false }, { value := none, child := CRust.ResourceCFG.ChildOutcome.null, unchanged := [], entryNull := true }], consumes := false, owned := [({ record := 0, member := 1 }, 3)] })], directTargets := [1], entryRootNullable := false }
+
+/-- The caller's state at the call: its (single) entry start, through block 0's operations (none). -/
+def wCF? : Option BlockValues := (entryStarts wC).head?.bind fun q => evaluateEffects wC q []
+
+theorem w_call_resolves : directResolves wC 1 = true := by decide
+theorem w_call_admitted : wCF?.map (fun F => callAdmitted wC F 1 1 [] [] [] none) = some true := by decide
+theorem w_call_successors :
+    wCF?.bind (fun F => (frameTargets wC F (.call 1 1 [] [] [] none 1 1)).map List.length) = some 1 := by decide
+-- Adversarial: the same caller without the direct-target mark does not admit the call (resolution is required).
+theorem w_call_needs_direct :
+    wCF?.map (fun F => callAdmitted {wC with directTargets := []} F 1 1 [] [] [] none) = some false := by decide
+
+/-! M1 nested non-vacuity (kernel-checked; no `native_decide`). A concrete two-level structure, decoded by the
+model's own decoder and printed as terms: a depth-1 callee `wPg` (a borrowed function whose block 0 dispatches
+completion, its own dispatch target, and returns 0) and a depth-0 caller `wN` (decoded by `decodeCallerNested`) whose
+block 0 directly calls `wPg` (`provider 1 direct`, embedding `wPg`'s graph, which embeds completion's). The callee
+carries no entry scalars or relations: the relation entailment (`closureAt` over relations) runs through
+`Std.Range` loops, which kernel reduction does not unfold, so the witness keeps to an entry without them.
+Established: the caller's target is the callee's own summary (`summaryOf wPg`), the call resolves directly and is
+admitted, the callee's own dispatch is admitted, and `call_summary_sound` applies with every hypothesis discharged:
+the callee's return (a `Returns` derivation through its dispatch of completion, by the two constructors) is covered
+by a class of its summary at the caller's call site, with the successor in the call's successors. -/
+namespace Nested
+def wPg : Program := { slots := [CRust.ResourceCFG.Kind.allocator, CRust.ResourceCFG.Kind.owner, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.owner, CRust.ResourceCFG.Kind.facts, CRust.ResourceCFG.Kind.extent, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol], shape := some { parent := 1, allocator := some 0, children := [3] }, blocks := [{ ops := [], term := CRust.ResourceCFG.Term.dispatch 8 1 1 [] [] [] none 1 1 }, { ops := [], term := CRust.ResourceCFG.Term.ret (CRust.ResourceCFG.Exit.scalar (CRust.ResourceCFG.CInt.Expr.literal { signed := true, bits := 32, rank := 3 } 0)) }], localStorage := false, intent := CRust.ResourceCFG.Intent.drop, relations := [], sizeBits := some 64, literals := [(2, 72)], initializedThrough := [], resizeSizes := [], viewIndices := [], metadataResults := [], prefixes := [], windows := [], projection := none, firstMember := none, scalarHeader := [], scalarBranches := [], scalarRequests := [], scalarCreations := [], ownedProjections := [({ record := 0, member := 1 }, 3)], consumedChildren := [], boundChild := none, voidEntries := [], localEntries := [], integerRecord := some { declaration := 0, bytes := 72, alignment := 8, pointerBits := 64, members := [{ offset := 32, alignment := 8, kind := CRust.ResourceCFG.MemberKind.descriptor }, { offset := 40, alignment := 8, kind := CRust.ResourceCFG.MemberKind.owned }, { offset := 48, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 56, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 64, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }] }, allocatorAlignments := [], allocatorInstances := [0], sharedFormal := none, scalarSignature := some { parameters := [], result := { signed := true, bits := 32, rank := 3 } }, voidResult := false, entryRecord := some { root := 1, inst := 0, key := 2, alignment := 8, descriptor := some (0, 0), child := some { slot := 3, cap := 3, nullable := false }, scalars := [], relations := [], exitRelations := [], initialized := none, prefixPreserved := false }, borrowShape := true, receiver := some (CRust.ResourceCFG.ReceiverMode.exclusive), providerInputs := [], factsSlot := some 4, inputValues := [], sourceRegions := [], sourceDisjoint := [], sourceUnshared := [], interfaceTable := some (0, 32), entryInterface := some [(0, 0), (8, 1), (16, 2), (24, 3)], pointerResult := false, tokens := [], ownedExtents := [], exitRecord := none, designators := [], dispatchTargets := [(1, { entry := { root := 1, inst := 0, key := 2, alignment := 8, descriptor := some (0, 0), child := some { slot := 3, cap := 3, nullable := true }, scalars := [], relations := [], exitRelations := [], initialized := none, prefixPreserved := false }, layout := { declaration := 0, bytes := 72, alignment := 8, pointerBits := 64, members := [{ offset := 32, alignment := 8, kind := CRust.ResourceCFG.MemberKind.descriptor }, { offset := 40, alignment := 8, kind := CRust.ResourceCFG.MemberKind.owned }, { offset := 48, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 56, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 64, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }] }, sizeBits := some 64, table := some (0, 32), iface := some [(0, 0), (8, 1), (16, 2), (24, 3)], receiver := some (CRust.ResourceCFG.ReceiverMode.shared), void := true, inputs := [], regions := [], disjoint := [], unshared := [], classes := [{ value := none, child := CRust.ResourceCFG.ChildOutcome.preserve, unchanged := [], entryNull := false }, { value := none, child := CRust.ResourceCFG.ChildOutcome.null, unchanged := [], entryNull := true }], consumes := false, owned := [({ record := 0, member := 1 }, 3)] })], directTargets := [], entryRootNullable := false }
+
+def wN : Program := { slots := [CRust.ResourceCFG.Kind.allocator, CRust.ResourceCFG.Kind.owner, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.owner, CRust.ResourceCFG.Kind.facts, CRust.ResourceCFG.Kind.extent, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol, CRust.ResourceCFG.Kind.symbol], shape := some { parent := 1, allocator := some 0, children := [3] }, blocks := [{ ops := [], term := CRust.ResourceCFG.Term.call 1 1 [] [] [] none 1 1 }, { ops := [], term := CRust.ResourceCFG.Term.ret (CRust.ResourceCFG.Exit.scalar (CRust.ResourceCFG.CInt.Expr.literal { signed := true, bits := 32, rank := 3 } 0)) }], localStorage := false, intent := CRust.ResourceCFG.Intent.drop, relations := [], sizeBits := some 64, literals := [(2, 72)], initializedThrough := [], resizeSizes := [], viewIndices := [], metadataResults := [], prefixes := [], windows := [], projection := none, firstMember := none, scalarHeader := [], scalarBranches := [], scalarRequests := [], scalarCreations := [], ownedProjections := [({ record := 0, member := 1 }, 3)], consumedChildren := [], boundChild := none, voidEntries := [], localEntries := [], integerRecord := some { declaration := 0, bytes := 72, alignment := 8, pointerBits := 64, members := [{ offset := 32, alignment := 8, kind := CRust.ResourceCFG.MemberKind.descriptor }, { offset := 40, alignment := 8, kind := CRust.ResourceCFG.MemberKind.owned }, { offset := 48, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 56, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 64, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }] }, allocatorAlignments := [], allocatorInstances := [0], sharedFormal := none, scalarSignature := some { parameters := [], result := { signed := true, bits := 32, rank := 3 } }, voidResult := false, entryRecord := some { root := 1, inst := 0, key := 2, alignment := 8, descriptor := some (0, 0), child := some { slot := 3, cap := 3, nullable := false }, scalars := [(2, 7), (3, 8), (4, 9)], relations := [CRust.ResourceCFG.EntryRelation.le 2 3, CRust.ResourceCFG.EntryRelation.leIfPositive 4 2 4], exitRelations := [CRust.ResourceCFG.EntryRelation.le 2 3, CRust.ResourceCFG.EntryRelation.leIfPositive 4 2 4], initialized := some 2, prefixPreserved := false }, borrowShape := true, receiver := some (CRust.ResourceCFG.ReceiverMode.exclusive), providerInputs := [(1, "byte_source"), (2, "size")], factsSlot := some 4, inputValues := [(2, 5, 6)], sourceRegions := [(1, 2)], sourceDisjoint := [1], sourceUnshared := [1], interfaceTable := some (0, 32), entryInterface := some [(0, 0), (8, 1), (16, 2), (24, 3)], pointerResult := false, tokens := [], ownedExtents := [], exitRecord := none, designators := [], dispatchTargets := [(0, { entry := { root := 1, inst := 0, key := 2, alignment := 8, descriptor := some (0, 0), child := some { slot := 3, cap := 3, nullable := false }, scalars := [(2, 7), (3, 8), (4, 9)], relations := [CRust.ResourceCFG.EntryRelation.le 2 3, CRust.ResourceCFG.EntryRelation.leIfPositive 4 2 4], exitRelations := [CRust.ResourceCFG.EntryRelation.le 2 3, CRust.ResourceCFG.EntryRelation.leIfPositive 4 2 4], initialized := some 2, prefixPreserved := true }, layout := { declaration := 0, bytes := 72, alignment := 8, pointerBits := 64, members := [{ offset := 32, alignment := 8, kind := CRust.ResourceCFG.MemberKind.descriptor }, { offset := 40, alignment := 8, kind := CRust.ResourceCFG.MemberKind.owned }, { offset := 48, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 56, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 64, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }] }, sizeBits := some 64, table := some (0, 32), iface := some [(0, 0), (8, 1), (16, 2), (24, 3)], receiver := some (CRust.ResourceCFG.ReceiverMode.exclusive), void := false, inputs := [(1, "byte_source"), (2, "size")], regions := [(1, 2)], disjoint := [1], unshared := [1], classes := [{ value := some 0, child := CRust.ResourceCFG.ChildOutcome.replace, unchanged := [4], entryNull := false }, { value := some (-1), child := CRust.ResourceCFG.ChildOutcome.preserve, unchanged := [2, 3, 4], entryNull := false }, { value := some 0, child := CRust.ResourceCFG.ChildOutcome.preserve, unchanged := [3, 4], entryNull := false }], consumes := false, owned := [({ record := 0, member := 1 }, 3)] }), (1, { entry := { root := 1, inst := 0, key := 2, alignment := 8, descriptor := some (0, 0), child := some { slot := 3, cap := 3, nullable := false }, scalars := [], relations := [], exitRelations := [], initialized := none, prefixPreserved := false }, layout := { declaration := 0, bytes := 72, alignment := 8, pointerBits := 64, members := [{ offset := 32, alignment := 8, kind := CRust.ResourceCFG.MemberKind.descriptor }, { offset := 40, alignment := 8, kind := CRust.ResourceCFG.MemberKind.owned }, { offset := 48, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 56, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }, { offset := 64, alignment := 8, kind := CRust.ResourceCFG.MemberKind.int { signed := false, bits := 64, rank := 4 } }] }, sizeBits := some 64, table := some (0, 32), iface := some [(0, 0), (8, 1), (16, 2), (24, 3)], receiver := some (CRust.ResourceCFG.ReceiverMode.exclusive), void := false, inputs := [], regions := [], disjoint := [], unshared := [], classes := [{ value := some 0, child := CRust.ResourceCFG.ChildOutcome.preserve, unchanged := [], entryNull := false }], consumes := false, owned := [({ record := 0, member := 1 }, 3)] })], directTargets := [1], entryRootNullable := false }
+
+def wNF? : Option BlockValues := (entryStarts wN).head?.bind fun q => evaluateEffects wN q []
+theorem n_resolves : directResolves wN 1 = true := by decide
+theorem n_admitted : wNF?.map (fun F => callAdmitted wN F 1 1 [] [] [] none) = some true := by decide
+theorem n_summary : summaryOf wPg = wN.dispatchTargets.lookup 1 := by decide
+def wPgF? : Option BlockValues := (entryStarts wPg).head?.bind fun q => evaluateEffects wPg q []
+theorem n_inner_admitted : wPgF?.map (fun F => dispatchAdmitted wPg F 8 1 1 [] [] [] none) = some true := by decide
+
+theorem hF : wNF?.isSome = true := by decide
+def wF : BlockValues := wNF?.get hF
+def wTerm : Term := .call 1 1 [] [] [] none 1 1
+theorem hOut : (frameTargets wN wF wTerm).isSome = true := by decide
+def wOut : List Fact := (frameTargets wN wF wTerm).get hOut
+theorem hS : (wN.dispatchTargets.lookup 1).isSome = true := by decide
+def wS : DispatchSummary := (wN.dispatchTargets.lookup 1).get hS
+theorem hq0 : (entryStarts wPg).head?.isSome = true := by decide
+def wq0 : ExecutionPoint := (entryStarts wPg).head?.get hq0
+theorem hns : (allNextPoints wPg wq0).isSome = true := by decide
+def wns : List ExecutionPoint := (allNextPoints wPg wq0).get hns
+theorem hq1 : wns.head?.isSome = true := by decide
+def wq1 : ExecutionPoint := wns.head?.get hq1
+theorem hret : (evaluateOutcomeAt (providerKind wPg) wPg wq1 []).isSome = true := by decide
+def wret : BlockValues × (providerKind wPg).Evidence := (evaluateOutcomeAt (providerKind wPg) wPg wq1 []).get hret
+theorem hend : (allNextPoints wPg wq1).isNone = true := by decide
+theorem hfsS : wN.factsSlot.isSome = true := by decide
+def wfs : Slot := wN.factsSlot.get hfsS
+def factsOf : Option Binding → Option (List GraphArithmetic.Row)
+  | some (.facts r) => some r
+  | _ => none
+theorem hrS : (factsOf wF.store[wfs]?).isSome = true := by decide
+def wrows : List GraphArithmetic.Row := (factsOf wF.store[wfs]?).get hrS
+theorem hrows : wF.store[wfs]? = some (.facts wrows) := by decide
+
+theorem holds_of_check {ctx : GraphArithmetic.Context} {env : Nat → Int}
+    (h : (ctx.all fun r => decide (GraphArithmetic.value r env ≤ 0)) = true) : GraphArithmetic.Holds ctx env := by
+  intro r hr
+  exact of_decide_eq_true (List.all_eq_true.mp h r hr)
+
+theorem premises_of {p : Program} {s : Store} {rows : List GraphArithmetic.Row} {env : Nat → Int}
+    (h : ((rows ++ rangeRows p s ++ relationRows p).all fun r => decide (GraphArithmetic.value r env ≤ 0)) = true)
+    (hc : conditionalRows p = []) : ExitPremises p s rows env := by
+  refine ⟨holds_of_check h, ?_⟩
+  intro cr hcr; rw [hc] at hcr; cases hcr
+
+/-- The callee's return, through its own application of completion's summary (block 0's dispatch), by `Returns`'
+two constructors. -/
+theorem w_returns : Returns (providerKind wPg) wPg wq0 wret.1 wret.2 :=
+  .next (Option.eq_some_of_isSome hns) (List.mem_of_mem_head? (Option.eq_some_of_isSome hq1))
+    (.here (Option.eq_some_of_isSome hret) (Option.isNone_iff_eq_none.mp hend))
+
+theorem w_nested_call_sound :
+    ∃ cl ∈ wS.classes, cl.value = outcomeInt _ wret.2 ∧ childOutcomeAt wPg wret.1 = some cl.child ∧
+      ∃ st plain combo, classStore wN wF.store wS cl [] = some st ∧
+        (⟨dispatchTarget none cl.value 1 1, st.set wfs (.facts (wrows ++ plain ++ combo))⟩ : Fact) ∈ wOut ∧
+        GraphArithmetic.Holds (wrows ++ plain ++ combo) (postEnv (fun _ => 0) [] (postVals wPg wS wret.1 (fun _ => 0))) ∧
+        ∀ i, i ∉ ([] : List Slot) → postEnv (fun _ => 0) [] (postVals wPg wS wret.1 (fun _ => 0)) i = 0 :=
+  call_summary_sound (p := wN) (P := wPg) (F := wF) (recv := 1) (pr := 1) (argList := []) (cur := []) (fr := [])
+    (test := none) (yes := 1) (no := 1) (envc := fun _ => 0) (envp := fun _ => 0)
+    (Option.eq_some_of_isSome hOut) (Option.eq_some_of_isSome hS)
+    (n_summary.trans (Option.eq_some_of_isSome hS)) (by decide) (by decide)
+    (List.mem_of_mem_head? (Option.eq_some_of_isSome hq0)) (by decide) w_returns
+    (Option.eq_some_of_isSome hfsS) hrows (holds_of_check (by decide)) rfl
+    (premises_of (by decide) (by decide)) (fun _ _ _ _ h => by simp at h)
+
+-- the callee's path passes through its own application (block 0's dispatch of completion)
+theorem w_callee_dispatches :
+    (wPg.blocks[wq0.pc]?).map (fun b => match b.term with | .dispatch _ _ 1 .. => true | _ => false) = some true := by
+  decide
+end Nested
+end M1Witness
+end CRust.ResourceCFG

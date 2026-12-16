@@ -556,6 +556,10 @@ inductive Term
   -- result's comparison with a literal routing each outcome to `yes` or `no` (none: every outcome to `yes`).
   | dispatch (slot recv provider : Nat) (args : List Nat) (current fresh : List Slot) (test : Option (Cmp × Int))
       (yes no : Nat)
+  -- M1: a direct call of a qualified provider (resolved by `directTargets`, not by an interface slot), applying its
+  -- summary exactly as a dispatch does (`applicationAdmitted`, `dispatchStores`, `dispatchHistory`).
+  | call (recv provider : Nat) (args : List Nat) (current fresh : List Slot) (test : Option (Cmp × Int))
+      (yes no : Nat)
   deriving DecidableEq, Repr
 structure Block where
   ops : List Effect
@@ -783,6 +787,8 @@ structure Program where
   designators : List (Nat × String) := []
   -- L3b: provider summaries by provider id, each derived from an embedded, verified provider graph.
   dispatchTargets : List (Nat × DispatchSummary) := []
+  -- M1: the ids of `dispatchTargets` a `call` may resolve to (qualified direct providers)
+  directTargets : List Nat := []
   -- L3d: a borrowed caller's entry root is nullable: besides the premised live record, the null
   -- alternative (the root null, nothing else premised or established) is checked separately.
   entryRootNullable : Bool := false
@@ -795,7 +801,7 @@ def Program.scalarEvals (p : Program) : List (Nat × Nat) :=
 
 -- M3: the program resizes its receiver's child (L3b: or dispatches, which may replace it).
 def Program.resizesChild (p : Program) : Bool :=
-  p.blocks.any fun b => match b.term with | .resizeChild .. | .dispatch .. => true | _ => false
+  p.blocks.any fun b => match b.term with | .resizeChild .. | .dispatch .. | .call .. => true | _ => false
 
 structure Fact where
   pc : Nat
@@ -1902,6 +1908,11 @@ def successors (p : Program) (s : Store) : Term → Option (List Fact)
     let (fresh,failed) ← resizeChildStores p s c t a old new
     return [⟨yes,fresh⟩,⟨no,failed⟩]
   | .dispatch _ _ provider _ current fresh test yes no => dispatchStores p s provider current fresh test yes no
+  -- M1: the same successors; the fresh symbols' non-literal guard (Gap A, implied by `callAdmitted`'s `freshOk`) is
+  -- carried here, as `successors_rangeOk` (unchanged) supplies it only for `.dispatch`.
+  | .call _ provider _ current fresh test yes no =>
+    if fresh.all (fun k => (p.literals.lookup k).isNone) then dispatchStores p s provider current fresh test yes no
+    else none
   | .replace c t a x yes no => do
     let (fresh,failed) ← replacement p s c t a x
     return [⟨yes,fresh⟩,⟨no,failed⟩]
@@ -2963,6 +2974,7 @@ def afterEdge (h : AllocationHistory) (p : Program) (outcome : Nat) : Term → A
             h.prefixBounds old.identity) else h.prefixBounds n)
     else h
   | .dispatch _ _ provider _ current fresh _ _ _ => h.dispatchHistory p outcome provider current fresh
+  | .call _ provider _ current fresh _ _ _ => h.dispatchHistory p outcome provider current fresh
 
 theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect op).Bounded := by
   cases op
@@ -4576,6 +4588,43 @@ def dispatchAdmitted (p : Program) (f : BlockValues) (slot recv provider : Nat) 
     | _, _ => false
   | _, _, _, _, _ => false
 
+-- M1 (increment 1): contract application, factored out of dispatchAdmitted (whose definition is unchanged).
+def applicationAdmitted (p : Program) (f : BlockValues) (S : DispatchSummary) (recv : Nat) (args : List Nat)
+    (current fresh : List Slot) (test : Option (Cmp × Int)) : Bool :=
+  match p.entryRecord, p.integerRecord, p.factsSlot with
+  | some e, some layout, some fs =>
+    match f.store[fs]?, f.history.live e.root with
+    | some (.facts rows), some root =>
+      match root.fields with
+      | some object =>
+        e.root == recv && receiverReady p f && permissionOk p S &&
+        layout.members == S.layout.members && layout.bytes == S.layout.bytes &&
+        entryMatchesEntry p (dispatchStub S) && closureAt p (dispatchStub S) f && interfaceClosure p (dispatchStub S) f &&
+        claimsOk S object current fresh && freshOk p f fs current fresh && (test.isNone || !S.void) &&
+        args.length == S.inputs.length &&
+        (S.inputs.zip args).all (fun (x : (Nat × String) × Nat) => argumentOk p f S args rows x.1.1 x.1.2 x.2) &&
+        -- E1: the child-state agreement, a separate conjunct (the corrected baseline)
+        (S.consumes || childNullIn p f.store == childNullAt p f.history)
+      | none => false
+    | _, _ => false
+  | _, _, _ => false
+
+-- Indirect target resolution: the receiver's interface binds the slot to the provider, whose summary premises it.
+def indirectResolves (p : Program) (f : BlockValues) (slot provider : Nat) (S : DispatchSummary) : Bool :=
+  match receiverInterface p f with
+  | some I => I.slots.lookup slot == some provider && S.table == some I.table && S.iface == some I.slots
+  | none => false
+
+-- M1: direct target resolution: the id is a qualified direct target of this program.
+def directResolves (p : Program) (provider : Nat) : Bool := p.directTargets.contains provider
+
+-- M1: a direct call is admitted exactly when its target resolves directly and the common application is admitted.
+def callAdmitted (p : Program) (f : BlockValues) (recv pr : Nat) (args : List Nat) (current fresh : List Slot)
+    (test : Option (Cmp × Int)) : Bool :=
+  match p.dispatchTargets.lookup pr with
+  | some S => directResolves p pr && applicationAdmitted p f S recv args current fresh test
+  | none => false
+
 def frameTargets (p : Program) (f : BlockValues) : Term → Option (List Fact)
   | .branchValue id yes no => do
     let sig ← p.scalarSignature
@@ -4587,6 +4636,9 @@ def frameTargets (p : Program) (f : BlockValues) : Term → Option (List Fact)
   | .dispatch slot recv pr args cur fr test yes no =>
     if dispatchAdmitted p f slot recv pr args cur fr test then
       successors p f.store (.dispatch slot recv pr args cur fr test yes no) else none
+  | .call recv pr args cur fr test yes no =>
+    if callAdmitted p f recv pr args cur fr test then
+      successors p f.store (.call recv pr args cur fr test yes no) else none
   | t => successors p f.store t
 
 private theorem frameTargets_project {p f t ns n} (ok : frameTargets p f t = some ns)
@@ -4606,6 +4658,11 @@ private theorem frameTargets_project {p f t ns n} (ok : frameTargets p f t = som
     · simp [frameTargets, adm] at ok
   | dispatch slot recv pr args cur fr test yes no =>
     by_cases adm : dispatchAdmitted p f slot recv pr args cur fr test = true
+    · simp only [frameTargets, adm, if_true] at ok
+      exact ⟨_,ok,member⟩
+    · simp [frameTargets, adm] at ok
+  | call recv pr args cur fr test yes no =>
+    by_cases adm : callAdmitted p f recv pr args cur fr test = true
     · simp only [frameTargets, adm, if_true] at ok
       exact ⟨_,ok,member⟩
     · simp [frameTargets, adm] at ok
@@ -4793,6 +4850,8 @@ theorem nextPoint_resource_edge {p point i after}
           obtain ⟨all,hall,member⟩ := frameTargets_project ht (List.mem_of_getElem? hn)
           refine ⟨all, ?_, member⟩
           cases term : block.term <;> simp [execute,hb,effects,term] <;> simp_all [successors]
+          -- M1: a call's successor arm carries the fresh symbols' non-literal guard inline
+          all_goals (intro x hx y hy; exact hall.1 x hx x y hy rfl)
 
 theorem InvocationReach.erase {p s incoming point} (reach : InvocationReach p s incoming point)
     (exitCheck : Store → Store → Exit → Bool) :
@@ -5805,6 +5864,28 @@ private def parseTerm (p : Program) : List String → Option Term
     let fr ← list fresh
     guard (location loc && hasKind p r .owner && (cur ++ fr).all (hasKind p · .symbol))
     return .dispatch (← natural slot) r (← natural provider) (← typed args) cur fr (← t) (← natural yes) (← natural no)
+  | ["call",recv,provider,args,current,fresh,test,loc,yes,no] => do
+    -- M1: a direct call of a qualified provider (admitted per state by `callAdmitted`); the dispatch form's fields
+    -- without the slot.
+    let list := fun (w : String) => if w == "-" then some [] else (w.splitOn ",").mapM natural
+    let typed := fun (w : String) => if w == "-" then some [] else (w.splitOn ",").mapM fun x =>
+      match x.splitOn ":" with
+      | ["s", n] => natural n
+      | ["v", n] => natural n
+      | _ => none
+    let t : Option (Option (Cmp × Int)) := match test.splitOn ":" with
+      | ["none"] => some none
+      | [op, k] => do
+        let c ← match op with
+          | "gt" => some Cmp.gt | "ge" => some Cmp.ge | "lt" => some Cmp.lt | "le" => some Cmp.le
+          | "eq" => some Cmp.eq | "ne" => some Cmp.ne | _ => none
+        return some (c, ← k.toInt?)
+      | _ => none
+    let r ← natural recv
+    let cur ← list current
+    let fr ← list fresh
+    guard (location loc && hasKind p r .owner && (cur ++ fr).all (hasKind p · .symbol))
+    return .call r (← natural provider) (← typed args) cur fr (← t) (← natural yes) (← natural no)
   | ["resize_child",ch,tmp,via,old,new,loc,yes,no] => do
     -- M3: a borrowed receiver's child resized through an allocator (validated by entryComposes).
     let [c,t,a,o,n] ← [ch,tmp,via,old,new].mapM natural | none
@@ -5938,6 +6019,8 @@ def entryComposes (p : Program) : Bool :=
            p.slots[old]? == some .extent && p.slots[new]? == some .extent
          -- L3b: a dispatch from the receiver (its premises checked per state by dispatchAdmitted).
          | .dispatch _ recv .. => recv == e.root && p.factsSlot.isSome
+         -- M1: a direct call from the receiver (its premises checked per state by callAdmitted)
+         | .call recv .. => recv == e.root && p.factsSlot.isSome
          | _ => true) &&
         b.ops.all fun op => match op with
           | .valueArith _ v a b d => p.factsSlot.isSome && p.slots[v]? == some .extent && symbolFree d &&
@@ -5967,7 +6050,7 @@ def entryComposes (p : Program) : Bool :=
     (p.receiver != some .shared || p.blocks.all fun b =>
       (match b.term with | .present .. | .edges _ | .ret .plain | .ret (.scalar (.literal ..)) | .compare .. => true
                          -- L3b: a dispatch (a shared receiver can grant only a shared provider: dispatchAdmitted)
-                         | .dispatch .. => true
+                         | .dispatch .. | .call .. => true
                          | _ => false) &&
       b.ops.all fun op => match op with
         | .borrow .shared .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
@@ -6234,6 +6317,7 @@ private def dests : Term → List Nat
   | .resize _ _ _ _ _ yes no | .createSized _ _ _ yes no _ | .create _ _ yes no | .present _ yes no | .replace _ _ _ _ yes no => [yes,no]
   | .resizeChild _ _ _ _ _ yes no => [yes,no]
   | .dispatch _ _ _ _ _ _ _ yes no => [yes,no]
+  | .call _ _ _ _ _ _ yes no => [yes,no]
   | .query _ yes no | .compare _ _ _ yes no | .createValue _ _ _ yes no _ => [yes,no]
   | .ret _ | .impossible => []
 
@@ -6283,6 +6367,11 @@ theorem resource_successor_target {p s t fs f} (ok : successors p s t = some fs)
   | dispatch slot recv pr args cur fr test yes no =>
     simp only [successors] at ok
     rcases dispatchStores_pc ok member with h | h <;> simp [dests, h]
+  | call recv pr args cur fr test yes no =>
+    simp only [successors] at ok
+    split at ok
+    · rcases dispatchStores_pc ok member with h | h <;> simp [dests, h]
+    · cases ok
   | present src yes no =>
     cases h : s[src]? with
     | none => simp [successors,h,bind,Option.bind_eq_some] at ok
@@ -8640,7 +8729,7 @@ def NumericalTerm (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Ter
   | .create .. => CreationAt p g env pc
   | .replace child _ _ count .. => ReplacementAt p g env pc child count
   | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. => False
+  | .resizeChild .. | .dispatch .. | .call .. => False
   | .edges _ | .ret _ | .present .. => True
 
 def NumericalAt (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Prop :=
@@ -8667,7 +8756,7 @@ private def termCertificate (p : Program) (g : Graph) (ctx : Context) (pc : Nat)
   | .create .. => creation p g ctx pc
   | .replace child _ _ count .. => request p g ctx pc child count
   | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. => none
+  | .resizeChild .. | .dispatch .. | .call .. => none
   | .edges _ | .ret _ | .present .. => some ⟨fun _ _ => True.intro⟩
 
 private def checkNumbers (p : Program) (g : Graph) (ctx : Context) (pc : Nat) (b : Block) :
@@ -8943,7 +9032,7 @@ private def constructDests (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
     return (← successors p s.store term).map
       (fun f => (f.pc,ctx,prior,some {s with store := f.store}))
   | .branchValue .. | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. => none
+  | .resizeChild .. | .dispatch .. | .call .. => none
 
 private def stepContinue (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
     (prior : List Nat) (entry : Option Snapshot) (b : Block) : Option (List Pending) := do
@@ -10469,7 +10558,7 @@ theorem successor_known (arithmetic : NumericalTerm p g env pc term)
   | ret | impossible => simp [successors] at run
   | branchValue => exact False.elim arithmetic
   | createSized | resize => exact False.elim arithmetic
-  | query | compare | createValue | resizeChild | dispatch => exact False.elim arithmetic
+  | query | compare | createValue | resizeChild | dispatch | call => exact False.elim arithmetic
   | edges _ =>
     cases run
     obtain ⟨_,_,rfl⟩ := List.mem_map.mp mem
@@ -10917,7 +11006,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
   guard (p.sharedFormal.all (fun f => hasKind p f.slot .loan) && p.scalarSignature.isSome)
   guard (p.sharedFormal.isSome || withinInvocationBudget p)
   let sized := p.blocks.any fun b =>
-    (match b.term with | .createSized .. | .createValue .. | .dispatch .. => true | _ => false) ||
+    (match b.term with | .createSized .. | .createValue .. | .dispatch .. | .call .. => true | _ => false) ||
     b.ops.any (fun e => match e with | .destroySized .. | .releaseSized .. | .releaseMember .. => true | _ => false) ||
     p.receiver.isSome
   let instances := !p.allocatorInstances.isEmpty
@@ -11001,6 +11090,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       -- M3: a record provider's child resize (its premises checked by entryComposes).
       | .resizeChild .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
       | .dispatch .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
+      | .call .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
       | _ => false
     guard admitted
   return p
@@ -12993,7 +13083,7 @@ def recordWrites (p : Program) : Effect → Option (List (Nat × Nat))
 -- from the same table (the provider premises the receiver's interface, table included).
 def termWritesNoRecord : Term → Bool
   | .impossible | .ret _ | .edges _ | .branchValue .. | .present .. | .compare .. | .query .. | .resizeChild ..
-  | .dispatch .. | .create .. | .createSized _ _ _ _ _ none | .createValue _ _ _ _ _ none => true
+  | .dispatch .. | .call .. | .create .. | .createSized _ _ _ _ _ none | .createValue _ _ _ _ _ none => true
   | _ => false
 
 -- The admission of a program carrying an entry interface (legacy programs: true).
@@ -14027,6 +14117,67 @@ def decodeCaller (source : String) : Option Program := do
 
 
 
+
+-- M1: a caller's own lines and its embedded graphs: `provider ID` (a dispatch target) or `provider ID direct` (a
+-- direct-call target) … `end_provider`. An embedded graph's own embedded blocks stay inside its text (nesting).
+def splitEmbedded : List String → Nat → Option (Nat × Bool) → List String → List String →
+    List (Nat × Bool × List String) → Option (List String × List (Nat × Bool × List String))
+  | [], 0, none, _, rest, ps => some (rest, ps)
+  | [], _, _, _, _, _ => none
+  | l :: ls, depth, cur?, cur, rest, ps =>
+    match cur?, l.splitOn " " with
+    | none, ["provider", n] => do splitEmbedded ls 1 (some (← n.toNat?, false)) [] rest ps
+    | none, ["provider", n, "direct"] => do splitEmbedded ls 1 (some (← n.toNat?, true)) [] rest ps
+    | none, ["end_provider"] => none
+    | none, _ => splitEmbedded ls 0 none [] (rest ++ [l]) ps
+    | some h, ["provider", _] => splitEmbedded ls (depth + 1) (some h) (cur ++ [l]) rest ps
+    | some h, ["provider", _, "direct"] => splitEmbedded ls (depth + 1) (some h) (cur ++ [l]) rest ps
+    | some (id, d), ["end_provider"] =>
+      if depth == 1 then splitEmbedded ls 0 none [] rest (ps ++ [(id, d, cur)])
+      else splitEmbedded ls (depth - 1) (some (id, d)) (cur ++ [l]) rest ps
+    | some h, _ => splitEmbedded ls depth (some h) (cur ++ [l]) rest ps
+
+-- M1: depth-bounded decoding. The caller is at depth 0; a graph embedded in a depth-k graph is at depth k+1.
+-- decodeCallerAt d decodes a graph that may embed graphs down to d levels below it; at 0 it is a leaf (no
+-- embedded graph: decodeFunctionGraph parses no `provider` line). Structural recursion on d.
+def decodeCallerAt : Nat → String → Option Program
+  | 0, source => decodeFunctionGraph source
+  | d + 1, source => do
+    let (callerLines, providers) ← splitEmbedded (source.splitOn "\n") 0 none [] [] []
+    let p ← decodeFunctionGraph ("\n".intercalate callerLines)
+    let targets ← providers.mapM fun (id, _, ls) => do
+      let P ← decodeCallerAt d ("\n".intercalate ls)
+      guard !P.entryRootNullable
+      return (id, ← summaryOf P)
+    guard ((targets.map (·.1)).eraseDups.length == targets.length)
+    return {p with dispatchTargets := targets, directTargets := (providers.filter (·.2.1)).map (·.1)}
+
+-- The number of embedded graph occurrences in a complete nested text (each `provider` header, at any depth).
+def embeddedCount (source : String) : Nat :=
+  ((source.splitOn "\n").filter fun l => match l.splitOn " " with
+    | ["provider", _] | ["provider", _, "direct"] => true
+    | _ => false).length
+
+-- M1: the limits (depth 3 below the caller, 16 embedded graph occurrences, 4 MiB of text), then depth-3 decoding.
+def decodeCallerNested (source : String) : Option Program := do
+  guard (source.utf8ByteSize ≤ 4 * 1024 * 1024 && embeddedCount source ≤ 16)
+  decodeCallerAt 3 source
+
+-- M1: whether a caller text uses M1's forms (a direct-call target, or an embedded graph with its own embedded
+-- graphs). The CLI decodes such texts with decodeCallerNested; every other text with the unchanged decodeCaller.
+def m1Markers (source : String) : Bool :=
+  match splitEmbedded (source.splitOn "\n") 0 none [] [] [] with
+  | some (_, ps) => ps.any fun (_, direct, ls) => direct || ls.any fun l => match l.splitOn " " with
+      | ["provider", _] | ["provider", _, "direct"] => true
+      | _ => false
+  | none => false
+
+-- The size limit (4 MiB, decodeCallerNested's) comes first: m1Markers scans the whole text. A text over the limit
+-- is refused whatever its form (the native reader refuses any input over 1 MiB).
+def decodeCallerCLI (source : String) : Option Program :=
+  if source.utf8ByteSize > 4 * 1024 * 1024 then none
+  else if m1Markers source then decodeCallerNested source else decodeCaller source
+
 theorem safeInvocation_sound {p fuel q} (ok : safeInvocation p fuel q = true) :
     CheckedPath p [] (fun _ => True) (fun f r => cleanReturn f r = true) q :=
   checkContinuations_sound ok
@@ -14435,7 +14586,7 @@ private def symbolicTerm (p : Program) (pc : Nat) : Term → Bool
   | .replace .. => (p.scalarRequests.lookup pc).isSome
   | .edges _ => (p.scalarBranches.lookup pc).isSome
   | .branchValue .. | .resize .. | .createSized .. | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. => false
+  | .resizeChild .. | .dispatch .. | .call .. => false
   | .ret _ | .present .. | .impossible => true
 
 private def compatibleElementUnits (p : Program) : Bool :=
@@ -14463,7 +14614,7 @@ private def literalEffect : Effect → Bool
 private def literalTerm : Term → Bool
   | .resize .. | .createSized .. | .present .. | .ret _ => true
   | .branchValue .. | .replace .. | .edges _ | .create .. | .impossible | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. => false
+  | .resizeChild .. | .dispatch .. | .call .. => false
 
 -- A manually assembled Program must carry the same final point check as
 -- the parser inserts for a resize_size header in a serialized CFG.
@@ -15255,6 +15406,84 @@ theorem dispatchAdmitted_bridge {p : Program} {f : BlockValues} {slot recv pr ar
   simp only [Bool.and_eq_true] at ok
   exact ⟨S, e, fs, rows, root, object, hS, he, hfs, hrows, hroot, hobj, by simp_all, by simp_all, by simp_all⟩
 
+theorem dispatchAdmitted_iff {p : Program} {f : BlockValues} {slot recv pr : Nat} {args : List Nat}
+    {cur fr : List Slot} {test : Option (Cmp × Int)} :
+    dispatchAdmitted p f slot recv pr args cur fr test = true ↔
+      ∃ S, p.dispatchTargets.lookup pr = some S ∧ indirectResolves p f slot pr S = true ∧
+        applicationAdmitted p f S recv args cur fr test = true := by
+  constructor
+  · intro ok
+    unfold dispatchAdmitted at ok
+    split at ok
+    case h_2 => cases ok
+    rename_i S e l I fs hS he hl hI hfs
+    split at ok
+    case h_2 => cases ok
+    rename_i rows root hr hroot
+    split at ok
+    case h_2 => cases ok
+    rename_i object hobj
+    simp only [Bool.and_eq_true] at ok
+    refine ⟨S, hS, ?_, ?_⟩
+    · simp only [indirectResolves, hI, Bool.and_eq_true]; simp_all
+    · simp only [applicationAdmitted, he, hl, hfs, hr, hroot, hobj, Bool.and_eq_true]
+      simp_all
+  · rintro ⟨S, hS, hres, happ⟩
+    unfold indirectResolves at hres
+    split at hres
+    case h_2 => cases hres
+    rename_i I hI
+    unfold applicationAdmitted at happ
+    split at happ
+    case h_2 => cases happ
+    rename_i e l fs he hl hfs
+    split at happ
+    case h_2 => cases happ
+    rename_i rows root hr hroot
+    split at happ
+    case h_2 => cases happ
+    rename_i object hobj
+    simp only [Bool.and_eq_true] at hres happ
+    simp only [dispatchAdmitted, hS, he, hl, hI, hfs, hr, hroot, hobj, Bool.and_eq_true]
+    simp_all
+
+theorem dispatchAdmitted_eq {p : Program} {f : BlockValues} {slot recv pr : Nat} {args : List Nat}
+    {cur fr : List Slot} {test : Option (Cmp × Int)} :
+    dispatchAdmitted p f slot recv pr args cur fr test =
+      match p.dispatchTargets.lookup pr with
+      | some S => indirectResolves p f slot pr S && applicationAdmitted p f S recv args cur fr test
+      | none => false := by
+  apply Bool.eq_iff_iff.mpr
+  rw [dispatchAdmitted_iff]
+  constructor
+  · rintro ⟨S, hS, h1, h2⟩
+    simp [hS, h1, h2]
+  · intro h
+    split at h
+    · rename_i S hS
+      simp only [Bool.and_eq_true] at h
+      exact ⟨S, hS, h.1, h.2⟩
+    · cases h
+
+theorem applicationAdmitted_bridge {p : Program} {f : BlockValues} {S : DispatchSummary} {recv args cur fr test}
+    (ok : applicationAdmitted p f S recv args cur fr test = true) :
+    ∃ e fs rows root object, p.entryRecord = some e ∧
+      p.factsSlot = some fs ∧ f.store[fs]? = some (.facts rows) ∧ f.history.live e.root = some root ∧
+      root.fields = some object ∧ claimsOk S object cur fr = true ∧ freshOk p f fs cur fr = true ∧
+      closureAt p (dispatchStub S) f = true := by
+  unfold applicationAdmitted at ok
+  split at ok
+  case h_2 => cases ok
+  rename_i e layout fs he hl hfs
+  split at ok
+  case h_2 => cases ok
+  rename_i rows root hrows hroot
+  split at ok
+  case h_2 => cases ok
+  rename_i object hobj
+  simp only [Bool.and_eq_true] at ok
+  exact ⟨e, fs, rows, root, object, he, hfs, hrows, hroot, hobj, by simp_all, by simp_all, by simp_all⟩
+
 theorem slotRow_col {p : Program} {k i : Nat} (h : (slotRow p k)[i+1]?.getD 0 ≠ 0) : i = k := by
   unfold slotRow at h
   split at h
@@ -15488,6 +15717,44 @@ Every admission condition is derived from `dispatchAdmitted` (`freshOk`, `claims
 derived from its well-formedness. The remaining premises are the semantic ones of an applicable outcome: the
 caller valuation satisfies the caller's facts (`hc`); the provider valuation satisfies its exit premises at that
 return (`hp`) and agrees with the caller's on the entry symbols (`inst`). -/
+-- The common application: an admitted application of S's summary (by whatever resolution) has the successors of
+-- dispatchStores, and dispatch_summary_core applies.
+theorem application_summary_sound
+    {p P : Program} {S : DispatchSummary} {F : BlockValues} {recv pr : Nat} {argList : List Nat}
+    {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
+    {q : ExecutionPoint} {f : BlockValues} {r : (providerKind P).Evidence} {envc envp : Nat → Int}
+    {rowsF rows : List GraphArithmetic.Row} {fs : Slot}
+    (adm : applicationAdmitted p F S recv argList cur fr test = true)
+    (stores : dispatchStores p F.store pr cur fr test yes no = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (sum : summaryOf P = some S) (borrowed : P.receiver.isSome = true) (wfP : entryComposes P = true)
+    (start : q ∈ entryStarts P) (entryState : childNullIn P q.store = childNullIn p F.store)
+    (ret : Returns (providerKind P) P q f r)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc)
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
+    (inst : ∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
+      envp x.2 = GraphArithmetic.value (slotRow p c) envc) :
+    ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+      ∃ st plain combo, classStore p F.store S cl fr = some st ∧
+        (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+        GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
+        ∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i := by
+  obtain ⟨e, fs', rows', root, object, he, hfs', hrows', hroot, hobj, claims, fresh, _⟩ :=
+    applicationAdmitted_bridge adm
+  rw [hfs] at hfs'; cases hfs'
+  rw [hrows] at hrows'; cases hrows'
+  obtain ⟨nd, disj, freshWF, free⟩ := freshOk_spec fresh hrows
+  have pslots : ∀ x ∈ S.entry.scalars, x.2 < P.slots.length ∧ P.literals.lookup x.2 = none :=
+    entryComposes_scalars wfP (summary_declarations sum).1
+  simp only [dispatchStores, target, hfs, bind] at stores
+  simp only [Option.bind, hrows] at stores
+  split at stores
+  · cases stores
+  · exact dispatch_summary_core sum borrowed start ret entryState stores nd disj free freshWF (claims_sameCur claims)
+      pslots hc hf hp inst
+
+-- Its statement unchanged; proved through the common application (M1 increment 1).
 theorem dispatch_summary_sound
     {p P : Program} {S : DispatchSummary} {F : BlockValues} {slot recv pr : Nat} {argList : List Nat}
     {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
@@ -15511,20 +15778,10 @@ theorem dispatch_summary_sound
   simp only [frameTargets] at step
   split at step
   · rename_i adm
-    obtain ⟨S', e, fs', rows', root, object, hS, he, hfs', hrows', hroot, hobj, claims, fresh, _⟩ :=
-      dispatchAdmitted_bridge adm
+    obtain ⟨S', hS, _, app⟩ := dispatchAdmitted_iff.mp adm
     rw [target] at hS; cases hS
-    rw [hfs] at hfs'; cases hfs'
-    rw [hrows] at hrows'; cases hrows'
-    obtain ⟨nd, disj, freshWF, free⟩ := freshOk_spec fresh hrows
-    have pslots : ∀ x ∈ S.entry.scalars, x.2 < P.slots.length ∧ P.literals.lookup x.2 = none :=
-      entryComposes_scalars wfP (summary_declarations sum).1
-    simp only [successors, dispatchStores, target, hfs, bind] at step
-    simp only [Option.bind, hrows] at step
-    split at step
-    · cases step
-    · exact dispatch_summary_core sum borrowed start ret entryState step nd disj free freshWF (claims_sameCur claims) pslots
-        hc hf hp inst
+    simp only [successors] at step
+    exact application_summary_sound app step target sum borrowed wfP start entryState ret hfs hrows hc hf hp inst
   · cases step
 
 -- The range of every fresh symbol after a dispatch: the provider's member value at its return, within size_t
@@ -16012,6 +16269,15 @@ theorem successors_rangeOk {p : Program} {s : Store} {t out} (noExit : p.exitRec
   cases t
   case dispatch slot recv pr args cur fr test yes no =>
     exact dispatchStores_rangeOk (hd _ _ _ _ _ _ _ _ _ rfl) ok h n hn
+  case call recv pr args cur fr test yes no =>
+    -- M1: the guard carried by the call's successor arm gives the fresh symbols' non-literal fact
+    simp only [successors] at h
+    split at h
+    · rename_i g
+      exact dispatchStores_rangeOk (fun k hk => by
+        have := List.all_eq_true.mp g k hk
+        simpa [Option.isNone_iff_eq_none] using this) ok h n hn
+    · cases h
   case compare op l r yes no =>
     simp only [successors, compareTargets, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
     obtain ⟨outs, ho, rfl⟩ := h
@@ -16174,6 +16440,11 @@ theorem frameTargets_rangeOk {p : Program} {f : BlockValues} {t out} (noExit : p
         cases eq; exact fun k hk => (spec.2.2.1 k hk).2) ok h n hn
     · cases h
   case resizeChild c t a old new yes no =>
+    simp only [frameTargets] at h
+    split at h
+    · exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by cases eq) ok h n hn
+    · cases h
+  case call recv pr args cur fr test yes no =>
     simp only [frameTargets] at h
     split at h
     · exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by cases eq) ok h n hn
@@ -17396,6 +17667,37 @@ theorem afterEdge_cellsOk {p : Program} {f : BlockValues} {t choices} (i : Nat) 
             rw [claimsOk_withEntry]; exact claims
           exact ok.kept hroot hobj claims' hd
     · cases ft
+  case call recv pr args cur fr test yes no =>
+    -- M1: the same history as a dispatch's, through the common application's admission facts
+    simp only [frameTargets] at ft
+    split at ft
+    · rename_i adm
+      unfold callAdmitted at adm
+      split at adm
+      · rename_i S hS
+        simp only [Bool.and_eq_true] at adm
+        obtain ⟨e, fs, rows, root, object, he, _, _, hroot, hobj, claims, _, _⟩ := applicationAdmitted_bridge adm.2
+        simp only [AllocationHistory.afterEdge, AllocationHistory.dispatchHistory]
+        cases hd : f.history.dispatchHistory? p i pr cur fr with
+        | none => exact CellsOk.live_eq rfl ok
+        | some h' =>
+          simp only [Option.getD_some]
+          apply CellsOk.live_eq (h := h') rfl
+          unfold AllocationHistory.dispatchHistory? at hd
+          simp only [bind, Option.bind_eq_some, hS, he] at hd
+          obtain ⟨S', hS', cl, _, e', he', hd⟩ := hd
+          cases hS'; cases he'
+          split at hd
+          · unfold AllocationHistory.consumedHistory at hd
+            simp only [Option.some.injEq] at hd; subst hd
+            split
+            · exact ok.retire.retire
+            · exact ok.retire
+          · have claims' : claimsOk (withEntry S (childNullAt p f.history)) object cur fr = true := by
+              rw [claimsOk_withEntry]; exact claims
+            exact ok.kept hroot hobj claims' hd
+      · cases adm
+    · cases ft
   all_goals (by_cases z : i = 0 <;> simp only [AllocationHistory.afterEdge, z, if_true, if_false])
   all_goals first
     | exact ok
@@ -17676,6 +17978,335 @@ theorem dispatch_closed_sound
     hchild hf hp bitsEq rangeOk
 
 
+-- Every program decodeCallerAt yields is a decoded function graph with targets attached.
+theorem decodeCallerAt_base {d : Nat} {src : String} {p : Program} (h : decodeCallerAt d src = some p) :
+    ∃ src0 p0, decodeFunctionGraph src0 = some p0 ∧
+      ∃ ts ds, p = {p0 with dispatchTargets := ts, directTargets := ds} := by
+  cases d with
+  | zero => exact ⟨src, p, h, p.dispatchTargets, p.directTargets, by cases p; rfl⟩
+  | succ d =>
+    unfold decodeCallerAt at h
+    simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨⟨callerLines, providers⟩, _, p0, hp0, targets, _, h⟩ := h
+    obtain ⟨_, _, h⟩ := h
+    exact ⟨_, p0, hp0, targets, _, h.symm⟩
+
+theorem decodeCallerAt_wf {d : Nat} {src : String} {p : Program} (h : decodeCallerAt d src = some p) :
+    entryComposes p = true ∧ exportComposes p = true := by
+  obtain ⟨_, p0, hp0, ts, ds, rfl⟩ := decodeCallerAt_base h
+  have w := decodeFunctionGraph_wf hp0
+  exact w
+
+theorem decodeCallerAt_layout {d : Nat} {src : String} {p : Program} (h : decodeCallerAt d src = some p) :
+    LayoutOk p := by
+  obtain ⟨_, p0, hp0, ts, ds, rfl⟩ := decodeCallerAt_base h
+  have w := decodeFunctionGraph_layout hp0
+  exact w
+
+-- One level down: every target of a program decoded at depth d+1 is the summary of a program decoded at depth d.
+theorem decodeCallerAt_target {d : Nat} {src : String} {p : Program} {pr : Nat} {S : DispatchSummary}
+    (h : decodeCallerAt (d + 1) src = some p) (t : p.dispatchTargets.lookup pr = some S) :
+    ∃ src' P, decodeCallerAt d src' = some P ∧ P.entryRootNullable = false ∧ summaryOf P = some S := by
+  unfold decodeCallerAt at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨⟨callerLines, providers⟩, _, p0, _, targets, ht, h⟩ := h
+  obtain ⟨_, _, h⟩ := h
+  subst h
+  have mem := lookup_mem t
+  obtain ⟨⟨id, flag, ls⟩, _, g⟩ := mapM_option_mem ht (pr, S) mem
+  simp only [Option.bind_eq_some, guard, pure, Option.some.injEq] at g
+  obtain ⟨P, hP, g⟩ := g
+  split at g
+  · rename_i nn
+    simp only [Option.bind_eq_some, Option.some.injEq] at g
+    obtain ⟨_, _, S', hS', e⟩ := g
+    simp only [Prod.mk.injEq] at e
+    obtain ⟨_, rfl⟩ := e
+    exact ⟨_, P, hP, by simpa using nn, hS'⟩
+  · simp at g
+
+
+-- M1: the summary soundness of a direct call: the common application, reached through callAdmitted.
+theorem call_summary_sound
+    {p P : Program} {S : DispatchSummary} {F : BlockValues} {recv pr : Nat} {argList : List Nat}
+    {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
+    {q : ExecutionPoint} {f : BlockValues} {r : (providerKind P).Evidence} {envc envp : Nat → Int}
+    {rowsF rows : List GraphArithmetic.Row} {fs : Slot}
+    (step : frameTargets p F (.call recv pr argList cur fr test yes no) = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (sum : summaryOf P = some S) (borrowed : P.receiver.isSome = true) (wfP : entryComposes P = true)
+    (start : q ∈ entryStarts P) (entryState : childNullIn P q.store = childNullIn p F.store)
+    (ret : Returns (providerKind P) P q f r)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc)
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
+    (inst : ∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
+      envp x.2 = GraphArithmetic.value (slotRow p c) envc) :
+    ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+      ∃ st plain combo, classStore p F.store S cl fr = some st ∧
+        (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+        GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
+        ∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i := by
+  simp only [frameTargets] at step
+  split at step
+  · rename_i adm
+    unfold callAdmitted at adm
+    rw [target] at adm
+    simp only [Bool.and_eq_true] at adm
+    simp only [successors] at step
+    split at step
+    · exact application_summary_sound adm.2 step target sum borrowed wfP start entryState ret hfs hrows hc hf hp inst
+    · cases step
+  · cases step
+
+theorem callAdmitted_application {p : Program} {f : BlockValues} {recv pr args cur fr test}
+    (ok : callAdmitted p f recv pr args cur fr test = true) :
+    ∃ S, p.dispatchTargets.lookup pr = some S ∧ directResolves p pr = true ∧
+      applicationAdmitted p f S recv args cur fr test = true := by
+  unfold callAdmitted at ok
+  split at ok
+  · rename_i S hS
+    simp only [Bool.and_eq_true] at ok
+    exact ⟨S, hS, ok.1, ok.2⟩
+  · cases ok
+
+theorem applicationAdmitted_layout {p : Program} {f : BlockValues} {S : DispatchSummary} {recv args cur fr test}
+    (ok : applicationAdmitted p f S recv args cur fr test = true) :
+    ∃ layout, p.integerRecord = some layout ∧ (layout.members == S.layout.members) = true := by
+  unfold applicationAdmitted at ok
+  split at ok
+  case h_2 => cases ok
+  rename_i e layout fs he hl hfs
+  split at ok
+  case h_2 => cases ok
+  split at ok
+  case h_2 => cases ok
+  simp only [Bool.and_eq_true] at ok
+  exact ⟨layout, hl, by simp_all⟩
+theorem application_sizeBits {p P : Program} {S : DispatchSummary} {F : BlockValues} {recv args cur fr test}
+    (cells : CellsOk p F.history) (adm : applicationAdmitted p F S recv args cur fr test = true)
+    (sum : summaryOf P = some S) (borrowed : P.receiver.isSome = true)
+    (wfP : entryComposes P = true) (ne : S.entry.scalars ≠ []) : p.sizeBits = P.sizeBits := by
+  obtain ⟨e, fs, rows, root, object, he, _, _, hroot, hobj, claims, _, _⟩ := applicationAdmitted_bridge adm
+  obtain ⟨layout, hl, hmem⟩ := applicationAdmitted_layout adm
+  have spec := claimsOk_spec claims
+  obtain ⟨x, hx⟩ : ∃ x, S.entry.scalars[0]? = some x := by
+    cases hs : S.entry.scalars with
+    | nil => exact absurd hs ne
+    | cons y ys => exact ⟨y, rfl⟩
+  have hc0 : 0 < cur.length := by rw [spec.1]; exact (List.getElem?_eq_some_iff.mp hx).1
+  obtain ⟨c, hc⟩ : ∃ c, cur[0]? = some c := ⟨cur[0], List.getElem?_eq_getElem hc0⟩
+  have cell := spec.2.2 0 x c hx hc
+  have robj : root.object = some (.record object) := by
+    unfold LiveAllocation.fields at hobj; split at hobj <;> simp_all
+  obtain ⟨l1, mm, ty, hl1, hm, hk, hbits⟩ := cells e.root root object x.1 c hroot robj cell
+  rw [hl] at hl1; cases hl1
+  -- the provider's side: its summary's layout and entry, whose scalar members have its width
+  obtain ⟨e', l', he', hl', alt⟩ := summaryOf_spec sum
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, ks, _, hSe⟩
+  · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
+  · subst hSe
+    have hxm : x ∈ e'.scalars := List.mem_of_getElem? hx
+    obtain ⟨mm', ty', hm', hk', _, hbits'⟩ := entryComposes_sizeMembers wfP he' hl' x hxm
+    have mb := list_beq_get _ _ _ _ _ hmem hm hm'
+    have kb := member_kind mb
+    rw [hk, hk'] at kb
+    have tb := ty_bits (kind_int kb)
+    rw [hbits, hbits', tb]
+
+
+
+theorem call_decoded_sound
+    {d : Nat} {source : String} {p : Program} {F : BlockValues} {recv pr : Nat} {argList : List Nat}
+    {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact} {S : DispatchSummary}
+    {fs : Slot} {rows : List GraphArithmetic.Row} {envc : Nat → Int}
+    (dec : decodeCallerAt (d + 1) source = some p)
+    (step : frameTargets p F (.call recv pr argList cur fr test yes no) = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc) :
+    ∃ src P, decodeCallerAt d src = some P ∧ summaryOf P = some S ∧
+      ∀ (q : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
+        (rowsF : List GraphArithmetic.Row),
+        P.receiver.isSome = true → q ∈ entryStarts P → childNullIn P q.store = childNullIn p F.store →
+        Returns (providerKind P) P q f r →
+        closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
+        (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
+          envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
+        ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+          ∃ st plain combo, classStore p F.store S cl fr = some st ∧
+            (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+            GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
+            ∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i := by
+  obtain ⟨src, P, hP, _, hS⟩ := decodeCallerAt_target dec target
+  exact ⟨src, P, hP, hS, fun q f r envp rowsF borrowed start entryState ret hf hp inst =>
+    call_summary_sound step target hS borrowed (decodeCallerAt_wf hP).1 start entryState ret hfs hrows hc hf hp
+      inst⟩
+
+
+
+theorem call_closed_sound
+    {d : Nat} {source : String} {p : Program} {q : ExecutionPoint} {b : Block} {F : BlockValues}
+    {recv pr : Nat} {argList : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat}
+    {out : List Fact} {S : DispatchSummary} {fs : Slot} {rows : List GraphArithmetic.Row} {envc : Nat → Int}
+    (dec : decodeCallerAt (d + 1) source = some p) (reach : Reached p q) (hb : p.blocks[q.pc]? = some b)
+    (hF : evaluateEffects p q b.ops = some F)
+    (step : frameTargets p F (.call recv pr argList cur fr test yes no) = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc) (rangesC : GraphArithmetic.Holds (rangeRows p F.store) envc) :
+    ∃ src P, decodeCallerAt d src = some P ∧ summaryOf P = some S ∧
+      ∀ (q' : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
+        (rowsF : List GraphArithmetic.Row),
+        P.receiver.isSome = true → q' ∈ entryStarts P → childNullIn P q'.store = childNullIn p F.store →
+        Returns (providerKind P) P q' f r →
+        closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
+        (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
+          envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
+        ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+          ∃ st plain combo, classStore p F.store S cl fr = some st ∧
+            (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+            GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
+            (∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i) ∧
+            GraphArithmetic.Holds (rangeRows p st) (postEnv envc fr (postVals P S f envp)) := by
+  obtain ⟨src, P, hP, nonNull, hS⟩ := decodeCallerAt_target dec target
+  refine ⟨src, P, hP, hS, fun q' f r envp rowsF borrowed start entryState ret hf hp inst => ?_⟩
+  obtain ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe⟩ :=
+    call_summary_sound step target hS borrowed (decodeCallerAt_wf hP).1 start entryState ret hfs hrows hc hf hp
+      inst
+  refine ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe, ?_⟩
+  -- the admission facts at the dispatch
+  have cadm : callAdmitted p F recv pr argList cur fr test = true := by
+    simp only [frameTargets] at step; split at step
+    · assumption
+    · cases step
+  obtain ⟨S1, hS1, _, adm⟩ := callAdmitted_application cadm
+  rw [target] at hS1; cases hS1
+  obtain ⟨e, fs1, rows1, root, object, he, hfs1, hrows1, _, _, _, fok, _⟩ := applicationAdmitted_bridge adm
+  have spec := freshOk_spec fok hrows1
+  -- the provider: its summary's entry, layout and width, its well-formedness
+  have wfP := decodeCallerAt_wf hP
+  obtain ⟨e', l, he', hl, alt⟩ := summaryOf_spec hS
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, ks, _, hSe⟩
+  · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
+  have hdecl : P.entryRecord = some S.entry := by rw [hSe]; exact he'
+  have hint : P.integerRecord = some l := hl
+  have keep : S.consumes = false := by rw [hSe]; rfl
+  have noExit : P.exitRecord = none := exportComposes_noExit wfP.2 he'
+  -- U1
+  have hlay : ∀ y ∈ S.entry.scalars, layoutMember l l y.1 = some y.1 := by
+    intro y hy
+    rw [hSe] at hy
+    obtain ⟨mm, _, hm, _⟩ := entryComposes_sizeMembers wfP.1 he' hl y hy
+    exact layoutMember_self (decodeCallerAt_layout hP l hl) (List.getElem?_eq_some_iff.mp hm).1
+  -- U2
+  have cells : CellsOk p F.history := evaluateEffects_cellsOk (reach.cellsOk ((decodeCallerAt_wf dec).1)) hF
+  have bitsEq : S.entry.scalars ≠ [] → p.sizeBits = P.sizeBits :=
+    application_sizeBits cells adm hS borrowed wfP.1
+  -- U3
+  have rangeOk : RangeOk P f.store := provider_returns_rangeOk wfP.1 he' hl noExit start ret
+  -- provider acceptance at this return
+  have adm' := (summary_covers hS borrowed start ret).1
+  exact dispatch_ranges_sound hst he keep spec.1 (freshOk_empty fok) spec.2.2.1 rangesC hdecl noExit hint hlay adm'
+    hchild hf hp bitsEq rangeOk
+
+
+
+theorem dispatch_decoded_nested_sound
+    {d : Nat} {source : String} {p : Program} {F : BlockValues} {slot recv pr : Nat} {argList : List Nat}
+    {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact} {S : DispatchSummary}
+    {fs : Slot} {rows : List GraphArithmetic.Row} {envc : Nat → Int}
+    (dec : decodeCallerAt (d + 1) source = some p)
+    (step : frameTargets p F (.dispatch slot recv pr argList cur fr test yes no) = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc) :
+    ∃ src P, decodeCallerAt d src = some P ∧ summaryOf P = some S ∧
+      ∀ (q : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
+        (rowsF : List GraphArithmetic.Row),
+        P.receiver.isSome = true → q ∈ entryStarts P → childNullIn P q.store = childNullIn p F.store →
+        Returns (providerKind P) P q f r →
+        closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
+        (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
+          envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
+        ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+          ∃ st plain combo, classStore p F.store S cl fr = some st ∧
+            (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+            GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
+            ∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i := by
+  obtain ⟨src, P, hP, _, hS⟩ := decodeCallerAt_target dec target
+  exact ⟨src, P, hP, hS, fun q f r envp rowsF borrowed start entryState ret hf hp inst =>
+    dispatch_summary_sound step target hS borrowed (decodeCallerAt_wf hP).1 start entryState ret hfs hrows hc hf hp
+      inst⟩
+
+
+
+theorem dispatch_closed_nested_sound
+    {d : Nat} {source : String} {p : Program} {q : ExecutionPoint} {b : Block} {F : BlockValues}
+    {slot recv pr : Nat} {argList : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat}
+    {out : List Fact} {S : DispatchSummary} {fs : Slot} {rows : List GraphArithmetic.Row} {envc : Nat → Int}
+    (dec : decodeCallerAt (d + 1) source = some p) (reach : Reached p q) (hb : p.blocks[q.pc]? = some b)
+    (hF : evaluateEffects p q b.ops = some F)
+    (step : frameTargets p F (.dispatch slot recv pr argList cur fr test yes no) = some out)
+    (target : p.dispatchTargets.lookup pr = some S)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc) (rangesC : GraphArithmetic.Holds (rangeRows p F.store) envc) :
+    ∃ src P, decodeCallerAt d src = some P ∧ summaryOf P = some S ∧
+      ∀ (q' : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
+        (rowsF : List GraphArithmetic.Row),
+        P.receiver.isSome = true → q' ∈ entryStarts P → childNullIn P q'.store = childNullIn p F.store →
+        Returns (providerKind P) P q' f r →
+        closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
+        (∀ (j : Nat) (x : Nat × Slot) (c : Slot), S.entry.scalars[j]? = some x → cur[j]? = some c →
+          envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
+        ∃ cl ∈ S.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+          ∃ st plain combo, classStore p F.store S cl fr = some st ∧
+            (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+            GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P S f envp)) ∧
+            (∀ i, i ∉ fr → postEnv envc fr (postVals P S f envp) i = envc i) ∧
+            GraphArithmetic.Holds (rangeRows p st) (postEnv envc fr (postVals P S f envp)) := by
+  obtain ⟨src, P, hP, nonNull, hS⟩ := decodeCallerAt_target dec target
+  refine ⟨src, P, hP, hS, fun q' f r envp rowsF borrowed start entryState ret hf hp inst => ?_⟩
+  obtain ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe⟩ :=
+    dispatch_summary_sound step target hS borrowed (decodeCallerAt_wf hP).1 start entryState ret hfs hrows hc hf hp
+      inst
+  refine ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe, ?_⟩
+  -- the admission facts at the dispatch
+  have adm : dispatchAdmitted p F slot recv pr argList cur fr test = true := by
+    simp only [frameTargets] at step; split at step
+    · assumption
+    · cases step
+  obtain ⟨S1, e, fs1, rows1, root, object, hS1, he, hfs1, hrows1, _, _, _, fok, _⟩ := dispatchAdmitted_bridge adm
+  have spec := freshOk_spec fok hrows1
+  -- the provider: its summary's entry, layout and width, its well-formedness
+  have wfP := decodeCallerAt_wf hP
+  obtain ⟨e', l, he', hl, alt⟩ := summaryOf_spec hS
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, ks, _, hSe⟩
+  · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
+  have hdecl : P.entryRecord = some S.entry := by rw [hSe]; exact he'
+  have hint : P.integerRecord = some l := hl
+  have keep : S.consumes = false := by rw [hSe]; rfl
+  have noExit : P.exitRecord = none := exportComposes_noExit wfP.2 he'
+  -- U1
+  have hlay : ∀ y ∈ S.entry.scalars, layoutMember l l y.1 = some y.1 := by
+    intro y hy
+    rw [hSe] at hy
+    obtain ⟨mm, _, hm, _⟩ := entryComposes_sizeMembers wfP.1 he' hl y hy
+    exact layoutMember_self (decodeCallerAt_layout hP l hl) (List.getElem?_eq_some_iff.mp hm).1
+  -- U2
+  have cells : CellsOk p F.history := evaluateEffects_cellsOk (reach.cellsOk ((decodeCallerAt_wf dec).1)) hF
+  have bitsEq : S.entry.scalars ≠ [] → p.sizeBits = P.sizeBits :=
+    dispatch_sizeBits cells adm target hS borrowed wfP.1
+  -- U3
+  have rangeOk : RangeOk P f.store := provider_returns_rangeOk wfP.1 he' hl noExit start ret
+  -- provider acceptance at this return
+  have adm' := (summary_covers hS borrowed start ret).1
+  exact dispatch_ranges_sound hst he keep spec.1 (freshOk_empty fok) spec.2.2.1 rangesC hdecl noExit hint hlay adm'
+    hchild hf hp bitsEq rangeOk
+
+
+
+
 end ModularSoundness
 
 /-! E2: member-disjoint writes. A declared write of a path object's integer member emits no operation in the
@@ -17738,7 +18369,7 @@ open CRust.ResourceCFG in
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["invocation",path] => do
-    let some p := decodeCaller (← IO.FS.readFile path) | IO.println "unsupported"; return 2
+    let some p := decodeCallerCLI (← IO.FS.readFile path) | IO.println "unsupported"; return 2
     if p.sharedFormal.isSome then
       IO.println "entry premises required"
       return 2
@@ -17798,7 +18429,12 @@ def main (args : List String) : IO UInt32 := do
     return 1
   | ["dispatch-summary",path] => do
     -- L3b: a provider's summary (native crust-ir --dispatch-summary): its outcome classes.
-    let some P := decodeFunctionGraph (← IO.FS.readFile path) | IO.println "{\"summary\":\"unsupported\"}"; return 2
+    -- M1: a provider with embedded dependencies of its own (a direct callee that dispatches or calls) is decoded
+    -- as a caller (decodeCallerCLI); every other text as before.
+    let text ← IO.FS.readFile path
+    let decoded := if (text.splitOn "\n").any (·.startsWith "provider ") then decodeCallerCLI text
+      else decodeFunctionGraph text
+    let some P := decoded | IO.println "{\"summary\":\"unsupported\"}"; return 2
     match summaryOf P with
     | none => IO.println "{\"summary\":\"refused\"}"; return 1
     | some S =>
@@ -17811,7 +18447,7 @@ def main (args : List String) : IO UInt32 := do
       IO.println "{\"summary\":\"accepted\"}"
       return 0
   | ["borrow-exits",path] => do
-    let some p := decodeCaller (← IO.FS.readFile path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some p := decodeCallerCLI (← IO.FS.readFile path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
     if p.receiver.isNone then
       IO.println "{\"verdict\":\"unsupported\"}"
       return 2

@@ -3973,16 +3973,20 @@ Result dispatchStep(const Program& p, const State& f, const Block& b, std::vecto
     if (target == p.dispatchTargets.end() || !p.entryRecord || !p.integerRecord || !p.factsSlot) return Result{"CR008", "dispatch not admitted (1)"};
     const auto& S = target->second;
     const auto& e = *p.entryRecord;
+    // target resolution: a direct call by directTargets (M1); a dispatch by the receiver's interface (checks 2, 6)
     const auto I = receiverInterface(p, f);
-    if (!I) return Result{"CR008", "dispatch not admitted (2)"};
+    if (d.direct ? !p.directTargets.count(d.provider) : !I) return Result{"CR008", "dispatch not admitted (2)"};
     // receiver identity and permission
     if (e.root != d.recv || !receiverReady(p, f)) return Result{"CR008", "dispatch not admitted (3)"};
     if (S.consumes ? p.receiver.has_value()
                    : (S.receiver == ReceiverMode::Exclusive && p.receiver == ReceiverMode::Shared)) return Result{"CR008", "dispatch not admitted (4)"};
     if (!sameMembers(*p.integerRecord, S.layout)) return Result{"CR008", "dispatch not admitted (5)"};
     // target identity: the receiver's own interface binds the slot to this provider, which premises that interface
-    const auto bound = std::find_if(I->second.begin(), I->second.end(), [&](const auto& x) { return x.first == d.slot; });
-    if (bound == I->second.end() || bound->second != d.provider || S.table != I->first || S.iface != I->second) return Result{"CR008", "dispatch not admitted (6)"};
+    if (!d.direct) {
+        const auto bound = std::find_if(I->second.begin(), I->second.end(), [&](const auto& x) { return x.first == d.slot; });
+        if (bound == I->second.end() || bound->second != d.provider || S.table != I->first || S.iface != I->second)
+            return Result{"CR008", "dispatch not admitted (6)"};
+    }
     // the provider's entry premises at this point
     const Program stub = dispatchStub(S);
     if (!entryMatchesEntry(p, stub)) return Result{"CR008", "dispatch not admitted: declarations"};
@@ -4435,7 +4439,8 @@ std::string dump(const Program& p) {
     for (unsigned n = 0; n < p.slots.size(); ++n)
         out << "slot " << n << ' ' << kindName(p.slots[n].kind) << '\n';
     // L3b: embedded provider graphs, each as read.
-    for (const auto& [id, text] : p.providerGraphs) out << "provider " << id << '\n' << text << "end_provider\n";
+    for (const auto& [id, text] : p.providerGraphs)
+        out << "provider " << id << (p.directTargets.count(id) ? " direct" : "") << '\n' << text << "end_provider\n";
     for (unsigned n = 0; n < p.blocks.size(); ++n) {
         out << "block " << n << '\n';
         for (unsigned index = 0; index < p.blocks[n].instructions.size(); ++index) {
@@ -4606,7 +4611,9 @@ std::string dump(const Program& p) {
                 for (size_t k = 0; k < d.args.size(); ++k)
                     args += (k ? "," : "") + std::string(1, k < d.argKinds.size() ? d.argKinds[k] : 'v') + ":" +
                             std::to_string(d.args[k]);
-                out << "  dispatch " << d.slot << ' ' << d.recv << ' ' << d.provider << ' ' << (args.empty() ? "-" : args) << ' '
+                if (d.direct) out << "  call " << d.recv << ' ';
+                else out << "  dispatch " << d.slot << ' ' << d.recv << ' ';
+                out << d.provider << ' ' << (args.empty() ? "-" : args) << ' '
                     << list(d.current) << ' ' << list(d.fresh) << ' '
                     << (d.test ? d.test->first + ":" + std::to_string(d.test->second) : std::string("none"));
             }

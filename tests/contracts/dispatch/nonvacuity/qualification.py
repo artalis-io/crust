@@ -65,7 +65,11 @@ def main():
     ns = suite()
     defs = {"onBodySrc": on_body, "onBodyProvider0": provs[0], "appendCompleteSrc": ns["borrowed"](ns["APPEND_COMPLETE"]),
             "onDataSrc": ns["P"]["on_data"], "completeSrc": ns["P"]["complete"],
-            "e1Src": ns["borrowed"](ns["COMPLETE_ONLY"], child="nullable").replace("entry_initialized 2\n", "", 1)}
+            "e1Src": ns["borrowed"](ns["COMPLETE_ONLY"], child="nullable").replace("entry_initialized 2\n", "", 1),
+            # M1: the nested synthetic chain's kernel graphs (tests/contracts/direct_calls/nested.py checks that
+            # both routes produce exactly these for f and f')
+            "nestedFSrc": (here / "nested_f.kernel.ir").read_text(),
+            "nestedVariantSrc": (here / "nested_variant_f.kernel.ir").read_text()}
     env = dict(os.environ, LEAN_PATH=f"{opts.modules}")
     with tempfile.TemporaryDirectory() as work:
         w = Path(work)
@@ -89,6 +93,22 @@ def main():
             print(("ok   " if ok else "FAIL ") + f"kernel witness {n}: {line.split(':', 1)[-1].strip()}")
             if not ok:
                 failures.append(n)
+        # (1b) M1 kernel-checked witnesses: a direct call admitted and applied (formal/lean/M1Witness.lean)
+        (w / "M1Witness.lean").write_text((root / "formal/lean/M1Witness.lean").read_text())
+        subprocess.run([opts.lean, "M1Witness.lean", "-o", "M1Witness.olean"], env=env, check=True, cwd=w)
+        m1names = ["w_call_resolves", "w_call_admitted", "w_call_successors", "w_call_needs_direct",
+                   # nested: a direct call of a callee that itself dispatches; call_summary_sound fully discharged
+                   "Nested.n_resolves", "Nested.n_admitted", "Nested.n_summary", "Nested.n_inner_admitted",
+                   "Nested.w_returns", "Nested.w_callee_dispatches", "Nested.w_nested_call_sound"]
+        (w / "AxM1.lean").write_text("import M1Witness\n" + "".join(
+            f"#print axioms CRust.ResourceCFG.M1Witness.{n}\n" for n in m1names))
+        ax = subprocess.run([opts.lean, "AxM1.lean"], env=env, capture_output=True, text=True, cwd=w).stdout
+        for n in m1names:
+            line = next((l for l in ax.splitlines() if f".{n}'" in l), "")
+            ok = line and not any(a in line for a in ("sorryAx", "Classical.choice", "ofReduceBool"))
+            print(("ok   " if ok else "FAIL ") + f"kernel witness {n}: {line.split(':', 1)[-1].strip()}")
+            if not ok:
+                failures.append(n)
         # (2) evaluated evidence
         (w / "NonVacuity.lean").write_text((here / "NonVacuity.lean").read_text())
         run = subprocess.run([opts.lean, "NonVacuity.lean"], env=env, capture_output=True, text=True,
@@ -105,6 +125,26 @@ def main():
                 if sorted(item.findall(classes[0])) != sorted(item.findall(classes[1])):
                     failures.append("semantic premises: " + l.strip())
         covered = {o for l in returns for o in ("retained", "replaced", "null") if f"class {o}" in l}
+        # M1: the nested chain evaluated at every level (f's call of h, h's call of g, g's dispatch to feed_impl),
+        # every return's class applicable and covered, and h's returns through g's summary
+        m1 = [l.strip() for l in out.splitlines() if l.startswith("M1 ") or "M1 applicable classes" in l]
+        heads = [l for l in m1 if l.startswith("M1 f (") and "(depth 3)" in l]
+        if len(heads) != 1 or not any(l.startswith("M1 f (M1 nested synthetic chain f > h > g > feed_impl) > provider 6 > "
+                                                     "provider 5 (depth 1)") for l in m1):
+            failures.append("M1 nested chain not evaluated at every level")
+        for l in m1:
+            if "M1 applicable classes" in l:
+                app, cov = l.split("M1 applicable classes ")[1].split("; covered ")
+                strip_via = lambda x: x.replace(" via", "")
+                if sorted(set(re.findall(r"[a-z]+ \(value [^)]*\)", app))) != sorted(set(
+                        re.findall(r"[a-z]+ \(value [^)]*\)", strip_via(cov)))):
+                    failures.append("M1 classes not covered: " + l)
+        nested_returns = [l for l in returns if "through a nested application" in l]
+        f_section = out.split("M1 f (")[1].split("M1 f (M1 nested synthetic chain f > h > g > feed_impl) > provider 6")[0] \
+            if "M1 f (" in out else ""
+        if not nested_returns or "through a nested application: true" not in f_section:
+            failures.append("M1: no return of h through g's summary at f's call site")
+        print(f"M1 nested: {len(nested_returns)} provider returns evaluated across the chain")
         if covered != {"retained", "replaced", "null"}:
             failures.append(f"outcomes covered: {sorted(covered)}")
     print(f"{len(returns)} provider returns evaluated; outcomes covered: {sorted(covered)}")

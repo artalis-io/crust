@@ -10,6 +10,7 @@
 
 namespace crust {
 namespace {
+bool llvm_starts_with(const std::string &s, const char *prefix) { return s.rfind(prefix, 0) == 0; }
 template<typename UInt>
 bool number(std::string_view word, UInt &value) {
   if (word.empty())
@@ -23,8 +24,14 @@ bool projection(const std::vector<std::string>& words, size_t start, IntProjecti
          ((f.type = words[start+2]) == "int" || f.type == "uint" || f.type == "long" || f.type == "ulong" || f.type == "llong" || f.type == "ullong") && number(words[start+3], f.bits) &&
          (f.bits == 16 || f.bits == 32 || f.bits == 64) && number(words[start+4], f.bitOffset);
 }
+// M1: nested embedded graphs. The caller read by the outermost parse is at depth 0; a graph embedded in a
+// depth-k graph is at depth k+1 (at most 3); every embedded graph occurrence of the whole structure is counted
+// (at most 16), as Lean decodeCallerNested counts them.
+thread_local unsigned embeddingDepth = 0;
+thread_local unsigned embeddedOccurrences = 0;
 } // namespace
 Result parse(std::istream &stream, Program &output) {
+  if (embeddingDepth == 0) embeddedOccurrences = 0;
   Program parsed;
   bool header = false;
   bool terminated = true;
@@ -57,10 +64,16 @@ Result parse(std::istream &stream, Program &output) {
     unsigned index = 0;
     if (w[0] == "provider") {
       // provider ID … end_provider (L3b): an embedded provider graph, summarized from its verified returns.
+      // M1: `provider ID direct` marks a direct-call target (resolved by `call`, not by an interface slot).
       unsigned id;
-      if (w.size() != 2 || !number(w[1], id) || !parsed.blocks.empty() || parsed.dispatchTargets.count(id)) return bad();
+      const bool direct = w.size() == 3 && w[2] == "direct";
+      if ((w.size() != 2 && !direct) || !number(w[1], id) || !parsed.blocks.empty() || parsed.dispatchTargets.count(id))
+        return bad();
+      if (embeddingDepth + 1 > 3 || ++embeddedOccurrences > 16)
+        return Result{"CR902", "embedded provider refused (dependency limit: depth 3, 16 embedded graphs)", line};
       std::string text;
       bool closed = false;
+      unsigned nested = 0;  // M1: an embedded graph's own embedded blocks stay inside its text
       while (stream.peek() != std::istream::traits_type::eof()) {
         std::string inner;
         ++line;
@@ -68,25 +81,43 @@ Result parse(std::istream &stream, Program &output) {
           if (inner.size() == 4096 || ++bytes > 1048576) return bad();
           inner.push_back(static_cast<char>(c));
         }
-        if (inner == "end_provider") { closed = true; break; }
+        if (inner == "end_provider") {
+          if (nested == 0) { closed = true; break; }
+          --nested;
+        } else if (llvm_starts_with(inner, "provider ")) {
+          ++nested;
+        }
         text += inner + "\n";
       }
       if (!closed) return bad();
       Program provider;
       std::istringstream in(text);
-      if (!parse(in, provider).code.empty()) return bad();
+      ++embeddingDepth;
+      const Result inner = parse(in, provider);
+      --embeddingDepth;
+      if (inner.code == "CR902") return inner;  // a nested dependency's limit or refusal, as such
+      if (!inner.code.empty()) return bad();
       // L3d: a provider's receiver is premised live (Lean decodeCaller guards the same).
       const auto summary = provider.entryRootNullable ? std::nullopt : summaryOf(provider);
       if (!summary) return Result{"CR902", "embedded provider refused (not verified, or outside the summary model)", line};
       parsed.dispatchTargets.emplace(id, *summary);
+      if (direct) parsed.directTargets.insert(id);
       parsed.providerGraphs.emplace_back(id, text);
       continue;
+    }
+    // M1: `call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO` is the dispatch form without the slot.
+    const bool directCall = w[0] == "call";
+    if (directCall) {
+      if (w.size() != 10) return bad();
+      w.insert(w.begin() + 1, "0");
+      w[0] = "dispatch";
     }
     if (w[0] == "dispatch") {
       // dispatch SLOT RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO (L3b)
       if (parsed.blocks.empty() || terminated || w.size() != 11 || w[8].front() != '@') return bad();
       auto& block = parsed.blocks.back();
       DispatchCall d;
+      d.direct = directCall;
       auto list = [&](const std::string& word, std::vector<unsigned>& out) {
         if (word == "-") return true;
         std::istringstream items(word);
