@@ -75,6 +75,8 @@ jobs:
           sudo chown -R root:root /crust-toolchain/lean-4.19.0-linux
           echo "LEAN=/crust-toolchain/lean-4.19.0-linux/bin/lean" >> "$GITHUB_ENV"
           echo "CRUST_LEAN_MODEL_CACHE=$(mktemp -d)/lean-models" >> "$GITHUB_ENV"
+          # The compiled Lean reference's cache, private like the model cache.
+          echo "CRUST_LEAN_REFERENCE_CACHE=$(mktemp -d)/lean-references" >> "$GITHUB_ENV"
       - name: Configure and build
         run: |
           cmake -S . -B build -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/llvm" \
@@ -84,6 +86,8 @@ jobs:
       - name: Platform security checks (model cache, as the unprivileged runner user)
         run: |
           python3 ci/qualification.py --tier platform --group formal --lean "$LEAN" --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal-platform.json"
+      - name: Execution-mode differential (the Lean reference model, interpreted and compiled)
+        run: python3 ci/qualification.py --tier platform --only platform/lean-reference-differential --lean "$LEAN" --build build --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/lean-reference.json"
   standalone:
     # N4: the native configured route in a container image with no Python, Lean or
     # compiler, no network and process creation denied. The references (the same
