@@ -1,0 +1,3 @@
+Numerical classification covers all native instructions, guards and 124 wire directives
+  0.03s user 0.02s system 72% cpu 0.066 total
+rc 0

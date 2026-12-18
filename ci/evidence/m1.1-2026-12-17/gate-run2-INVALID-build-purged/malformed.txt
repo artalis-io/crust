@@ -1,0 +1,27 @@
+ok   typed_instances pool_mixed: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances pool_reacquire: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances uninitialized_read: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances short_extent: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances no_alignment: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   descriptor_fields copied_before_release: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   descriptor_fields overwrite_restored: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields acquire_release: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields two_children: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields install_local: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields overwrite_live: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields double_release: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields stale_reacquire: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields extracted_leak: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields extracted_leak: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields extracted_leak: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   consumed_records arena_destroy: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   exported_records leak_partial: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   exported_records leak_partial: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   exported_records unchecked_limit: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   sizeof_extents padding: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   sizeof_extents typedefs: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   sizeof_extents padding_ignored: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+standalone Python checker on these graphs (outside every route): {'accepted': 23, 'refused': 0}
+all 23 malformed graphs are rejected by the native reader, which every evidence route requires; the Lean decoder rejects every one (one canonical input language, blank lines included); the correspondence instrument issues no status
+  22.23s user 9.12s system 93% cpu 33.520 total
+rc 0

@@ -1,0 +1,17 @@
+ok   member_write               accepted
+ok   comma                      refused: unsupported assignment
+ok   compound                   refused: access path used other than by its admitted reads
+ok   duplicate_write            accepted
+ok   increment                  refused: access path used other than by its admitted reads
+ok   nested_in_condition        refused: expected direct binding
+ok   nested_in_value            refused: unsupported member write value
+ok   nonliteral_value           refused: access path used other than by its admitted reads
+ok   other_object_write         refused: access path used other than by its admitted reads
+ok   path_member_write          refused: access path used other than by its admitted reads
+ok   pointer_write              refused: access path used other than by its admitted reads
+ok   undeclared_after_dispatch  refused: access path used other than by its admitted reads
+ok   undeclared_member          refused: access path used other than by its admitted reads
+ok   write_in_dispatch_arg      refused: unsupported scalar comparison operand
+14/14 E2 correspondence cases (both checkers independent, identical traces)
+  18.94s user 17.22s system 97% cpu 37.182 total
+rc 0

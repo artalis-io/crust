@@ -1,0 +1,14 @@
+ResourceCFG.lean:16588:30: warning: unused variable `b`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:16588:35: warning: unused variable `op`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:17393:62: warning: unused variable `ok`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:17971:64: warning: unused variable `hb`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:18202:74: warning: unused variable `hb`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:18298:74: warning: unused variable `hb`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+model rc 0
+compiled = sources

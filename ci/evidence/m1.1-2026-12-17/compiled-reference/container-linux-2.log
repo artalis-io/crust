@@ -1,0 +1,20 @@
+packages: 42s
+Linux 02718fba39c6 5.10.104-linuxkit #1 SMP PREEMPT Thu Mar 17 17:05:54 UTC 2022 aarch64 aarch64 aarch64 GNU/Linux
+Ubuntu clang version 18.1.3 (1ubuntu1)
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.13) 2.39
+tmpfs
+tmpfs
+Lean (version 4.19.0, aarch64-unknown-linux-gnu, commit 6caaee842e94, Release)
+kernel rc 0
+model build rc 0 364s
+ref1 rc 0
+{
+  "codegen_seconds": 373.9,
+  "compile_seconds": 418.0,
+  "link_seconds": 0.5
+}
+differential rc 0
+same typed witness admit-report: tests/contracts/symbolic_slice/constructor.ir: scalar-checked 2 0 0 2 (exit 0)
+same typed witness admit-complete: tests/contracts/symbolic_slice/constructor.ir: accepted (exit 0)
+33/33 cases byte-identical (interpreted 795 s, compiled 52 s); coverage: commands ['admit-complete', 'admit-report', 'borrow-exits', 'dispatch-summary', 'invocation'], exits [0, 1, 2]
+total 2093s

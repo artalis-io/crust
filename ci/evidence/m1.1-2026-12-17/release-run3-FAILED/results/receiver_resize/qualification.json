@@ -1,0 +1,197 @@
+{
+  "a member read between the reallocation and the install": {
+    "execution": {
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR003 27 operation outside the replacement sequence while a child replacement is pending (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR003 27 operation outside the replacement sequence while a child replacement is pending (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26)"
+  },
+  "a nullable child (the reallocation of a possibly null child)": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 27 resized child is not the receiver's installed, related child (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 27 resized child is not the receiver's installed, related child (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21)"
+  },
+  "a request that may be zero": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 25 requested extent not established positive (possible IR block path 0 2 4 7 9 10 12 14 15 18 19)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 25 requested extent not established positive (possible IR block path 0 2 4 7 9 10 12 14 15 18 19)"
+  },
+  "buf_on_data ee63966 lines 15-37 (growth, reallocation, install, re-relation), transcribed": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "failures": [],
+  "mutations": {
+    "the failure outcome bypasses the null test": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "resize lacks its null test",
+      "python": "resize lacks its null test"
+    },
+    "the install site moved": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "owned member installation or extraction differs",
+      "python": "owned member installation or extraction differs"
+    },
+    "the old extent substituted (cap loaded at line 16 for the one at line 27)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source operand is bound to different graph slots",
+      "python": "source operand is bound to different graph slots"
+    },
+    "the re-relation site moved": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "value member store differs",
+      "python": "value member store differs"
+    },
+    "the request and its re-relation substituted (need for new_cap)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source operand is bound to different graph slots",
+      "python": "source operand is bound to different graph slots"
+    },
+    "the resize site moved": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "resize result, allocator, child or site differs",
+      "python": "resize result, allocator, child or site differs"
+    }
+  },
+  "shared receiver": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: consumed-record provider admits no acquisition",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: consumed-record provider admits no acquisition"
+  },
+  "the capacity member not updated": {
+    "execution": {
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 borrowed receiver returned with a child replacement pending (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26 27)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 borrowed receiver returned with a child replacement pending (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26 27)"
+  },
+  "the capacity updated before the install": {
+    "execution": {
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 27 a value store during a pending replacement must store the installed replacement's captured extent into its extent member (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 27 a value store during a pending replacement must store the installed replacement's captured extent into its extent member (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26)"
+  },
+  "the old size passed as the length": {
+    "execution": {
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 25 old extent is not the child's captured extent (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 25 old extent is not the child's captured extent (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21)"
+  },
+  "the result never installed": {
+    "execution": {
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 27 a value store during a pending replacement must store the installed replacement's captured extent into its extent member (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 27 a value store during a pending replacement must store the installed replacement's captured extent into its extent member (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26)"
+  },
+  "the result's null test missing": {
+    "native": "unsupported",
+    "native_reason": "CR851: a resize result must be tested by the next statement, `if (!x) return ...;`",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: a resize result must be tested by the next statement, `if (!x) return ...;`"
+  }
+}

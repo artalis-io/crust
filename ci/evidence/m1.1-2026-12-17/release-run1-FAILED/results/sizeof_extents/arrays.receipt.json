@@ -1,0 +1,126 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "b209588d9f0655e907b4f16ec0c4df02fb9850a085569b64da4d6fd261fa12ca",
+  "contract_binding": "bound",
+  "contracts_sha256": "07e8da0808bc141a6ce14edd6749283ce29cbb438b6ed716c424501a1ddfee4f",
+  "dependencies": {
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/arrays.c": "8abc7d32c1826c05d909304272ae187e164b32573ca190467895e2f6b35eda1b",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/interface/include/sx_alloc.h": "728c2b5da31630ceccc2419d9c170eb0c2db52d009c0a3e0856ba8ad1f265f44",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+  },
+  "effective_contracts_sha256": "68de50adfdb08e020134cbbba836558c1d530df3c8d03b1ae83048f061258fb7",
+  "ensures": [
+    "every acquired allocation is released on every feasible exit",
+    "each release names the live base, the captured extent and the acquiring instance"
+  ],
+  "function": "arrays",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function int 32\nallocator_instance 0\nsize_bits 64\nextent_literal 2 20\nextent_literal 4 24\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nblock 0\n  allocator_require 0 0 @8\n  try_alloc_sized 1 0 2 @8 1 1\nblock 1\n  present 1 @9 3 2\nblock 2\n  define_int 1 @10\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  allocator_require 0 0 @11\n  try_alloc_sized 3 0 4 @11 6 6\nblock 6\n  present 3 @12 8 7\nblock 7\n  define_int 20 @13\n  define_int 0 @13\n  release_sized 1 0 7 0 7 1 @13\n  define_int 2 @14\n  return_value 7 3\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 24 @16\n  define_int 0 @16\n  release_sized 3 0 10 0 10 1 @16\n  define_int 20 @17\n  define_int 0 @17\n  release_sized 1 0 10 3 10 4 @17\n  define_int 0 @18\n  return_value 10 6\nblock 11\n  return\n",
+    "trust": [
+      "arrays.allocator=crust.allocator.instance SxAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+      "sizeof(block)=24: Clang's layout of this complete type under the configured target",
+      "sizeof(int[5])=20: Clang's layout of this complete type under the configured target",
+      "sx_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+      "sx_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance"
+    ]
+  },
+  "operands": {
+    "CallExpr": 5,
+    "CompoundStmt": 2,
+    "DeclRefExpr": 15,
+    "IfStmt": 2,
+    "ImplicitCastExpr": 20,
+    "IntegerLiteral": 3,
+    "ReturnStmt": 3,
+    "UnaryOperator": 2,
+    "integer_result_types": 10,
+    "unevaluated_literal_array_bound": 3
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "598f178a7c63f215d303aef8bc344d06221739fe7b62b64c7b65acc63cd1f72f",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/interface/include"
+    ],
+    "namespace_sha256": "26100c5d7675d5069daf1b678dce1e3862b46e8dd17835272d4af1ed423cc84e",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "arrays.allocator=crust.allocator.instance SxAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+    "sizeof(block)=24: Clang's layout of this complete type under the configured target",
+    "sizeof(int[5])=20: Clang's layout of this complete type under the configured target",
+    "sx_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "sx_malloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "no external interference with tracked allocations"
+  ],
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/arrays.c",
+  "source_correspondence": {
+    "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results",
+    "descriptor_formals": 1,
+    "feasible_source_paths": 3,
+    "graph_sha256": "3df073b8cbe11b14db590ee2f38d4e73dfc3007db2e5570ad071695c647ef083",
+    "sizeof_extents": {
+      "block": 24,
+      "int[5]": 20
+    },
+    "source_sha256": "8abc7d32c1826c05d909304272ae187e164b32573ca190467895e2f6b35eda1b"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+    "engine": "Lean ResourceCFG.safeInvocation",
+    "graph_sha256": "3df073b8cbe11b14db590ee2f38d4e73dfc3007db2e5570ad071695c647ef083",
+    "lean_model": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "cd1d0d20837a03b36324eb68dca4c2ed585e94639517ae402d9b5149e743970f"
+      },
+      "artifacts_sha256": "bfff452af9574f5ff4459ea39255e06df0df53d08881a54870db129254d29ffd",
+      "format": "crust-lean-model/2",
+      "key": "8c22761da0bbc7fb22880c3f4906d70c046fa0c194ef4a083a55eff02e1466a8",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "b9b45bd7912a044e3537c86b16d04a49b02a6fa251475b6c9859af5551399201"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "model_sha256": "b9b45bd7912a044e3537c86b16d04a49b02a6fa251475b6c9859af5551399201",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "closed single-program invocation under bound allocator premises",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

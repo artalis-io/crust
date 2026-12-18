@@ -1,0 +1,276 @@
+{
+  "evidence": "synthetic qualification fixtures; not production evidence",
+  "failures": [],
+  "fixtures": {
+    "arrays": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "3df073b8cbe11b14db590ee2f38d4e73dfc3007db2e5570ad071695c647ef083",
+      "literal_twin": {
+        "same_graph": true,
+        "status": "verified_with_trust"
+      },
+      "mutations": {
+        "acquire_extent_2_plus_8": "refused",
+        "acquire_extent_4_plus_8": "refused",
+        "release_size_line_29_minus_1": "refused",
+        "release_size_line_30_minus_1": "refused",
+        "release_size_line_39_minus_1": "refused",
+        "release_size_line_40_minus_1": "refused",
+        "release_size_line_42_minus_1": "refused",
+        "release_size_line_43_minus_1": "refused"
+      },
+      "native": "clean",
+      "native_sizes": {
+        "block": 24,
+        "int[5]": 20
+      },
+      "qualified": true,
+      "sizeof_extents": {
+        "block": 24,
+        "int[5]": 20
+      },
+      "trusted_layout_facts": [
+        "sizeof(block)=24: Clang's layout of this complete type under the configured target",
+        "sizeof(int[5])=20: Clang's layout of this complete type under the configured target"
+      ]
+    },
+    "empty_record": {
+      "driver": "unsupported",
+      "expected": "unsupported",
+      "native": "clean",
+      "qualified": true,
+      "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/empty_record.c:4:1: error: empty struct is a GNU extension [-Werror,-Wgnu-empty-struct]\n    4 | struct empty {};\n      | ^\n/Users/mark/.claude/jobs/f96eef8d/tmp/m11/releas"
+    },
+    "expression_operand": {
+      "driver": "unsupported",
+      "expected": "unsupported",
+      "native": "clean",
+      "qualified": true,
+      "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/expression_operand.c:4:5: error: CR851: allocation request requires a positive literal extent\n    4 | int expression_operand(SxAllocator *allocator)\n      |     ^\n1 error "
+    },
+    "incomplete": {
+      "driver": "unsupported",
+      "expected": "unsupported",
+      "native": "uncompilable",
+      "qualified": true,
+      "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/incomplete.c:8:36: error: invalid application of 'sizeof' to an incomplete type 'struct opaque'\n    8 |     void *p = sx_malloc(allocator, sizeof(struct opaque));\n      | "
+    },
+    "mixed": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "ec1b92a14945af32ae5cc465010d912cf3706b823665368b21ac9ae8b9a664ba",
+      "literal_twin": {
+        "same_graph": true,
+        "status": "verified_with_trust"
+      },
+      "mutations": {
+        "acquire_extent_2_plus_8": "refused",
+        "release_size_line_21_minus_1": "refused",
+        "release_size_line_22_minus_1": "refused"
+      },
+      "native": "clean",
+      "native_sizes": {
+        "struct padded": 12
+      },
+      "qualified": true,
+      "sizeof_extents": {
+        "struct padded": 12
+      },
+      "trusted_layout_facts": [
+        "sizeof(struct padded)=12: Clang's layout of this complete type under the configured target"
+      ]
+    },
+    "nested": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "7cb1210447d1dae1e76bbdaad9cbd3f337c6538c5fbb0a8a7e75927af4b2e65a",
+      "literal_twin": {
+        "same_graph": true,
+        "status": "verified_with_trust"
+      },
+      "mutations": {
+        "acquire_extent_2_plus_8": "refused",
+        "release_size_line_21_minus_1": "refused",
+        "release_size_line_22_minus_1": "refused"
+      },
+      "native": "clean",
+      "native_sizes": {
+        "struct outer": 16
+      },
+      "qualified": true,
+      "sizeof_extents": {
+        "struct outer": 16
+      },
+      "trusted_layout_facts": [
+        "sizeof(struct outer)=16: Clang's layout of this complete type under the configured target"
+      ]
+    },
+    "padding": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "ec1b92a14945af32ae5cc465010d912cf3706b823665368b21ac9ae8b9a664ba",
+      "literal_twin": {
+        "same_graph": true,
+        "status": "verified_with_trust"
+      },
+      "mutations": {
+        "acquire_extent_2_plus_8": "refused",
+        "release_size_line_21_minus_1": "refused",
+        "release_size_line_22_minus_1": "refused"
+      },
+      "native": "clean",
+      "native_sizes": {
+        "struct padded": 12
+      },
+      "qualified": true,
+      "sizeof_extents": {
+        "struct padded": 12
+      },
+      "trusted_layout_facts": [
+        "sizeof(struct padded)=12: Clang's layout of this complete type under the configured target"
+      ]
+    },
+    "padding_ignored": {
+      "driver": "rejected",
+      "expected": "CR008",
+      "kernel": "CR008",
+      "lean": "rejected",
+      "native": "violation",
+      "qualified": true,
+      "reason": "CR008 11 executed release size differs from captured allocation extent (possible IR block path 0 1 3 5)\n"
+    },
+    "primitives": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "61b92f61c6ea52a8157ce7e5a0a6a5e05822af5bb3e15b7ea938a2bd4984f6f8",
+      "literal_twin": {
+        "same_graph": true,
+        "status": "verified_with_trust"
+      },
+      "mutations": {
+        "acquire_extent_2_plus_8": "refused",
+        "acquire_extent_4_plus_8": "refused",
+        "release_size_line_29_minus_1": "refused",
+        "release_size_line_30_minus_1": "refused",
+        "release_size_line_39_minus_1": "refused",
+        "release_size_line_40_minus_1": "refused",
+        "release_size_line_42_minus_1": "refused",
+        "release_size_line_43_minus_1": "refused"
+      },
+      "native": "clean",
+      "native_sizes": {
+        "char *": 8,
+        "long": 8
+      },
+      "qualified": true,
+      "sizeof_extents": {
+        "char *": 8,
+        "long": 8
+      },
+      "trusted_layout_facts": [
+        "sizeof(char *)=8: Clang's layout of this complete type under the configured target",
+        "sizeof(long)=8: Clang's layout of this complete type under the configured target"
+      ]
+    },
+    "scaled": {
+      "driver": "unsupported",
+      "expected": "unsupported",
+      "native": "clean",
+      "qualified": true,
+      "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/scaled.c:4:5: error: CR851: allocation request requires a positive literal extent\n    4 | int scaled(SxAllocator *allocator)\n      |     ^\n1 error generated.\n"
+    },
+    "target_layout": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "7cb1210447d1dae1e76bbdaad9cbd3f337c6538c5fbb0a8a7e75927af4b2e65a",
+      "literal_twin": {
+        "same_graph": true,
+        "status": "verified_with_trust"
+      },
+      "mutations": {
+        "acquire_extent_2_plus_8": "refused",
+        "release_size_line_21_minus_1": "refused",
+        "release_size_line_22_minus_1": "refused"
+      },
+      "native": "clean",
+      "native_sizes": {
+        "struct wide": 16
+      },
+      "qualified": true,
+      "sizeof_extents": {
+        "struct wide": 16
+      },
+      "trusted_layout_facts": [
+        "sizeof(struct wide)=16: Clang's layout of this complete type under the configured target"
+      ]
+    },
+    "typedefs": {
+      "driver": "verified_with_trust",
+      "expected": "accept",
+      "graph_sha256": "7cb1210447d1dae1e76bbdaad9cbd3f337c6538c5fbb0a8a7e75927af4b2e65a",
+      "literal_twin": {
+        "same_graph": true,
+        "status": "verified_with_trust"
+      },
+      "mutations": {
+        "acquire_extent_2_plus_8": "refused",
+        "release_size_line_21_minus_1": "refused",
+        "release_size_line_22_minus_1": "refused"
+      },
+      "native": "clean",
+      "native_sizes": {
+        "alias": 16,
+        "record": 16
+      },
+      "qualified": true,
+      "sizeof_extents": {
+        "alias": 16,
+        "record": 16
+      },
+      "trusted_layout_facts": [
+        "sizeof(alias)=16: Clang's layout of this complete type under the configured target",
+        "sizeof(record)=16: Clang's layout of this complete type under the configured target"
+      ]
+    },
+    "undersized_access": {
+      "driver": "rejected",
+      "expected": "CR008",
+      "kernel": "CR008",
+      "lean": "rejected",
+      "native": "sanitizer",
+      "qualified": true,
+      "reason": "CR008 13 typed access lacks live aligned record storage (possible IR block path 0 1 3 5)\n"
+    },
+    "vla": {
+      "driver": "unsupported",
+      "expected": "unsupported",
+      "native": "clean",
+      "qualified": true,
+      "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/vla.c:6:5: error: CR851: unsupported source operand while auditing vla\n    6 | int vla(SxAllocator *allocator)\n      |     ^\n1 error generated.\n"
+    },
+    "void_type": {
+      "driver": "unsupported",
+      "expected": "unsupported",
+      "native": "clean",
+      "qualified": true,
+      "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/sizeof_extents/fixtures/void_type.c:6:36: error: invalid application of 'sizeof' to a void type [-Werror,-Wpointer-arith]\n    6 |     void *p = sx_malloc(allocator, sizeof(void));\n      |        "
+    },
+    "wrong_type": {
+      "driver": "rejected",
+      "expected": "CR008",
+      "kernel": "CR008",
+      "lean": "rejected",
+      "native": "violation",
+      "qualified": true,
+      "reason": "CR008 12 executed release size differs from captured allocation extent (possible IR block path 0 1 3 5)\n"
+    }
+  },
+  "foreign_targets": {
+    "aarch64-unknown-linux-gnu": "unsupported",
+    "i686-unknown-linux-gnu": "unsupported",
+    "x86_64-unknown-linux-gnu": "unsupported"
+  },
+  "host": "Darwin-arm64",
+  "model_sha256": "b9b45bd7912a044e3537c86b16d04a49b02a6fa251475b6c9859af5551399201"
+}

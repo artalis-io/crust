@@ -1,0 +1,451 @@
+{
+ "cases": [
+  {
+   "case": "on_body: invocation replay",
+   "command": "invocation",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "on_body: return states",
+   "command": "borrow-exits",
+   "compiled_stdout_sha256": "06f60bd47f60f2a15e64c5986900f9da30059899d479408bdbc550c091d8027a",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "06f60bd47f60f2a15e64c5986900f9da30059899d479408bdbc550c091d8027a",
+   "output_lines": 7
+  },
+  {
+   "case": "on_body: its provider's summary",
+   "command": "dispatch-summary",
+   "compiled_stdout_sha256": "a0b3ccd76c7c415e78ecb31d202e7953c8f044f6c1c97aba5edb44be0af57ee5",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "a0b3ccd76c7c415e78ecb31d202e7953c8f044f6c1c97aba5edb44be0af57ee5",
+   "output_lines": 4
+  },
+  {
+   "case": "nested f: invocation replay",
+   "command": "invocation",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "nested f: return states",
+   "command": "borrow-exits",
+   "compiled_stdout_sha256": "60346da13ac7225d4d340ccea0e0a7b572953e844ca3db1474cf2c4ec7a17f62",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "60346da13ac7225d4d340ccea0e0a7b572953e844ca3db1474cf2c4ec7a17f62",
+   "output_lines": 7
+  },
+  {
+   "case": "nested h: invocation replay",
+   "command": "invocation",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "nested h: summary (embeds g, feed_impl)",
+   "command": "dispatch-summary",
+   "compiled_stdout_sha256": "a0b3ccd76c7c415e78ecb31d202e7953c8f044f6c1c97aba5edb44be0af57ee5",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "a0b3ccd76c7c415e78ecb31d202e7953c8f044f6c1c97aba5edb44be0af57ee5",
+   "output_lines": 4
+  },
+  {
+   "case": "nested g: summary (embeds feed_impl)",
+   "command": "dispatch-summary",
+   "compiled_stdout_sha256": "0c3b1da568d5cada0d670f6bf1c1f5bc485fe77df0db3231e2b419aa4d7d8d2f",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "0c3b1da568d5cada0d670f6bf1c1f5bc485fe77df0db3231e2b419aa4d7d8d2f",
+   "output_lines": 5
+  },
+  {
+   "case": "nested feed_impl: summary",
+   "command": "dispatch-summary",
+   "compiled_stdout_sha256": "a0b3ccd76c7c415e78ecb31d202e7953c8f044f6c1c97aba5edb44be0af57ee5",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "a0b3ccd76c7c415e78ecb31d202e7953c8f044f6c1c97aba5edb44be0af57ee5",
+   "output_lines": 4
+  },
+  {
+   "case": "suite (accepted): frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1)",
+   "command": "invocation",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (accepted), return states: frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1)",
+   "command": "borrow-exits",
+   "compiled_stdout_sha256": "22b22555e3ca94cf1691e205a41c6ddc378e4c9fdce28aaf723b11b85fc16caf",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "22b22555e3ca94cf1691e205a41c6ddc378e4c9fdce28aaf723b11b85fc16caf",
+   "output_lines": 8
+  },
+  {
+   "case": "suite (accepted): E1: a caller premising a nullable child dispatches completion from both of its child states",
+   "command": "invocation",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (accepted), return states: E1: a caller premising a nullable child dispatches completion from both of its child states",
+   "command": "borrow-exits",
+   "compiled_stdout_sha256": "7b8f4f6a42d61f6ebe44e27dc242b1bde59715d3c203afbe2b814415ea1fd219",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "7b8f4f6a42d61f6ebe44e27dc242b1bde59715d3c203afbe2b814415ea1fd219",
+   "output_lines": 3
+  },
+  {
+   "case": "suite (accepted): a nullable root, tested before the dispatch: both alternatives",
+   "command": "invocation",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (accepted), return states: a nullable root, tested before the dispatch: both alternatives",
+   "command": "borrow-exits",
+   "compiled_stdout_sha256": "06f60bd47f60f2a15e64c5986900f9da30059899d479408bdbc550c091d8027a",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "06f60bd47f60f2a15e64c5986900f9da30059899d479408bdbc550c091d8027a",
+   "output_lines": 7
+  },
+  {
+   "case": "suite (accepted): a nullable root, the null alternative returning -1",
+   "command": "invocation",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (accepted), return states: a nullable root, the null alternative returning -1",
+   "command": "borrow-exits",
+   "compiled_stdout_sha256": "06f60bd47f60f2a15e64c5986900f9da30059899d479408bdbc550c091d8027a",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "06f60bd47f60f2a15e64c5986900f9da30059899d479408bdbc550c091d8027a",
+   "output_lines": 7
+  },
+  {
+   "case": "suite (rejected): frame control: without that fact, len + 1 after the dispatch is not admitted",
+   "command": "invocation",
+   "compiled_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "exit": [
+    1,
+    1
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (rejected): stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh symbols",
+   "command": "invocation",
+   "compiled_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "exit": [
+    1,
+    1
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (rejected): a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected)",
+   "command": "invocation",
+   "compiled_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "exit": [
+    1,
+    1
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (rejected): a nullable root dispatched without its null test",
+   "command": "invocation",
+   "compiled_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "exit": [
+    1,
+    1
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (unsupported): a provider premising a nullable root (a provider's receiver is premised live)",
+   "command": "invocation",
+   "compiled_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (unsupported): a provider that is not verified (no R5: its prefix obligation fails) is refused",
+   "command": "invocation",
+   "compiled_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "output_lines": 1
+  },
+  {
+   "case": "suite (unsupported): M1 control: the nested callee's own target removed (its summary is refused)",
+   "command": "invocation",
+   "compiled_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "output_lines": 1
+  },
+  {
+   "case": "malformed: blank line",
+   "command": "invocation",
+   "compiled_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "output_lines": 1
+  },
+  {
+   "case": "malformed: indented embedded header",
+   "command": "invocation",
+   "compiled_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "output_lines": 1
+  },
+  {
+   "case": "malformed: stray end_provider",
+   "command": "invocation",
+   "compiled_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "output_lines": 1
+  },
+  {
+   "case": "malformed: not crust-ir",
+   "command": "dispatch-summary",
+   "compiled_stdout_sha256": "c54ce67bc75951e25adee3900fa99978e5276986a4f2875850ada6612d3f4749",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "c54ce67bc75951e25adee3900fa99978e5276986a4f2875850ada6612d3f4749",
+   "output_lines": 1
+  },
+  {
+   "case": "malformed: over 1 MiB",
+   "command": "invocation",
+   "compiled_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "exit": [
+    2,
+    2
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "f13674351f8231c9e60fc923652b1ce94b62357ee00fedaf23ad3af677aff656",
+   "output_lines": 1
+  },
+  {
+   "case": "typed witness admit-report: tests/contracts/symbolic_room/construct.ir",
+   "command": "admit-report",
+   "compiled_stdout_sha256": "1dc801929cf900832b47a4ac6a0e3bf066e88615512549a267fff9dc9313764f",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "1dc801929cf900832b47a4ac6a0e3bf066e88615512549a267fff9dc9313764f",
+   "output_lines": 3
+  },
+  {
+   "case": "typed witness admit-complete: tests/contracts/symbolic_room/construct.ir",
+   "command": "admit-complete",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  },
+  {
+   "case": "typed witness admit-report: tests/contracts/symbolic_slice/constructor.ir",
+   "command": "admit-report",
+   "compiled_stdout_sha256": "a3fcef2c5abb517e27e1ecb1cb231a5d76744aa4c561136b2f26d650b418073c",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "a3fcef2c5abb517e27e1ecb1cb231a5d76744aa4c561136b2f26d650b418073c",
+   "output_lines": 3
+  },
+  {
+   "case": "typed witness admit-complete: tests/contracts/symbolic_slice/constructor.ir",
+   "command": "admit-complete",
+   "compiled_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "exit": [
+    0,
+    0
+   ],
+   "identical": true,
+   "interpreted_stdout_sha256": "4825c38ba9e071bc3e19961e7c1bd0c1a2fcc575a5cff7e416d7f7c772597271",
+   "output_lines": 1
+  }
+ ],
+ "identity_controls": [
+  [
+   "the verified reference, pinned by its identity digest: accepted",
+   true
+  ],
+  [
+   "its executable altered (one byte appended): refused (compiled reference executable differs from its recorded digest)",
+   true
+  ],
+  [
+   "its identity naming another model: refused (stale compiled reference: built from another model)",
+   true
+  ],
+  [
+   "its identity of another format: refused (reference format differs)",
+   true
+  ],
+  [
+   "a pin of another identity: refused (compiled reference is not the pinned one)",
+   true
+  ],
+  [
+   "an unknown execution mode: refused (CRUST_LEAN_REFERENCE_MODE must be 'compiled' or 'interpreted')",
+   true
+  ],
+  [
+   "the interpreted mode remains available (lean --run)",
+   true
+  ]
+ ],
+ "reference": {
+  "executable_sha256": "31dd5918cc7a88b92a575353111679584a7c20c61ba6cd8a6e8530fb202c6469",
+  "format": "crust-lean-reference/1",
+  "identity_sha256": "55cb31f1407e266a8a6c3a08dec449ad9d47940d9da86a63ca5687ec3d620cc0",
+  "link": {
+   "driver_version": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+   "linker_version": "@(#)PROGRAM:ld PROJECT:ld-1230.1"
+  },
+  "mode": "compiled",
+  "model_key": "afa886644e49310926c0558f23905db9581f1385b7edc32bc935864f25421719",
+  "target": {
+   "machine": "arm64",
+   "os_release": "25.6.0",
+   "system": "Darwin",
+   "triple": "arm64-apple-darwin25.6.0"
+  }
+ },
+ "seconds": {
+  "compiled": 63.1,
+  "interpreted": 903.4
+ }
+}

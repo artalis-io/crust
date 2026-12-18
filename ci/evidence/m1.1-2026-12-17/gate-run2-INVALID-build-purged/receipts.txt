@@ -1,0 +1,27 @@
+ok   native, provider feed_impl: status native_verified in both; 322 baseline values, every one unchanged but 1 build-identity digests; added: []
+ok   native, caller conn_feed: status native_verified in both; 337 baseline values, every one unchanged but 1 build-identity digests; added: ['/dependency_tree', '/dispatch_providers[]/kind', '/dispatch_providers[]/premises', '/kernel_ir']
+Traceback (most recent call last):
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/direct_calls/receipts.py", line 134, in <module>
+    prov = run(tool, "feed_impl", A, zero)
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/direct_calls/receipts.py", line 82, in reference
+    run = subprocess.run([driver, "--source", str(source), "--admit-function", function, "--contracts", str(path),
+                          "--lean", opts.lean, *config(), *sum((["--provider", p] for p in providers), [])],
+                         capture_output=True, text=True, timeout=7200)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 699, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1243, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2186, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/crust-n4-work/relbuild/src/contracts/crust-contracts'
+  3.15s user 0.54s system 94% cpu 3.893 total
+rc 1

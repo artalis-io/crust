@@ -1,0 +1,105 @@
+{
+  "arena_pair_make -> arena_pair_dispose": {
+    "binding": "bound: {\"container\": \"arena_buf\", \"same_translation_unit\": true, \"first_member\": \"base\", \"members\": {\"descriptor\": \"arena\", \"owned\": \"bytes\", \"extent\": \"size\"}, \"producer_alignment\": 8, \"consumer_alig",
+    "compose": "accepted",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "consumer observes a member outside the composed profile": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/exported_records/fixtures/pool_inspect.c:4:6: error: CR"
+  },
+  "extent premise moved to max_size on both sides": {
+    "binding": "refused: the producer graph's extent ordinal is not member cap",
+    "compose": "accepted",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "failures": [],
+  "native composition agrees with Lean at every exit of every pair": {
+    "disagreements": [],
+    "qualified": true
+  },
+  "pool producer -> arena consumer": {
+    "binding": "refused: producer and consumer contracts name different container members",
+    "compose": "unsupported",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "pool_factory -> pool_dispose": {
+    "binding": "refused: cross-translation-unit composition is unsupported: producer and consumer are not in one configured translation unit",
+    "compose": "accepted",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "pool_factory -> pool_twin": {
+    "binding": "refused: cross-translation-unit composition is unsupported: producer and consumer are not in one configured translation unit",
+    "compose": "accepted",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "pool_fixed -> pool_dispose": {
+    "binding": "refused: cross-translation-unit composition is unsupported: producer and consumer are not in one configured translation unit",
+    "compose": "accepted",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "pool_pair_make -> pool_pair_dispose": {
+    "binding": "bound: {\"container\": \"PoolBuf\", \"same_translation_unit\": true, \"first_member\": \"base\", \"members\": {\"descriptor\": \"alloc\", \"owned\": \"data\", \"extent\": \"cap\"}, \"producer_alignment\": 8, \"consumer_alignmen",
+    "compose": "accepted",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "pool_pair_make -> pool_pair_dispose_len": {
+    "binding": "refused: producer and consumer contracts name different extent members",
+    "compose": "unsupported",
+    "composition_engine": "native crust-ir --compose and Lean checkComposition, compared at every exit",
+    "qualified": true
+  },
+  "verify arena_pair_dispose": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify arena_pair_make": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify pool_dispose": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify pool_factory": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify pool_fixed": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify pool_pair_dispose": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify pool_pair_dispose_len": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify pool_pair_make": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  },
+  "verify pool_twin": {
+    "driver": "verified_with_trust",
+    "provider_verification": "native kernel and Lean, per provider",
+    "qualified": true
+  }
+}

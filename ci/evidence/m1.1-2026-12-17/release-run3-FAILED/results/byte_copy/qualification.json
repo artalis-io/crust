@@ -1,0 +1,301 @@
+{
+  "a copy over the initialized prefix (offset 0, n <= len), len unchanged": {
+    "execution": {
+      "faults": [],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "a destination that may be too small (no room test)": {
+    "execution": {
+      "faults": [
+        "max_size=0 len=28",
+        "max_size=0 len=28 (injected failure)",
+        "max_size=0 len=59",
+        "max_size=0 len=59 (injected failure)",
+        "max_size=0 len=SIZE_MAX - 5",
+        "max_size=0 len=SIZE_MAX - 5 (injected failure)",
+        "max_size=64 len=28",
+        "max_size=64 len=28 (injected failure)",
+        "max_size=64 len=59",
+        "max_size=64 len=59 (injected failure)",
+        "max_size=64 len=SIZE_MAX - 5",
+        "max_size=64 len=SIZE_MAX - 5 (injected failure)"
+      ],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 12 copy end not established within the destination's extent (possible IR block path 0 2 4)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 12 copy end not established within the destination's extent (possible IR block path 0 2 4)"
+  },
+  "a fortified copy whose object-size query has type 1": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts"
+  },
+  "a fortified copy whose object-size query names another expression": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts"
+  },
+  "a gap: the copy at len + 1": {
+    "execution": {
+      "faults": [],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 14 copy offset not established within the initialized prefix (a gap) (possible IR block path 0 2 4 6 8)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 14 copy offset not established within the initialized prefix (a gap) (possible IR block path 0 2 4 6 8)"
+  },
+  "a length beyond the source's declared extent (n + 1)": {
+    "execution": {
+      "faults": [
+        "max_size=0 len=1",
+        "max_size=0 len=1 (injected failure)",
+        "max_size=0 len=26",
+        "max_size=0 len=26 (injected failure)",
+        "max_size=64 len=1",
+        "max_size=64 len=1 (injected failure)",
+        "max_size=64 len=26",
+        "max_size=64 len=26 (injected failure)"
+      ],
+      "intact": false,
+      "outcomes": [
+        "injected failure -> -1",
+        "success -> -1"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 14 copy length not established within the source's declared extent (possible IR block path 0 2 4 6 8)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 14 copy length not established within the source's declared extent (possible IR block path 0 2 4 6 8)"
+  },
+  "a region declared on the size formal (inconsistent)": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "a shared receiver (no destination authority)": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts"
+  },
+  "an append after the length and room tests (exact boundary)": {
+    "execution": {
+      "faults": [],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "buf_on_data ee63966 lines 8-42 (guards, growth, reallocation, copy, length update), transcribed": {
+    "execution": {
+      "faults": [],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "failures": [],
+  "mutations": {
+    "a premise in the graph the contract does not declare (unshared)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    },
+    "the checked end's operands swapped (n + off: the same value)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source operand is bound to different graph slots",
+      "python": "source operand is bound to different graph slots"
+    },
+    "the copy's site moved (another line)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "copy destination, source, end or site differs",
+      "python": "copy destination, source, end or site differs"
+    },
+    "the length update dropped": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source and CFG execution sites differ",
+      "python": "source and CFG execution sites differ"
+    }
+  },
+  "no interference premise": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority"
+  },
+  "no non-overlap premise": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority"
+  },
+  "no source region premise (the source is only a pointer value)": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal data outside its admitted use (line 14) on bc_append_room",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal data outside its admitted use (line 14) on bc_append_room"
+  },
+  "offset plus length may wrap (no test)": {
+    "execution": {
+      "faults": [
+        "max_size=0 len=28",
+        "max_size=0 len=28 (injected failure)",
+        "max_size=0 len=59",
+        "max_size=0 len=59 (injected failure)",
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX (injected failure)",
+        "max_size=0 len=SIZE_MAX - 5",
+        "max_size=0 len=SIZE_MAX - 5 (injected failure)",
+        "max_size=64 len=28",
+        "max_size=64 len=28 (injected failure)",
+        "max_size=64 len=59",
+        "max_size=64 len=59 (injected failure)",
+        "max_size=64 len=SIZE_MAX",
+        "max_size=64 len=SIZE_MAX (injected failure)",
+        "max_size=64 len=SIZE_MAX - 5",
+        "max_size=64 len=SIZE_MAX - 5 (injected failure)"
+      ],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> 0",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 10 unsigned addition not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 10 unsigned addition not established without wrap (possible IR block path 0)"
+  },
+  "the final length beyond the copied bytes (len += n + 1)": {
+    "execution": {
+      "faults": [],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 6 8)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 2 4 6 8)"
+  },
+  "the plain library memcpy (the fortifying macro undefined)": {
+    "execution": {
+      "faults": [],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "the transcription without R5 (the replacement has no prefix evidence: a gap)": {
+    "execution": {
+      "faults": [],
+      "intact": true,
+      "outcomes": [
+        "injected failure -> -1",
+        "injected failure -> 0",
+        "success -> -1",
+        "success -> 0"
+      ],
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 31 copy into a child without initialized-prefix evidence (a gap) (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26 27)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 31 copy into a child without initialized-prefix evidence (a gap) (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26 27)"
+  }
+}

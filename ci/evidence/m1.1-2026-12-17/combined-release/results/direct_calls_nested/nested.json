@@ -1,0 +1,861 @@
+{
+ "f": {
+  "dependency_tree": [
+   {
+    "depth": 0,
+    "function": "f",
+    "linkage": "external",
+    "unit": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c",
+    "unit_sha256": "6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29"
+   },
+   {
+    "depth": 1,
+    "function": "h",
+    "id": 6,
+    "linkage": "internal",
+    "pinned_by": "f",
+    "pins": {
+     "contract_sha256": "da52985d27138a80ab77685077960ee0ec6ef4a41a86a9f768ddcc9ca87d970d",
+     "graph_sha256": "ca78330f36ed888b8d66fb830fb15dca7a563ae6ab42204b6d96058ab35b90d9",
+     "source_sha256": "6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29"
+    },
+    "unit": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c",
+    "unit_sha256": "6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29"
+   },
+   {
+    "depth": 2,
+    "function": "g",
+    "id": 5,
+    "linkage": "internal",
+    "pinned_by": "h",
+    "pins": {
+     "contract_sha256": "7b5a45d58df6fcadc7cd69a591fcdee41740ba4ea2c762f685206378ba6b6255",
+     "graph_sha256": "347d3fb0ca1074e0188adeacff8dc203d5bec4fc8e688932cb277d6d3f808942",
+     "source_sha256": "6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29"
+    },
+    "unit": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c",
+    "unit_sha256": "6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29"
+   },
+   {
+    "depth": 3,
+    "function": "feed_impl",
+    "id": 0,
+    "linkage": "internal",
+    "pinned_by": "g",
+    "pins": {
+     "contract_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6"
+    },
+    "unit": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+    "unit_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6"
+   }
+  ],
+  "dispatch_providers": [
+   {
+    "binding": [
+     "the receipt is of the pinned function h",
+     "its unit is the pinned one (content sha256 6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29)",
+     "its verified graph is the pinned qualified one (sha256 ca78330f36ed888b8d66fb830fb15dca7a563ae6ab42204b6d96058ab35b90d9)",
+     "its effective contract is the pinned one (unit-scoped rows, sha256 da52985d27138a80ab77685077960ee0ec6ef4a41a86a9f768ddcc9ca87d970d)",
+     "the same compiler identity and effective preprocessing configuration",
+     "its definition is in its own unit with the pinned linkage (internal)",
+     "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+     "the call's canonical callee type and calling convention are the definition's",
+     "the configured record layout and interface table agree",
+     "the callee's record is the caller's (container and first member)",
+     "the callee's access path is the caller's path from the call's level",
+     "every member write of the callee is declared by the caller at the composed level"
+    ],
+    "contracts_sha256": "36873c57b484b72edd41548bdefcd398a97ed3a60408532aaa9d6e1a22a91fc5",
+    "effective_contracts_sha256": "da52985d27138a80ab77685077960ee0ec6ef4a41a86a9f768ddcc9ca87d970d",
+    "function": "h",
+    "graph_sha256": "ca78330f36ed888b8d66fb830fb15dca7a563ae6ab42204b6d96058ab35b90d9",
+    "id": 6,
+    "kind": "direct",
+    "linkage": "internal",
+    "premises": [
+     {
+      "disposition": "propagated",
+      "premise": "h.at=crust.provider.byte_source.disjoint: the region does not overlap the receiver's record or its owned child in any of their lifetimes; a trusted caller premise declared in the contract, not established here",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "h.at=crust.provider.byte_source.initialized: the first len bytes of that region are initialized at entry; a trusted caller premise declared in the contract, not established here",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "h.at=crust.provider.byte_source.lifetime: the region stays valid throughout the invocation, including across any reallocation of the receiver's owned child; it depends on no allocation lifetime of the receiver; a trusted caller premise declared in the contract, not established here",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "h.at=crust.provider.byte_source.region: a readable region of at least len bytes (the value of formal len at entry); a trusted caller premise declared in the contract, not established here; formal len alone establishes no region",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "h.at=crust.provider.byte_source.unshared: no write to the region interferes during the invocation; a trusted caller premise declared in the contract, not established here",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "h.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+      "reason": "subsumed: identical caller premise"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+      "reason": "subsumed: identical caller premise"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "pool_realloc=crust.allocator.resize: for the live base (formal 1) from the instance designated by formal 0, with its exact current extent (formal 2) and a positive request (formal 3): failure returns null and leaves the base allocated, unchanged and the caller's (R1); success ends the base's allocation, even at the same address (R2), and returns a fresh base from the same instance (R3) of at least the requested extent (R4); its first min(formal 2, formal 3) bytes hold the base's contents there (R5); published allocator obligations, assumed, not verified of any allocator",
+      "reason": "subsumed: identical caller premise"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E1 record LimitBuf: R is a live allocation holding exactly one complete LimitBuf object; the record is the whole allocation, with captured extent 72 bytes (sizeof(LimitBuf)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E2 receiver: c is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at c is that member of the live R of E1 (premised; offset 0 alone does not establish it); c and the downcast pointer designate one resource R with one owner",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E3 loan (exclusive): the caller lends R and every child R owns for the call and keeps their ownership; the call may write R's members and its child within the admitted record operations; at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E5 owned child: R->data is a live allocation C owned by R through that member, captured from I with captured extent K > 0",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E8 scalars: R->len, R->cap, R->max_size are initialized at entry; each holds a value of type size_t, an entry symbol of its own, independent of every other unless a relation (E9) states otherwise; R->cap's entry symbol is the child's captured extent K of E6 (one symbol, by the extent relation; when the child is null it is only a size_t value); no other member is initialized by this premise",
+      "reason": "admission: closureAt"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E9 relation: at entry, R->len <= R->cap; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+      "reason": "admission: closureAt"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E9 relation: at entry, if R->max_size > 0 then R->len <= R->max_size; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+      "reason": "admission: closureAt"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E10 initialized prefix: at entry, when C exists, the first R->len bytes of C are initialized (R->len's entry value); a trusted entry premise, not established here; at every normal return the same bound over the current values is an exit obligation, checked (see the guarantees)",
+      "reason": "admission: entryMatchesEntry, closureAt, permissionOk"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E11 interface: R->base's function-pointer table carries the interface (slot destroy bound to provider 1, slot feed bound to provider 0); a trusted entry premise (the factory's established binding, carried by contract closure, or imported), not established here; it grants no ownership, loan or dispatch authority, which E3 and each call's admission state separately",
+      "reason": "admission: interfaceClosure"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.E12 interface provenance: the interface of E11 is the one the factory reader_create exported for R's lifetime, imported as a premise; neither that export nor the binding of a slot to its provider is established here (see the bound providers)",
+      "reason": "admission: interfaceClosure"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.P0 path root: formal c is non-null and designates a live, readable object of its declared type throughout the call; a trusted caller premise, not established here",
+      "reason": "composition: P0"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.P1 path step: the object the previous step designates has member req.reader, initialized and readable at entry and written by no one during the call (stable); its value designates a live, readable object of the member's declared pointee type; a trusted premise, not established here",
+      "reason": "composition: P1"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.P2 receiver: the last step's value is the address of R's first member, R the record of E1",
+      "reason": "composition: P2"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "h.c=crust.entry.W0 member write: the object formal c designates is writable at member owed during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout)",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "h.c=crust.entry.W0 member write: the object formal c designates is writable at member cut during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout)",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.I1 receiver identity: every read of the path in the call reads the same storage with no intervening write to that storage in the function (checked in the source by both correspondence checkers) and, by the stability of P1-P1, yields the same value; structural equality of the expressions alone is not relied on",
+      "reason": "identity: caller I1"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.N1 non-interference: no other agent reads or writes R, its owned child or any object on the access path during the call; a trusted premise, separate from E3's permission and from T1",
+      "reason": "subsumed: caller N1"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "h.c=crust.entry.T1 temporal authority: R is not destroyed, and its interface not replaced, before the call returns; the lifecycle that installs and clears the receiver is premised, not established; a trusted premise, separate from E3 and N1",
+      "reason": "subsumed: caller T1"
+     },
+     {
+      "disposition": "discharged",
+      "premise": "no external interference with tracked allocations",
+      "reason": "subsumed: identical caller premise"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.at=crust.provider.byte_source.disjoint: the region does not overlap the receiver's record or its owned child in any of their lifetimes; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument]",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.at=crust.provider.byte_source.initialized: the first len bytes of that region are initialized at entry; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument]",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.at=crust.provider.byte_source.lifetime: the region stays valid throughout the invocation, including across any reallocation of the receiver's owned child; it depends on no allocation lifetime of the receiver; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument]",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.at=crust.provider.byte_source.region: a readable region of at least len bytes (the value of formal len at entry); a trusted caller premise declared in the contract, not established here; formal len alone establishes no region [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument]",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.at=crust.provider.byte_source.unshared: no write to the region interferes during the invocation; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument]",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument]",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.c=crust.entry.W0 member write: the object formal c designates is writable at member cut during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout) [inherited via the direct call of g (target 5) at access-path level 0; instantiated key W0]",
+      "reason": "propagated"
+     },
+     {
+      "disposition": "propagated",
+      "premise": "g.c=crust.entry.C0 imported call: nconn_resumed, called with the object formal c designates, is a trusted imported contract, not verified: it preserves every tracked object, its lifetime, permission and loans, the access path's storage and the interface bindings, writes nothing the caller observes, and returns an unconstrained int, used only in a condition; a trusted premise, not established here [inherited via the direct call of g (target 5) at access-path level 0; instantiated key C0]",
+      "reason": "propagated"
+     }
+    ],
+    "provenance": "a direct call of the pinned definition (its identity bound by the nine checks); the callee's own verification is mechanically established in its unit",
+    "slot": null,
+    "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c",
+    "source_sha256": "6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29",
+    "status": "native_verified"
+   }
+  ],
+  "graph_sha256": "cedbe8048ce1eee535a00590f817546c9417addf243af634da8a06eb63b2f4a8",
+  "kernel_graph_sha256": "842adc3a217b6f07c6888cff65420970792514b2f240ba9526fba150f0077e23",
+  "trusted_premises": [
+   "f.at=crust.provider.byte_source.disjoint: the region does not overlap the receiver's record or its owned child in any of their lifetimes; a trusted caller premise declared in the contract, not established here",
+   "f.at=crust.provider.byte_source.initialized: the first len bytes of that region are initialized at entry; a trusted caller premise declared in the contract, not established here",
+   "f.at=crust.provider.byte_source.lifetime: the region stays valid throughout the invocation, including across any reallocation of the receiver's owned child; it depends on no allocation lifetime of the receiver; a trusted caller premise declared in the contract, not established here",
+   "f.at=crust.provider.byte_source.region: a readable region of at least len bytes (the value of formal len at entry); a trusted caller premise declared in the contract, not established here; formal len alone establishes no region",
+   "f.at=crust.provider.byte_source.unshared: no write to the region interferes during the invocation; a trusted caller premise declared in the contract, not established here",
+   "f.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type",
+   "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+   "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+   "pool_realloc=crust.allocator.resize: for the live base (formal 1) from the instance designated by formal 0, with its exact current extent (formal 2) and a positive request (formal 3): failure returns null and leaves the base allocated, unchanged and the caller's (R1); success ends the base's allocation, even at the same address (R2), and returns a fresh base from the same instance (R3) of at least the requested extent (R4); its first min(formal 2, formal 3) bytes hold the base's contents there (R5); published allocator obligations, assumed, not verified of any allocator",
+   "f.c=crust.entry.E1 record LimitBuf: R is a live allocation holding exactly one complete LimitBuf object; the record is the whole allocation, with captured extent 72 bytes (sizeof(LimitBuf)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+   "f.c=crust.entry.E2 receiver: c is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at c is that member of the live R of E1 (premised; offset 0 alone does not establish it); c and the downcast pointer designate one resource R with one owner",
+   "f.c=crust.entry.E3 loan (exclusive): the caller lends R and every child R owns for the call and keeps their ownership; the call may write R's members and its child within the admitted record operations; at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+   "f.c=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+   "f.c=crust.entry.E5 owned child: R->data is a live allocation C owned by R through that member, captured from I with captured extent K > 0",
+   "f.c=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+   "f.c=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+   "f.c=crust.entry.E8 scalars: R->len, R->cap, R->max_size are initialized at entry; each holds a value of type size_t, an entry symbol of its own, independent of every other unless a relation (E9) states otherwise; R->cap's entry symbol is the child's captured extent K of E6 (one symbol, by the extent relation; when the child is null it is only a size_t value); no other member is initialized by this premise",
+   "f.c=crust.entry.E9 relation: at entry, R->len <= R->cap; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+   "f.c=crust.entry.E9 relation: at entry, if R->max_size > 0 then R->len <= R->max_size; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+   "f.c=crust.entry.E10 initialized prefix: at entry, when C exists, the first R->len bytes of C are initialized (R->len's entry value); a trusted entry premise, not established here; at every normal return the same bound over the current values is an exit obligation, checked (see the guarantees)",
+   "f.c=crust.entry.E11 interface: R->base's function-pointer table carries the interface (slot destroy bound to provider 1, slot feed bound to provider 0); a trusted entry premise (the factory's established binding, carried by contract closure, or imported), not established here; it grants no ownership, loan or dispatch authority, which E3 and each call's admission state separately",
+   "f.c=crust.entry.E12 interface provenance: the interface of E11 is the one the factory reader_create exported for R's lifetime, imported as a premise; neither that export nor the binding of a slot to its provider is established here (see the bound providers)",
+   "f.c=crust.entry.P0 path root: formal c is non-null and designates a live, readable object of its declared type throughout the call; a trusted caller premise, not established here",
+   "f.c=crust.entry.P1 path step: the object the previous step designates has member req.reader, initialized and readable at entry and written by no one during the call (stable); its value designates a live, readable object of the member's declared pointee type; a trusted premise, not established here",
+   "f.c=crust.entry.P2 receiver: the last step's value is either null or the address of R's first member, R the record of E1; the null alternative premises nothing and establishes nothing: the actual null test selects it, and no dereference or dispatch is admitted on it",
+   "f.c=crust.entry.W0 member write: the object formal c designates is writable at member owed during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout)",
+   "f.c=crust.entry.W0 member write: the object formal c designates is writable at member cut during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout)",
+   "f.c=crust.entry.I1 receiver identity: every read of the path in the call reads the same storage with no intervening write to that storage in the function (checked in the source by both correspondence checkers) and, by the stability of P1-P1, yields the same value; structural equality of the expressions alone is not relied on",
+   "f.c=crust.entry.N1 non-interference: no other agent reads or writes R, its owned child or any object on the access path during the call; a trusted premise, separate from E3's permission and from T1",
+   "f.c=crust.entry.T1 temporal authority: R is not destroyed, and its interface not replaced, before the call returns; the lifecycle that installs and clears the receiver is premised, not established; a trusted premise, separate from E3 and N1",
+   "no external interference with tracked allocations",
+   "h.at=crust.provider.byte_source.disjoint: the region does not overlap the receiver's record or its owned child in any of their lifetimes; a trusted caller premise declared in the contract, not established here [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "h.at=crust.provider.byte_source.initialized: the first len bytes of that region are initialized at entry; a trusted caller premise declared in the contract, not established here [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "h.at=crust.provider.byte_source.lifetime: the region stays valid throughout the invocation, including across any reallocation of the receiver's owned child; it depends on no allocation lifetime of the receiver; a trusted caller premise declared in the contract, not established here [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "h.at=crust.provider.byte_source.region: a readable region of at least len bytes (the value of formal len at entry); a trusted caller premise declared in the contract, not established here; formal len alone establishes no region [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "h.at=crust.provider.byte_source.unshared: no write to the region interferes during the invocation; a trusted caller premise declared in the contract, not established here [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "h.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "h.c=crust.entry.W0 member write: the object formal c designates is writable at member owed during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout) [inherited via the direct call of h (target 6) at access-path level 0; instantiated key W0]",
+   "h.c=crust.entry.W0 member write: the object formal c designates is writable at member cut during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout) [inherited via the direct call of h (target 6) at access-path level 0; instantiated key W0]",
+   "g.at=crust.provider.byte_source.disjoint: the region does not overlap the receiver's record or its owned child in any of their lifetimes; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument] [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "g.at=crust.provider.byte_source.initialized: the first len bytes of that region are initialized at entry; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument] [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "g.at=crust.provider.byte_source.lifetime: the region stays valid throughout the invocation, including across any reallocation of the receiver's owned child; it depends on no allocation lifetime of the receiver; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument] [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "g.at=crust.provider.byte_source.region: a readable region of at least len bytes (the value of formal len at entry); a trusted caller premise declared in the contract, not established here; formal len alone establishes no region [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument] [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "g.at=crust.provider.byte_source.unshared: no write to the region interferes during the invocation; a trusted caller premise declared in the contract, not established here [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument] [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "g.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type [inherited via the direct call of g (target 5) at access-path level 0; a callee input premise, for the call's argument] [inherited via the direct call of h (target 6) at access-path level 0; a callee input premise, for the call's argument]",
+   "g.c=crust.entry.W0 member write: the object formal c designates is writable at member cut during the call, and that member's bytes lie outside R, R's owned child and every other object the path reaches; a trusted caller premise, not established here (only the bytes' disjointness from req.reader in the same object is checked, from the configured layout) [inherited via the direct call of g (target 5) at access-path level 0; instantiated key W0] [inherited via the direct call of h (target 6) at access-path level 0; instantiated key W0]",
+   "g.c=crust.entry.C0 imported call: nconn_resumed, called with the object formal c designates, is a trusted imported contract, not verified: it preserves every tracked object, its lifetime, permission and loans, the access path's storage and the interface bindings, writes nothing the caller observes, and returns an unconstrained int, used only in a condition; a trusted premise, not established here [inherited via the direct call of g (target 5) at access-path level 0; instantiated key C0] [inherited via the direct call of h (target 6) at access-path level 0; instantiated key C0]"
+  ]
+ },
+ "records": {
+  "controls": [
+   {
+    "check": "control, identity: a pin for another function: unsupported",
+    "detail": "native unsupported 'Clang rejected production TU: error: CR851: contract declaration binding failed for f\\n'; reference unsupported 'Clang rejected production TU: error: CR851: contract declaration binding failed for f\\n1 error generated.\\n'",
+    "native": "Clang rejected production TU: error: CR851: contract declaration binding failed for f\n",
+    "ok": true,
+    "reference": "Clang rejected production TU: error: CR851: contract declaration binding failed for f\n1 error generated.\n"
+   },
+   {
+    "check": "control, identity: a unit substitution (h's pin, nested_variant.c's h): unsupported",
+    "detail": "native unsupported 'cross-TU binding of provider 6: its unit is the pinned one (content sha256 6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29)'; reference unsupported 'cross-TU binding of provider 6: its unit is the pinned one (content sha256 6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29)'",
+    "native": "cross-TU binding of provider 6: its unit is the pinned one (content sha256 6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29)",
+    "ok": true,
+    "reference": "cross-TU binding of provider 6: its unit is the pinned one (content sha256 6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29)"
+   },
+   {
+    "check": "control, identity: a graph substitution: unsupported",
+    "detail": "native unsupported 'cross-TU binding of provider 6: its verified graph is the pinned qualified one (sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)'; reference unsupported 'cross-TU binding of provider 6: its verified graph is the pinned qualified one (sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)'",
+    "native": "cross-TU binding of provider 6: its verified graph is the pinned qualified one (sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)",
+    "ok": true,
+    "reference": "cross-TU binding of provider 6: its verified graph is the pinned qualified one (sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)"
+   },
+   {
+    "check": "control, identity: an effective-contract substitution: unsupported",
+    "detail": "native unsupported 'cross-TU binding of provider 6: its effective contract is the pinned one (unit-scoped rows, sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fc'; reference unsupported 'cross-TU binding of provider 6: its effective contract is the pinned one (unit-scoped rows, sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fc'",
+    "native": "cross-TU binding of provider 6: its effective contract is the pinned one (unit-scoped rows, sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)",
+    "ok": true,
+    "reference": "cross-TU binding of provider 6: its effective contract is the pinned one (unit-scoped rows, sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)"
+   },
+   {
+    "check": "control, identity: a nested provider's pin substituted (g's, in h's row): unsupported",
+    "detail": "native unsupported 'dispatch provider 6 is not verified in its own translation unit: unsupported cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha'; reference unsupported 'dispatch provider 6 is not verified in its own translation unit: unsupported cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha'",
+    "native": "dispatch provider 6 is not verified in its own translation unit: unsupported cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)",
+    "ok": true,
+    "reference": "dispatch provider 6 is not verified in its own translation unit: unsupported cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha256 d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa)"
+   },
+   {
+    "check": "control, identity: a call of a function with no pin (f's calls absent): unsupported",
+    "detail": "native unsupported 'unsupported borrowed-receiver entry contract'; reference unsupported 'unsupported borrowed-receiver entry contract'",
+    "native": "unsupported borrowed-receiver entry contract",
+    "ok": true,
+    "reference": "unsupported borrowed-receiver entry contract"
+   },
+   {
+    "check": "control, dependencies: direct recursion (h pins itself, id 6): refused at contract binding (a function's calls may not name it): unsupported",
+    "detail": "native unsupported 'Clang rejected production TU: error: CR851: contract declaration binding failed for f\\n'; reference unsupported 'Clang rejected production TU: error: CR851: contract declaration binding failed for f\\n1 error generated.\\n'",
+    "native": "Clang rejected production TU: error: CR851: contract declaration binding failed for f\n",
+    "ok": true,
+    "reference": "Clang rejected production TU: error: CR851: contract declaration binding failed for f\n1 error generated.\n"
+   },
+   {
+    "check": "control, dependencies: mutual recursion (g pins f): unsupported",
+    "detail": "native unsupported 'dependency cycle: f is its own dependency (by definition identity)'; reference unsupported 'dependency cycle: f is its own dependency (by definition identity)'",
+    "native": "dependency cycle: f is its own dependency (by definition identity)",
+    "ok": true,
+    "reference": "dependency cycle: f is its own dependency (by definition identity)"
+   },
+   {
+    "check": "control, dependencies: cycle evasion, h re-pinned under another effective contract (id 7): unsupported",
+    "detail": "native unsupported 'dependency cycle: h is its own dependency (by definition identity)'; reference unsupported 'dependency cycle: h is its own dependency (by definition identity)'",
+    "native": "dependency cycle: h is its own dependency (by definition identity)",
+    "ok": true,
+    "reference": "dependency cycle: h is its own dependency (by definition identity)"
+   },
+   {
+    "check": "control, dependencies: cycle evasion, h re-pinned under another verified-graph pin (id 7): unsupported",
+    "detail": "native unsupported 'dependency cycle: h is its own dependency (by definition identity)'; reference unsupported 'dependency cycle: h is its own dependency (by definition identity)'",
+    "native": "dependency cycle: h is its own dependency (by definition identity)",
+    "ok": true,
+    "reference": "dependency cycle: h is its own dependency (by definition identity)"
+   },
+   {
+    "check": "control, dependencies: cycle evasion, h's unit supplied again at another path (id 7): unsupported",
+    "detail": "native unsupported 'dependency cycle: h is its own dependency (by definition identity)'; reference unsupported 'dependency cycle: h is its own dependency (by definition identity)'",
+    "native": "dependency cycle: h is its own dependency (by definition identity)",
+    "ok": true,
+    "reference": "dependency cycle: h is its own dependency (by definition identity)"
+   },
+   {
+    "check": "control, dependencies: depth 4 (feed_impl, at depth 3, pins one more provider): unsupported",
+    "detail": "native unsupported 'dependency limit: depth 3 and 16 embedded graphs (no dependency verified)'; reference unsupported 'dependency limit: depth 3 and 16 embedded graphs (no dependency verified)'",
+    "native": "dependency limit: depth 3 and 16 embedded graphs (no dependency verified)",
+    "ok": true,
+    "reference": "dependency limit: depth 3 and 16 embedded graphs (no dependency verified)"
+   },
+   {
+    "check": "control, dependencies: 17 embedded graphs by repetition (feed_impl reached through 15 of g's pins: 1 + 1 + 15), refused before any verification: unsupported",
+    "detail": "native unsupported 'dependency limit: depth 3 and 16 embedded graphs (no dependency verified)'; reference unsupported 'dependency limit: depth 3 and 16 embedded graphs (no dependency verified)'",
+    "native": "dependency limit: depth 3 and 16 embedded graphs (no dependency verified)",
+    "ok": true,
+    "reference": "dependency limit: depth 3 and 16 embedded graphs (no dependency verified)"
+   },
+   {
+    "check": "control, dependencies: the same structure at 16 occurrences passes the limit and proceeds to verification (where g's synthetic extra slots are refused): unsupported",
+    "detail": "native unsupported 'dispatch provider 6 is not verified in its own translation unit: unsupported dispatch provider 5 is not verified in its own translation unit: unsupported Clang '; reference unsupported 'dispatch provider 6 is not verified in its own translation unit: unsupported dispatch provider 5 is not verified in its own translation unit: unsupported Clang '",
+    "native": "dispatch provider 6 is not verified in its own translation unit: unsupported dispatch provider 5 is not verified in its own translation unit: unsupported Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:7:12: error: CR851: interface clause names a non-slot on g\n    7 | static int g(NConn *c, const char *at, size_t len)\n      |            ^\nerror: CR851: contract declaration binding failed for g\n",
+    "ok": true,
+    "reference": "dispatch provider 6 is not verified in its own translation unit: unsupported dispatch provider 5 is not verified in its own translation unit: unsupported Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:7:12: error: CR851: interface clause names a non-slot on g\n    7 | static int g(NConn *c, const char *at, size_t len)\n      |            ^\nerror: CR851: contract declaration binding failed for g\n2 errors generated.\n"
+   },
+   {
+    "check": "control, dependencies: an id naming two functions (h at 5, g at 5): unsupported",
+    "detail": "native unsupported 'dependency id 5 names two functions'; reference unsupported 'dependency id 5 names two functions'",
+    "native": "dependency id 5 names two functions",
+    "ok": true,
+    "reference": "dependency id 5 names two functions"
+   },
+   {
+    "check": "control, dependencies: a dependency's unit not supplied: unsupported",
+    "detail": "native unsupported 'no translation unit supplied for dispatch provider 5'; reference unsupported 'no translation unit supplied for dispatch provider 5'",
+    "native": "no translation unit supplied for dispatch provider 5",
+    "ok": true,
+    "reference": "no translation unit supplied for dispatch provider 5"
+   },
+   {
+    "check": "control, paths: the call's argument at another level (the receiver's): unsupported",
+    "detail": "native unsupported 'Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:31:5: error: CR851'; reference unsupported 'Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:31:5: error: CR851'",
+    "native": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:31:5: error: CR851: unsupported direct call: the first argument must be the access path's value at the declared level\n   31 | int f(NConn *c, const char *at, size_t len)\n      |     ^\n",
+    "ok": true,
+    "reference": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:31:5: error: CR851: unsupported direct call: the first argument must be the access path's value at the declared level\n   31 | int f(NConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n"
+   },
+   {
+    "check": "control, paths: the callee's path differs (h's member req.reader within another member): unsupported",
+    "detail": "native unsupported 'dispatch provider 6 is not verified in its own translation unit: unsupported Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/'; reference unsupported 'dispatch provider 6 is not verified in its own translation unit: unsupported Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/'",
+    "native": "dispatch provider 6 is not verified in its own translation unit: unsupported Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:21:12: error: CR851: access path member differs from its declaration on h\n   21 | static int h(NConn *c, const char *at, size_t len)\n      |            ^\nerror: CR851: contract declaration binding failed for h\n",
+    "ok": true,
+    "reference": "dispatch provider 6 is not verified in its own translation unit: unsupported Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested.c:21:12: error: CR851: access path member differs from its declaration on h\n   21 | static int h(NConn *c, const char *at, size_t len)\n      |            ^\nerror: CR851: contract declaration binding failed for h\n2 errors generated.\n"
+   },
+   {
+    "check": "control, permission: an exclusive callee under a shared caller: rejected",
+    "detail": "native rejected 'CR008 34 dispatch not admitted (4) (possible IR block path 0 1)'; reference rejected 'CR008 34 dispatch not admitted (4) (possible IR block path 0 1)\\n'",
+    "native": "CR008 34 dispatch not admitted (4) (possible IR block path 0 1)",
+    "ok": true,
+    "reference": "CR008 34 dispatch not admitted (4) (possible IR block path 0 1)\n"
+   },
+   {
+    "check": "control, premises: a callee W not declared by the caller (f without cut): unsupported",
+    "detail": "native unsupported 'cross-TU binding of provider 6: every member write of the callee is declared by the caller at the composed level'; reference unsupported 'cross-TU binding of provider 6: every member write of the callee is declared by the caller at the composed level'",
+    "native": "cross-TU binding of provider 6: every member write of the callee is declared by the caller at the composed level",
+    "ok": true,
+    "reference": "cross-TU binding of provider 6: every member write of the callee is declared by the caller at the composed level"
+   },
+   {
+    "check": "control, premises: a callee W declared with another footprint (cut at level 1): unsupported",
+    "detail": "native unsupported 'unsupported borrowed-receiver entry contract'; reference unsupported 'unsupported borrowed-receiver entry contract'",
+    "native": "unsupported borrowed-receiver entry contract",
+    "ok": true,
+    "reference": "unsupported borrowed-receiver entry contract"
+   },
+   {
+    "check": "control, premises: a callee C dropped (g's import undeclared): unsupported",
+    "detail": "native unsupported 'unsupported borrowed-receiver entry contract'; reference unsupported 'unsupported borrowed-receiver entry contract'",
+    "native": "unsupported borrowed-receiver entry contract",
+    "ok": true,
+    "reference": "unsupported borrowed-receiver entry contract"
+   },
+   {
+    "check": "control, paths: the call's argument through an alias: unsupported",
+    "detail": "native unsupported 'Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/argum'; reference unsupported 'Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/argum'",
+    "native": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/argument_alias.c:31:5: error: CR851: expected allocation of a complete ordinary integer record\n   31 | int f(NConn *c, const char *at, size_t len)\n      |     ^\n",
+    "ok": true,
+    "reference": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/argument_alias.c:31:5: error: CR851: expected allocation of a complete ordinary integer record\n   31 | int f(NConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n"
+   },
+   {
+    "check": "control, paths: the callee premised non-null, the call outside the caller's null test: rejected",
+    "detail": "native rejected 'CR008 34 dispatch not admitted (3) (possible IR block path 0 1)'; reference rejected 'CR008 34 dispatch not admitted (3) (possible IR block path 0 1)\\n'",
+    "native": "CR008 34 dispatch not admitted (3) (possible IR block path 0 1)",
+    "ok": true,
+    "reference": "CR008 34 dispatch not admitted (3) (possible IR block path 0 1)\n"
+   },
+   {
+    "check": "control, identity: a same-signature unpinned function called: unsupported",
+    "detail": "native unsupported 'Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/unpin'; reference unsupported 'Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/unpin'",
+    "native": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/unpinned_function.c:31:5: error: CR851: provider formal at outside its admitted use (line 34) on f\n   31 | int f(NConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for f\n",
+    "ok": true,
+    "reference": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/dispatch_source/fixtures/nested_correspondence/unpinned_function.c:31:5: error: CR851: provider formal at outside its admitted use (line 34) on f\n   31 | int f(NConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for f\n2 errors generated.\n"
+   }
+  ],
+  "correspondence": [
+   {
+    "check": "the six f variants are present and keep every line number",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, f against its own graph: accepted (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, h against its own graph: accepted (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, g against its own graph: accepted (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, f's variant argument_alias: \"unsupported direct call: the first argument must be the access path's value at the declared level\" (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, f's variant call_removed: 'unsupported scalar condition operands' (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, f's variant extra_call: 'source and CFG execution sites differ' (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, f's variant moved_branch: 'graph call tests differ from source' (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, f's variant test_changed: 'call target, result test or site differs' (traces identical: True)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "correspondence, f's variant unpinned_function: 'access path used other than by its admitted reads' (traces identical: True)",
+    "detail": "",
+    "ok": true
+   }
+  ],
+  "genuineness": [
+   {
+    "check": "g: native_verified and verified_with_trust (Lean accepted)",
+    "detail": "None None",
+    "ok": true
+   },
+   {
+    "check": "g: both routes, the same graph, kernel graph, binding, premises and dependency tree",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "h: native_verified and verified_with_trust (Lean accepted)",
+    "detail": "None None",
+    "ok": true
+   },
+   {
+    "check": "h: both routes, the same graph, kernel graph, binding, premises and dependency tree",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "f: native_verified and verified_with_trust (Lean accepted)",
+    "detail": "None None",
+    "ok": true
+   },
+   {
+    "check": "f: both routes, the same graph, kernel graph, binding, premises and dependency tree",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "g': native_verified and verified_with_trust (Lean accepted)",
+    "detail": "None None",
+    "ok": true
+   },
+   {
+    "check": "g': both routes, the same graph, kernel graph, binding, premises and dependency tree",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "h': native_verified and verified_with_trust (Lean accepted)",
+    "detail": "None None",
+    "ok": true
+   },
+   {
+    "check": "h': both routes, the same graph, kernel graph, binding, premises and dependency tree",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "f': native_verified and verified_with_trust (Lean accepted)",
+    "detail": "None None",
+    "ok": true
+   },
+   {
+    "check": "f': both routes, the same graph, kernel graph, binding, premises and dependency tree",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "1. h and g verified as their own functions; each pinned by its caller with its receipt's unit, graph and effective-contract digests",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "2. f's lowered graph: one `call` of h (id 6), no dispatch and no other call",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "2. f's kernel graph embeds exactly h's verified kernel graph, as a direct target",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "2. h's graph: one `call` of g (id 5), no dispatch; it embeds exactly g's verified kernel graph",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "2. g's graph: one `dispatch` to feed_impl (id 0), no call; it embeds feed_impl's verified graph",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "3. the summary of g: native and Lean identical (4 classes)",
+    "detail": "['{\"summary\":\"accepted\"}', '{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}', '{\"value\":\"0\",\"child\":\"replace\",\"entry\":\"live\",\"unchanged\":[4]}', '{\"value\":\"1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}'] | ['{\"summary\":\"accepted\"}', '{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}', '{\"value\":\"0\",\"child\":\"replace\",\"entry\":\"live\",\"unchanged\":[4]}', '{\"value\":\"1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}']",
+    "ok": true
+   },
+   {
+    "check": "3. the summary of g': native and Lean identical (2 classes)",
+    "detail": "['{\"summary\":\"accepted\"}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}', '{\"value\":\"1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}'] | ['{\"summary\":\"accepted\"}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}', '{\"value\":\"1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}']",
+    "ok": true
+   },
+   {
+    "check": "3. the summary of h: native and Lean identical (3 classes)",
+    "detail": "['{\"summary\":\"accepted\"}', '{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}', '{\"value\":\"0\",\"child\":\"replace\",\"entry\":\"live\",\"unchanged\":[4]}'] | ['{\"summary\":\"accepted\"}', '{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}', '{\"value\":\"0\",\"child\":\"replace\",\"entry\":\"live\",\"unchanged\":[4]}']",
+    "ok": true
+   },
+   {
+    "check": "3. the summary of h': native and Lean identical (1 classes)",
+    "detail": "['{\"summary\":\"accepted\"}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}'] | ['{\"summary\":\"accepted\"}', '{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}']",
+    "ok": true
+   },
+   {
+    "check": "3. g' changes the classes at g (replaced-child classes: g 1, g' 0) and through h's call site at h (h 1, h' 0)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "3. and at f: f's return states native = Lean (6), f''s native = Lean (2); the child is replaced in 2 of f's and 0 of f''s",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "3. g''s unit under g's pin refuses at h's binding (both routes)",
+    "detail": "cross-TU binding of provider 5: its unit is the pinned one (content sha256 6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29) | cross-TU binding of provider 5: its unit is the pinned one (content sha256 6b2e806524e2524f80fe2dd99fdd8fbb71397098542f64f53b99c5e42476ea29)",
+    "ok": true
+   },
+   {
+    "check": "3. g' under its own pin re-qualifies h (h' verified) and changes f's receipt",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "the non-vacuity fixtures are f's and f''s kernel graphs, byte for byte",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "4. f's receipt lists the dependency tree f (0), h (1), g (2), feed_impl (3), each with its pins and definition identity",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "5. W cut from g via h, W owed from h, C nconn_resumed from g via h: each in f's premises with its provenance",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "5. the callee input premises (h's and g's byte source and size) propagated with provenance",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "5. every premise of h's receipt is accounted for once (discharged with its reason, or propagated), and no propagated row is rendered as established",
+    "detail": "",
+    "ok": true
+   }
+  ],
+  "identity": [
+   {
+    "check": "g verified under three configurations: one unit digest, three different verified graphs",
+    "detail": "{'a': None, 'b': None, 'd': None}",
+    "ok": true
+   },
+   {
+    "check": "identity, g pinned under identity/a, the run configured with identity/b: unsupported",
+    "detail": "native unsupported 'cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha256 82907ea83d33dc9c9df0130661f8847b0c76b4ddad01099aae6b018c9ae2d191)'; reference unsupported 'cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha256 82907ea83d33dc9c9df0130661f8847b0c76b4ddad01099aae6b018c9ae2d191)'",
+    "ok": true
+   },
+   {
+    "check": "identity, g pinned under identity/a, the run configured with -DG_PAUSED_RESULT=3: unsupported",
+    "detail": "native unsupported 'cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha256 82907ea83d33dc9c9df0130661f8847b0c76b4ddad01099aae6b018c9ae2d191)'; reference unsupported 'cross-TU binding of provider 5: its verified graph is the pinned qualified one (sha256 82907ea83d33dc9c9df0130661f8847b0c76b4ddad01099aae6b018c9ae2d191)'",
+    "ok": true
+   },
+   {
+    "check": "identity, the control: pinned and run under identity/b: native_verified",
+    "detail": "native native_verified ''; reference verified_with_trust ''",
+    "ok": true
+   },
+   {
+    "check": "identity, the control: pinned and run under -DG_PAUSED_RESULT=3: native_verified",
+    "detail": "native native_verified ''; reference verified_with_trust ''",
+    "ok": true
+   }
+  ],
+  "kernel_text": [
+   {
+    "check": "kernel text, f's kernel graph, unmutated: native accepted, Lean accepted",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "kernel text, g's block removed from h's: native unsupported, Lean unsupported",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "kernel text, h's block duplicated: native unsupported, Lean unsupported",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "kernel text, `direct` dropped from h's header: native rejected, Lean rejected",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "kernel text, depth 4 (a block embedded in feed_impl's): native unsupported, Lean unsupported",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "kernel text, 17 embedded graphs (h's block repeated under ids 7-10, g's under 12): native unsupported, Lean unsupported",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "kernel text, 1 KiB of trailing blank lines (outside the canonical input language: refused by both): native unsupported, Lean unsupported",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "kernel text, over 4 MiB of text (the same padding; outside the canonical input language): native unsupported, Lean unsupported",
+    "detail": "",
+    "ok": true
+   }
+  ],
+  "premises": [
+   {
+    "check": "audit: f's premise accounting, from its receipt and h's",
+    "detail": "[]",
+    "ok": true
+   },
+   {
+    "check": "audit: h's premise accounting, from its receipt and g's",
+    "detail": "[]",
+    "ok": true
+   },
+   {
+    "check": "audit control, a propagated premise dropped from f's premises: refused (callee 6: h.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "audit control, an inherited premise turned into a discharged one: refused (callee 6: h.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "audit control, an intermediate provenance hop (via g) removed: refused (callee 6: g.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "audit control, an inherited premise of no callee premise added: refused (an inherited premise from no callee premise: [inherited via the direct call of h (target 6)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "audit control, an unknown premise class injected into h's receipt (the record accepting it): refused (callee 6: a premise of no known class was accepted: h.c=crust.entry.X1 extension: a future)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "audit control, h's receipt substituted by h''s (another verified unit's summary): refused (callee 6: the receipt is not the embedded, pinned one)",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "an unknown premise class: both routes' classifications refuse it, identically ('an unaccounted-for premise of direct callee h: X1')",
+    "detail": "",
+    "ok": true
+   },
+   {
+    "check": "the control: h's own premises, both classifications identical to f's recorded accounting",
+    "detail": "",
+    "ok": true
+   }
+  ]
+ },
+ "summaries": {
+  "g": [
+   "{\"summary\":\"accepted\"}",
+   "{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}",
+   "{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}",
+   "{\"value\":\"0\",\"child\":\"replace\",\"entry\":\"live\",\"unchanged\":[4]}",
+   "{\"value\":\"1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}"
+  ],
+  "g'": [
+   "{\"summary\":\"accepted\"}",
+   "{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}",
+   "{\"value\":\"1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}"
+  ],
+  "h": [
+   "{\"summary\":\"accepted\"}",
+   "{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}",
+   "{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}",
+   "{\"value\":\"0\",\"child\":\"replace\",\"entry\":\"live\",\"unchanged\":[4]}"
+  ],
+  "h'": [
+   "{\"summary\":\"accepted\"}",
+   "{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}"
+  ]
+ }
+}

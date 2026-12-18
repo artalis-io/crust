@@ -1,0 +1,889 @@
+--- src/contracts/lean_reference.py	1970-01-01 01:00:00.000000000 +0100
++++ src/contracts/lean_reference.py	2026-12-17 18:29:19.764747591 +0100
+@@ -0,0 +1,331 @@
++"""The compiled Lean reference: the identical Lean model executed as native code.
++
++The reference model (formal/lean/ResourceCFG.lean and its imports) is the same Lean program whether it is
++interpreted (`lean --run`) or compiled. Compilation changes how it executes, not what it computes:
++- no definition, admission condition, algorithm, theorem or axiom changes;
++- the native C++ kernel is not involved.
++
++The compiled executable is built from the exact sources recorded in a pinned `lean_model` entry
++(`lean_model.Model`), in four steps:
++
++1. code generation: `lean -c <Module>.c <Module>.lean` for every module of the entry, dependencies first, with the
++   entry's own compiled modules on the search path;
++2. compilation: the toolchain's C driver, `leanc -c` with fixed flags (`COMPILE_FLAGS`);
++3. linking:
++   - Linux: the toolchain's own driver, `leanc`;
++   - macOS: the platform linker (Apple ld64, through `xcrun clang++`) against the toolchain's static runtime
++     libraries. The Lean 4.19.0 toolchain's bundled linker (ld64.lld) emits a `__DATA_CONST` segment without the
++     `SG_READ_ONLY` flag, and dyld on macOS 26 refuses to load such an executable. Apple's ld64 is the supported
++     linker of the platform;
++4. identity: a canonical document binding every input and output, the executable's digest included. Its SHA-256 is
++   the reference's identity.
++
++The identity document binds:
++- the reference format;
++- the model entry's key and artifact digests (which bind the Lean toolchain and every module source);
++- the code-generation command;
++- every generated C file's digest;
++- the C driver's identity and flags;
++- the linker driver's and the linker's identities and flags;
++- each runtime library's digest;
++- the target triple and operating system;
++- the executable's digest.
++
++A reference is used only if all of these hold:
++- its document's model key and artifact digests are the pinned model's;
++- the executable's actual digest is the recorded one;
++- for a release-pinned reference, the document's digest is the pinned one.
++
++Anything else is refused as stale or mismatched. Built executables are stored by identity under
++CRUST_LEAN_REFERENCE_CACHE (default ~/.cache/crust/lean-references), private (0700). An executable is never taken
++from a path whose identity has not been verified at use.
++
++Execution mode (CRUST_LEAN_REFERENCE_MODE): `compiled` (the default for routine reference replay) or `interpreted`
++(`lean --run`, the original mode, always available). A release run builds one reference before the command and
++pins it (CRUST_LEAN_REFERENCE_DIR, CRUST_LEAN_REFERENCE_PIN); see lean_model.release.
++
++Reproducibility. The build inputs are fixed and recorded. Whether two builds produce byte-identical executables is
++a separate, measured property: see docs/lean-reference.md.
++"""
++import hashlib
++import json
++import os
++import platform
++import shutil
++import subprocess
++import tempfile
++import time
++from pathlib import Path
++
++FORMAT = "crust-lean-reference/1"
++COMPILE_FLAGS = ["-O3", "-DNDEBUG"]
++# The libraries `leanc --print-ldflags` names for an executable, in its order.
++RUNTIME_LIBRARIES = ["leancpp", "Init", "Std", "Lean", "leanrt", "Lake", "gmp", "uv"]
++ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
++
++
++class ReferenceIdentityError(RuntimeError):
++    """The compiled reference cannot be built, or a reference fails its identity checks."""
++
++
++def _sha(path):
++    h = hashlib.sha256()
++    with open(path, "rb") as f:
++        for block in iter(lambda: f.read(1 << 20), b""):
++            h.update(block)
++    return h.hexdigest()
++
++
++def _canonical(value):
++    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
++
++
++def _out(cmd, env=None):
++    return subprocess.run(cmd, capture_output=True, text=True, env=env or ENV, timeout=120).stdout.strip()
++
++
++def mode():
++    m = os.environ.get("CRUST_LEAN_REFERENCE_MODE", "compiled")
++    if m not in ("compiled", "interpreted"):
++        raise ReferenceIdentityError("CRUST_LEAN_REFERENCE_MODE must be 'compiled' or 'interpreted'")
++    return m
++
++
++def _toolchain(lean):
++    prefix = Path(lean).resolve().parent.parent
++    leanc = prefix / "bin/leanc"
++    if not leanc.is_file():
++        raise ReferenceIdentityError("the Lean toolchain has no leanc")
++    return prefix, leanc
++
++
++def _platform_compile_flags():
++    """macOS: an explicit deployment target, the SDK's (the toolchain driver otherwise stamps 99.0)."""
++    if platform.system() == "Darwin":
++        return [f"-mmacosx-version-min={_out(['xcrun', '--show-sdk-version'])}"]
++    return []
++
++
++def _linker(prefix):
++    """The link step's tools and flags, by platform."""
++    system = platform.system()
++    libs = [f"-l{n}" for n in RUNTIME_LIBRARIES]
++    if system == "Darwin":
++        driver = Path(_out(["xcrun", "-f", "clang++"]))
++        ld = Path(_out(["xcrun", "-f", "ld"]))
++        flags = ["-isysroot", _out(["xcrun", "--show-sdk-path"]), *_platform_compile_flags(),
++                 "-L", str(prefix / "lib/lean"), "-L", str(prefix / "lib"), *libs]
++        identity = {"driver": str(driver), "driver_version": _out([str(driver), "--version"]).splitlines()[0],
++                    "driver_sha256": _sha(driver), "linker": str(ld),
++                    "linker_version": subprocess.run([str(ld), "-v"], capture_output=True, text=True,
++                                                     env=ENV).stderr.strip().splitlines()[0],
++                    "linker_sha256": _sha(ld), "sdk": _out(["xcrun", "--show-sdk-version"]),
++                    "reason": "Apple ld64: the Lean 4.19.0 toolchain's ld64.lld output is refused by dyld on macOS 26 "
++                              "(__DATA_CONST without SG_READ_ONLY)"}
++        return [str(driver)], flags, identity
++    if system == "Linux":
++        leanc = prefix / "bin/leanc"
++        identity = {"driver": "leanc (toolchain)", "driver_sha256": _sha(leanc),
++                    "driver_ldflags": _out([str(leanc), "--print-ldflags"])}
++        return [str(leanc)], [], identity
++    raise ReferenceIdentityError("no supported link configuration for " + system)
++
++
++def _model_inputs(model):
++    inputs = model.provenance["inputs"]
++    return {"key": model.key, "artifacts": dict(model.digests),
++            "modules": [{"name": m["name"], "source_sha256": m["source_sha256"]} for m in inputs["modules"]],
++            "toolchain": {k: inputs["toolchain"][k] for k in ("version", "lean_sha256", "library_sha256")}}
++
++
++def build(lean, model, out, formal=None):
++    """Build the compiled reference of `model` into the empty directory `out`; returns its identity document."""
++    prefix, leanc = _toolchain(lean)
++    if formal is None:
++        formal = Path(__file__).resolve().parents[2] / "formal/lean"
++    out = Path(out)
++    work = out / "build"
++    work.mkdir(parents=True)
++    modules = [m["name"] for m in model.provenance["inputs"]["modules"]]
++    timings = {}
++    start = time.monotonic()
++    generated = {}
++    for name in modules:
++        # A shared cache entry carries its exact sources; a private clone (a check's or a release's scratch copy)
++        # carries only the compiled artifacts, so its sources come from the model source directory. Either way the
++        # source used must have the digest the model records.
++        source = Path(model.path) / "sources" / f"{name}.lean"
++        if not source.is_file():
++            source = Path(formal) / f"{name}.lean"
++        shutil.copyfile(source, work / f"{name}.lean")
++        if _sha(work / f"{name}.lean") != model.source_sha256(name):
++            raise ReferenceIdentityError(f"the model entry's source of {name} is not the recorded one")
++        run = subprocess.run([str(lean), "-c", f"{name}.c", f"{name}.lean"], cwd=work, capture_output=True, text=True,
++                             env=dict(ENV, LEAN_PATH=str(model.path)), timeout=7200)
++        if run.returncode != 0:
++            raise ReferenceIdentityError(f"code generation failed for {name}: {run.stderr[-500:]}")
++        generated[name] = _sha(work / f"{name}.c")
++    timings["codegen_seconds"] = round(time.monotonic() - start, 1)
++    start = time.monotonic()
++    objects = []
++    for name in modules:
++        run = subprocess.run([str(leanc), "-c", *COMPILE_FLAGS, *_platform_compile_flags(), f"{name}.c", "-o",
++                              f"{name}.o"], cwd=work,
++                             capture_output=True, text=True, env=ENV, timeout=7200)
++        if run.returncode != 0:
++            raise ReferenceIdentityError(f"compilation failed for {name}: {run.stderr[-500:]}")
++        objects.append(f"{name}.o")
++    timings["compile_seconds"] = round(time.monotonic() - start, 1)
++    start = time.monotonic()
++    driver, flags, link_identity = _linker(prefix)
++    executable = out / "reference"
++    run = subprocess.run([*driver, *objects, *flags, "-o", str(executable)], cwd=work, capture_output=True,
++                         text=True, env=ENV, timeout=3600)
++    if run.returncode != 0:
++        raise ReferenceIdentityError(f"link failed: {run.stderr[-500:]}")
++    timings["link_seconds"] = round(time.monotonic() - start, 1)
++    libraries = {}
++    for n in RUNTIME_LIBRARIES:
++        found = [p for d in ("lib/lean", "lib") for p in [prefix / d / f"lib{n}.a"] if p.is_file()]
++        libraries[n] = _sha(found[0]) if found else None
++    document = {
++        "format": FORMAT,
++        "model": _model_inputs(model),
++        "codegen": {"command": "lean -c <Module>.c <Module>.lean (LEAN_PATH = the model entry)",
++                    "lean_sha256": _sha(lean), "generated_c_sha256": generated},
++        "compile": {"driver": "leanc -c (toolchain)", "driver_sha256": _sha(leanc),
++                    "flags": COMPILE_FLAGS + _platform_compile_flags(),
++                    "cflags": _out([str(leanc), "--print-cflags"]).replace(str(prefix), "<toolchain>")},
++        "link": {**{k: (v.replace(str(prefix), "<toolchain>") if isinstance(v, str) else v)
++                    for k, v in link_identity.items()},
++                 "flags": [f.replace(str(prefix), "<toolchain>") for f in flags],
++                 "runtime_libraries_sha256": libraries},
++        "target": {"system": platform.system(), "machine": platform.machine(),
++                   "triple": _out([str(leanc), "-dumpmachine"]) or None,
++                   "os_release": platform.release()},
++        "executable_sha256": _sha(executable),
++    }
++    shutil.rmtree(work)
++    (out / "identity.json").write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
++    (out / "build-times.json").write_text(json.dumps(timings, indent=2, sort_keys=True) + "\n")
++    return document
++
++
++class Reference:
++    def __init__(self, directory, document):
++        self.directory, self.document = Path(directory), document
++        self.executable = self.directory / "reference"
++        self.digest = hashlib.sha256(_canonical(document)).hexdigest()
++
++    def receipt(self):
++        """Additive provenance for receipts: how the reference model executed."""
++        d = self.document
++        return {"mode": "compiled", "format": d["format"], "identity_sha256": self.digest,
++                "model_key": d["model"]["key"], "executable_sha256": d["executable_sha256"],
++                "target": d["target"], "link": {k: d["link"].get(k) for k in ("driver_version", "linker_version")}}
++
++
++def verify(directory, model, pin=None):
++    """The reference in `directory`, if it is the compiled form of `model`; refuses stale or mismatched references."""
++    directory = Path(directory)
++    try:
++        document = json.loads((directory / "identity.json").read_text())
++    except (OSError, ValueError) as error:
++        raise ReferenceIdentityError(f"no readable reference identity: {error}")
++    reference = Reference(directory, document)
++    if document.get("format") != FORMAT:
++        raise ReferenceIdentityError("reference format differs")
++    if document["model"]["key"] != model.key or document["model"]["artifacts"] != dict(model.digests):
++        raise ReferenceIdentityError("stale compiled reference: built from another model")
++    if not reference.executable.is_file() or _sha(reference.executable) != document["executable_sha256"]:
++        raise ReferenceIdentityError("compiled reference executable differs from its recorded digest")
++    if pin is not None and reference.digest != pin:
++        raise ReferenceIdentityError("compiled reference is not the pinned one")
++    return reference
++
++
++def cache_root():
++    configured = os.environ.get("CRUST_LEAN_REFERENCE_CACHE")
++    base = Path(configured) if configured else Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / \
++        "crust/lean-references"
++    return Path(os.path.abspath(base))
++
++
++def _entry_key(lean, model):
++    prefix, _ = _toolchain(lean)
++    _, flags, link = _linker(prefix)
++    return hashlib.sha256(_canonical({"format": FORMAT, "model": _model_inputs(model),
++                                      "compile": COMPILE_FLAGS + _platform_compile_flags(),
++                                      "link": {**link, "flags": flags}, "system": platform.system(),
++                                      "machine": platform.machine()})).hexdigest()
++
++
++def resolve(lean, model):
++    """The compiled reference for `model`: the release-pinned one, or the cached one (built if absent)."""
++    pinned = os.environ.get("CRUST_LEAN_REFERENCE_DIR")
++    if pinned:
++        return verify(pinned, model, os.environ.get("CRUST_LEAN_REFERENCE_PIN") or None)
++    root = cache_root()
++    mask = os.umask(0o077)
++    try:
++        root.mkdir(parents=True, exist_ok=True, mode=0o700)
++    finally:
++        os.umask(mask)
++    if root.stat().st_uid != os.geteuid() or root.stat().st_mode & 0o077:
++        raise ReferenceIdentityError("reference cache directory is not private to the verifier")
++    entry = root / _entry_key(lean, model)
++    if entry.exists():
++        return verify(entry, model)
++    staging = Path(tempfile.mkdtemp(prefix=".build.", dir=root))
++    try:
++        build(lean, model, staging)
++        try:
++            staging.rename(entry)
++        except OSError:
++            shutil.rmtree(staging, ignore_errors=True)   # another builder published first
++    except BaseException:
++        shutil.rmtree(staging, ignore_errors=True)
++        raise
++    return verify(entry, model)
++
++
++def run(lean, model, folder, args, env, timeout):
++    """Run the reference model's CLI on `args` in `folder`, in the configured execution mode.
++
++    Returns (CompletedProcess, execution record). The interpreted mode is the original `lean --run Run.lean`."""
++    if mode() == "interpreted":
++        runner = Path(folder) / "Run.lean"
++        if not runner.exists():
++            runner.write_text("import ResourceCFG\n")
++        result = subprocess.run([str(lean), "--run", str(runner), *map(str, args)], cwd=folder, env=env,
++                                capture_output=True, text=True, timeout=timeout)
++        return result, {"mode": "interpreted"}
++    reference = resolve(lean, model)
++    result = subprocess.run([str(reference.executable), *map(str, args)], cwd=folder, env=dict(ENV),
++                            capture_output=True, text=True, timeout=timeout)
++    return result, reference.receipt()
++
++
++def main():
++    import argparse
++    import sys
++    sys.path.insert(0, str(Path(__file__).resolve().parent))
++    from lean_model import model_directory
++    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    cli.add_argument("--lean", required=True, type=Path)
++    sub = cli.add_subparsers(dest="command", required=True)
++    sub.add_parser("path", help="build if needed; print the verified reference directory and identity digest")
++    b = sub.add_parser("build", help="build into an empty directory (no cache); print the identity document")
++    b.add_argument("out", type=Path)
++    args = cli.parse_args()
++    model = model_directory(args.lean, ("ResourceCFG",))
++    if args.command == "build":
++        args.out.mkdir(parents=True, exist_ok=False)
++        print(json.dumps(build(args.lean, model, args.out), indent=2, sort_keys=True))
++    else:
++        reference = resolve(args.lean, model)
++        print(reference.directory, reference.digest)
++
++
++if __name__ == "__main__":
++    main()
+--- src/contracts/witness.py	2026-12-16 15:52:17.000000000 +0100
++++ src/contracts/witness.py	2026-12-17 15:06:30.711764093 +0100
+@@ -31,6 +31,13 @@
+     return compiled
+ 
+ 
++def _cli(lean, compiled, folder, env, args, timeout=60):
++    """One command of the reference model's CLI, in the configured execution mode (lean_reference): the compiled
++    reference by default, `lean --run` when CRUST_LEAN_REFERENCE_MODE=interpreted. Returns (result, execution)."""
++    from lean_reference import run
++    return run(lean, compiled, folder, args, env, timeout)
++
++
+ def _model_fields(compiled):
+     # Name the model by the exact sources that were compiled, and record the
+     # compiled artifacts additively. Historical receipts lack `lean_model`.
+@@ -46,7 +53,8 @@
+               "functions": {}}
+     with tempfile.TemporaryDirectory() as work:
+         folder = Path(work)
+-        result.update(_model_fields(compile_model(lean, folder, formal, ownership, model, env)))
++        compiled = compile_model(lean, folder, formal, ownership, model, env)
++        result.update(_model_fields(compiled))
+         runner = folder / "Run.lean"
+         runner.write_text("import ResourceCFG\n")
+         for role, entry in entries.items():
+@@ -56,8 +64,8 @@
+             source, proof = folder/"program.ir", folder/"entry.facts"
+             source.write_bytes(graph)
+             proof.write_bytes(facts)
+-            check = subprocess.run([lean, "--run", runner, "admit-report", source, proof], cwd=work,
+-                                   env=env, text=True, capture_output=True, timeout=60)
++            check, execution = _cli(lean, compiled, folder, env, ["admit-report", source, proof])
++            result["lean_execution"] = execution
+             verdict = check.stdout.splitlines()
+             typed = any(line.startswith("scalar_target ") for line in entry["ir"].splitlines())
+             counts = verdict[2].split() if len(verdict) == 3 else []
+@@ -68,8 +76,7 @@
+                  and verdict[1] in ("extent-bound", "extent-unestablished", "no-sized-operation", "request-bound")
+                  and (not typed or valid_counts),
+                  "independent CFG witness was not accepted")
+-            complete = subprocess.run([lean, "--run", runner, "admit-complete", source, proof],
+-                                      cwd=work, env=env, text=True, capture_output=True, timeout=60)
++            complete, _ = _cli(lean, compiled, folder, env, ["admit-complete", source, proof])
+             need((complete.returncode, complete.stdout.splitlines()) in
+                  ((0, ["accepted"]), (2, ["unsupported"])),
+                  "independent arithmetic completeness check failed")
+@@ -89,8 +96,7 @@
+                 wire = "\n".join([header, *(r[token] for r in rows)]) + "\n"
+                 path = folder / (mode + ".facts")
+                 path.write_text(wire)
+-                checked = subprocess.run([lean,"--run",runner,mode,path],cwd=work,env=env,
+-                                         text=True,capture_output=True,timeout=60)
++                checked, _ = _cli(lean, compiled, folder, env, [mode, path])
+                 need(checked.returncode == 0 and checked.stdout.splitlines() == ["accepted"] * len(rows),
+                      "independent " + mode + " replay failed")
+                 numbers = {"checked":len(rows),"facts_sha256":sha(wire.encode()),"scope":scope}
+@@ -157,8 +163,7 @@
+         runner.write_text("import ResourceCFG\n")
+         source = folder / "invocation.ir"
+         source.write_text(graph)
+-        replayed = subprocess.run([lean,"--run",runner,"invocation",source],cwd=folder,
+-                                  env=env,capture_output=True,text=True,timeout=60)
++        replayed, execution = _cli(lean, compiled, folder, env, ["invocation", source])
+         need(replayed.returncode == 0 and replayed.stdout == "accepted\n",
+              "independent invocation replay refused")
+     provider = "\nscalar_function void " in graph
+@@ -171,7 +176,7 @@
+              "satisfying every exit premise" if factory else
+              "closed single-program invocation under bound allocator premises")
+     return {"engine":engine, "version":version, "verdict":"accepted",
+-            **_model_fields(compiled),
++            **_model_fields(compiled), "lean_execution": execution,
+             "graph_sha256":sha(graph.encode()), "scope":scope}
+ 
+ 
+--- src/contracts/linked_provider.py	2026-12-16 15:52:17.000000000 +0100
++++ src/contracts/linked_provider.py	2026-12-17 15:06:30.713142644 +0100
+@@ -181,14 +181,16 @@
+             (directory/"Run.lean").write_text("import ResourceCFG\n")
+             (directory/"provider.ir").write_text(bound["ir"])
+             (directory/"image.ir").write_text(image)
+-            checked = subprocess.run([lean,"--run","Run.lean","linked-invocation","provider.ir","image.ir",
+-                                      str(provider_entry),caller_record,str(caller_member),*([str(expected_return)] if expected_return is not None else [])],
+-                                     cwd=directory,env=env,capture_output=True,text=True,timeout=60)
++            from lean_reference import run as reference_run
++            checked, execution = reference_run(lean, compiled, directory, ["linked-invocation", "provider.ir", "image.ir",
++                                               str(provider_entry), caller_record, str(caller_member),
++                                               *([str(expected_return)] if expected_return is not None else [])],
++                                               env, 60)
+             if checked.returncode or checked.stdout != "accepted\n":
+                 raise ValueError("independent linked replay refused: " + checked.stdout + checked.stderr)
+         if expected_return is not None:
+             result["all_feasible_returns_equal"] = expected_return
+-        result.update(linked_lean_model=compiled.receipt(), cross_unit_import="checked", ownership="native-invocation-checked", caller_replay="accepted",
++        result.update(linked_lean_model=compiled.receipt(), linked_lean_execution=execution, cross_unit_import="checked", ownership="native-invocation-checked", caller_replay="accepted",
+                       caller_graph=image, provider_graph=bound["ir"], provider_entry=provider_entry,
+                       caller_graph_sha256=sha(image.encode()), caller_record=int(caller_record),
+                       caller_member=caller_member, provider_record=0, provider_member=ordinal,
+--- src/contracts/lean_model.py	2026-12-16 15:52:17.000000000 +0100
++++ src/contracts/lean_model.py	2026-12-17 18:29:19.765442560 +0100
+@@ -1055,7 +1055,8 @@
+     Returns the command's status, or 70 when the setup or the post-run
+     verification fails. A record is always written.
+     """
+-    saved = {k: os.environ.get(k) for k in ("CRUST_LEAN_MODEL_CACHE", "CRUST_LEAN_MODEL_MODE", "CRUST_LEAN_MODEL_PIN")}
++    saved = {k: os.environ.get(k) for k in ("CRUST_LEAN_MODEL_CACHE", "CRUST_LEAN_MODEL_MODE", "CRUST_LEAN_MODEL_PIN",
++                                            "CRUST_LEAN_REFERENCE_DIR", "CRUST_LEAN_REFERENCE_PIN")}
+     result, run = {"returncode": None, "post_run_verification": None}, None
+     try:
+         run = Path(tempfile.mkdtemp(prefix="crust-release.", dir=_release_parent()))
+@@ -1067,6 +1068,19 @@
+         result["model_build_seconds"] = round(time.monotonic() - start, 3)
+         pin = ",".join(f"{m.key}:{artifact_digest(m.digests)}" for m in models.values())
+         os.environ["CRUST_LEAN_MODEL_PIN"] = pin
++        # The compiled reference (lean_reference): the ResourceCFG model compiled to native code once for the run,
++        # pinned by its identity digest and verified again after the run, like the model artifacts.
++        reference = None
++        if "ResourceCFG" in models:
++            from lean_reference import build as build_reference, verify as verify_reference
++            start = time.monotonic()
++            build_reference(lean, models["ResourceCFG"], run / "reference", formal)
++            reference = verify_reference(run / "reference", models["ResourceCFG"])
++            result["reference_build_seconds"] = round(time.monotonic() - start, 3)
++            os.environ["CRUST_LEAN_REFERENCE_DIR"] = str(run / "reference")
++            os.environ["CRUST_LEAN_REFERENCE_PIN"] = reference.digest
++            result["reference"] = {"identity_sha256": reference.digest, "identity": reference.document,
++                                   "build_times": json.loads((run / "reference/build-times.json").read_text())}
+         env = dict(os.environ, **{f"CRUST_LEAN_MODEL_PATH_{root.upper()}": str(m.path) for root, m in models.items()})
+         result.update(pin=pin, models={root: m.receipt() for root, m in models.items()})
+         start = time.monotonic()
+@@ -1082,6 +1096,11 @@
+                     failures.append(f"{root}: artifacts changed during the run")
+             except (ModelIdentityError, OSError) as error:
+                 failures.append(f"{root}: {error}")
++        if reference is not None:
++            try:
++                verify_reference(run / "reference", models["ResourceCFG"], reference.digest)
++            except Exception as error:  # noqa: BLE001 - any failure invalidates the run
++                failures.append(f"compiled reference: {error}")
+         result["post_run_verification"] = failures or "passed"
+         log = run / "cache/.builds.log"
+         builds = []
+--- ci/qualification.py	2026-12-18 01:31:49.723188773 +0100
++++ ci/qualification.py	2026-12-17 15:58:43.770977092 +0100
+@@ -397,6 +397,16 @@
+                   "the receipts with mutation controls (dropped, falsely discharged, provenance hop removed, unsourced "
+                   "inherited row, unknown class injected, another unit's summary) and both routes' classifications "
+                   "refusing an unknown class identically; synthetic"),
++        dict(id="platform/lean-reference-differential", tier="platform", group="contracts", needs=["lean", "build"],
++             run="python3 tests/contracts/lean_reference/differential.py --lean {lean} --kernel {kernel} "
++                 "--work {results}/lean_reference/work --results {results}/lean_reference",
++             note="the Lean reference model's two execution modes compared, interpreted (lean --run) and compiled "
++                  "(lean_reference): byte-identical output and exit status on the production on_body caller, the "
++                  "nested M1 chain at every level, accepted, rejected and unsupported dispatch-suite cases, "
++                  "malformed inputs and the typed-CFG witness commands; and the compiled reference's identity "
++                  "controls (an altered executable, another model, another format, another pin and an unknown "
++                  "mode refused; the interpreted mode still available). Agreement is evidence about these "
++                  "executions, not a proof of the compiler"),
+         dict(id="platform/direct-calls-decoder", tier="platform", group="contracts", needs=["lean", "build"],
+              platforms=["Darwin"],
+              run="python3 tests/contracts/direct_calls/decoder.py --kernel {kernel} --lean {lean} --modules {modules} "
+--- tests/contracts/lean_reference/differential.py	1970-01-01 01:00:00.000000000 +0100
++++ tests/contracts/lean_reference/differential.py	2026-12-17 15:42:20.756357329 +0100
+@@ -0,0 +1,202 @@
++#!/usr/bin/env python3
++"""The Lean reference model's two execution modes, compared: interpreted (`lean --run`) and compiled (lean_reference).
++
++Every case runs the same command of the model's CLI in both modes. Standard output and exit status must be
++byte-identical: verdicts, summaries (the outcome classes), complete return-state listings, admission refusals and
++malformed-input refusals.
++
++The bounded standing corpus:
++- the production on_body caller (Keel ee63966's kernel graph): its invocation replay, its return states, and its
++  provider's summary;
++- the nested M1 chain (f -> h -> g -> feed_impl): each level's invocation replay and summary, and f's return states;
++- representative dispatch-suite cases (accepted, rejected, unsupported): invocation, and return states where
++  accepted;
++- malformed inputs outside the canonical input language or the embedded-graph syntax;
++- the typed-CFG witness commands the reference route runs (`admit-report`, `admit-complete`) on kernel-derived
++  facts.
++
++The compiled reference is the run's pinned one when CRUST_LEAN_REFERENCE_DIR is set (a release run), otherwise the
++verified cached one. Agreement is evidence about these executions. It does not prove the compiler correct.
++Non-vacuity evidence is not compared here: it is kernel-checked (proofs) or evaluated by `lean` itself
++(NonVacuity.lean), never through the CLI. Synthetic and production graphs; qualification evidence.
++"""
++import argparse
++import json
++import subprocess
++import sys
++import time
++from pathlib import Path
++
++parser = argparse.ArgumentParser()
++parser.add_argument("--lean", required=True)
++parser.add_argument("--kernel", required=True)
++parser.add_argument("--work", required=True, type=Path)
++parser.add_argument("--results", required=True, type=Path)
++opts = parser.parse_args()
++root = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(root / "src/contracts"))
++from lean_model import model_directory  # noqa: E402
++import lean_reference  # noqa: E402
++
++opts.work.mkdir(parents=True, exist_ok=True)
++opts.work.chmod(0o700)   # the model's scratch directory must be private (lean_model)
++opts.results.mkdir(parents=True, exist_ok=True)
++model = model_directory(opts.lean, ("ResourceCFG",), scratch=opts.work)
++reference = lean_reference.resolve(opts.lean, model)
++(opts.work / "Run.lean").write_text("import ResourceCFG\n")
++ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LEAN_PATH": f"{model.path}:{opts.work}"}
++
++# ---- a reference is used only if it is the verified compiled form of the pinned model
++import os  # noqa: E402
++import shutil  # noqa: E402
++identity_controls = []
++
++
++def refused(label, directory, pin=None):
++    try:
++        lean_reference.verify(directory, model, pin)
++        ok = False
++    except lean_reference.ReferenceIdentityError as error:
++        ok, label = True, f"{label}: refused ({error})"
++    identity_controls.append((label, ok))
++
++
++lean_reference.verify(reference.directory, model, reference.digest)
++identity_controls.append(("the verified reference, pinned by its identity digest: accepted", True))
++for label, mutate in (
++        ("its executable altered (one byte appended)",
++         lambda d: open(d / "reference", "ab").write(b"\0")),
++        ("its identity naming another model",
++         lambda d: (d / "identity.json").write_text((d / "identity.json").read_text().replace(model.key, "0" * 64))),
++        ("its identity of another format",
++         lambda d: (d / "identity.json").write_text((d / "identity.json").read_text().replace(
++             lean_reference.FORMAT, "crust-lean-reference/0")))):
++    copy = opts.work / ("tampered-" + str(len(identity_controls)))
++    shutil.rmtree(copy, ignore_errors=True)
++    shutil.copytree(reference.directory, copy)
++    mutate(copy)
++    refused(label, copy)
++refused("a pin of another identity", reference.directory, "0" * 64)
++os.environ["CRUST_LEAN_REFERENCE_MODE"] = "native"
++try:
++    lean_reference.mode()
++    identity_controls.append(("an unknown execution mode: accepted", False))
++except lean_reference.ReferenceIdentityError as error:
++    identity_controls.append((f"an unknown execution mode: refused ({error})", True))
++os.environ["CRUST_LEAN_REFERENCE_MODE"] = "interpreted"
++probe = opts.work / "probe.ir"
++probe.write_text("hello\n")
++result, execution = lean_reference.run(opts.lean, model, opts.work, ["invocation", probe], ENV, 120)
++identity_controls.append(("the interpreted mode remains available (lean --run)", execution == {"mode": "interpreted"}
++                          and result.stdout.strip() == "unsupported"))
++os.environ.pop("CRUST_LEAN_REFERENCE_MODE")
++for label, ok in identity_controls:
++    print(("ok   " if ok else "FAIL ") + "identity: " + label)
++
++# ---- the corpus
++NV = root / "tests/contracts/dispatch/nonvacuity"
++on_body = (NV / "on_body.kernel.ir").read_text()
++nested_f = (NV / "nested_f.kernel.ir").read_text()
++
++
++def blocks(text):
++    out, depth, cur, buf = {}, 0, None, []
++    for line in text.split("\n"):
++        w = line.split(" ")
++        header = (len(w) == 2 and w[0] == "provider") or (len(w) == 3 and w[0] == "provider" and w[2] == "direct")
++        if depth == 0 and header:
++            cur, buf, depth = int(w[1]), [], 1
++            continue
++        if depth:
++            if header:
++                depth += 1
++            elif line == "end_provider":
++                depth -= 1
++                if depth == 0:
++                    out[cur] = "\n".join(buf) + "\n"
++                    continue
++            buf.append(line)
++    return out
++
++
++h = blocks(nested_f)[6]
++g = blocks(h)[5]
++feed = blocks(g)[0]
++on_body_provider = blocks(on_body)[0]
++CASES = [("on_body: invocation replay", on_body, ["invocation"]),
++         ("on_body: return states", on_body, ["borrow-exits"]),
++         ("on_body: its provider's summary", on_body_provider, ["dispatch-summary"]),
++         ("nested f: invocation replay", nested_f, ["invocation"]),
++         ("nested f: return states", nested_f, ["borrow-exits"]),
++         ("nested h: invocation replay", h, ["invocation"]),
++         ("nested h: summary (embeds g, feed_impl)", h, ["dispatch-summary"]),
++         ("nested g: summary (embeds feed_impl)", g, ["dispatch-summary"]),
++         ("nested feed_impl: summary", feed, ["dispatch-summary"])]
++
++src = (root / "tests/contracts/dispatch/graphs.py").read_text().replace("opts = cli.parse_args()", "opts = None")
++ns = {"__file__": str(root / "tests/contracts/dispatch/graphs.py")}
++exec(src[:src.index("failures = []")], ns)
++chosen = {"accepted": [], "rejected": [], "unsupported": []}
++for name, text, expected, _ in ns["CASES"]:
++    if len(chosen[expected]) < {"accepted": 4, "rejected": 4, "unsupported": 3}[expected]:
++        chosen[expected].append((name, text))
++for expected, items in chosen.items():
++    for name, text in items:
++        CASES.append((f"suite ({expected}): {name}", text, ["invocation"]))
++        if expected == "accepted":
++            CASES.append((f"suite ({expected}), return states: {name}", text, ["borrow-exits"]))
++CASES += [
++    ("malformed: blank line", on_body.replace("\n", "\n\n", 1), ["invocation"]),
++    ("malformed: indented embedded header", nested_f.replace("\nprovider 6 direct\n", "\n  provider 6 direct\n", 1),
++     ["invocation"]),
++    ("malformed: stray end_provider", "crust-ir 1\nend_provider\n", ["invocation"]),
++    ("malformed: not crust-ir", "hello\n", ["dispatch-summary"]),
++    ("malformed: over 1 MiB", on_body + "x\n" * 600000, ["invocation"]),
++]
++# the typed-CFG witness commands of the reference route, on kernel-derived facts (committed typed graphs)
++for rel in ("tests/contracts/symbolic_room/construct.ir", "tests/contracts/symbolic_slice/constructor.ir"):
++    text = (root / rel).read_text()
++    facts = subprocess.run([opts.kernel, "--witness"], input=text.encode(), capture_output=True, timeout=60)
++    if facts.returncode == 0:
++        fpath = opts.work / ("facts-%d.txt" % len(CASES))
++        fpath.write_bytes(facts.stdout)
++        CASES.append((f"typed witness admit-report: {rel}", text, ["admit-report", "<graph>", str(fpath)]))
++        CASES.append((f"typed witness admit-complete: {rel}", text, ["admit-complete", "<graph>", str(fpath)]))
++
++# ---- both modes, each case
++failures, records = [], []
++timing = {"interpreted": 0.0, "compiled": 0.0}
++for i, (label, text, command) in enumerate(CASES):
++    path = opts.work / f"case-{i}.ir"
++    path.write_bytes(text.encode())
++    args = [path if a == "<graph>" else a for a in command]
++    if "<graph>" not in command:
++        args = [*args, path]
++    t = time.monotonic()
++    a = subprocess.run([opts.lean, "--run", str(opts.work / "Run.lean"), *map(str, args)], cwd=opts.work, env=ENV,
++                       capture_output=True, text=True, timeout=600)
++    timing["interpreted"] += time.monotonic() - t
++    t = time.monotonic()
++    b = subprocess.run([str(reference.executable), *map(str, args)], cwd=opts.work,
++                       env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}, capture_output=True, text=True, timeout=600)
++    timing["compiled"] += time.monotonic() - t
++    same = (a.stdout, a.returncode) == (b.stdout, b.returncode)
++    verdict = (a.stdout.strip().splitlines() or ["(no output)"])[-1][:60]
++    print(("same " if same else "DIFF ") + f"{label}: {verdict} (exit {a.returncode})")
++    records.append({"case": label, "command": command[0], "identical": same, "exit": [a.returncode, b.returncode],
++                    "interpreted_stdout_sha256": __import__("hashlib").sha256(a.stdout.encode()).hexdigest(),
++                    "compiled_stdout_sha256": __import__("hashlib").sha256(b.stdout.encode()).hexdigest(),
++                    "output_lines": len(a.stdout.splitlines())})
++    if not same:
++        failures.append(label)
++kinds = {r["command"] for r in records}
++exits = {r["exit"][0] for r in records}
++coverage_ok = {"invocation", "borrow-exits", "dispatch-summary"} <= kinds and {0, 1, 2} <= exits and \
++    any(r["command"] == "admit-report" for r in records)
++(opts.results / "differential.json").write_text(json.dumps({
++    "reference": reference.receipt(), "identity_controls": identity_controls, "cases": records, "seconds": {k: round(v, 1) for k, v in timing.items()}},
++    indent=1, sort_keys=True))
++print("%d/%d cases byte-identical (interpreted %.0f s, compiled %.0f s); coverage: commands %s, exits %s%s" % (
++    len(records) - len(failures), len(records), timing["interpreted"], timing["compiled"], sorted(kinds),
++    sorted(exits), "" if coverage_ok else " -- COVERAGE INCOMPLETE"))
++sys.exit(1 if failures or not coverage_ok or not all(ok for _, ok in identity_controls) else 0)
+--- docs/lean-reference.md	1970-01-01 01:00:00.000000000 +0100
++++ docs/lean-reference.md	2026-12-17 16:53:44.718105711 +0100
+@@ -0,0 +1,185 @@
++# The compiled Lean reference
++
++The Lean reference model (`formal/lean/ResourceCFG.lean` and its import `Ownership.lean`) is the independent
++judge that the reference route replays every graph against. It can run in two ways:
++- **interpreted:** `lean --run`, as it always has;
++- **compiled:** the identical Lean program, translated to C by Lean's own code generator and built as a native
++  executable.
++
++No definition, admission condition, verification algorithm, theorem, axiom, transition semantics, trusted premise
++or receipt meaning differs between the two. The native C++ kernel takes no part in either.
++
++**Execution mode** (`CRUST_LEAN_REFERENCE_MODE`):
++- `compiled`, the default for the route's routine replays (`witness.py`, `linked_provider.py`);
++- `interpreted`, always available.
++
++Proof checking is not an execution of either mode. The certificate replays (`lean Provider.lean`, function proofs)
++and every theorem and kernel witness are checked by Lean's elaborator and kernel, as before.
++
++Implementation: `src/contracts/lean_reference.py`. Release integration: `src/contracts/lean_model.py` (`release`).
++Standing qualification: `tests/contracts/lean_reference/differential.py`, registered as
++`platform/lean-reference-differential`.
++
++## Build procedure
++
++The executable is built from a pinned `lean_model` entry: the compiled `.olean` modules together with the exact
++sources they were compiled from, bound by the model key.
++
++1. **Code generation.** For each module of the entry, dependencies first, `lean -c <Module>.c <Module>.lean` runs on
++   the entry's recorded source, with the entry on the search path. The source is checked against the entry's digest
++   before use.
++2. **Compilation.** Objects are built with the toolchain's C driver: `leanc -c -O3 -DNDEBUG`, plus
++   `-mmacosx-version-min=<SDK version>` on macOS. Without that flag the toolchain driver stamps objects for macOS
++   "99.0" and the platform linker warns.
++3. **Linking**, by platform:
++   - **Linux:** the toolchain's own driver, `leanc` (its bundled `ld.lld`).
++   - **macOS:** Apple's `ld64` through `xcrun clang++`, with `-isysroot <SDK>`, the same deployment target and the
++     toolchain's static runtime libraries (`leancpp Init Std Lean leanrt Lake gmp uv`, the set `leanc
++     --print-ldflags` names).
++4. **Identity.** A canonical JSON document, `identity.json`, binds:
++   - the format (`crust-lean-reference/1`);
++   - the model entry's key and artifact digests, which bind the Lean toolchain (its binaries and libraries) and every
++     module source;
++   - the code-generation command and the `lean` binary's digest;
++   - each generated C file's digest;
++   - the C driver's digest, flags and `--print-cflags`;
++   - the link driver's and the linker's identities, versions and digests, the SDK version, the flags and each
++     runtime library's digest;
++   - the target (system, machine, triple, OS release);
++   - the executable's digest.
++
++   The SHA-256 of this document is the reference's identity.
++
++**Why macOS needs the platform linker.** The Lean 4.19.0 toolchain links Mach-O executables with its bundled
++`ld64.lld`. The executable it produces has a `__DATA_CONST` segment without the `SG_READ_ONLY` flag, and dyld on
++macOS 26 refuses to load it:
++
++```
++dyld: __DATA_CONST segment missing SG_READ_ONLY flag
++```
++
++Apple's `ld64`, the platform's supported linker, produces a loadable executable from the same objects. This is
++explicit configuration: the link step names its tools, and they are recorded in the identity. It is not a local
++workaround.
++
++**Build time** (recorded separately from replay time, in `build-times.json`):
++
++| Platform | Code generation | Compilation | Linking |
++|---|---|---|---|
++| macOS ARM64 | 266–537 s | 263–295 s | under 1 s |
++| Linux aarch64 (container) | 340–384 s | 352–389 s | under 1 s |
++
++Code generation re-elaborates the model; its range reflects machine load. A release run builds the reference once.
++Development use caches it by identity.
++
++## Identity at use; stale or mismatched references refused
++
++`lean_reference.verify` accepts a reference only if all of these hold:
++- its identity document's model key and artifact digests are the pinned model's;
++- the executable's actual digest is the recorded one;
++- in a release run, the document's digest is the run's pin.
++
++A release (`lean_model.py release`) builds the reference once, before the command:
++- it exports the directory and the pin (`CRUST_LEAN_REFERENCE_DIR`, `CRUST_LEAN_REFERENCE_PIN`);
++- it verifies the reference again after the command, so a change during the run invalidates the run.
++
++Outside a release, references are cached by identity under `CRUST_LEAN_REFERENCE_CACHE` (private, 0700) and
++verified at every use. The standing check refuses each of these as a control:
++- an altered executable;
++- an identity naming another model;
++- another format;
++- another pin;
++- an unknown execution mode.
++
++## Reproducibility
++
++**What is fixed:** the build inputs are fixed and recorded (above).
++
++**Byte-identical executables, demonstrated per platform.** Two independent builds on the same host and toolchain,
++in different directories, produced:
++
++| Platform | Generated C | Executable | Identity document |
++|---|---|---|---|
++| macOS 26.2, ARM64, Apple ld64 1230.1 | identical | identical: `31dd5918cc7a88b9…` | identical |
++| Linux aarch64, Ubuntu 24.04, glibc 2.39, the toolchain's `ld.lld` | identical | identical: `4896ecc1e13c7506…`, three builds across two container runs | identical |
++
++**Not claimed:**
++- byte-identity across different hosts, OS releases, SDKs or system linkers;
++- identity between platforms. The executables differ by construction.
++
++## Trusted execution boundary
++
++| Layer | What it establishes | Trusted for it |
++|---|---|---|
++| Formal model soundness | the theorems over the model's definitions (`ResourceCFG.lean`) | the theorem statements; the audited axioms (`propext`, `Quot.sound`, and the recorded historical `Classical.choice` uses) |
++| Lean proof-kernel checking | that every proof, certificate and kernel witness is correct | Lean's kernel |
++| Interpreted model execution | the verdicts the definitions compute on a given graph | Lean's elaborator and compiler front end (to IR), the IR interpreter, the Lean runtime and the natively compiled core library |
++| Compiled model execution | the same verdicts, from native code | everything the interpreted mode trusts up to IR, plus: Lean's C code generator (EmitC), the C compiler (the toolchain's clang through `leanc`, `-O3`), the linker (Apple ld64 or `ld.lld`), the static runtime libraries, the system C/C++ runtime and the identity checks of `lean_reference` |
++| Native C++ implementation | the native route's verdicts (`crust-ir`, `crust verify`) | the C++ compiler and the implementation; qualified by differential checks against Lean, not by proof |
++| Source correspondence | that a graph describes the C source it came from | the two independent correspondence checkers (Python and native) and Clang's AST |
++
++**What the execution-mode differential shows and doesn't.**
++- It shows that, on its corpus, the compiled and interpreted executions of the same model print the same bytes and
++  exit statuses.
++- It does not prove the code generator, the C compiler or the linker correct, and it does not extend beyond the
++  inputs executed.
++- Theorem checking is never replaced by running compiled verifier code. Kernel-checked witnesses (`L3Witness`,
++  `M1Witness`), interpreter-evaluated evidence (`NonVacuity.lean`) and compiled-executed replays are distinct kinds
++  of evidence and are reported as such.
++
++## Execution-mode differential qualification
++
++**Historical evidence (2026-12-17, `ci/evidence/m1.1-2026-12-17/performance/diff/`).** Every summary and case of the
++dispatch graph suite was compared:
++- 104 comparisons, all byte-identical;
++- interpreted 4,472 s, compiled 351 s.
++
++**The standing check (`platform/lean-reference-differential`), bounded.** Its corpus:
++- the production on_body caller: invocation, return states, its provider's summary;
++- the nested M1 chain: f's invocation and return states, h's invocation and summary, g's and feed_impl's summaries;
++- 11 dispatch-suite cases (accepted, rejected and unsupported), with return states where accepted;
++- 5 malformed inputs;
++- the route's typed-CFG witness commands (`admit-report`, `admit-complete`) on kernel facts for two committed
++  graphs.
++
++It also runs the identity controls above.
++
++| Platform | Result | Interpreted | Compiled |
++|---|---|---|---|
++| macOS ARM64 | 33/33 byte-identical | 903 s | 63 s |
++| Linux aarch64 | 33/33 byte-identical | 795 s | 52 s |
++
++## Platform qualification
++
++- **macOS ARM64 (local, macOS 26.2):** build reproducibility, the differential and the identity controls (above).
++- **Linux aarch64:** build reproducibility, the differential (33/33) and the identity controls (7/7).
++- **Linux aarch64 (Ubuntu 24.04 container on this host, the official `lean-4.19.0-linux_aarch64` archive).**
++  - The toolchain was installed root-owned in a fresh 0755 directory, as CI installs it. The archive's SHA-256,
++    `f19136d56bc3a5dc9af21edc88e64256c192d3f42c3e872dbeb30e392d7ad206`, is recorded as observed: the repository
++    pins only the x86_64 archive.
++  - The model manager refuses the container's overlay root filesystem, so the toolchain, caches and work
++    directories were on tmpfs, a qualified filesystem.
++  - The native kernel needed by the witness cases was built with Clang 18 and `-rtlib=compiler-rt`, because its
++    128-bit arithmetic needs Clang's builtins. CI's LLVM 22 provides them. GCC 13 rejects the kernel's
++    (pre-existing) `__int128` under `-Werror=pedantic`; the project builds with Clang, as CI does.
++- **Hosted Linux (x86_64, `ubuntu-24.04`):** not yet run. The hosted workflow runs on push, and pushing is not
++  authorized until review.
++
++**Compiler, linker and runtime differences recorded:**
++- macOS links with Apple ld64 against the SDK's libc++ and libSystem.
++- Linux links with the toolchain's `ld.lld` and glibc 2.39 (the container's).
++- Both compile with the toolchain's clang through `leanc`. Both executables are statically linked against the same
++  Lean runtime libraries, each from its own platform's toolchain archive.
++
++## Performance
++
++`on_body` invocation replay, CPU-bound, measured several times. The 60 s replay limit is unchanged.
++
++| Platform | Interpreted | Compiled |
++|---|---|---|
++| macOS ARM64 | 40.3–41.6 s CPU (wall up to 51 s under load) | 2.71–2.72 s CPU, 2.73–2.75 s wall |
++| Linux aarch64 | 39.9–41.0 s CPU, 40.1–41.2 s wall | 2.63–2.67 s CPU, 2.66–2.68 s wall |
++
++The nested f, h and g replays and summaries match this profile: about 40.5 s interpreted and 2.72 s compiled on
++macOS (`ci/evidence/m1.1-2026-12-17/performance/`). The 33-case differential corpus took 903 s interpreted and 63 s
++compiled.

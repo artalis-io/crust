@@ -1,0 +1,26 @@
+import ResourceCFG
+#print axioms CRust.ResourceCFG.dispatchAdmitted_iff
+#print axioms CRust.ResourceCFG.dispatchAdmitted_eq
+#print axioms CRust.ResourceCFG.applicationAdmitted_bridge
+#print axioms CRust.ResourceCFG.application_summary_sound
+#print axioms CRust.ResourceCFG.decodeCallerAt_base
+#print axioms CRust.ResourceCFG.decodeCallerAt_wf
+#print axioms CRust.ResourceCFG.decodeCallerAt_layout
+#print axioms CRust.ResourceCFG.decodeCallerAt_target
+#print axioms CRust.ResourceCFG.call_summary_sound
+#print axioms CRust.ResourceCFG.callAdmitted_application
+#print axioms CRust.ResourceCFG.applicationAdmitted_layout
+#print axioms CRust.ResourceCFG.application_sizeBits
+#print axioms CRust.ResourceCFG.call_decoded_sound
+#print axioms CRust.ResourceCFG.call_closed_sound
+#print axioms CRust.ResourceCFG.dispatch_decoded_nested_sound
+#print axioms CRust.ResourceCFG.dispatch_closed_nested_sound
+#print axioms CRust.ResourceCFG.guard_some_iff
+#print axioms CRust.ResourceCFG.decodeFunctionGraphForEntry_targets
+#print axioms CRust.ResourceCFG.decodeFunctionGraph_targets
+#print axioms CRust.ResourceCFG.split_agree
+#print axioms CRust.ResourceCFG.split_noHeaders
+#print axioms CRust.ResourceCFG.decodeCallerAt_flatChild
+#print axioms CRust.ResourceCFG.mapM_flat
+#print axioms CRust.ResourceCFG.filter_tagFlat
+#print axioms CRust.ResourceCFG.decodeCallerNested_flat

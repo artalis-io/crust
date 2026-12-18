@@ -1,0 +1,1836 @@
+[
+ {
+  "case": "the caller over unit A's provider, pinned to A",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "cdf81dbcff00d5ea7cd01e394ac75231b7e32cc5c2d80d85013e5150fa78bad3",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "e740843f378fd3a129d5401b50ed1b0c98811c54c5efc8acf780784e0c0e8ff0",
+   "kernel_graph_sha256": "28a9ae2f3297b12eb38576f759700f5d2e621f6c67657d4a584449aa18f8c021",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "cdf81dbcff00d5ea7cd01e394ac75231b7e32cc5c2d80d85013e5150fa78bad3",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "28a9ae2f3297b12eb38576f759700f5d2e621f6c67657d4a584449aa18f8c021",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "a caller unit defining its own static feed_impl: never resolved by name",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "cdf81dbcff00d5ea7cd01e394ac75231b7e32cc5c2d80d85013e5150fa78bad3",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "4290744d9dafc1d2af7b307d834df63b53fe0954df9d8ea9083655096053d55f",
+   "kernel_graph_sha256": "3f1825f131b5e7af2ddd2156b77b3436bf1e21d1165694a9e9809e68edf0612d",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "cdf81dbcff00d5ea7cd01e394ac75231b7e32cc5c2d80d85013e5150fa78bad3",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "3f1825f131b5e7af2ddd2156b77b3436bf1e21d1165694a9e9809e68edf0612d",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "unit B's same-named static, pinned to B: its own evidence",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 8f8a62ca9524209886664d08124207b0edbe7dad0aa7355955ebfb69ce323883)",
+      "its verified graph is the pinned qualified one (sha256 202a13687f3962b5be942397dde2eff3706e0a51b135a8f4d74f3f4d2867287a)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "ffa7ddda0f24e20755e8de43ca944c853c999bf47c73619b0efaf1b168a130fb",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "202a13687f3962b5be942397dde2eff3706e0a51b135a8f4d74f3f4d2867287a",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/b/reader.c",
+     "source_sha256": "8f8a62ca9524209886664d08124207b0edbe7dad0aa7355955ebfb69ce323883",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "e740843f378fd3a129d5401b50ed1b0c98811c54c5efc8acf780784e0c0e8ff0",
+   "kernel_graph_sha256": "e0af8d715c30c239da7a9c98d154ca58f642c63a1b24b4e06ac55a2de519c1a0",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 8f8a62ca9524209886664d08124207b0edbe7dad0aa7355955ebfb69ce323883)",
+      "its verified graph is the pinned qualified one (sha256 202a13687f3962b5be942397dde2eff3706e0a51b135a8f4d74f3f4d2867287a)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "ffa7ddda0f24e20755e8de43ca944c853c999bf47c73619b0efaf1b168a130fb",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "202a13687f3962b5be942397dde2eff3706e0a51b135a8f4d74f3f4d2867287a",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/b/reader.c",
+     "source_sha256": "8f8a62ca9524209886664d08124207b0edbe7dad0aa7355955ebfb69ce323883",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "e0af8d715c30c239da7a9c98d154ca58f642c63a1b24b4e06ac55a2de519c1a0",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "A's pin, B's unit supplied: same static name, another unit",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "A's unit with B's graph pinned: receipt substitution",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 202a13687f3962b5be942397dde2eff3706e0a51b135a8f4d74f3f4d2867287a)",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 202a13687f3962b5be942397dde2eff3706e0a51b135a8f4d74f3f4d2867287a)",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "A's unit with B's unit digest pinned: unit substitution",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its unit is the pinned one (content sha256 8f8a62ca9524209886664d08124207b0edbe7dad0aa7355955ebfb69ce323883)",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its unit is the pinned one (content sha256 8f8a62ca9524209886664d08124207b0edbe7dad0aa7355955ebfb69ce323883)",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "external linkage pinned for a static definition",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its definition is in its own unit with the pinned linkage (external)",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its definition is in its own unit with the pinned linkage (external)",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "no provider pinned",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for forward\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for forward\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "pinned, but no unit supplied",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "no translation unit supplied for dispatch provider 0",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "no translation unit supplied for dispatch provider 0",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a unit supplied for a provider the caller does not dispatch",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "--provider 1 is not dispatched by the caller",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "--provider 1 is not dispatched by the caller",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "layout mismatch: the provider unit configures the shared header differently",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: the configured record layout and interface table agree",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: the configured record layout and interface table agree",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "the same shared header without the skew: layouts agree",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 ec1277f13b946abcd4085cb40ccc4a846307b7c3039c71de8b7fe329b8bd227c)",
+      "its verified graph is the pinned qualified one (sha256 d4506d9ef7f8504d4c70613523c2522df17e35418acc6f0db68048a70d0f7ed3)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 bd6c160e63455c89ed2f05756473352fab216d795276d3b27cdec83e504de379)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "bc628d780a9a0e9117355f17b406188f67de65fc322dd3d97e68ad50a38667f6",
+     "effective_contracts_sha256": "bd6c160e63455c89ed2f05756473352fab216d795276d3b27cdec83e504de379",
+     "function": "feed_impl",
+     "graph_sha256": "d4506d9ef7f8504d4c70613523c2522df17e35418acc6f0db68048a70d0f7ed3",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/c/plain.c",
+     "source_sha256": "ec1277f13b946abcd4085cb40ccc4a846307b7c3039c71de8b7fe329b8bd227c",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "8989ecdb4f76a3a1bc909f8000e9362eca5369418a3443b94d833165a0bf093d",
+   "kernel_graph_sha256": "6a393f76afcc68b3d7aff8de50c6f972e2be1002589b5482baee26878650d400",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 ec1277f13b946abcd4085cb40ccc4a846307b7c3039c71de8b7fe329b8bd227c)",
+      "its verified graph is the pinned qualified one (sha256 d4506d9ef7f8504d4c70613523c2522df17e35418acc6f0db68048a70d0f7ed3)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 bd6c160e63455c89ed2f05756473352fab216d795276d3b27cdec83e504de379)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "bc628d780a9a0e9117355f17b406188f67de65fc322dd3d97e68ad50a38667f6",
+     "effective_contracts_sha256": "bd6c160e63455c89ed2f05756473352fab216d795276d3b27cdec83e504de379",
+     "function": "feed_impl",
+     "graph_sha256": "d4506d9ef7f8504d4c70613523c2522df17e35418acc6f0db68048a70d0f7ed3",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/c/plain.c",
+     "source_sha256": "ec1277f13b946abcd4085cb40ccc4a846307b7c3039c71de8b7fe329b8bd227c",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "6a393f76afcc68b3d7aff8de50c6f972e2be1002589b5482baee26878650d400",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "configuration mismatch: the caller's configuration changes the pinned provider's graph",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 d4506d9ef7f8504d4c70613523c2522df17e35418acc6f0db68048a70d0f7ed3)",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 d4506d9ef7f8504d4c70613523c2522df17e35418acc6f0db68048a70d0f7ed3)",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a provider whose canonical signature differs from the slot's",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: the slot's canonical type and calling convention are the definition's",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "cross-TU binding of provider 0: the slot's canonical type and calling convention are the definition's",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a provider not verified in its own unit",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "dispatch provider 0 is not verified in its own translation unit: rejected CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4)",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "dispatch provider 0 is not verified in its own translation unit: rejected CR008 0 declared exit relation not established over the members' current values (possible IR block path 0 2 4)\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "the receiver through a local alias (an access path outside L3c)",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_alias.c:6:5: error: CR851: provider formal data outside its admitted use (line 9) on forward\n    6 | int forward(struct vbase *self, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for forward\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_alias.c:6:5: error: CR851: provider formal data outside its admitted use (line 9) on forward\n    6 | int forward(struct vbase *self, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for forward\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "the slot of one record with another as receiver",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_other.c:6:5: error: CR851: provider signature differs from its contract on forward\n    6 | int forward(struct vbase *self, struct vbase *other, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for forward\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_other.c:6:5: error: CR851: provider signature differs from its contract on forward\n    6 | int forward(struct vbase *self, struct vbase *other, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for forward\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "the receiver formal reassigned before the call",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_reassigned.c:6:5: error: CR851: the receiver formal of an interface must be stable (never assigned, address never taken) on forward\n    6 | int forward(struct vbase *self, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for forward\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_reassigned.c:6:5: error: CR851: the receiver formal of an interface must be stable (never assigned, address never taken) on forward\n    6 | int forward(struct vbase *self, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for forward\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "the dispatch result stored and returned",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_result.c:7:5: error: CR851: unsupported scalar initializer\n    7 | int forward(struct vbase *self, const char *data, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_result.c:7:5: error: CR851: unsupported scalar initializer\n    7 | int forward(struct vbase *self, const char *data, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a substituted contract (another release interface) with the provider's graph unchanged",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: In file included from /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward.c:1:\nIn file included from /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/entry_scalars/include/limited.h:3:\nIn file included from /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/consumed_records/include/containers.h:3:\n/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include/pool.h:11:6: error: CR851: allocator interface declaration differs from contract on pool_free\n   11 | void pool_free(PoolAllocator *pool, void *base, size_t size);\n      |      ^\nerror: CR851: contract declaration binding failed for forward\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: In file included from /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward.c:1:\nIn file included from /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/entry_scalars/include/limited.h:3:\nIn file included from /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/consumed_records/include/containers.h:3:\n/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include/pool.h:11:6: error: CR851: allocator interface declaration differs from contract on pool_free\n   11 | void pool_free(PoolAllocator *pool, void *base, size_t size);\n      |      ^\nerror: CR851: contract declaration binding failed for forward\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "duplicate rows for the provider",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "dispatch provider 0 is not verified in its own translation unit: unsupported Clang rejected production TU: error: CR851: contract declaration binding failed for feed_impl\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "dispatch provider 0 is not verified in its own translation unit: unsupported Clang rejected production TU: error: CR851: contract declaration binding failed for feed_impl\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a caller and a provider of one name (rows ambiguous)",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_samename.c:7:5: error: CR851: contract linkage mismatch on feed_impl\n    7 | int feed_impl(struct vbase *self, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for feed_impl\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/forward_samename.c:7:5: error: CR851: contract linkage mismatch on feed_impl\n    7 | int feed_impl(struct vbase *self, const char *data, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for feed_impl\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "the access path through locals, the nullable root tested",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "c4cc89c65c23847e052da2edd95b95a247546557c5706d667e38666db548e962",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "ca7638c160a5b101e1c1f7da3cd98ce4e8a0e34edd47cd6f25944d1c1fa1edb2",
+   "kernel_graph_sha256": "403d899821737dfe4df3c23edd0fd2831fa199669a9fc27f34a2ea997727a7ca",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "c4cc89c65c23847e052da2edd95b95a247546557c5706d667e38666db548e962",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "403d899821737dfe4df3c23edd0fd2831fa199669a9fc27f34a2ea997727a7ca",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "the access path read in full at each use",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "c4cc89c65c23847e052da2edd95b95a247546557c5706d667e38666db548e962",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "d74c1e692f64275b904841e5c2c1db4f0c5621b449fa44d929ec2687fd9f24a6",
+   "kernel_graph_sha256": "421b4dc07bd679a4d3f3cb7e78153f47f4269a1d7fb2d1b9041514ebc09a411d",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "c4cc89c65c23847e052da2edd95b95a247546557c5706d667e38666db548e962",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "421b4dc07bd679a4d3f3cb7e78153f47f4269a1d7fb2d1b9041514ebc09a411d",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "the root premised non-null, the test kept",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "be975067d2e2a0cd9459516962e950f5075a3f214443bbb3a57d18b88dd1491f",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "2bbbbedd0698bd14ef6a10be8e74246bd507e8aa5aed52e485ee7340d2437920",
+   "kernel_graph_sha256": "11948d98d927c6d2c5615a36e498cb7e94897136e919fe88ee438846b8027e45",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "be975067d2e2a0cd9459516962e950f5075a3f214443bbb3a57d18b88dd1491f",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "11948d98d927c6d2c5615a36e498cb7e94897136e919fe88ee438846b8027e45",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "an explicit cast of the void * member",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_cast.c:6:5: error: CR851: unsupported consumed receiver downcast\n    6 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_cast.c:6:5: error: CR851: unsupported consumed receiver downcast\n    6 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "an intermediate path object written",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_write.c:6:5: error: CR851: value store requires a size_t member\n    6 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_write.c:6:5: error: CR851: value store requires a size_t member\n    6 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a path local reassigned between the test and the dispatch",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_reassigned.c:7:5: error: CR851: unsupported destination place\n    7 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_reassigned.c:7:5: error: CR851: unsupported destination place\n    7 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a path local's address escapes",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_escape.c:8:5: error: CR851: unsupported call effect\n    8 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_escape.c:8:5: error: CR851: unsupported call effect\n    8 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a volatile path local",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_volatile.c:6:5: error: CR851: expected allocation of a complete ordinary integer record\n    6 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_volatile.c:6:5: error: CR851: expected allocation of a complete ordinary integer record\n    6 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "the incorrect designation of the void * member",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_forward.c:8:5: error: CR851: access path member differs from its declaration on path_forward\n    8 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for path_forward\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_forward.c:8:5: error: CR851: access path member differs from its declaration on path_forward\n    8 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for path_forward\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "an invalid intermediate object (a non-pointer member)",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_forward.c:8:5: error: CR851: access path member differs from its declaration on path_forward\n    8 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for path_forward\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/path_forward.c:8:5: error: CR851: access path member differs from its declaration on path_forward\n    8 | int path_forward(Parser *p, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for path_forward\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "a nullable receiver dispatched without its null test",
+  "expected": "reject",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "c4cc89c65c23847e052da2edd95b95a247546557c5706d667e38666db548e962",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "9fa08348f5f5066bdd1c7470256318f1fde51e6f4d6b6bb3f5ec64725751c82f",
+   "kernel_graph_sha256": "5b2bb23145f931ddaefae2cc4215c00263ae32efd4acebe5f00e3c5eb5945c97",
+   "reason": "CR008 11 dispatch not admitted (2) (possible IR block path 0)",
+   "status": "rejected"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "CR008 11 dispatch not admitted (2) (possible IR block path 0)\n",
+   "status": "rejected"
+  }
+ },
+ {
+  "case": "the dispatch on the null alternative (the test inverted)",
+  "expected": "reject",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "c4cc89c65c23847e052da2edd95b95a247546557c5706d667e38666db548e962",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "cc736348a9599c1c7475ddb13895bdecdb89dfea27673c218455f97bd4bb35ae",
+   "kernel_graph_sha256": "dfe5dce6bd6cab7afae2ad4301950b6de7a9a17a28f73b9b9500d72dc3a52348",
+   "reason": "CR008 12 dispatch not admitted (2) (possible IR block path 0 1)",
+   "status": "rejected"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "CR008 12 dispatch not admitted (2) (possible IR block path 0 1)\n",
+   "status": "rejected"
+  }
+ },
+ {
+  "case": "the imported interface without the provider's permission (a shared loan)",
+  "expected": "reject",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "6f281e62901cc3e5d8c5a91101e2a48202337f212f1b692b81e0186518a25013",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "48b761b532bb5566b6a1ffa04a48fdf1136de8c1ba478c6c3f21af277a17fb48",
+   "kernel_graph_sha256": "822421a5145a1cde7afa6814d6ed14a3aa7d3a5687bcb0f9829730d169910330",
+   "reason": "CR008 14 dispatch not admitted (4) (possible IR block path 0 1)",
+   "status": "rejected"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "CR008 14 dispatch not admitted (4) (possible IR block path 0 1)\n",
+   "status": "rejected"
+  }
+ },
+ {
+  "case": "E2: two declared member writes, then the dispatch through the embedded member",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "98cc0b8b913680af01488d1ec480536b9762a7bcb2a4f217dbacdaa1ed59e3ba",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "8cef92867fafea2f97dc02d0b160f004814febe9f63509c0c602c93ab0de879b",
+   "kernel_graph_sha256": "ff2560f8a0bf54c802f57f6c2771301658d871aa427bc04678ebb181b3f82e27",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "98cc0b8b913680af01488d1ec480536b9762a7bcb2a4f217dbacdaa1ed59e3ba",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "ff2560f8a0bf54c802f57f6c2771301658d871aa427bc04678ebb181b3f82e27",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "E2: a negated literal and a parenthesized value formal",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "98cc0b8b913680af01488d1ec480536b9762a7bcb2a4f217dbacdaa1ed59e3ba",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "8cef92867fafea2f97dc02d0b160f004814febe9f63509c0c602c93ab0de879b",
+   "kernel_graph_sha256": "ff2560f8a0bf54c802f57f6c2771301658d871aa427bc04678ebb181b3f82e27",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "98cc0b8b913680af01488d1ec480536b9762a7bcb2a4f217dbacdaa1ed59e3ba",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "ff2560f8a0bf54c802f57f6c2771301658d871aa427bc04678ebb181b3f82e27",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "E2: a declared write after the dispatch",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "98cc0b8b913680af01488d1ec480536b9762a7bcb2a4f217dbacdaa1ed59e3ba",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "8a063e5e2fa077d0a531b0784a6e3f33bc92712574963850a9843476d8c8f532",
+   "kernel_graph_sha256": "b1ecc2bea428b0c85a07bbcc41bc0607d564c8e94a06b62f2d40f36061e74238",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "98cc0b8b913680af01488d1ec480536b9762a7bcb2a4f217dbacdaa1ed59e3ba",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "b1ecc2bea428b0c85a07bbcc41bc0607d564c8e94a06b62f2d40f36061e74238",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "E2: an undeclared write (status written, not declared)",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: provider formal status outside its admitted use (line 9) on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: provider formal status outside its admitted use (line 9) on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: the value formal not declared",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: provider signature differs from its contract on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: provider signature differs from its contract on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a write declared on a level the path does not have",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "unsupported borrowed-receiver entry contract",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "unsupported borrowed-receiver entry contract",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: the path member itself declared as a write",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: member access differs from its declaration on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: member access differs from its declaration on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: the embedded member undeclared on the path step",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: access path member differs from its declaration on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write.c:6:5: error: CR851: access path member differs from its declaration on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a write through another pointer (an escaping address)",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_pointer.c:6:5: error: CR851: expected allocation of a complete ordinary integer record\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_pointer.c:6:5: error: CR851: expected allocation of a complete ordinary integer record\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a written value read from another member",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_read.c:6:5: error: CR851: unsupported member write value\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_read.c:6:5: error: CR851: unsupported member write value\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a compound write",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_compound.c:6:5: error: CR851: unsupported compound assignment (a size_t entry scalar member of the receiver, size_t arithmetic)\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_compound.c:6:5: error: CR851: unsupported compound assignment (a size_t entry scalar member of the receiver, size_t arithmetic)\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: the path member written",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_path.c:6:5: error: CR851: unsupported destination place\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_path.c:6:5: error: CR851: unsupported destination place\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a declared member written through a cast",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_cast.c:6:5: error: CR851: unsupported destination place\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_cast.c:6:5: error: CR851: unsupported destination place\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: the value formal also used as a condition",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_value_use.c:6:5: error: CR851: provider formal status outside its admitted use (line 10) on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_value_use.c:6:5: error: CR851: provider formal status outside its admitted use (line 10) on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a bit-field written",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_bitfield.c:6:5: error: CR851: member access differs from its declaration on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_bitfield.c:6:5: error: CR851: member access differs from its declaration on conn_feed\n    6 | int conn_feed(Conn *c, const char *at, size_t len, int status)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a union member written",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_union.c:6:5: error: CR851: member access differs from its declaration on conn_feed\n    6 | int conn_feed(UConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_union.c:6:5: error: CR851: member access differs from its declaration on conn_feed\n    6 | int conn_feed(UConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "E2: a member of a packed record written",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_packed.c:6:5: error: CR851: access path member differs from its declaration on conn_feed\n    6 | int conn_feed(PConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/member_write_packed.c:6:5: error: CR851: access path member differs from its declaration on conn_feed\n    6 | int conn_feed(PConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_feed\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: an unmodelled condition over declared reads and an imported call",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "d2a5cd27da3291d6ab4387dc8041fb62ac3f3e1949b77076497dd10f17ee083c",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "c19faeba5ee7050d11c47683c0d9eab88eaddb83e2498602abdb72b312d96d18",
+   "kernel_graph_sha256": "8bcdad9c5a55d0804a6dcc219764b2d700f3fe2960ad6c064260153663c9fe86",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "d2a5cd27da3291d6ab4387dc8041fb62ac3f3e1949b77076497dd10f17ee083c",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "8bcdad9c5a55d0804a6dcc219764b2d700f3fe2960ad6c064260153663c9fe86",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "S2: a negated conjunction with an enumerator inequality",
+  "expected": "accept",
+  "native": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "d2a5cd27da3291d6ab4387dc8041fb62ac3f3e1949b77076497dd10f17ee083c",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "native_verified"
+    }
+   ],
+   "graph_sha256": "c19faeba5ee7050d11c47683c0d9eab88eaddb83e2498602abdb72b312d96d18",
+   "kernel_graph_sha256": "8bcdad9c5a55d0804a6dcc219764b2d700f3fe2960ad6c064260153663c9fe86",
+   "reason": null,
+   "status": "native_verified"
+  },
+  "reference": {
+   "dispatch_providers": [
+    {
+     "binding": [
+      "the receipt is of the pinned function feed_impl",
+      "its unit is the pinned one (content sha256 020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6)",
+      "its verified graph is the pinned qualified one (sha256 5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb)",
+      "its effective contract is the pinned one (unit-scoped rows, sha256 98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488)",
+      "the same compiler identity and effective preprocessing configuration",
+      "its definition is in its own unit with the pinned linkage (internal)",
+      "the container and its interface base are declared by one shared header, the same path and content in both units, outside both main files",
+      "the slot's canonical type and calling convention are the definition's",
+      "the configured record layout and interface table agree"
+     ],
+     "contracts_sha256": "d2a5cd27da3291d6ab4387dc8041fb62ac3f3e1949b77076497dd10f17ee083c",
+     "effective_contracts_sha256": "98dc7968042fcef1db0bf3880d8c12d4a7481174ecaa5b0d941c722c5c16f488",
+     "function": "feed_impl",
+     "graph_sha256": "5802e17e365349652d95fcd57c0fc85df6a834ad88af400ac181875273f3debb",
+     "id": 0,
+     "kind": "interface",
+     "linkage": "internal",
+     "premises": [],
+     "provenance": "the slot's binding to this provider is the E11 entry premise (imported), not established here; the provider's own verification is mechanically established in its unit",
+     "slot": "feed",
+     "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/a/reader.c",
+     "source_sha256": "020a758764514c9be68bdaa19d2b97a496559aa8884363fa19dc4bb6315469a6",
+     "status": "verified_with_trust"
+    }
+   ],
+   "kernel_graph_sha256": "8bcdad9c5a55d0804a6dcc219764b2d700f3fe2960ad6c064260153663c9fe86",
+   "reason": null,
+   "status": "verified_with_trust"
+  }
+ },
+ {
+  "case": "S2: a read undeclared (state)",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_forward.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_forward.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: the imported call undeclared",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_forward.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_forward.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: an import of a function that is not an int query (sconn_touch)",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_forward.c:6:5: error: CR851: imported call differs from its declaration on conn_cond\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_cond\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_forward.c:6:5: error: CR851: imported call differs from its declaration on conn_cond\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_cond\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: a condition calling a function that is not imported",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_undeclared_call.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_undeclared_call.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: a volatile member read",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_volatile.c:6:5: error: CR851: member access differs from its declaration on conn_cond\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_cond\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_volatile.c:6:5: error: CR851: member access differs from its declaration on conn_cond\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\nerror: CR851: contract declaration binding failed for conn_cond\n2 errors generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: a declared read used as a written value",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_read_value.c:6:5: error: CR851: unsupported member write value\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_read_value.c:6:5: error: CR851: unsupported member write value\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: a declared read stored in a local",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_read_local.c:6:5: error: CR851: unsupported scalar initializer\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_read_local.c:6:5: error: CR851: unsupported scalar initializer\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: an imported result stored in a local",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_import_local.c:6:5: error: CR851: unsupported scalar initializer\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_import_local.c:6:5: error: CR851: unsupported scalar initializer\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: an imported call with an alias of the path object",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_import_alias.c:6:5: error: CR851: expected allocation of a complete ordinary integer record\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_import_alias.c:6:5: error: CR851: expected allocation of a complete ordinary integer record\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: a condition mixing the receiver null test with a declared read",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "access path used other than by its admitted reads",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "access path used other than by its admitted reads",
+   "status": "unsupported"
+  }
+ },
+ {
+  "case": "S2: a comparison of two declared reads",
+  "expected": "refuse",
+  "native": {
+   "dispatch_providers": null,
+   "graph_sha256": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_nonconstant.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n",
+   "status": "unsupported"
+  },
+  "reference": {
+   "dispatch_providers": null,
+   "kernel_graph_sha256": null,
+   "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/dispatch_source/fixtures/cond_nonconstant.c:6:5: error: CR851: unsupported scalar condition operands\n    6 | int conn_cond(SConn *c, const char *at, size_t len)\n      |     ^\n1 error generated.\n",
+   "status": "unsupported"
+  }
+ }
+]

@@ -1,0 +1,65 @@
+{
+  "codegen": {
+    "command": "lean -c <Module>.c <Module>.lean (LEAN_PATH = the model entry)",
+    "generated_c_sha256": {
+      "Ownership": "3f274feca38bec3aac20aa1c395154f4a04befb2e4c22e1f985aa783a3765ab1",
+      "ResourceCFG": "f68b719a92a2e2bdeb573190a386ca8e5358f37e8e1d351f34afb3120891849b"
+    },
+    "lean_sha256": "6e284642835031cb994f72d705b617002f5fe280935514ac388a6670c263146b"
+  },
+  "compile": {
+    "cflags": "-I <toolchain>/include -fstack-clash-protection -fwrapv -fPIC -fvisibility=hidden",
+    "driver": "leanc -c (toolchain)",
+    "driver_sha256": "6c9925db64547126d9f0edbc4d8d15b132db9a8d57148ff88cb1d900579f30ca",
+    "flags": [
+      "-O3",
+      "-DNDEBUG"
+    ]
+  },
+  "executable_sha256": "4896ecc1e13c75060b94e54dafface2063e1c678e199b5d74e0ac8543ccab871",
+  "format": "crust-lean-reference/1",
+  "link": {
+    "driver": "leanc (toolchain)",
+    "driver_ldflags": "-I <toolchain>/include -fstack-clash-protection -fwrapv -fPIC -fvisibility=hidden -L <toolchain>/lib/lean -Wl,--start-group -lleancpp -lLean -Wl,--end-group -lStd -Wl,--start-group -lInit -lleanrt -Wl,--end-group -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic -lLake -Wl,--as-needed -lgmp -luv -lpthread -ldl -lrt -Wl,--no-as-needed -lm -ldl -pthread",
+    "driver_sha256": "6c9925db64547126d9f0edbc4d8d15b132db9a8d57148ff88cb1d900579f30ca",
+    "flags": [],
+    "runtime_libraries_sha256": {
+      "Init": "49e21ec6f532a2460b98fe624e98e9a527ef021d81766d2ba7e425d22233c3ed",
+      "Lake": "2abb56e98b0f8efa7637dc0090de8499a3cb0c581a7df3237109ac512172ae02",
+      "Lean": "92cc9762f188240a03008e59c94bc125b7196fcf74db28cb8a3950d6375d57d1",
+      "Std": "86947a1a27c58fb0a80a88444c9d906b0b904a75acb7571fdef01b210a3a41c5",
+      "gmp": "a1b5912d5b9c193806dd88214f6914b77d8d15241354d99be1880efe1598c6b0",
+      "leancpp": "265c99e010a67b98e9d346f2290069ceb4b2d05262ca8e89fc03e6d206db5324",
+      "leanrt": "8c0b11d7a6acfcfe17511dfb85801ab23bdcd58bc4ba6ee4487e646bb2e926c9",
+      "uv": "c2aa8e3a917d131fb692c32f9259440712f05cbb9a9811a8d7b50aa964aa735b"
+    }
+  },
+  "model": {
+    "artifacts": {
+      "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+      "ResourceCFG.olean": "c4d76d393b931f2041654694d2a2149801d1791ecc9d95a6188a1a8562268dd4"
+    },
+    "key": "b268f1fd1103ed0d90e7c2edd5735e329b1b41402583f062d131498a7354cc5f",
+    "modules": [
+      {
+        "name": "Ownership",
+        "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+      },
+      {
+        "name": "ResourceCFG",
+        "source_sha256": "1c783e85b3874481bef5f941b0c8fb7d5394ab91d99c320619c5e24e6cfc1e55"
+      }
+    ],
+    "toolchain": {
+      "lean_sha256": "6e284642835031cb994f72d705b617002f5fe280935514ac388a6670c263146b",
+      "library_sha256": "27fa4241281ee2195b34afb817bdae57faabdf60a88ef017fe40327f461fb438",
+      "version": "Lean (version 4.19.0, aarch64-unknown-linux-gnu, commit 6caaee842e94, Release)"
+    }
+  },
+  "target": {
+    "machine": "aarch64",
+    "os_release": "5.10.104-linuxkit",
+    "system": "Linux",
+    "triple": "aarch64-unknown-linux-gnu"
+  }
+}

@@ -1,0 +1,1243 @@
+diff --git a/ci/qualification.py b/ci/qualification.py
+index 283541e..301d3d8 100644
+--- a/ci/qualification.py
++++ b/ci/qualification.py
+@@ -391,7 +391,21 @@ def inventory():
+                   "premises propagated with provenance); identity, dependency (cycles, cycle evasion, depth, "
+                   "occurrence limits), path, permission and premise controls; independent correspondence of f, h, g "
+                   "and six line-preserving f variants with identical traces; kernel-text controls (blocks removed or "
+-                  "duplicated, direct dropped, depth 4, 17 occurrences, over 4 MiB); synthetic"),
++                  "duplicated, direct dropped, depth 4, 17 occurrences, outside the canonical input language); M1.1: "
++                  "verification identity (one unit's bytes under include-directory and -D variants: interchange "
++                  "refused by the graph pin, re-pinned accepted), and premise propagation audited independently from "
++                  "the receipts with mutation controls (dropped, falsely discharged, provenance hop removed, unsourced "
++                  "inherited row, unknown class injected, another unit's summary) and both routes' classifications "
++                  "refusing an unknown class identically; synthetic"),
++        dict(id="platform/direct-calls-decoder", tier="platform", group="contracts", needs=["lean", "build"],
++             platforms=["Darwin"],
++             run="python3 tests/contracts/direct_calls/decoder.py --kernel {kernel} --lean {lean} --modules {modules} "
++                 "--work {results}/direct_calls_decoder/work --results {results}/direct_calls_decoder",
++             note="M1.1 the caller decoder and the canonical input language: on every flat caller graph of the "
++                  "repository, flatForm and the contract hold and decodeCallerNested (the CLI's one decoder) equals "
++                  "the legacy decodeCaller; malformed, mixed and ambiguous embedded-graph sequences judged alike by "
++                  "the native kernel and Lean; the input language's boundaries (1 MiB, 4096-byte lines, blank lines, "
++                  "spacing, alphabet, final line feed) identical natively and in Lean; synthetic"),
+         dict(id="platform/e2-correspondence", tier="platform", group="contracts", needs=["build", "llvm"],
+              platforms=["Darwin"],
+              run="python3 tests/contracts/dispatch_source/e2_correspondence.py --crust {crust} --system {system} "
+diff --git a/formal/lean/ResourceCFG.lean b/formal/lean/ResourceCFG.lean
+index 402f066..bfa3b4a 100644
+--- a/formal/lean/ResourceCFG.lean
++++ b/formal/lean/ResourceCFG.lean
+@@ -14158,25 +14158,44 @@ def embeddedCount (source : String) : Nat :=
+     | ["provider", _] | ["provider", _, "direct"] => true
+     | _ => false).length
+ 
+--- M1: the limits (depth 3 below the caller, 16 embedded graph occurrences, 4 MiB of text), then depth-3 decoding.
++-- M1.1: the canonical input language, the native reader's exactly (src/kernel/reader.cpp, `canonicalInput`): at
++-- most 1 MiB in all; printable ASCII (0x20-0x7E) and line feeds only; one optional final line feed; every line
++-- non-blank, at most 4096 bytes, indentation (spaces) then tokens separated by single spaces, no trailing space.
++def canonicalLine (l : String) : Bool :=
++  l.utf8ByteSize ≤ 4096 && l.all (fun c => 0x20 ≤ c.toNat && c.toNat ≤ 0x7E) &&
++    (let body := l.dropWhile (· == ' '); !body.isEmpty && (body.splitOn " ").all (!·.isEmpty))
++
++def inputContract (source : String) : Bool :=
++  source.utf8ByteSize ≤ 1048576 &&
++    ((if source.endsWith "\n" then source.dropRight 1 else source).splitOn "\n").all canonicalLine
++
++-- M1.1: at every level, embedded graphs precede the level's first block, and their ids are 32-bit (the native
++-- reader's rules). The stack holds, per open level, whether a `block` line has been seen at it.
++def providersFirst : List String → List Bool → Bool
++  | [], _ => true
++  | l :: ls, st => match l.splitOn " " with
++    | ["provider", n] | ["provider", n, "direct"] =>
++      (match st with | seen :: _ => !seen | [] => true) && (n.toNat?.any (· < 2 ^ 32)) &&
++        providersFirst ls (false :: st)
++    | ["end_provider"] => providersFirst ls st.tail
++    | "block" :: _ => providersFirst ls (match st with | _ :: r => true :: r | [] => [])
++    | _ => providersFirst ls st
++
++-- M1.1: every command of the CLI reads a crust-ir program through the canonical input language (the native
++-- reader checks every input the same way): a text outside it reads as empty, which no decoder accepts.
++def readGraph (path : System.FilePath) : IO String := do
++  let s ← IO.FS.readFile path
++  return if inputContract s then s else ""
++
++-- M1: the limits (the canonical input language and embedded graphs first, M1.1; 16 embedded graph occurrences;
++-- depth 3 below the caller), then depth-3 decoding.
+ def decodeCallerNested (source : String) : Option Program := do
+-  guard (source.utf8ByteSize ≤ 4 * 1024 * 1024 && embeddedCount source ≤ 16)
++  guard (inputContract source && embeddedCount source ≤ 16 && providersFirst (source.splitOn "\n") [false])
+   decodeCallerAt 3 source
+ 
+--- M1: whether a caller text uses M1's forms (a direct-call target, or an embedded graph with its own embedded
+--- graphs). The CLI decodes such texts with decodeCallerNested; every other text with the unchanged decodeCaller.
+-def m1Markers (source : String) : Bool :=
+-  match splitEmbedded (source.splitOn "\n") 0 none [] [] [] with
+-  | some (_, ps) => ps.any fun (_, direct, ls) => direct || ls.any fun l => match l.splitOn " " with
+-      | ["provider", _] | ["provider", _, "direct"] => true
+-      | _ => false
+-  | none => false
+-
+--- The size limit (4 MiB, decodeCallerNested's) comes first: m1Markers scans the whole text. A text over the limit
+--- is refused whatever its form (the native reader refuses any input over 1 MiB).
+-def decodeCallerCLI (source : String) : Option Program :=
+-  if source.utf8ByteSize > 4 * 1024 * 1024 then none
+-  else if m1Markers source then decodeCallerNested source else decodeCaller source
++-- M1.1: the CLI's one decoder for callers. There is no selection and no fallback: a flat caller decodes exactly as
++-- the legacy decodeCaller (decodeCallerNested_flat), anything else only as decodeCallerNested.
++def decodeCallerCLI (source : String) : Option Program := decodeCallerNested source
+ 
+ theorem safeInvocation_sound {p fuel q} (ok : safeInvocation p fuel q = true) :
+     CheckedPath p [] (fun _ => True) (fun f r => cleanReturn f r = true) q :=
+@@ -14810,7 +14829,7 @@ end CRust.ResourceCFG
+ 
+ open CRust.ResourceCFG in
+ private def replayFile (program witness : String) : IO UInt32 := do
+-  let some p := parseProgram (← IO.FS.readFile program) | IO.println "unsupported"; return 2
++  let some p := parseProgram (← CRust.ResourceCFG.readGraph program) | IO.println "unsupported"; return 2
+   let accepted := replayText p (← IO.FS.readFile witness)
+   IO.println (if accepted then "accepted" else "rejected")
+   return if accepted then 0 else 1
+@@ -14861,7 +14880,7 @@ private def batch : List String → IO UInt32
+ open CRust.ResourceCFG in
+ private def decisions (programs : List String) : IO UInt32 := do
+   for program in programs do
+-    match parseProgram (← IO.FS.readFile program) with
++    match parseProgram (← CRust.ResourceCFG.readGraph program) with
+     | none => IO.println "unsupported"
+     | some p => IO.println (if (propose p).any (check p) then "accepted" else "rejected")
+   return 0
+@@ -16833,6 +16852,43 @@ theorem decodeFunctionGraphForEntry_parse {source : String} {b : Bool} {P : Prog
+     | (split at h)))
+   all_goals (first | rfl | (simp only [pure, Option.some.injEq] at h; exact h) | (cases h) | (simp at h))
+ 
++theorem guard_some_iff {c : Prop} [Decidable c] {u : Unit} : (guard c : Option Unit) = some u ↔ c := by
++  by_cases hc : c <;> simp [guard, hc]
++
++-- M1.1: a decoded flat graph carries no embedded targets: it is the admitted record (`guard (p = admittedProgram)`),
++-- whose target fields are the defaults.
++set_option maxHeartbeats 4000000 in
++theorem decodeFunctionGraphForEntry_targets {source : String} {b : Bool} {P : Program}
++    (h : decodeFunctionGraphForEntry source b = some P) : P.dispatchTargets = [] ∧ P.directTargets = [] := by
++  unfold decodeFunctionGraphForEntry at h
++  simp only [bind, Option.bind_eq_some] at h
++  obtain ⟨p, _, h⟩ := h
++  revert h
++  generalize List.lookup 0 p.localEntries = incoming
++  intro h
++  repeat' (first
++    | (obtain ⟨_, _, h⟩ := h)
++    | (simp only [Option.bind_eq_some] at h)
++    | (simp only [pure, Option.some_bind] at h)
++    | (simp only [bind, Option.bind_eq_some] at h)
++    | (split at h))
++  all_goals (first
++    | (have e1 : p = P := by
++         first
++         | rfl
++         | (simp only [pure, Option.some.injEq] at *; assumption)
++         | (exact bind_const_some _ _ _ ‹_›)
++         | (simp only [bind] at *; exact bind_const_some _ _ _ ‹_›)
++       simp only [guard_some_iff] at *
++       subst_vars
++       exact ⟨rfl, rfl⟩)
++    | (simp only [guard_some_iff] at *; rw [‹P = _›]; exact ⟨rfl, rfl⟩)
++    | contradiction)
++
++theorem decodeFunctionGraph_targets {source : String} {P : Program} (h : decodeFunctionGraph source = some P) :
++    P.dispatchTargets = [] ∧ P.directTargets = [] :=
++  decodeFunctionGraphForEntry_targets h
++
+ theorem decodeFunctionGraph_wf {source : String} {P : Program} (h : decodeFunctionGraph source = some P) :
+     entryComposes P = true ∧ exportComposes P = true :=
+   parseProgramCore_wf (decodeFunctionGraphForEntry_parse h)
+@@ -18307,6 +18363,196 @@ theorem dispatch_closed_nested_sound
+ 
+ 
+ 
++
++/-! M1.1: flat-decoder preservation. On a flat caller text (the legacy form: `provider N` blocks without nested
++blocks, `end_provider` exactly, no direct targets; the decidable `flatForm`), the nested decoder is the legacy
++decoder: `decodeCallerNested_flat`. `flatForm` also checks, per embedded text, that splitting it at line feeds and
++joining it again gives it back (`flatChild`): core Lean has no `String.splitOn`/`intercalate` round-trip lemma, so
++the round trip is checked, not assumed. -/
++
++def headerLine (l : String) : Bool := match l.splitOn " " with
++  | ["provider", _] | ["provider", _, "direct"] | ["end_provider"] => true
++  | _ => false
++
++def flatLines : List String → Bool → Bool
++  | [], inBlock => !inBlock
++  | l :: ls, false => match l.splitOn " " with
++    | ["provider", _] => flatLines ls true
++    | ["provider", _, "direct"] => false
++    | ["end_provider"] => false
++    | _ => flatLines ls false
++  | l :: ls, true =>
++    if l == "end_provider" then (l.splitOn " " == ["end_provider"]) && flatLines ls false
++    else !headerLine l && flatLines ls true
++
++def tagFlat (x : Nat × List String) : Nat × Bool × List String := (x.1, false, x.2)
++
++theorem split_agree : ∀ (ls : List String) (st : Option Nat) (cur rest : List String)
++    (ps : List (Nat × List String)), flatLines ls st.isSome = true →
++    splitEmbedded ls (if st.isSome then 1 else 0) (st.map (·, false)) cur rest (ps.map tagFlat) =
++      (decodeCaller.go ls st cur rest ps).map (fun r => (r.1, r.2.map tagFlat))
++  | [], none, _, _, _, _ => by simp [splitEmbedded, decodeCaller.go]
++  | [], some _, _, _, _, h => by simp [flatLines] at h
++  | l :: ls, none, cur, rest, ps, h => by
++    have ih := fun st cur rest ps (hf : flatLines ls (Option.isSome st) = true) => split_agree ls st cur rest ps hf
++    simp only [Option.isSome_none, flatLines] at h
++    show splitEmbedded (l :: ls) 0 none cur rest (ps.map tagFlat) =
++      (decodeCaller.go (l :: ls) none cur rest ps).map (fun r => (r.1, r.2.map tagFlat))
++    split at h
++    · rename_i n hw
++      have e1 : decodeCaller.go (l :: ls) none cur rest ps =
++          n.toNat?.bind fun k => decodeCaller.go ls (some k) [] rest ps := by
++        simp only [decodeCaller.go, hw]; rfl
++      have e2 : splitEmbedded (l :: ls) 0 none cur rest (ps.map tagFlat) =
++          n.toNat?.bind fun k => splitEmbedded ls 1 (some (k, false)) [] rest (ps.map tagFlat) := by
++        simp only [splitEmbedded, hw]; rfl
++      rw [e1, e2]
++      cases n.toNat? with
++      | none => rfl
++      | some k => simpa using ih (some k) [] rest ps h
++    · simp at h
++    · simp at h
++    · rename_i hw1 hw2 hw3
++      have e1 : decodeCaller.go (l :: ls) none cur rest ps = decodeCaller.go ls none [] (rest ++ [l]) ps := by
++        simp only [decodeCaller.go]
++        try (split <;> simp_all)
++      have e2 : splitEmbedded (l :: ls) 0 none cur rest (ps.map tagFlat) =
++          splitEmbedded ls 0 none [] (rest ++ [l]) (ps.map tagFlat) := by
++        simp only [splitEmbedded]
++        try (split <;> simp_all)
++      rw [e1, e2]
++      simpa using ih none [] (rest ++ [l]) ps h
++  | l :: ls, some id, cur, rest, ps, h => by
++    have ih := fun st cur rest ps (hf : flatLines ls (Option.isSome st) = true) => split_agree ls st cur rest ps hf
++    simp only [Option.isSome_some, flatLines] at h
++    show splitEmbedded (l :: ls) 1 (some (id, false)) cur rest (ps.map tagFlat) =
++      (decodeCaller.go (l :: ls) (some id) cur rest ps).map (fun r => (r.1, r.2.map tagFlat))
++    split at h
++    · rename_i he
++      simp only [Bool.and_eq_true, beq_iff_eq] at h
++      obtain ⟨hw, hf⟩ := h
++      have e1 : decodeCaller.go (l :: ls) (some id) cur rest ps = decodeCaller.go ls none [] rest (ps ++ [(id, cur)]) := by
++        simp [decodeCaller.go, he]
++      have e2 : splitEmbedded (l :: ls) 1 (some (id, false)) cur rest (ps.map tagFlat) =
++          splitEmbedded ls 0 none [] rest ((ps ++ [(id, cur)]).map tagFlat) := by
++        simp only [splitEmbedded, hw]
++        simp [tagFlat]
++      rw [e1, e2]
++      simpa using ih none [] rest (ps ++ [(id, cur)]) hf
++    · rename_i he
++      simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
++      obtain ⟨hh, hf⟩ := h
++      have e1 : decodeCaller.go (l :: ls) (some id) cur rest ps = decodeCaller.go ls (some id) (cur ++ [l]) rest ps := by
++        simp [decodeCaller.go, he]
++      have e2 : splitEmbedded (l :: ls) 1 (some (id, false)) cur rest (ps.map tagFlat) =
++          splitEmbedded ls 1 (some (id, false)) (cur ++ [l]) rest (ps.map tagFlat) := by
++        simp only [headerLine] at hh
++        simp only [splitEmbedded]
++        try (split <;> first | (simp_all; done) | (rename_i hx; exact absurd ‹(id, false) = _›.symm (hx id).1))
++      rw [e1, e2]
++      simpa using ih (some id) (cur ++ [l]) rest ps hf
++
++
++def noHeaderLines (ls : List String) : Bool := ls.all (!headerLine ·)
++
++theorem split_noHeaders : ∀ (ls rest : List String) (ps : List (Nat × Bool × List String)),
++    noHeaderLines ls = true → splitEmbedded ls 0 none [] rest ps = some (rest ++ ls, ps)
++  | [], _, _, _ => by simp [splitEmbedded]
++  | l :: ls, rest, ps, h => by
++    simp only [noHeaderLines, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at h
++    obtain ⟨hl, hr⟩ := h
++    have e : splitEmbedded (l :: ls) 0 none [] rest ps = splitEmbedded ls 0 none [] (rest ++ [l]) ps := by
++      simp only [headerLine] at hl
++      simp only [splitEmbedded]
++      try (split <;> first | (simp_all; done) | skip)
++    rw [e, split_noHeaders ls (rest ++ [l]) ps hr]
++    simp
++
++def flatChild (t : String) : Bool :=
++  noHeaderLines (t.splitOn "\n") && "\n".intercalate (t.splitOn "\n") == t
++
++theorem decodeCallerAt_flatChild
++    {d : Nat} {t : String} (h : flatChild t = true) : decodeCallerAt (d + 1) t = decodeFunctionGraph t := by
++  simp only [flatChild, Bool.and_eq_true, beq_iff_eq] at h
++  obtain ⟨hn, hr⟩ := h
++  unfold decodeCallerAt
++  rw [split_noHeaders _ [] [] hn]
++  simp only [List.nil_append, hr, bind, Option.bind]
++  cases hp : decodeFunctionGraph t with
++  | none => rfl
++  | some p =>
++    obtain ⟨h1, h2⟩ := decodeFunctionGraph_targets hp
++    simp only [List.mapM, List.mapM.loop, List.reverse_nil, List.map_nil, List.eraseDups, List.length_nil,
++      if_true, guard, pure, failure]
++    cases p
++    simp_all [List.eraseDups.loop]
++
++def flatForm (source : String) : Bool :=
++  flatLines (source.splitOn "\n") false && providersFirst (source.splitOn "\n") [false] &&
++    match decodeCaller.go (source.splitOn "\n") none [] [] [] with
++    | some (_, ps) => ps.all fun x => flatChild ("\n".intercalate x.2)
++    | none => true
++
++theorem mapM_flat
++    {d : Nat} : ∀ (ps : List (Nat × List String)), ps.all (fun x => flatChild ("\n".intercalate x.2)) = true →
++    (ps.map tagFlat).mapM (fun (x : Nat × Bool × List String) => do
++        let P ← decodeCallerAt (d + 1) ("\n".intercalate x.2.2)
++        guard !P.entryRootNullable
++        return (x.1, ← summaryOf P)) =
++      ps.mapM (fun (x : Nat × List String) => do
++        let P ← decodeFunctionGraph ("\n".intercalate x.2)
++        guard !P.entryRootNullable
++        return (x.1, ← summaryOf P))
++  | [], _ => rfl
++  | x :: ps, h => by
++    simp only [List.all_cons, Bool.and_eq_true] at h
++    simp only [List.map_cons, List.mapM_cons, tagFlat, decodeCallerAt_flatChild h.1]
++    rw [mapM_flat ps h.2]
++
++theorem filter_tagFlat : ∀ (ps : List (Nat × List String)),
++    (ps.map tagFlat).filter (fun x => x.snd.fst) = []
++  | [] => rfl
++  | _ :: ps => filter_tagFlat ps
++
++theorem decodeCallerNested_flat
++    {source : String} (flat : flatForm source = true) (contract : inputContract source = true)
++    (count : embeddedCount source ≤ 16) : decodeCallerNested source = decodeCaller source := by
++  simp only [flatForm, Bool.and_eq_true] at flat
++  obtain ⟨⟨hl, hfirst⟩, hc⟩ := flat
++  have agree := split_agree (source.splitOn "\n") none [] [] [] hl
++  simp only [Option.isSome_none, Option.map_none, List.map_nil] at agree
++  have hguard : (inputContract source && decide (embeddedCount source ≤ 16) &&
++      providersFirst (source.splitOn "\n") [false]) = true := by
++    rw [contract, decide_eq_true count, hfirst]; rfl
++  unfold decodeCallerNested decodeCaller decodeCallerAt
++  simp only [hguard, guard, if_true, pure, Option.some_bind, Bind.bind]
++  rw [show splitEmbedded (source.splitOn "\n") 0 none [] [] [] = _ from agree]
++  cases hg : decodeCaller.go (source.splitOn "\n") none [] [] [] with
++  | none => rfl
++  | some r =>
++    obtain ⟨callerLines, ps⟩ := r
++    rw [hg] at hc
++    simp only at hc
++    simp only [Option.map_some', Option.some_bind]
++    cases hp : decodeFunctionGraph ("\n".intercalate callerLines) with
++    | none => simp
++    | some p =>
++      simp only [Option.some_bind]
++      have e := mapM_flat (d := 1) ps hc
++      simp only [Bind.bind, pure, guard] at e
++      rw [e]
++      obtain ⟨_, h2⟩ := decodeFunctionGraph_targets hp
++      congr 1
++      funext targets
++      congr 1
++      funext u
++      have hf : List.map (fun x => x.fst) (List.filter (fun x => x.snd.fst) (List.map tagFlat ps)) = [] := by
++        rw [filter_tagFlat]; rfl
++      rw [hf]
++      cases p
++      subst h2
++      rfl
++
+ end ModularSoundness
+ 
+ /-! E2: member-disjoint writes. A declared write of a path object's integer member emits no operation in the
+@@ -18369,7 +18615,7 @@ open CRust.ResourceCFG in
+ def main (args : List String) : IO UInt32 := do
+   match args with
+   | ["invocation",path] => do
+-    let some p := decodeCallerCLI (← IO.FS.readFile path) | IO.println "unsupported"; return 2
++    let some p := decodeCallerCLI (← CRust.ResourceCFG.readGraph path) | IO.println "unsupported"; return 2
+     if p.sharedFormal.isSome then
+       IO.println "entry premises required"
+       return 2
+@@ -18432,7 +18678,8 @@ def main (args : List String) : IO UInt32 := do
+     -- M1: a provider with embedded dependencies of its own (a direct callee that dispatches or calls) is decoded
+     -- as a caller (decodeCallerCLI); every other text as before.
+     let text ← IO.FS.readFile path
+-    let decoded := if (text.splitOn "\n").any (·.startsWith "provider ") then decodeCallerCLI text
++    let decoded := if !inputContract text then none
++      else if (text.splitOn "\n").any (·.startsWith "provider ") then decodeCallerCLI text
+       else decodeFunctionGraph text
+     let some P := decoded | IO.println "{\"summary\":\"unsupported\"}"; return 2
+     match summaryOf P with
+@@ -18447,7 +18694,7 @@ def main (args : List String) : IO UInt32 := do
+       IO.println "{\"summary\":\"accepted\"}"
+       return 0
+   | ["borrow-exits",path] => do
+-    let some p := decodeCallerCLI (← IO.FS.readFile path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
++    let some p := decodeCallerCLI (← CRust.ResourceCFG.readGraph path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+     if p.receiver.isNone then
+       IO.println "{\"verdict\":\"unsupported\"}"
+       return 2
+@@ -18455,8 +18702,8 @@ def main (args : List String) : IO UInt32 := do
+     for line in lines do IO.println line
+     return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
+   | ["compose-exits",producerFile,consumerFile] => do
+-    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
++    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
++    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+     if !(f.pointerResult && consumerProfile c && exitMatchesEntry f c) then
+       IO.println "{\"verdict\":\"unsupported\"}"
+       return 2
+@@ -18464,8 +18711,8 @@ def main (args : List String) : IO UInt32 := do
+     for line in lines do IO.println line
+     return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
+   | ["compose-run",producerFile,consumerFile] => do
+-    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "unsupported"; return 2
+-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2
++    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph producerFile) | IO.println "unsupported"; return 2
++    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "unsupported"; return 2
+     if !(f.pointerResult && consumerProfile c && exitMatchesEntry f c) then
+       IO.println "unsupported"
+       return 2
+@@ -18478,8 +18725,8 @@ def main (args : List String) : IO UInt32 := do
+   | ["closure-exits",producerFile,consumerFile] => do
+     -- L1 contract closure: a factory's or a borrowed provider's returns against a provider's entry
+     -- premises (native crust-ir --closure).
+-    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
++    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
++    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+     let factory := f.pointerResult && exitMatchesEntry f c
+     let borrowed := !f.pointerResult && f.receiver.isSome && entryMatchesEntry f c
+     if c.entryRecord.isNone || !(factory || borrowed) then
+@@ -18489,8 +18736,8 @@ def main (args : List String) : IO UInt32 := do
+     for line in lines do IO.println line
+     return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
+   | ["compose",factoryFile,consumerFile] => do
+-    let some f := decodeFunctionGraph (← IO.FS.readFile factoryFile) | IO.println "unsupported"; return 2
+-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2
++    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph factoryFile) | IO.println "unsupported"; return 2
++    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "unsupported"; return 2
+     if f.pointerResult && c.voidResult && exitMatchesEntry f c then
+       IO.println "compatible"
+       return 0
+@@ -18503,8 +18750,8 @@ def main (args : List String) : IO UInt32 := do
+         let some v := z.toInt? | throw (IO.userError "invalid return postcondition")
+         pure (some v)
+       | _ => throw (IO.userError "invalid linked invocation arguments")
+-    let some provider := decodeFunctionGraph (← IO.FS.readFile providerFile) | IO.println "unsupported"; return 2
+-    let some p := decodeFunctionGraph (← IO.FS.readFile imageFile) | IO.println "unsupported"; return 2
++    let some provider := decodeFunctionGraph (← CRust.ResourceCFG.readGraph providerFile) | IO.println "unsupported"; return 2
++    let some p := decodeFunctionGraph (← CRust.ResourceCFG.readGraph imageFile) | IO.println "unsupported"; return 2
+     let some entry := entryId.toNat? | return 2
+     let some record := recordId.toNat? | return 2
+     let some member := memberId.toNat? | return 2
+@@ -18516,7 +18763,7 @@ def main (args : List String) : IO UInt32 := do
+     IO.println "rejected"
+     return 1
+   | ["decode-function",path] => do
+-    if (decodeFunctionGraph (← IO.FS.readFile path)).isSome then
++    if (decodeFunctionGraph (← CRust.ResourceCFG.readGraph path)).isSome then
+       IO.println "decoded"
+       return 0
+     IO.println "unsupported"
+@@ -18529,7 +18776,7 @@ def main (args : List String) : IO UInt32 := do
+     return if verdicts.all id then 0 else 1
+   | ["admit-report",program,witness] | ["admit-extents",program,witness] | ["admit-complete",program,witness] => do
+     let complete := args.head? == some "admit-complete"
+-    let some p := parseProgram (← IO.FS.readFile program) |
++    let some p := parseProgram (← CRust.ResourceCFG.readGraph program) |
+       if complete then IO.println "unsupported"
+       return 2
+     let some lines := rows (← IO.FS.readFile witness) |
+@@ -18568,7 +18815,7 @@ def main (args : List String) : IO UInt32 := do
+   | "batch" :: rest => batch rest
+   | "decisions" :: rest => decisions rest
+   | ["propose",program] =>
+-    let some p := parseProgram (← IO.FS.readFile program) | return 2
++    let some p := parseProgram (← CRust.ResourceCFG.readGraph program) | return 2
+     let some fs := propose p | return 1
+     IO.println (printFacts p fs)
+     return 0
+diff --git a/src/contracts/check.py b/src/contracts/check.py
+index 8170325..fc33783 100644
+--- a/src/contracts/check.py
++++ b/src/contracts/check.py
+@@ -501,10 +501,15 @@ def main():
+                             digest = hashlib.sha256(Path(unit).read_bytes()).hexdigest()
+                         except OSError:
+                             digest = "unreadable"
+-                        # the unit by content (a copy at another path is the same unit), function, linkage
+-                        return "%s|%s|%s" % (digest if digest != "unreadable" else "unreadable:" + unit, fn, linkage)
++                        # the unit by content (a copy at another path is the same unit), the run's configuration
++                        # (one for every node; binding check 5 compares it per receipt), function, linkage
++                        return "%s|%s|%s|%s" % (digest if digest != "unreadable" else "unreadable:" + unit,
++                                                configuration_digest, fn, linkage)
+ 
+                     id_function, tree_ids, occurrences = {}, set(), [0]
++                    configuration_digest = hashlib.sha256(json.dumps(
++                        [args.target, [str(i) for i in args.include], list(args.define), [str(x) for x in args.system],
++                         list(args.cflag)]).encode()).hexdigest()
+ 
+                     def pins_of(fn, did):
+                         r = next((x for x in contract_rows if x.get("function") == fn), None) or {}
+@@ -609,49 +614,12 @@ def main():
+                             checks.append("every member write of the callee is declared by the caller at the composed "
+                                           "level")
+                             caller_rows = set(lowered["trust"]) | {"no external interference with tracked allocations"}
+-                            for row in provider_receipt.get("requires") or []:
+-                                at = row.find("=crust.entry.")
+-                                disposition, reason = "discharged", None
+-                                if at < 0:
+-                                    if row in caller_rows:
+-                                        reason = "subsumed: identical caller premise"
+-                                    elif "=crust.provider.byte_source." in row or "=crust.provider.size:" in row:
+-                                        # a callee input premise (its formal's region or size), for the call's
+-                                        # argument: propagated, not discharged
+-                                        disposition = "propagated"
+-                                        reason = ("%s [inherited via the direct call of %s (target %d) at access-path "
+-                                                  "level %d; a callee input premise, for the call's argument]" % (
+-                                                      row, pin["function"], pid, level))
+-                                    else:
+-                                        need(False, "an unaccounted-for premise of direct callee %s: %s" % (
+-                                            pin["function"], row[:120]))
+-                                else:
+-                                    key = row[at + len("=crust.entry."):].split(" ")[0]
+-                                    cls, num = key[:1], key[1:]
+-                                    if cls == "E" and num.isdigit():
+-                                        reason = ("admission: interfaceClosure" if int(num) in (11, 12) else
+-                                                  "admission: closureAt" if int(num) in (8, 9) else
+-                                                  "admission: entryMatchesEntry, closureAt, permissionOk")
+-                                    elif cls == "P" and num.isdigit():
+-                                        reason = "composition: P%d" % (int(num) + level)
+-                                    elif key == "I1":
+-                                        reason = "identity: caller I1"
+-                                    elif key == "N1":
+-                                        reason = "subsumed: caller N1"
+-                                    elif key == "T1":
+-                                        reason = "subsumed: caller T1"
+-                                    elif cls in ("W", "C") and num.isdigit():
+-                                        disposition = "propagated"
+-                                        reason = ("%s [inherited via the direct call of %s (target %d) at access-path "
+-                                                  "level %d; instantiated key %s%d]" % (row, pin["function"], pid, level,
+-                                                                                        cls, int(num) + level))
+-                                    else:
+-                                        need(False, "an unaccounted-for premise of direct callee %s: %s" % (
+-                                            pin["function"], key))
+-                                if disposition == "propagated":
+-                                    inherited_premises.append(reason)
+-                                premise_record.append({"premise": row, "disposition": disposition,
+-                                                       "reason": "propagated" if disposition == "propagated" else reason})
++                            try:
++                                premise_record, inherited = dispatch_binding.classify_callee_premises(
++                                    provider_receipt.get("requires") or [], caller_rows, pin["function"], pid, level)
++                            except dispatch_binding.Refused as refusal:
++                                need(False, str(refusal))
++                            inherited_premises.extend(inherited)
+                         provider_ir = provider_receipt["lowering"]["ir"]
+                         if provider_receipt.get("kernel_ir") is not None:
+                             # M1: a callee with dependencies of its own, embedded with them (its kernel graph:
+diff --git a/src/contracts/dispatch_binding.py b/src/contracts/dispatch_binding.py
+index 882dbac..9236d23 100644
+--- a/src/contracts/dispatch_binding.py
++++ b/src/contracts/dispatch_binding.py
+@@ -243,3 +243,49 @@ def in_unit_of(rows, selected):
+     pinned = {p["function"] for r in rows for p in (pins(r) or [])}
+     return [r for r in rows if not ((r.get("function") in pinned and r.get("function") != selected) or
+                                     (pins(r) and selected in pinned and r.get("function") != selected))]
++
++
++def classify_callee_premises(rows, caller_rows, function, target, level):
++    """M1 (native_route classifyCalleePremises): each premise of a direct callee's receipt discharged (a fixed
++    reason) or propagated (instantiated, with provenance); any other premise refuses the call. Returns the record
++    and the propagated rows; raises Refused."""
++    record, inherited = [], []
++    for row in rows:
++        at = row.find("=crust.entry.")
++        disposition, reason = "discharged", None
++        if at < 0:
++            if row in caller_rows:
++                reason = "subsumed: identical caller premise"
++            elif "=crust.provider.byte_source." in row or "=crust.provider.size:" in row:
++                disposition = "propagated"
++                reason = ("%s [inherited via the direct call of %s (target %d) at access-path level %d; a callee "
++                          "input premise, for the call's argument]" % (row, function, target, level))
++            else:
++                raise Refused("an unaccounted-for premise of direct callee %s: %s" % (function, row[:120]))
++        else:
++            key = row[at + len("=crust.entry."):].split(" ")[0]
++            cls, num = key[:1], key[1:]
++            numeric = num.isdigit() and num.isascii() and len(num) < 9
++            if cls == "E" and numeric and 1 <= int(num) <= 12:
++                reason = ("admission: interfaceClosure" if int(num) in (11, 12) else
++                          "admission: closureAt" if int(num) in (8, 9) else
++                          "admission: entryMatchesEntry, closureAt, permissionOk")
++            elif cls == "P" and numeric:
++                reason = "composition: P%d" % (int(num) + level)
++            elif key == "I1":
++                reason = "identity: caller I1"
++            elif key == "N1":
++                reason = "subsumed: caller N1"
++            elif key == "T1":
++                reason = "subsumed: caller T1"
++            elif cls in ("W", "C") and numeric:
++                disposition = "propagated"
++                reason = ("%s [inherited via the direct call of %s (target %d) at access-path level %d; "
++                          "instantiated key %s%d]" % (row, function, target, level, cls, int(num) + level))
++            else:
++                raise Refused("an unaccounted-for premise of direct callee %s: %s" % (function, key))
++        if disposition == "propagated":
++            inherited.append(reason)
++        record.append({"premise": row, "disposition": disposition,
++                       "reason": "propagated" if disposition == "propagated" else reason})
++    return record, inherited
+diff --git a/src/frontend/frontend.cpp b/src/frontend/frontend.cpp
+index 80efe5d..c9f80fd 100644
+--- a/src/frontend/frontend.cpp
++++ b/src/frontend/frontend.cpp
+@@ -2,6 +2,7 @@
+ #include "native_route.hpp"
+ using namespace crust::frontend;
+ int main(int argc, char **argv) {
++  if (argc > 1 && std::string(argv[1]) == "classify-premises") return classifyPremisesCommand(argc, argv);
+   if (argc > 1 && (std::string(argv[1]) == "verify" || std::string(argv[1]) == "compose" ||
+                    std::string(argv[1]) == "closure" ||
+                    std::string(argv[1]) == "correspond")) {
+diff --git a/src/frontend/native_route.cpp b/src/frontend/native_route.cpp
+index b0776a0..bdfcb48 100644
+--- a/src/frontend/native_route.cpp
++++ b/src/frontend/native_route.cpp
+@@ -68,6 +68,56 @@ struct Refusal {
+   std::string message, failure;
+ };
+ 
++// M1: the direct callee's premises, each discharged (a fixed reason) or propagated (instantiated, with provenance)
++// into the caller's premises; any other premise refuses the call. The one classification the route applies, also
++// run alone by `crust classify-premises` (qualification).
++std::optional<Refusal> classifyCalleePremises(const std::vector<std::string> &rows, const std::set<std::string> &callerRows,
++                                              const std::string &function, int64_t id, int64_t level,
++                                              llvm::json::Array &premiseRecord, std::vector<std::string> &inherited) {
++  const std::string marker = "=crust.entry.";
++  for (const auto &row : rows) {
++    const auto at = row.find(marker);
++    std::string disposition = "discharged", reason;
++    if (at == std::string::npos) {
++      if (callerRows.count(row)) reason = "subsumed: identical caller premise";
++      else if (row.find("=crust.provider.byte_source.") != std::string::npos ||
++               row.find("=crust.provider.size:") != std::string::npos) {
++        // a callee input premise (its formal's region or size), for the call's argument: propagated
++        disposition = "propagated";
++        reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
++                 ") at access-path level " + std::to_string(level) + "; a callee input premise, for the call's argument]";
++      } else
++        return Refusal{"an unaccounted-for premise of direct callee " + function + ": " + row.substr(0, 120), ""};
++    } else {
++      const std::string rest = row.substr(at + marker.size());
++      const std::string key = rest.substr(0, rest.find(' '));
++      const char cls = key.empty() ? '?' : key[0];
++      const std::string num = key.size() > 1 ? key.substr(1) : std::string();
++      const bool numeric = !num.empty() && num.size() < 9 && std::all_of(num.begin(), num.end(), ::isdigit);
++      if (cls == 'E' && numeric && std::stoi(num) >= 1 && std::stoi(num) <= 12) {
++        const int e = std::stoi(num);
++        reason = e == 11 || e == 12 ? "admission: interfaceClosure"
++               : e == 8 || e == 9 ? "admission: closureAt"
++                                  : "admission: entryMatchesEntry, closureAt, permissionOk";
++      } else if (cls == 'P' && numeric) reason = "composition: P" + std::to_string(std::stoi(num) + level);
++      else if (key == "I1") reason = "identity: caller I1";
++      else if (key == "N1") reason = "subsumed: caller N1";
++      else if (key == "T1") reason = "subsumed: caller T1";
++      else if ((cls == 'W' || cls == 'C') && numeric) {
++        disposition = "propagated";
++        const std::string instantiated = std::string(1, cls) + std::to_string(std::stoi(num) + level);
++        reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
++                 ") at access-path level " + std::to_string(level) + "; instantiated key " + instantiated + "]";
++      } else
++        return Refusal{"an unaccounted-for premise of direct callee " + function + ": " + key, ""};
++    }
++    if (disposition == "propagated") inherited.push_back(reason);
++    premiseRecord.push_back(llvm::json::Object{{"premise", row}, {"disposition", disposition},
++                                               {"reason", disposition == "propagated" ? std::string("propagated") : reason}});
++  }
++  return std::nullopt;
++}
++
+ std::string hex(llvm::ArrayRef<uint8_t> digest) { return llvm::toHex(digest, true); }
+ std::string sha(llvm::StringRef bytes) { return hex(llvm::SHA256::hash(llvm::arrayRefFromStringRef(bytes))); }
+ 
+@@ -1926,10 +1976,20 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
+                               q->getString("linkage") ? q->getString("linkage")->str() : std::string());
+       return deps;
+     };
++    // M1.1: the run's verification configuration, one for every node: every dependency is verified with exactly
++    // these options (the child invocations below), and binding check 5 compares each receipt's effective
++    // configuration with the caller's. A definition's lowered semantics under it is pinned by its verified graph.
++    std::string configuration = "target=" + o.target.value_or("") + "\n";
++    for (const auto &i : o.includes) configuration += "I=" + i + "\n";
++    for (const auto &d : o.defines) configuration += "D=" + d + "\n";
++    for (const auto &x : o.systems) configuration += "system=" + x + "\n";
++    for (const auto &c : o.cflags) configuration += "cflag=" + c + "\n";
++    const std::string configurationDigest = sha(configuration);
+     auto identityOf = [&](const std::string &unit, const std::string &fn, const std::string &linkage) {
+       const auto bytes = readFile(unit, 64u * 1024u * 1024u);
+-      // the unit by content (a copy at another path is the same unit), the function, its linkage
+-      return (bytes ? sha(*bytes) : std::string("unreadable:") + unit) + "|" + fn + "|" + linkage;
++      // the unit by content (a copy at another path is the same unit), the configuration, the function, linkage
++      return (bytes ? sha(*bytes) : std::string("unreadable:") + unit) + "|" + configurationDigest + "|" + fn + "|" +
++             linkage;
+     };
+     std::map<int64_t, std::string> idFunction;
+     size_t occurrences = 0;
+@@ -2199,49 +2259,12 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
+         std::set<std::string> callerRows;
+         for (const auto &t : l.trust) if (auto s_ = t.getAsString()) callerRows.insert(s_->str());
+         callerRows.insert("no external interference with tracked allocations");
+-        const std::string marker = "=crust.entry.";
++        std::vector<std::string> calleeRows;
+         if (const auto *rows = r->getArray("trusted_premises"))
+-          for (const auto &rowValue : *rows) {
+-            const std::string row = rowValue.getAsString() ? rowValue.getAsString()->str() : std::string();
+-            const auto at = row.find(marker);
+-            std::string disposition = "discharged", reason;
+-            if (at == std::string::npos) {
+-              if (callerRows.count(row)) reason = "subsumed: identical caller premise";
+-              else if (row.find("=crust.provider.byte_source.") != std::string::npos ||
+-                       row.find("=crust.provider.size:") != std::string::npos) {
+-                // a callee input premise (its formal's region or size), for the call's argument: propagated
+-                disposition = "propagated";
+-                reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
+-                         ") at access-path level " + std::to_string(level) + "; a callee input premise, for the call's argument]";
+-              } else
+-                return unsupported({"an unaccounted-for premise of direct callee " + function + ": " + row.substr(0, 120), ""});
+-            } else {
+-              const std::string rest = row.substr(at + marker.size());
+-              const std::string key = rest.substr(0, rest.find(' '));
+-              const char cls = key.empty() ? '?' : key[0];
+-              const std::string num = key.size() > 1 ? key.substr(1) : std::string();
+-              const bool numeric = !num.empty() && std::all_of(num.begin(), num.end(), ::isdigit);
+-              if (cls == 'E' && numeric) {
+-                const int e = std::stoi(num);
+-                reason = e == 11 || e == 12 ? "admission: interfaceClosure"
+-                       : e == 8 || e == 9 ? "admission: closureAt"
+-                                          : "admission: entryMatchesEntry, closureAt, permissionOk";
+-              } else if (cls == 'P' && numeric) reason = "composition: P" + std::to_string(std::stoi(num) + level);
+-              else if (key == "I1") reason = "identity: caller I1";
+-              else if (key == "N1") reason = "subsumed: caller N1";
+-              else if (key == "T1") reason = "subsumed: caller T1";
+-              else if ((cls == 'W' || cls == 'C') && numeric) {
+-                disposition = "propagated";
+-                const std::string instantiated = std::string(1, cls) + std::to_string(std::stoi(num) + level);
+-                reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
+-                         ") at access-path level " + std::to_string(level) + "; instantiated key " + instantiated + "]";
+-              } else
+-                return unsupported({"an unaccounted-for premise of direct callee " + function + ": " + key, ""});
+-            }
+-            if (disposition == "propagated") inheritedPremises.push_back(reason);
+-            premiseRecord.push_back(llvm::json::Object{{"premise", row}, {"disposition", disposition},
+-                                                       {"reason", disposition == "propagated" ? std::string("propagated") : reason}});
+-          }
++          for (const auto &rowValue : *rows) calleeRows.push_back(rowValue.getAsString() ? rowValue.getAsString()->str() : "");
++        if (auto refused = classifyCalleePremises(calleeRows, callerRows, function, id, level, premiseRecord,
++                                                  inheritedPremises))
++          return unsupported(*refused);
+       }
+       embedded += "provider " + std::to_string(id) + (direct ? " direct" : "") + "\n" + providerKernel + (providerKernel.empty() || providerKernel.back() == '\n' ? "" : "\n") +
+                   "end_provider\n";
+@@ -2405,3 +2428,34 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
+                                             "complete production lifecycle"}}};
+   return finish("native_verified", 0);
+ }
++
++// `crust classify-premises FILE`: classifyCalleePremises alone, on {"premises", "caller_premises", "function",
++// "id", "level"}; prints {"records", "inherited"} or {"refused"}. A qualification instrument: it verifies nothing.
++int crust::frontend::classifyPremisesCommand(int argc, char **argv) {
++  if (argc != 3) { llvm::errs() << "usage: crust classify-premises FILE\n"; return 2; }
++  auto bytes = readFile(argv[2], 16u * 1024u * 1024u);
++  if (!bytes) return 2;
++  auto parsed = llvm::json::parse(*bytes);
++  if (!parsed) { llvm::consumeError(parsed.takeError()); return 2; }
++  const auto *o = parsed->getAsObject();
++  if (!o || !o->getArray("premises") || !o->getArray("caller_premises") || !o->getString("function") ||
++      !o->getInteger("id") || !o->getInteger("level")) return 2;
++  std::vector<std::string> rows;
++  for (const auto &v : *o->getArray("premises")) rows.push_back(v.getAsString() ? v.getAsString()->str() : "");
++  std::set<std::string> callerRows;
++  for (const auto &v : *o->getArray("caller_premises")) if (v.getAsString()) callerRows.insert(v.getAsString()->str());
++  llvm::json::Array records;
++  std::vector<std::string> inherited;
++  const auto refused = classifyCalleePremises(rows, callerRows, o->getString("function")->str(), *o->getInteger("id"),
++                                              *o->getInteger("level"), records, inherited);
++  llvm::json::Object out;
++  if (refused) out["refused"] = refused->message;
++  else {
++    out["records"] = std::move(records);
++    llvm::json::Array inh;
++    for (const auto &i : inherited) inh.push_back(i);
++    out["inherited"] = std::move(inh);
++  }
++  llvm::outs() << llvm::json::Value(std::move(out)) << "\n";
++  return refused ? 1 : 0;
++}
+diff --git a/src/frontend/native_route.hpp b/src/frontend/native_route.hpp
+index 7c21e5b..7b66178 100644
+--- a/src/frontend/native_route.hpp
++++ b/src/frontend/native_route.hpp
+@@ -2,4 +2,6 @@
+ namespace crust::frontend {
+ // `crust verify` and `crust compose`: the native configured verification route (N2).
+ int runNativeRoute(int argc, char **argv);
++// `crust classify-premises FILE`: the M1 callee-premise classification alone (qualification).
++int classifyPremisesCommand(int argc, char **argv);
+ }
+diff --git a/src/kernel/reader.cpp b/src/kernel/reader.cpp
+index 731de1e..a6fead8 100644
+--- a/src/kernel/reader.cpp
++++ b/src/kernel/reader.cpp
+@@ -10,7 +10,42 @@
+ 
+ namespace crust {
+ namespace {
+-bool llvm_starts_with(const std::string &s, const char *prefix) { return s.rfind(prefix, 0) == 0; }
++// M1.1: the canonical input language, Lean `inputContract` exactly: at most 1 MiB in all; printable ASCII
++// (0x20-0x7E) and line feeds only; one optional final line feed; every line non-blank, at most 4096 bytes,
++// indentation (spaces) then tokens separated by single spaces, no trailing space.
++bool canonicalInput(const std::string &text) {
++  if (text.size() > 1048576) return false;
++  const std::string body = !text.empty() && text.back() == '\n' ? text.substr(0, text.size() - 1) : text;
++  size_t start = 0;
++  while (true) {
++    const size_t end = body.find('\n', start);
++    const std::string line = body.substr(start, end == std::string::npos ? std::string::npos : end - start);
++    if (line.size() > 4096) return false;
++    for (const char c : line)
++      if (static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) > 0x7e) return false;
++    const size_t first = line.find_first_not_of(' ');
++    if (first == std::string::npos) return false;                       // blank
++    if (line.back() == ' ' || line.find("  ", first) != std::string::npos) return false;  // spacing
++    if (end == std::string::npos) return true;
++    start = end + 1;
++  }
++}
++// M1.1: an embedded-graph header or its end, as Lean splitEmbedded matches them (the exact words of an unindented
++// line): `provider N`, `provider N direct`, `end_provider`.
++std::vector<std::string> spaceWords(const std::string &line) {
++  std::vector<std::string> out;
++  size_t start = 0;
++  while (true) {
++    const size_t end = line.find(' ', start);
++    out.push_back(line.substr(start, end == std::string::npos ? std::string::npos : end - start));
++    if (end == std::string::npos) return out;
++    start = end + 1;
++  }
++}
++bool headerLine(const std::string &line) {
++  const auto w = spaceWords(line);
++  return (w.size() == 2 && w[0] == "provider") || (w.size() == 3 && w[0] == "provider" && w[2] == "direct");
++}
+ template<typename UInt>
+ bool number(std::string_view word, UInt &value) {
+   if (word.empty())
+@@ -30,7 +65,20 @@ bool projection(const std::vector<std::string>& words, size_t start, IntProjecti
+ thread_local unsigned embeddingDepth = 0;
+ thread_local unsigned embeddedOccurrences = 0;
+ } // namespace
+-Result parse(std::istream &stream, Program &output) {
++Result parse(std::istream &input, Program &output) {
++  // M1.1: the whole input is read and checked against the canonical input language before anything is parsed (an
++  // embedded graph's text is part of an input already checked).
++  std::istringstream stream;
++  {
++    std::string all;
++    for (int c; (c = input.get()) != std::istream::traits_type::eof();) {
++      if (all.size() > 1048576) break;
++      all.push_back(static_cast<char>(c));
++    }
++    if (embeddingDepth == 0 && !canonicalInput(all))
++      return Result{"CR900", "input outside the canonical input language (1 MiB, printable ASCII, canonical lines)", 0};
++    stream.str(all);
++  }
+   if (embeddingDepth == 0) embeddedOccurrences = 0;
+   Program parsed;
+   bool header = false;
+@@ -62,7 +110,10 @@ Result parse(std::istream &stream, Program &output) {
+       continue;
+     }
+     unsigned index = 0;
+-    if (w[0] == "provider") {
++    if (w[0] == "provider" || w[0] == "end_provider") {
++      // M1.1: a header is an unindented line of exactly these words (Lean splitEmbedded); any other line that
++      // starts with these words is no directive of the graph language.
++      if (w[0] == "end_provider" || !headerLine(row)) return bad();
+       // provider ID … end_provider (L3b): an embedded provider graph, summarized from its verified returns.
+       // M1: `provider ID direct` marks a direct-call target (resolved by `call`, not by an interface slot).
+       unsigned id;
+@@ -84,7 +135,7 @@ Result parse(std::istream &stream, Program &output) {
+         if (inner == "end_provider") {
+           if (nested == 0) { closed = true; break; }
+           --nested;
+-        } else if (llvm_starts_with(inner, "provider ")) {
++        } else if (headerLine(inner)) {
+           ++nested;
+         }
+         text += inner + "\n";
+diff --git a/tests/contracts/direct_calls/nested.py b/tests/contracts/direct_calls/nested.py
+index e334a1f..1ed4ec3 100644
+--- a/tests/contracts/direct_calls/nested.py
++++ b/tests/contracts/direct_calls/nested.py
+@@ -148,8 +148,8 @@ def config():
+     return out + ["--system", opts.system]
+ 
+ 
+-def native(function, source, rows, providers=()):
+-    run = subprocess.run([opts.crust, "verify", "--function", function, "--contracts", str(write(rows)), *config(),
++def native(function, source, rows, providers=(), extra=()):
++    run = subprocess.run([opts.crust, "verify", "--function", function, "--contracts", str(write(rows)), *config(), *extra,
+                           *sum((["--provider", p] for p in providers), []), str(source)],
+                          capture_output=True, text=True, timeout=7200)
+     try:
+@@ -158,9 +158,9 @@ def native(function, source, rows, providers=()):
+         return {"status": "error", "reason": run.stderr[-400:]}
+ 
+ 
+-def reference(function, source, rows, providers=()):
++def reference(function, source, rows, providers=(), extra=()):
+     run = subprocess.run([opts.driver, "--source", str(source), "--admit-function", function, "--contracts",
+-                          str(write(rows)), "--lean", opts.lean, *config(),
++                          str(write(rows)), "--lean", opts.lean, *config(), *extra,
+                           *sum((["--provider", p] for p in providers), [])],
+                          capture_output=True, text=True, timeout=14400)
+     try:
+@@ -170,7 +170,7 @@ def reference(function, source, rows, providers=()):
+ 
+ 
+ failures = []
+-records = {"genuineness": [], "controls": [], "correspondence": [], "kernel_text": []}
++records = {"genuineness": [], "controls": [], "identity": [], "premises": [], "correspondence": [], "kernel_text": []}
+ 
+ 
+ def check_(group, label, ok, detail=""):
+@@ -476,6 +476,164 @@ for (label, _, _, _, expected, reason), n, r in results:
+     records["controls"][-1].update(native=n.get("reason"), reference=r.get("reason"))
+ 
+ 
++# ---- M1.1 verification identity. A unit's dependency closure is a function of its bytes and the run's
++# configuration: quoted includes resolve only through the configured include directories, never the unit's own
++# directory. So identical source bytes differ in lowered semantics only through configuration: here the include
++# directory supplying paused_result.h (identity/a: 1, identity/b: 2) or -DG_PAUSED_RESULT=3. The pin of the verified
++# graph refuses each interchange; the same structure re-pinned under the variant configuration is accepted.
++IU = FIX / "identity/nested.c"
++CONF = {"a": ["-I", str(FIX / "identity/a")], "b": ["-I", str(FIX / "identity/b")],
++        "d": ["-I", str(FIX / "identity/a"), "-D", "G_PAUSED_RESULT=3"]}
++gv_ = {k: native("g", IU, tree(pins), P0, extra=v) for k, v in CONF.items()}
++gp = {k: pin_of("g", v) for k, v in gv_.items()}
++check_("identity", "g verified under three configurations: one unit digest, three different verified graphs",
++       all(v.get("status") == "native_verified" for v in gv_.values()) and
++       len({v["source_sha256"] for v in gp.values()}) == 1 and len({v["graph_sha256"] for v in gp.values()}) == 3,
++       str({k: v.get("reason") for k, v in gv_.items()}))
++IDENTITY = [
++    ("g pinned under identity/a, the run configured with identity/b", "a", "b", "unsupported",
++     "its verified graph is the pinned qualified one"),
++    ("g pinned under identity/a, the run configured with -DG_PAUSED_RESULT=3", "a", "d", "unsupported",
++     "its verified graph is the pinned qualified one"),
++    ("the control: pinned and run under identity/b", "b", "b", "native_verified", ""),
++    ("the control: pinned and run under -DG_PAUSED_RESULT=3", "d", "d", "native_verified", ""),
++]
++for label, pinned, run_, expected, reason in IDENTITY:
++    rows = tree(dict(pins, g=gp[pinned]))
++    n_ = native("h", IU, rows, P0 + ["5=%s" % IU], extra=CONF[run_])
++    r_ = reference("h", IU, rows, P0 + ["5=%s" % IU], extra=CONF[run_])
++    want_r = "verified_with_trust" if expected == "native_verified" else expected
++    ok = n_.get("status") == expected and r_.get("status") == want_r and (
++        not reason or (reason in (n_.get("reason") or "") and reason in (r_.get("reason") or "")))
++    check_("identity", "identity, %s: %s" % (label, n_.get("status")), ok, "native %s %r; reference %s %r" % (
++        n_.get("status"), (n_.get("reason") or "")[:160], r_.get("status"), (r_.get("reason") or "")[:160]))
++
++# ---- M1.1 premise propagation, audited independently: from the receipts alone, without either route's
++# classification. Each premise of each direct callee's receipt must be discharged with the reason its class
++# fixes, or propagated: present in the caller's premises exactly once, the callee row followed by its provenance
++# hop. Every inherited row of the caller must come from exactly one callee row. Mutated receipts must fail.
++import copy  # noqa: E402
++import re as _re  # noqa: E402
++
++DISCHARGE = [(r"E(8|9)$", "admission: closureAt"), (r"E(11|12)$", "admission: interfaceClosure"),
++             (r"E([1-7]|10)$", "admission: entryMatchesEntry, closureAt, permissionOk"),
++             (r"I1$", "identity: caller I1"), (r"N1$", "subsumed: caller N1"), (r"T1$", "subsumed: caller T1")]
++
++
++def audit(caller, callees):
++    """Problems found in `caller`'s premise accounting (an empty list: none)."""
++    problems = []
++    own = [x for x in caller.get("trusted_premises") or [] if "[inherited via the direct call of" not in x]
++    inherited = [x for x in caller.get("trusted_premises") or [] if "[inherited via the direct call of" in x]
++    sourced = []
++    for dp in caller.get("dispatch_providers") or []:
++        if dp.get("kind") != "direct":
++            continue
++        callee = callees.get(dp["id"])
++        if callee is None:
++            problems.append("no receipt for direct callee %s" % dp["id"])
++            continue
++        rows = callee.get("trusted_premises") or []
++        if callee.get("graph_sha256") != dp.get("graph_sha256") or callee.get("kernel_ir") is not None and \
++                ("provider %d direct\n%s" % (dp["id"], callee["kernel_ir"])) not in (caller.get("kernel_ir") or ""):
++            problems.append("callee %s: the receipt is not the embedded, pinned one" % dp["id"])
++        if [x["premise"] for x in dp.get("premises") or []] != rows:
++            problems.append("callee %s: the record does not list exactly its receipt's premises" % dp["id"])
++        level = 0  # the synthetic chain's calls are at level 0
++        hop = " [inherited via the direct call of %s (target %d) at access-path level %d; " % (
++            dp["function"], dp["id"], level)
++        for rec in dp.get("premises") or []:
++            row = rec["premise"]
++            m = _re.search(r"=crust\.entry\.(\S+)", row)
++            key = m.group(1) if m else None
++            want = None
++            if key:
++                want = next((r for pat, r in DISCHARGE if _re.match(pat, key)), None)
++                if want is None and _re.match(r"P\d+$", key):
++                    want = "composition: P%d" % (int(key[1:]) + level)
++                if want is None and _re.match(r"[WC]\d+$", key):
++                    want = "propagate:%s%d" % (key[0], int(key[1:]) + level)
++            elif row in own:
++                want = "subsumed: identical caller premise"
++            elif "=crust.provider.byte_source." in row or "=crust.provider.size:" in row:
++                want = "propagate:input"
++            if want is None:
++                problems.append("callee %s: a premise of no known class was accepted: %s" % (dp["id"], row[:80]))
++            elif want.startswith("propagate:"):
++                suffix = ("instantiated key %s]" % want.split(":")[1]) if want != "propagate:input" else \
++                    "a callee input premise, for the call's argument]"
++                expected = row + hop + suffix
++                if rec["disposition"] != "propagated" or inherited.count(expected) != 1:
++                    problems.append("callee %s: %s is not propagated with its provenance" % (dp["id"], row[:60]))
++                sourced.append(expected)
++            elif rec["disposition"] != "discharged" or rec["reason"] != want:
++                problems.append("callee %s: %s discharged as %r, not %r" % (dp["id"], row[:60], rec["reason"], want))
++    for x in inherited:
++        if sourced.count(x) != 1:
++            problems.append("an inherited premise from no callee premise: %s" % x[-120:])
++    return problems
++
++
++audit_callees = lambda over=None: dict({6: h, 5: g}, **(over or {}))
++check_("premises", "audit: f's premise accounting, from its receipt and h's", audit(f, {6: h}) == [],
++       str(audit(f, {6: h})))
++check_("premises", "audit: h's premise accounting, from its receipt and g's", audit(h, {5: g}) == [],
++       str(audit(h, {5: g})))
++deep = next((x for x in f["trusted_premises"] if via_g in x and via_h in x), None)
++prop = next((x for x in f["trusted_premises"] if via_h in x), None)
++MUT = []
++m = copy.deepcopy(f)
++m["trusted_premises"].remove(prop)
++MUT.append(("a propagated premise dropped from f's premises", m, {6: h}))
++m = copy.deepcopy(f)
++rec = next(x for x in m["dispatch_providers"][0]["premises"] if x["disposition"] == "propagated")
++rec["disposition"], rec["reason"] = "discharged", "subsumed: caller N1"
++m["trusted_premises"] = [x for x in m["trusted_premises"] if not x.startswith(rec["premise"] + " [")]
++MUT.append(("an inherited premise turned into a discharged one", m, {6: h}))
++m = copy.deepcopy(f)
++m["trusted_premises"] = [x if x != deep else x[:x.index(via_g)] + x[x.index(via_h):] for x in m["trusted_premises"]]
++MUT.append(("an intermediate provenance hop (via g) removed", m, {6: h}))
++m = copy.deepcopy(f)
++m["trusted_premises"].append(prop.replace("member owed", "member paused") if "member owed" in prop else prop + " ")
++MUT.append(("an inherited premise of no callee premise added", m, {6: h}))
++hu = copy.deepcopy(h)
++hu["trusted_premises"] = hu["trusted_premises"] + ["h.c=crust.entry.X1 extension: a future premise class"]
++m = copy.deepcopy(f)
++m["dispatch_providers"][0]["premises"].append({"premise": hu["trusted_premises"][-1], "disposition": "discharged",
++                                               "reason": "subsumed: caller N1"})
++MUT.append(("an unknown premise class injected into h's receipt (the record accepting it)", m, {6: hu}))
++MUT.append(("h's receipt substituted by h''s (another verified unit's summary)", f, {6: hv}))
++for label, caller_, callees_ in MUT:
++    found = audit(caller_, callees_)
++    check_("premises", "audit control, %s: refused (%s)" % (label, found[0][:90] if found else "accepted"), bool(found))
++
++# the routes' own classifications, alone, on the synthetic fixture with an unknown class: both refuse, identically
++sys.path.insert(0, str(root / "src/contracts"))
++import dispatch_binding as _db  # noqa: E402
++fixture = {"premises": hu["trusted_premises"], "caller_premises": [x for x in f["trusted_premises"]
++                                                                   if "[inherited via" not in x],
++           "function": "h", "id": 6, "level": 0}
++(opts.work / "classify-unknown.json").write_text(json.dumps(fixture))
++nat = subprocess.run([opts.crust, "classify-premises", str(opts.work / "classify-unknown.json")], capture_output=True,
++                     text=True)
++try:
++    _db.classify_callee_premises(fixture["premises"], set(fixture["caller_premises"]) |
++                                 {"no external interference with tracked allocations"}, "h", 6, 0)
++    py = None
++except _db.Refused as e:
++    py = str(e)
++nref = (json.loads(nat.stdout or "{}") or {}).get("refused")
++check_("premises", "an unknown premise class: both routes' classifications refuse it, identically (%r)" % nref,
++       nref is not None and nref == py and "X1" in nref)
++fixture_ok = dict(fixture, premises=h["trusted_premises"])
++(opts.work / "classify-ok.json").write_text(json.dumps(fixture_ok))
++nat = json.loads(subprocess.run([opts.crust, "classify-premises", str(opts.work / "classify-ok.json")],
++                                capture_output=True, text=True).stdout or "{}")
++pyr, pyi = _db.classify_callee_premises(fixture_ok["premises"], set(fixture_ok["caller_premises"]) |
++                                        {"no external interference with tracked allocations"}, "h", 6, 0)
++check_("premises", "the control: h's own premises, both classifications identical to f's recorded accounting",
++       nat.get("records") == pyr == f["dispatch_providers"][0]["premises"] and nat.get("inherited") == pyi)
++
+ # ---- independent correspondence: each checker alone (no lowering), each function against its own graph
+ def python_trace(graph, source, function, rows):
+     tx = Translation(opts.clang, [source], [str(i) for i in INCLUDES], [], [opts.system], scoped_admission=True)
+@@ -548,9 +706,9 @@ TEXT = [
+     ("17 embedded graphs (h's block repeated under ids 7-10, g's under 12)",
+      fk[:at0] + "".join(hblock.replace("provider 6 direct", "provider %d direct" % i, 1) for i in range(7, 11)) +
+      gblock.replace("provider 5 direct", "provider 12 direct", 1) + fk[at0:], "refused"),
+-    ("1 KiB of trailing blank lines (accepted by Lean; the native reader refuses blank lines)", fk + "\n" * 1024,
+-     "lean-accepted"),
+-    ("over 4 MiB of text (the same padding; refused by Lean's 4 MiB limit, natively by the reader's 1 MiB)", fk + "\n" * (4 * 1024 * 1024 + 1), "refused"),
++    ("1 KiB of trailing blank lines (outside the canonical input language: refused by both)", fk + "\n" * 1024,
++     "refused"),
++    ("over 4 MiB of text (the same padding; outside the canonical input language)", fk + "\n" * (4 * 1024 * 1024 + 1), "refused"),
+ ]
+ for label, text, expected in TEXT:
+     nv, (lv,) = judge(text)
+diff --git a/tests/contracts/dispatch/nonvacuity/NonVacuity.lean b/tests/contracts/dispatch/nonvacuity/NonVacuity.lean
+index 9c5d666..8ab5694 100644
+--- a/tests/contracts/dispatch/nonvacuity/NonVacuity.lean
++++ b/tests/contracts/dispatch/nonvacuity/NonVacuity.lean
+@@ -310,6 +310,47 @@ partial def nestedWitness (name : String) (src : String) (depth : Nat) : IO Unit
+       nestedWitness (name ++ " > provider " ++ toString id) ("\n".intercalate ls) (depth - 1)
+ 
+ 
++/-! M1.1: `dispatchAdmitted_eq` and its `call` counterpart, evaluated. At every reachable dispatch point of a decoded
++caller (and every call point), both sides of the equation are computed for the point's own admission and for two
++refuted variants (another slot; an id with no target), and compared. -/
++def rhsDispatch (p : Program) (F : BlockValues) (slot recv pr : Nat) (args : List Nat) (cur fr : List Nat)
++    (test : Option (Cmp × Int)) : Bool :=
++  match p.dispatchTargets.lookup pr with
++  | some S => indirectResolves p F slot pr S && applicationAdmitted p F S recv args cur fr test
++  | none => false
++
++def rhsCall (p : Program) (F : BlockValues) (recv pr : Nat) (args : List Nat) (cur fr : List Nat)
++    (test : Option (Cmp × Int)) : Bool :=
++  match p.dispatchTargets.lookup pr with
++  | some S => directResolves p pr && applicationAdmitted p F S recv args cur fr test
++  | none => false
++
++partial def admissionEquations (name : String) (src : String) (depth : Nat) : IO Unit := do
++  let some p := decodeCallerAt depth src | IO.println ("M1.1 equations " ++ name ++ ": does not decode")
++  let pts := (entryStarts p ++ nullRootStarts p).flatMap fun q => applicationPoints p q 64
++  let mut results : List (Bool × Bool) := []
++  for q in pts do
++    let some b := p.blocks[q.pc]? | pure ()
++    let some F := evaluateEffects p q b.ops | pure ()
++    match b.term with
++    | .dispatch slot recv pr args cur fr test _ _ =>
++      for (sl, id) in [(slot, pr), (slot + 100, pr), (slot, 99)] do
++        results := results ++ [(dispatchAdmitted p F sl recv id args cur fr test, rhsDispatch p F sl recv id args cur fr test)]
++    | .call recv pr args cur fr test _ _ =>
++      for id in [pr, 99] do
++        results := results ++ [(callAdmitted p F recv id args cur fr test, rhsCall p F recv id args cur fr test)]
++    | _ => pure ()
++  let equal := results.all fun (l, r) => l == r
++  let trues := (results.filter (·.1)).length
++  IO.println ("M1.1 equations " ++ name ++ ": " ++ toString results.length ++ " evaluated at " ++
++    toString pts.length ++ " points, all equal: " ++ toString equal ++ " (admitted " ++ toString trues ++
++    ", refused " ++ toString (results.length - trues) ++ ")")
++  if depth > 1 then
++    if let some (_, provs) := splitEmbedded (src.splitOn "\n") 0 none [] [] [] then
++      for (id, _, ls) in provs do
++        admissionEquations (name ++ " > provider " ++ toString id) ("\n".intercalate ls) (depth - 1)
++
++
+ #eval witness "on_body (production, Keel ee63966, kernel graph b5182f44)" onBodySrc [(0, onBodyProvider0)]
+ #eval semanticReport "on_body (production)" onBodySrc [(0, onBodyProvider0)]
+ #eval witness "APPEND_COMPLETE (suite caller: on_data then complete)" appendCompleteSrc [(0, onDataSrc), (1, completeSrc)]
+@@ -318,3 +359,7 @@ partial def nestedWitness (name : String) (src : String) (depth : Nat) : IO Unit
+ #eval semanticReport "E1 caller" e1Src [(0, onDataSrc), (1, completeSrc)]
+ #eval nestedWitness "f (M1 nested synthetic chain f > h > g > feed_impl)" nestedFSrc 3
+ #eval nestedWitness "f' (M1 nested variant: g' without dispatch)" nestedVariantSrc 3
++#eval admissionEquations "on_body (production)" onBodySrc 1
++#eval admissionEquations "APPEND_COMPLETE (suite)" appendCompleteSrc 1
++#eval admissionEquations "E1 caller" e1Src 1
++#eval admissionEquations "f (nested chain)" nestedFSrc 3
+diff --git a/tests/contracts/dispatch/nonvacuity/qualification.py b/tests/contracts/dispatch/nonvacuity/qualification.py
+index 09878ac..a272f94 100644
+--- a/tests/contracts/dispatch/nonvacuity/qualification.py
++++ b/tests/contracts/dispatch/nonvacuity/qualification.py
+@@ -145,6 +145,14 @@ def main():
+         if not nested_returns or "through a nested application: true" not in f_section:
+             failures.append("M1: no return of h through g's summary at f's call site")
+         print(f"M1 nested: {len(nested_returns)} provider returns evaluated across the chain")
++        # M1.1: dispatchAdmitted_eq (and callAdmitted's counterpart), evaluated at every application point
++        eqs = [l.strip() for l in out.splitlines() if l.startswith("M1.1 equations ")]
++        counts = [tuple(int(x) for x in re.search(r"(\d+) evaluated .*admitted (\d+), refused (\d+)", l).groups())
++                  for l in eqs]
++        if len(eqs) != 6 or any("all equal: true" not in l for l in eqs) or \
++                any(n == 0 or a == 0 or r == 0 for n, a, r in counts):
++            failures.append("M1.1 admission equations: " + "; ".join(eqs))
++        print(f"M1.1 admission equations: {len(eqs)} callers and providers, all equal")
+         if covered != {"retained", "replaced", "null"}:
+             failures.append(f"outcomes covered: {sorted(covered)}")
+     print(f"{len(returns)} provider returns evaluated; outcomes covered: {sorted(covered)}")
+diff --git a/tests/contracts/exported_records/compose_compare.py b/tests/contracts/exported_records/compose_compare.py
+index e0a0a40..a335be3 100644
+--- a/tests/contracts/exported_records/compose_compare.py
++++ b/tests/contracts/exported_records/compose_compare.py
+@@ -35,7 +35,7 @@ open CRust.ResourceCFG
+   for line in pairs do
+     match line.splitOn "\t" with
+     | [id, a, b] =>
+-      let lines := match decodeFunctionGraph (← IO.FS.readFile a), decodeFunctionGraph (← IO.FS.readFile b) with
++      let lines := match decodeFunctionGraph (← readGraph a), decodeFunctionGraph (← readGraph b) with
+         | some f, some c =>
+           if f.pointerResult && consumerProfile c && exitMatchesEntry f c then composeExitsReport f c
+           else ["{\"verdict\":\"unsupported\"}"]
+diff --git a/tests/contracts/native_correspondence/malformed_pipeline.py b/tests/contracts/native_correspondence/malformed_pipeline.py
+index b1d2dd2..d18538f 100644
+--- a/tests/contracts/native_correspondence/malformed_pipeline.py
++++ b/tests/contracts/native_correspondence/malformed_pipeline.py
+@@ -14,11 +14,11 @@ evidence reads a graph through a decoder before any verdict:
+     instrument that issues no verification status.
+ 
+ For each stored graph this control requires: the native reader rejects it as malformed; and `crust
+-correspond` reports no verification status. The two decoders differ in one respect, blank lines: the
+-native reader rejects any blank line, the Lean decoder skips blank lines. So for a graph whose only
+-malformation is blank lines, the Lean verdict must equal its verdict on the graph with blank lines
+-removed, which the native reader must accept (the same program, which both engines then judge); for
+-every other malformation the Lean decoder must not accept it. It also records the standalone checker's own verdict, which stays outside any
++correspond` reports no verification status. Since M1.1 both decoders read one canonical input language
++(`reader.cpp` `canonicalInput`, Lean `inputContract`): blank lines are outside it for both, so the Lean
++decoder must not accept any of these graphs. Before M1.1 the decoders differed on blank lines (the native
++reader rejected them, the Lean decoder skipped them), and a graph whose only malformation was blank lines
++was judged by Lean as its blank-free form; the blank-free form is still recorded. It also records the standalone checker's own verdict, which stays outside any
+ route (standalone hardening is a separately tracked defense-in-depth item).
+ """
+ import argparse
+@@ -50,7 +50,8 @@ with tempfile.TemporaryDirectory() as work:
+     for n, case in enumerate(cases):
+         graph = case["graph"]
+         reader = subprocess.run([opts.kernel], input=graph, capture_output=True, text=True, timeout=60)
+-        malformed = reader.returncode != 0 and "malformed or oversized textual IR" in reader.stderr
++        malformed = reader.returncode != 0 and ("malformed or oversized textual IR" in reader.stderr or
++                                                "canonical input language" in reader.stderr)
+         path = folder / f"g{n}.ir"
+         path.write_text(graph)
+         lean = subprocess.run([opts.lean, "--run", folder / "Run.lean", "invocation", path], cwd=folder, env=env,
+@@ -86,14 +87,8 @@ with tempfile.TemporaryDirectory() as work:
+         normalized = "\n".join(line for line in graph.split("\n") if line.strip()) + "\n"
+         blank_only = subprocess.run([opts.kernel], input=normalized, capture_output=True, text=True,
+                                     timeout=60).stderr.find("malformed or oversized textual IR") < 0
+-        if blank_only:
+-            npath = folder / f"n{n}.ir"
+-            npath.write_text(normalized)
+-            same = subprocess.run([opts.lean, "--run", folder / "Run.lean", "invocation", npath], cwd=folder, env=env,
+-                                  capture_output=True, text=True, timeout=600).stdout.strip()
+-            lean_ok = lean == same
+-        else:
+-            lean_ok = lean != "accepted"
++        # One input language (M1.1): no malformation, blank lines included, is accepted by Lean.
++        lean_ok = lean != "accepted"
+         ok = malformed and lean_ok and no_status
+         print(f"{'ok  ' if ok else 'FAIL'} {case['case']}: reader {'malformed' if malformed else reader.returncode}, "
+               f"{'(blank lines only) ' if blank_only else ''}Lean {lean or '(no verdict)'}, correspond {out.get('correspondence', out.get('status', '?'))}")
+@@ -103,5 +98,5 @@ with tempfile.TemporaryDirectory() as work:
+     if failures:
+         raise SystemExit(f"{len(failures)} malformed graphs reached a route without decoder rejection")
+     print("all 23 malformed graphs are rejected by the native reader, which every evidence route requires; the Lean "
+-          "decoder rejects every one except blank-line-only variants, which it judges exactly as the normalized "
+-          "graph; the correspondence instrument issues no status")
++          "decoder rejects every one (one canonical input language, blank lines included); the correspondence "
++          "instrument issues no status")

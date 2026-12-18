@@ -1,0 +1,4 @@
+check output identical to gate 4
+axioms identical to gate 4
+model diff since the M1 commit: 237 lines
+M1 and M1.1 theorems: 24 audited; beyond propext/Quot.sound:        0

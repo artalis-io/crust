@@ -1,0 +1,167 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "b209588d9f0655e907b4f16ec0c4df02fb9850a085569b64da4d6fd261fa12ca",
+  "contract_binding": "bound",
+  "contracts_sha256": "dead0daf40a1af24543822593a46123b858e1979f65ac35cc61206b99a66c041",
+  "dependencies": {
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/fixtures/pool_reacquire.c": "7584c8bfe64e9cde078e02e8258aef1c9e0b53be6d4c3cc9d9d6ad24898fc1d3",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include/pool.h": "efd01b7923b5929ace09e6f90c7b4963f9e11264a3d2e1a42b2c201e158194ce",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include/records.h": "65efa13afd9c0c0eafd41e8d2acae691f46aa874e57de8c8acc18bcee2360d8a",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+  },
+  "effective_contracts_sha256": "cf0b1acee52fd530c9a2aead764c28a14bddde49709984dd351e22c244abce8d",
+  "ensures": [
+    "every acquired allocation is released on every feasible exit",
+    "each release names the live base, the captured extent and the acquiring instance"
+  ],
+  "function": "pool_reacquire",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function int 32\ntyped_record 0 16 8 64 int:32:0:4 int:32:4:4 ptr:64:8:8\nallocator_alignment 0 16\nallocator_instance 0\nsize_bits 64\nextent_literal 2 16\nextent_literal 3 16\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 symbol\nslot 4 loan\nblock 0\n  allocator_require 0 0 @7\n  try_alloc_sized 1 0 2 @7 1 1\nblock 1\n  present 1 @8 3 2\nblock 2\n  define_int 0 @9\n  return_value 2 0\nblock 3\n  edges 5\nblock 4\n  edges 5\nblock 5\n  define_int 1 @10\n  store_member 1 0 0 int 32 0 5 0 @10\n  define_int 16 @11\n  define_int 0 @11\n  release_sized 1 0 5 2 5 3 @11\n  allocator_require 0 0 @12\n  try_alloc_sized 1 0 3 @12 6 6\nblock 6\n  present 1 @13 8 7\nblock 7\n  define_int 0 @14\n  return_value 7 0\nblock 8\n  edges 10\nblock 9\n  edges 10\nblock 10\n  define_int 4 @15\n  store_member 1 0 0 int 32 0 10 0 @15\n  shared 1 4 @16\n  load_member 4 0 0 int 32 0 @16\n  end 4 @16\n  define_int 16 @17\n  define_int 0 @17\n  release_sized 1 0 10 5 10 6 @17\n  return_value 10 3\nblock 11\n  return\n",
+    "trust": [
+      "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+      "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+      "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+      "pool_reacquire.pool=crust.allocator.instance struct PoolAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+      "sizeof(struct twin)=16: Clang's layout of this complete type under the configured target"
+    ]
+  },
+  "operands": {
+    "BinaryOperator": 3,
+    "CallExpr": 4,
+    "CompoundStmt": 1,
+    "DeclRefExpr": 17,
+    "IfStmt": 2,
+    "ImplicitCastExpr": 21,
+    "IntegerLiteral": 4,
+    "MemberExpr": 3,
+    "ReturnStmt": 3,
+    "UnaryOperator": 2,
+    "integer_result_types": 18
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "282e939733db8949007c9d68e8419b614201224b28e2539f455470699d59dfbc",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include"
+    ],
+    "namespace_sha256": "73219ca24e72ec40249cd7e4fe67c220e6838faebe37810b5f817d68c6822a8c",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "allocator contract pool_alloc: declared alignment guarantee of 16 bytes for every successful acquisition (a declared premise, not proved of the implementation)",
+    "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "pool_reacquire.pool=crust.allocator.instance struct PoolAllocator *: valid descriptor; its instance and context stay live and are not modified by other agents during the invocation",
+    "sizeof(struct twin)=16: Clang's layout of this complete type under the configured target",
+    "no external interference with tracked allocations"
+  ],
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/fixtures/pool_reacquire.c",
+  "source_correspondence": {
+    "checked": "acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them",
+    "descriptor_formals": 1,
+    "feasible_source_paths": 3,
+    "graph_sha256": "cc57b8d1db0c6ae26cdecd05bbab63b68a202ee86dd9d99c3b8bab36a3c8db92",
+    "sizeof_extents": {
+      "struct twin": 16
+    },
+    "source_sha256": "7584c8bfe64e9cde078e02e8258aef1c9e0b53be6d4c3cc9d9d6ad24898fc1d3"
+  },
+  "status": "verified_with_trust",
+  "typed_store_layout": {
+    "sites": 2,
+    "status": "source_layout_checked"
+  },
+  "typed_store_ranges": {
+    "allocation_alignment": "not_established",
+    "allocation_extent": "not_established",
+    "assignments": [
+      {
+        "member_ordinal": 0,
+        "offset_bits": 0,
+        "record_bits": 128,
+        "required_member_alignment_bits": 32,
+        "required_record_alignment_bits": 64,
+        "tu_assignment": "0xbcd8c25e8",
+        "tu_base": "0xbcd8c2580",
+        "tu_converted_rhs": "0xbcd8c25c8",
+        "tu_destination": "0xbcd8c2598",
+        "tu_member_decl": "0xbcd8c0b08",
+        "tu_record_decl": "0xbcd8c0a70",
+        "width_bits": 32
+      },
+      {
+        "member_ordinal": 0,
+        "offset_bits": 0,
+        "record_bits": 128,
+        "required_member_alignment_bits": 32,
+        "required_record_alignment_bits": 64,
+        "tu_assignment": "0xbcd8c2a00",
+        "tu_base": "0xbcd8c2998",
+        "tu_converted_rhs": "0xbcd8c29e0",
+        "tu_destination": "0xbcd8c29b0",
+        "tu_member_decl": "0xbcd8c0b08",
+        "tu_record_decl": "0xbcd8c0a70",
+        "width_bits": 32
+      }
+    ],
+    "status": "subobject_ranges_checked",
+    "typed_initialization": "not_established"
+  },
+  "witness": {
+    "engine": "Lean ResourceCFG.safeInvocation",
+    "graph_sha256": "cc57b8d1db0c6ae26cdecd05bbab63b68a202ee86dd9d99c3b8bab36a3c8db92",
+    "lean_model": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "cd1d0d20837a03b36324eb68dca4c2ed585e94639517ae402d9b5149e743970f"
+      },
+      "artifacts_sha256": "bfff452af9574f5ff4459ea39255e06df0df53d08881a54870db129254d29ffd",
+      "format": "crust-lean-model/2",
+      "key": "8c22761da0bbc7fb22880c3f4906d70c046fa0c194ef4a083a55eff02e1466a8",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "b9b45bd7912a044e3537c86b16d04a49b02a6fa251475b6c9859af5551399201"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "model_sha256": "b9b45bd7912a044e3537c86b16d04a49b02a6fa251475b6c9859af5551399201",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "closed single-program invocation under bound allocator premises",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

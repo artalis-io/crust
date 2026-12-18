@@ -1,0 +1,267 @@
+{
+  "a byte source declared as an owned region": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "a byte source declared readable for the size": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "a byte source given a shared permission": {
+    "native": "unsupported",
+    "native_reason": "unsupported consumed-record entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported consumed-record entry contract"
+  },
+  "a declared formal missing from the contract": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider signature differs from its contract on sig_discard",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider signature differs from its contract on sig_discard"
+  },
+  "a non-literal result": {
+    "native": "unsupported",
+    "native_reason": "CR851: record provider returns only integer literals",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: record provider returns only integer literals"
+  },
+  "a read through the byte source": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal data outside its admitted use (line 8) on sig_bytes_read",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal data outside its admitted use (line 8) on sig_bytes_read"
+  },
+  "a void function declared int": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider signature differs from its contract on sig_size_only",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider signature differs from its contract on sig_size_only"
+  },
+  "an int function declared void": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider signature differs from its contract on sig_discard",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider signature differs from its contract on sig_discard"
+  },
+  "an undeclared formal": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider signature differs from its contract on sig_extra_formal",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider signature differs from its contract on sig_extra_formal"
+  },
+  "byte source and size discarded; result 0": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "byte source not const": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal type differs from its contract on data",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal type differs from its contract on data"
+  },
+  "consumed: everything released, result 0": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "exclusive: child emptied, results 1 and 0": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "exclusive: result 1 with the child released and the member dangling": {
+    "native": "rejected",
+    "native_reason": "CR007 0 borrowed receiver's owned child released or replaced without restoring the invariant (possible IR block path 0 1)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR007 0 borrowed receiver's owned child released or replaced without restoring the invariant (possible IR block path 0 1)"
+  },
+  "exclusive: the lent record released": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority"
+  },
+  "existing pool_clear_child (exclusive)": {
+    "graph_unchanged": true,
+    "native": "native_verified"
+  },
+  "existing pool_on_complete (shared)": {
+    "graph_unchanged": true,
+    "native": "native_verified"
+  },
+  "failures": [],
+  "formals declared out of order": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "formals in the other order": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal type differs from its contract on len",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal type differs from its contract on len"
+  },
+  "formals never mentioned; result -1": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "mutations": {
+    "a formal dropped from the contract and the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "provider declaration differs from its consumed-record contract",
+      "python": "provider declaration differs from its consumed-record contract"
+    },
+    "a formal dropped from the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    },
+    "a result changed in the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "returned result differs",
+      "python": "returned result differs"
+    },
+    "a result changed in the graph (negative)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "returned result differs",
+      "python": "returned result differs"
+    },
+    "formal kinds swapped in the contract and the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "provider formal type differs from its contract",
+      "python": "provider formal type differs from its contract"
+    },
+    "the int result declared void in the contract and the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "provider declaration differs from its consumed-record contract",
+      "python": "provider declaration differs from its consumed-record contract"
+    }
+  },
+  "one size formal; void result": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "receiver not the first formal": {
+    "native": "unsupported",
+    "native_reason": "CR851: consumed receiver is not an unqualified record pointer on data",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: consumed receiver is not an unqualified record pointer on data"
+  },
+  "shared: a member store": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission"
+  },
+  "size declared as int": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal type differs from its contract on len",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal type differs from its contract on len"
+  },
+  "the byte source installed as the owned child": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal data outside its admitted use (line 8) on sig_bytes_installed",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal data outside its admitted use (line 8) on sig_bytes_installed"
+  },
+  "the byte source released": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal data outside its admitted use (line 7) on sig_bytes_freed",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal data outside its admitted use (line 7) on sig_bytes_freed"
+  },
+  "the size formal tested as a truth value": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported scalar condition operands",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported scalar condition operands"
+  },
+  "two returns, results 1 and 0": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  }
+}

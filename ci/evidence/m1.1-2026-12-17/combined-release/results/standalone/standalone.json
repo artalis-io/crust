@@ -1,0 +1,818 @@
+{
+ "environment": "sandbox",
+ "platform": "Darwin",
+ "machine": "arm64",
+ "executable_sha256": "2077a38616aa2566dce1c2737ac10a3f2d0f7c546beaac126a8a3bc15e30aad6",
+ "package": {
+  "executable": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/build/src/frontend/crust",
+  "libraries": [
+   "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/lib/darwin/libclang_rt.asan_osx_dynamic.dylib",
+   "/opt/homebrew/Cellar/llvm/22.1.8/lib/libLLVM.dylib",
+   "/opt/homebrew/Cellar/llvm/22.1.8/lib/libclang-cpp.dylib",
+   "/opt/homebrew/Cellar/z3/4.16.0/lib/libz3.4.16.0.0.dylib",
+   "/opt/homebrew/Cellar/zstd/1.6.0/lib/libzstd.1.6.0.dylib"
+  ],
+  "resource_dir": "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22",
+  "library_paths": [
+   "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/lib/darwin/libclang_rt.asan_osx_dynamic.dylib",
+   "/opt/homebrew/Cellar/llvm/22.1.8/lib/libLLVM.dylib",
+   "/opt/homebrew/Cellar/llvm/22.1.8/lib/libclang-cpp.dylib",
+   "/opt/homebrew/Cellar/z3/4.16.0/lib/libz3.4.16.0.0.dylib",
+   "/opt/homebrew/Cellar/zstd/1.6.0/lib/libzstd.1.6.0.dylib",
+   "/opt/homebrew/opt/llvm/lib/clang/22/lib/darwin/libclang_rt.asan_osx_dynamic.dylib",
+   "/opt/homebrew/opt/llvm/lib/libLLVM.dylib",
+   "/opt/homebrew/opt/llvm/lib/libclang-cpp.dylib",
+   "/opt/homebrew/opt/z3/lib/libz3.4.16.dylib",
+   "/opt/homebrew/opt/zstd/lib/libzstd.1.dylib"
+  ]
+ },
+ "compiler_identity": {
+  "clang_version": "Homebrew clang version 22.1.8",
+  "libclang_cpp": {
+   "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libclang-cpp.dylib",
+   "sha256": "4d96f4796e4e901d0d99929705982499889c1426316972243a244469b50e0f24"
+  },
+  "libllvm": {
+   "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libLLVM.dylib",
+   "sha256": "b502b2e9e95c1f32c54c4fa3a977b339bb14855747eae27859f588739d205a0b"
+  },
+  "builtin_headers_sha256": "7b3c53a97c3e5e8d77e7e0f438a827f7a2f72d966c135b6ac4d25fd321ef1729",
+  "resource_dir": "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22"
+ },
+ "image": null,
+ "invocations": 67,
+ "statuses": {
+  "native_verified": 21,
+  "rejected": 22,
+  "unsupported": 14
+ },
+ "environment_probe": {
+  "python": "unreadable",
+  "lean": "unreadable",
+  "repository": "unreadable",
+  "driver": "unreadable"
+ },
+ "peak_resident_mb": {
+  "reference": {
+   "median": 191.6,
+   "max": 209.9
+  },
+  "standalone": {
+   "median": 190.5,
+   "max": 208.9
+  }
+ },
+ "native_verified_timings_ms": {
+  "clang_audit_and_lowering": {
+   "min": 12.24,
+   "median": 13.56,
+   "max": 49.63
+  },
+  "compiler_identity": {
+   "min": 622.51,
+   "median": 626.25,
+   "max": 652.33
+  },
+  "configuration_and_contracts": {
+   "min": 1.82,
+   "median": 2.59,
+   "max": 8.74
+  },
+  "correspondence_check": {
+   "min": 26.22,
+   "median": 43.51,
+   "max": 87.56
+  },
+  "correspondence_parse": {
+   "min": 5.72,
+   "median": 6.31,
+   "max": 6.58
+  },
+  "end_to_end": {
+   "min": 776.49,
+   "median": 803.0,
+   "max": 892.85
+  },
+  "kernel": {
+   "min": 1.91,
+   "median": 2.56,
+   "max": 13.36
+  },
+  "receipt": {
+   "min": 0.17,
+   "median": 0.2,
+   "max": 0.45
+  },
+  "token_digest": {
+   "min": 26.18,
+   "median": 28.52,
+   "max": 31.29
+  },
+  "composition": {
+   "min": 8.46,
+   "median": 9.11,
+   "max": 9.11
+  }
+ },
+ "failures": [],
+ "checks": [
+  {
+   "check": "environment probe: a bundle file is readable inside the sandbox (positive control)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "isolation control: process creation is denied in the sandbox",
+   "ok": true,
+   "detail": {
+    "exit": 128,
+    "stderr": "t directory: getcwd: cannot access parent directories: Operation not permitted\n/bin/bash: fork: Operation not permitted\n"
+   }
+  },
+  {
+   "check": "isolation control: the same command creates a process outside (positive)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "isolation control: network access is denied in the sandbox (outside, the connection is attempted)",
+   "ok": true,
+   "detail": {
+    "inside": "nc: connectx to 127.0.0.1 port 9 (tcp) failed: Operation not permitted",
+    "outside": "nc: connectx to 127.0.0.1 port 9 (tcp) failed: Connection refused"
+   }
+  },
+  {
+   "check": "isolation control: writing outside the scratch directories is denied",
+   "ok": true,
+   "detail": {
+    "exit": 1
+   }
+  },
+  {
+   "check": "control setup: the relinked copy loads the corrupted libclang-cpp (re-signed)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "control setup: the relinked copy loads the corrupted libclang-cpp (unsigned)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "environment: python unavailable",
+   "ok": true,
+   "detail": "unreadable"
+  },
+  {
+   "check": "environment: lean unavailable",
+   "ok": true,
+   "detail": "unreadable"
+  },
+  {
+   "check": "environment: repository unavailable",
+   "ok": true,
+   "detail": "unreadable"
+  },
+  {
+   "check": "environment: driver unavailable",
+   "ok": true,
+   "detail": "unreadable"
+  },
+  {
+   "check": "instance pool_mixed",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "instance pool_pointer",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "instance pool_siblings",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "instance pool_reacquire",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "instance two_pools",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "instance arena_mixed",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "instance arena_pointer",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "instance uninitialized_read",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "instance read_after_release",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "instance stale_reacquire",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "instance wrong_instance",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "instance wrong_size",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "instance short_extent",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "instance two_records",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "instance no_alignment",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "instance weak_alignment",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory pool_factory",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "factory arena_factory",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "factory pool_fixed",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "factory leak_partial",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory wrong_cleanup_size",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory unchecked_limit",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory zero_capacity",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory cap_from_limit",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory cap_constant",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory reassigned_size",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory cap_before_data",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory descriptor_unset",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory child_extracted",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory null_after_success",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory convert_discarded",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "factory null_callback",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "factory capacity_read",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "factory no_validity_check",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "factory validity_voided",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "factory extent member substituted",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory owned member substituted",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "factory exit alignment above the guarantee",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory without a declared alignment",
+   "ok": true,
+   "detail": {
+    "standalone": "rejected",
+    "reference": "rejected",
+    "python_lean": "rejected"
+   }
+  },
+  {
+   "check": "factory pool_pair_make",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "factory arena_pair_make",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "provider pool_dispose",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "provider arena_dispose",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "provider pool_dispose_len",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "provider pool_twin",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "provider pool_inspect",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported",
+    "python_lean": "unsupported"
+   }
+  },
+  {
+   "check": "provider pool_pair_dispose",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "provider arena_pair_dispose",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "provider pool_pair_dispose_len",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified",
+    "python_lean": "verified_with_trust"
+   }
+  },
+  {
+   "check": "compose pool pair",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified"
+   }
+  },
+  {
+   "check": "compose arena pair",
+   "ok": true,
+   "detail": {
+    "standalone": "native_verified",
+    "reference": "native_verified"
+   }
+  },
+  {
+   "check": "compose pool pair, len consumer",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported"
+   }
+  },
+  {
+   "check": "control missing contracts",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported"
+   }
+  },
+  {
+   "check": "control malformed contracts",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported"
+   }
+  },
+  {
+   "check": "control unreadable source",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported"
+   }
+  },
+  {
+   "check": "control absent source",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported"
+   }
+  },
+  {
+   "check": "control unknown function",
+   "ok": true,
+   "detail": {
+    "standalone": "unsupported",
+    "reference": "unsupported"
+   }
+  },
+  {
+   "check": "corruption typed_instances pool_siblings: same-typed sibling substituted in a load",
+   "ok": true,
+   "detail": {
+    "refused": "typed member access differs"
+   }
+  },
+  {
+   "check": "corruption typed_instances pool_pointer: pointer representation flipped",
+   "ok": true,
+   "detail": {
+    "refused": "typed member access differs"
+   }
+  },
+  {
+   "check": "corruption typed_instances pool_mixed: alignment premise strengthened beyond the declared contract",
+   "ok": true,
+   "detail": {
+    "refused": "alignment premise differs from the declared acquisition contract"
+   }
+  },
+  {
+   "check": "corruption typed_instances pool_mixed: member alignment claim changed",
+   "ok": true,
+   "detail": {
+    "refused": "configured record layout differs from the source declaration"
+   }
+  },
+  {
+   "check": "corruption typed_instances pool_mixed: captured extent and release size changed together",
+   "ok": true,
+   "detail": {
+    "refused": "acquisition operand, extent or site differs"
+   }
+  },
+  {
+   "check": "corruption typed_instances two_pools: acquiring and releasing instance changed together",
+   "ok": true,
+   "detail": {
+    "refused": "source operand is bound to different graph slots"
+   }
+  },
+  {
+   "check": "corruption exported_records pool_factory: callback addresses exchanged between the members",
+   "ok": true,
+   "detail": {
+    "refused": "function designator differs"
+   }
+  },
+  {
+   "check": "corruption exported_records pool_factory: capacity comparison weakened to >=",
+   "ok": true,
+   "detail": {
+    "refused": "comparison operator or site differs"
+   }
+  },
+  {
+   "check": "corruption exported_records pool_factory: validity query removed",
+   "ok": true,
+   "detail": {
+    "refused": "misplaced control transfer"
+   }
+  },
+  {
+   "check": "corruption exported_records pool_factory: extent member moved with its exit premise to max_size",
+   "ok": true,
+   "detail": {
+    "refused": "exit declarations differ from the exported-record contract"
+   }
+  },
+  {
+   "check": "dependency control: corrupted libclang-cpp (re-signed)",
+   "ok": true,
+   "detail": {
+    "status": "unsupported",
+    "failure": "infrastructure",
+    "reason": "compiler identity differs from the identity recorded at build time: libclang-cpp",
+    "exit": 2
+   }
+  },
+  {
+   "check": "dependency control: corrupted libclang-cpp (unsigned)",
+   "ok": true,
+   "detail": {
+    "status": "unsupported",
+    "failure": "infrastructure",
+    "reason": "compiler identity differs from the identity recorded at build time: libclang-cpp",
+    "exit": 2
+   }
+  },
+  {
+   "check": "dependency control: missing libclang-cpp",
+   "ok": true,
+   "detail": {
+    "status": null,
+    "failure": null,
+    "reason": "ntend/crust\n  Reason: tried: '/opt/homebrew/opt/llvm/lib/libclang-cpp.dylib' (file system sandbox blocked open()), '/System/Volumes/Preboot/Cryptexes/OS/opt/hom",
+    "exit": -6
+   }
+  },
+  {
+   "check": "dependency control: missing builtin header",
+   "ok": true,
+   "detail": {
+    "status": "unsupported",
+    "failure": "infrastructure",
+    "reason": "the linked compiler libraries or builtin headers cannot be read",
+    "exit": 2
+   }
+  },
+  {
+   "check": "dependency control: identity record patched (libclang-cpp)",
+   "ok": true,
+   "detail": {
+    "status": "unsupported",
+    "failure": "infrastructure",
+    "reason": "compiler identity differs from the identity recorded at build time: libclang-cpp",
+    "exit": 2
+   }
+  },
+  {
+   "check": "dependency control: identity record patched (libllvm)",
+   "ok": true,
+   "detail": {
+    "status": "unsupported",
+    "failure": "infrastructure",
+    "reason": "compiler identity differs from the identity recorded at build time: libllvm",
+    "exit": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,174 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "b209588d9f0655e907b4f16ec0c4df02fb9850a085569b64da4d6fd261fa12ca",
+  "contract_binding": "bound",
+  "contracts_sha256": "66f76995fdf38e4596df69b63b05d7318842c943e1359e8a3bb2fc6d8987a925",
+  "dependencies": {
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/consumed_records/include/containers.h": "43156d268c8d242c0f54d432f5f5e48aa0a4e2c65ea6674e24acb38166de41b9",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/entry_scalars/include/limited.h": "97566a40fb7036995740f59d6c7b6c50d1f2e5984fe077d2afa82dc3184bff86",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/path_arithmetic/fixtures/pa_room.c": "92dfdd78caa8d56f0a8fbdc88422e845e43f2792187906d198c3d0bbaaf62ce0",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/typed_instances/include/arena.h": "b93346d86ffa2fab21cb27d6669e9e0e8a6b97e8df2de89fbef62cc06c5ad9db",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/typed_instances/include/pool.h": "efd01b7923b5929ace09e6f90c7b4963f9e11264a3d2e1a42b2c201e158194ce",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+  },
+  "effective_contracts_sha256": "949c3ed42dabd6213479209b6771a8daa8f5ea27dc32e9395e3bcb9e358fb2d5",
+  "ensures": [
+    "at every normal return the lent record is given back in its entry lifetime, with its entry evidence, its descriptor member designating the instance and its owned child installed and related (or, where the entry admits it, null): checked on the actual exit state",
+    "nothing else is live and no loan is outstanding at return",
+    "every cell of the record is unchanged (shared receiver)",
+    "the entry premises are not established here; callers must establish them"
+  ],
+  "evidence_class": "production-function provider of a borrowed receiver under explicit entry premises; not a call sequence, dispatch or lifecycle",
+  "function": "pa_room",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function int 32\ntyped_record 0 72 8 64 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8 ulong:64:48:8 uint:32:56:4 long:64:64:8\naggregate_borrow 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nreceiver shared\nentry_scalar 2 4\nentry_scalar 3 5\nentry_scalar 4 6\nentry_relation le 2 3\nentry_relation le_if_positive 4 2 4\nprovider_input 1 byte_source\nprovider_input 2 size\npath_facts 7\ninput_value 2 8 9\nallocator_instance 0\nsize_bits 64\nextent_literal 2 72\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nslot 4 symbol\nslot 5 symbol\nslot 6 symbol\nslot 7 facts\nslot 8 extent\nslot 9 symbol\nslot 10 extent\nslot 11 loan\nslot 12 extent\nslot 13 loan\nslot 14 extent\nslot 15 symbol\nblock 0\n  shared 1 11 @8\n  load_value 11 0 3 320 10 5 @8\n  end 11 @8\n  shared 1 13 @8\n  load_value 13 0 2 256 12 4 @8\n  end 13 @8\n  value_sub 14 v:10 v:12 15 @8\n  compare_branch gt v:8 v:14 @8 1 2\nblock 1\n  return_int -1\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  return_int 0\nblock 5\n  return\n",
+    "trust": [
+      "pa_room.data=crust.provider.byte_source: any pointer value; no ownership, initialization, accessible extent, non-aliasing or length is assumed; not used, except discarded",
+      "pa_room.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type",
+      "pa_room.self=crust.entry.E1 record=LimitBuf extent=72 alignment=8",
+      "pa_room.self=crust.entry.E2 first_member=base",
+      "pa_room.self=crust.entry.E3 loan mode=shared",
+      "pa_room.self=crust.entry.E4 descriptor=alloc",
+      "pa_room.self=crust.entry.E5 owned=data nullable=1",
+      "pa_room.self=crust.entry.E6 owned=data extent=cap",
+      "pa_room.self=crust.entry.E7 loans=none",
+      "pa_room.self=crust.entry.E8 scalars=len,cap,max_size",
+      "pa_room.self=crust.entry.E9 len<=cap",
+      "pa_room.self=crust.entry.E9 max_size>0=>len<=max_size",
+      "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+      "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)"
+    ]
+  },
+  "operands": {
+    "BinaryOperator": 2,
+    "CStyleCastExpr": 2,
+    "CompoundStmt": 1,
+    "DeclRefExpr": 5,
+    "IfStmt": 1,
+    "ImplicitCastExpr": 7,
+    "IntegerLiteral": 2,
+    "MemberExpr": 2,
+    "ReturnStmt": 2,
+    "UnaryOperator": 1,
+    "integer_result_types": 11
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "89b5f9c5ab409960ea5d0c72407060dd026650f60d912e41a926118e42eab013",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/entry_scalars/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/consumed_records/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/typed_instances/include"
+    ],
+    "namespace_sha256": "a0204dcf1da936acfe6a57852338c7a7eb21b98db0f60fdfe3117bad996cc483",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "pa_room.data=crust.provider.byte_source: any pointer value; no ownership, initialization, accessible extent, non-aliasing or length is assumed; not used, except discarded",
+    "pa_room.len=crust.provider.size: any size_t value; no bound is assumed; used only as lowered: a scalar operand (checked arithmetic, comparisons, copy lengths) or an argument passed to a verified provider; no property of its value is assumed beyond its type",
+    "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "pa_room.self=crust.entry.E1 record LimitBuf: R is a live allocation holding exactly one complete LimitBuf object; the record is the whole allocation, with captured extent 72 bytes (sizeof(LimitBuf)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+    "pa_room.self=crust.entry.E2 receiver: self is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at self is that member of the live R of E1 (premised; offset 0 alone does not establish it); self and the downcast pointer designate one resource R with one owner",
+    "pa_room.self=crust.entry.E3 loan (shared): the caller lends R and every child R owns for the call and keeps their ownership; the call may read R and its child, and writes, releases, moves or replaces none of them (every cell of R is unchanged at every return); at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+    "pa_room.self=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+    "pa_room.self=crust.entry.E5 owned child: R->data is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)",
+    "pa_room.self=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+    "pa_room.self=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+    "pa_room.self=crust.entry.E8 scalars: R->len, R->cap, R->max_size are initialized at entry; each holds a value of type size_t, an entry symbol of its own, independent of every other unless a relation (E9) states otherwise; R->cap's entry symbol is the child's captured extent K of E6 (one symbol, by the extent relation; when the child is null it is only a size_t value); no other member is initialized by this premise",
+    "pa_room.self=crust.entry.E9 relation: at entry, R->len <= R->cap; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+    "pa_room.self=crust.entry.E9 relation: at entry, if R->max_size > 0 then R->len <= R->max_size; a trusted entry premise about the entry values, not established here and not an exit guarantee; it says nothing of later contents of these members",
+    "no external interference with tracked allocations"
+  ],
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/path_arithmetic/fixtures/pa_room.c",
+  "source_correspondence": {
+    "borrowed_record": {
+      "alignment": 8,
+      "container": "LimitBuf",
+      "first_member": "base",
+      "mode": "shared",
+      "nullable_child": true,
+      "record_bytes": 72
+    },
+    "checked": "downcast to the container's first member, entry declarations against the contract and layout, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+    "descriptor_formals": 0,
+    "feasible_source_paths": 4,
+    "graph_sha256": "6cc6495579392e4f54f8b608348db80a402b46fe3f888611e97be01479812eb6",
+    "source_sha256": "92dfdd78caa8d56f0a8fbdc88422e845e43f2792187906d198c3d0bbaaf62ce0"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+    "engine": "Lean ResourceCFG.safeInvocation",
+    "graph_sha256": "6cc6495579392e4f54f8b608348db80a402b46fe3f888611e97be01479812eb6",
+    "lean_execution": {
+      "executable_sha256": "31dd5918cc7a88b92a575353111679584a7c20c61ba6cd8a6e8530fb202c6469",
+      "format": "crust-lean-reference/1",
+      "identity_sha256": "55cb31f1407e266a8a6c3a08dec449ad9d47940d9da86a63ca5687ec3d620cc0",
+      "link": {
+        "driver_version": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+        "linker_version": "@(#)PROGRAM:ld PROJECT:ld-1230.1"
+      },
+      "mode": "compiled",
+      "model_key": "afa886644e49310926c0558f23905db9581f1385b7edc32bc935864f25421719",
+      "target": {
+        "machine": "arm64",
+        "os_release": "25.6.0",
+        "system": "Darwin",
+        "triple": "arm64-apple-darwin25.6.0"
+      }
+    },
+    "lean_model": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "c4d76d393b931f2041654694d2a2149801d1791ecc9d95a6188a1a8562268dd4"
+      },
+      "artifacts_sha256": "a594c64c38a6fd116a38888b76580493fb42ec8fa9d897a098c61385df07c023",
+      "format": "crust-lean-model/2",
+      "key": "afa886644e49310926c0558f23905db9581f1385b7edc32bc935864f25421719",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "1c783e85b3874481bef5f941b0c8fb7d5394ab91d99c320619c5e24e6cfc1e55"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "model_sha256": "1c783e85b3874481bef5f941b0c8fb7d5394ab91d99c320619c5e24e6cfc1e55",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "closed single-program invocation under bound allocator premises",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

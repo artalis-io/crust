@@ -1,0 +1,52 @@
+provider a/reader.c   native_verified  source 020a75876451 graph 5802e17e3653
+provider b/reader.c   native_verified  source 8f8a62ca9524 graph 202a13687f39
+provider c/reader.c   native_verified  source e88e5d9dca1c graph e8fa5596cd6c
+provider c/plain.c    native_verified  source ec1277f13b94 graph d4506d9ef7f8
+provider d/reader.c   native_verified  source 6e9a63d92c78 graph 5802e17e3653
+provider e/reader.c   rejected         source 62b248ff2609 graph 04c851a6804b
+Traceback (most recent call last):
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/dispatch_source/qualification.py", line 332, in <module>
+    for case, out in pool_.map(run_case, [] if opts.correspondence_only else CASES):
+                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/concurrent/futures/_base.py", line 672, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/concurrent/futures/_base.py", line 312, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/concurrent/futures/_base.py", line 454, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/concurrent/futures/thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/concurrent/futures/thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/dispatch_source/qualification.py", line 324, in run_case
+    out[name] = route(extra.get("caller_name") or extra.get("caller", "forward"), FIX / caller, path, providers,
+                ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      defines)
+                      ^^^^^^^^
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/dispatch_source/qualification.py", line 135, in reference
+    run = subprocess.run([opts.driver, "--source", str(source), "--admit-function", function, "--contracts", str(path),
+                          "--lean", opts.lean, *config(defines), *sum((["--provider", p] for p in providers), [])],
+                         capture_output=True, text=True, timeout=7200)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 699, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1243, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2186, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/crust-n4-work/relbuild/src/contracts/crust-contracts'
+  11.93s user 6.00s system 287% cpu 6.241 total
+rc 1

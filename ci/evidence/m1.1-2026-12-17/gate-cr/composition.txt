@@ -1,0 +1,47 @@
+ok   base: producer to consumer, every exit: accepted (native and Lean, every exit)
+ok   base: literal-sized exits only: accepted (native and Lean, every exit)
+ok   base: retired temporary in the producer history: accepted (native and Lean, every exit)
+ok   base: consumer needs extent evidence, one exit lacks it: rejected (native and Lean, every exit)
+ok   base: consumer needs extent evidence, every exit has it: accepted (native and Lean, every exit)
+ok   base: consumer premises alignment 16: unsupported (native and Lean, every exit)
+ok   base: consumer premises another record size: unsupported (native and Lean, every exit)
+ok   base: consumer premises another extent member: unsupported (native and Lean, every exit)
+ok   base: consumer descriptor member at another offset: unsupported (native and Lean, every exit)
+ok   base: consumer outside the composed profile: unsupported (native and Lean, every exit)
+ok   base: producer cap overwritten after the relation: rejected (native and Lean, every exit)
+ok   base: producer exports with a live loan: rejected (native and Lean, every exit)
+ok   base: producer descriptor storage invalidated: rejected (native and Lean, every exit)
+ok   base: producer descriptor cell names other storage: rejected (native and Lean, every exit)
+ok   base: producer child from another instance: rejected (native and Lean, every exit)
+ok   base: consumer releases the record with a wrong size: rejected (native and Lean, every exit)
+ok   base: consumer releases the child twice: rejected (native and Lean, every exit)
+ok   base: consumer leaks the child: rejected (native and Lean, every exit)
+ok   base: producer exports with an extra live allocation: rejected (native and Lean, every exit)
+{
+ "pairs": 833,
+ "base_pairs": 19,
+ "mismatches": 0,
+ "native_verdicts": {
+  "accepted": 43,
+  "rejected": 265,
+  "unsupported": 525
+ },
+ "exit_levels": {
+  "exits": 546,
+  "transported": 197,
+  "refused": 9,
+  "consumer_rejected": 120
+ },
+ "seed": 20261206,
+ "native_latency_seconds": {
+  "median": 0.012383499648422003,
+  "max": 0.090121915563941,
+  "samples": 380
+ },
+ "native_peak_rss_bytes": 2293760,
+ "native_pairs_per_second_including_process_start": 56.5,
+ "lean_batch_seconds": 10.5
+}
+native composition agrees with Lean at every exit of every pair
+  7.91s user 8.00s system 31% cpu 50.463 total
+rc 0

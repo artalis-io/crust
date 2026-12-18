@@ -1,0 +1,7 @@
+#!/bin/zsh
+L=$HOME/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean
+s=$(python3 -c 'import time;print(time.time())')
+"$L" "$@"; rc=$?
+e=$(python3 -c 'import time;print(time.time())')
+echo "$s $e $* " >> /Users/mark/.claude/jobs/f96eef8d/tmp/perf/route/lean-calls.log
+exit $rc

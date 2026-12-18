@@ -1,0 +1,1014 @@
+{
+ "keel_revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+ "keel_configured_header_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+ "edges": {
+  "factory->append": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "borrowed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "exported_record",
+    "same_translation_unit": true,
+    "scalars": [
+     "len",
+     "cap",
+     "max_size"
+    ]
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "exported": 3,
+    "null": 5
+   },
+   "report_sha256": "c581c38ae3898f7723e20ade01d3f32515c18c01155a65867c4b084cb36a75e2",
+   "graphs_sha256": [
+    "d4bba6f76c3a18a203e7a875f370347fffd8fe997ed7e95be8f8982bf912317b",
+    "bc3f513cc237a63c249844e87cbf5740c91454f262e19f0eed24c3477f082fbc"
+   ]
+  },
+  "append->append": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "borrowed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "borrowed_record",
+    "same_translation_unit": true,
+    "scalars": [
+     "len",
+     "cap",
+     "max_size"
+    ]
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "-1": 26,
+    "0": 26
+   },
+   "report_sha256": "7f032dbddf8bd249b1a740ad63d9a3748b7860eb7c97aaa6f0714a1fad6eb981",
+   "graphs_sha256": [
+    "bc3f513cc237a63c249844e87cbf5740c91454f262e19f0eed24c3477f082fbc",
+    "bc3f513cc237a63c249844e87cbf5740c91454f262e19f0eed24c3477f082fbc"
+   ]
+  },
+  "append->complete": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "borrowed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "borrowed_record",
+    "same_translation_unit": true,
+    "scalars": []
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "-1": 26,
+    "0": 26
+   },
+   "report_sha256": "3b7da76a1ef296753f7cf0e1d19abe62632b59559cf5849f79be42f2e881ace7",
+   "graphs_sha256": [
+    "bc3f513cc237a63c249844e87cbf5740c91454f262e19f0eed24c3477f082fbc",
+    "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a"
+   ]
+  },
+  "append->error": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "borrowed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "borrowed_record",
+    "same_translation_unit": true,
+    "scalars": []
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "-1": 26,
+    "0": 26
+   },
+   "report_sha256": "3b7da76a1ef296753f7cf0e1d19abe62632b59559cf5849f79be42f2e881ace7",
+   "graphs_sha256": [
+    "bc3f513cc237a63c249844e87cbf5740c91454f262e19f0eed24c3477f082fbc",
+    "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a"
+   ]
+  },
+  "append->destroy": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "consumed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "borrowed_record",
+    "same_translation_unit": true,
+    "scalars": []
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "-1": 26,
+    "0": 26
+   },
+   "report_sha256": "3b7da76a1ef296753f7cf0e1d19abe62632b59559cf5849f79be42f2e881ace7",
+   "graphs_sha256": [
+    "bc3f513cc237a63c249844e87cbf5740c91454f262e19f0eed24c3477f082fbc",
+    "6dd7a12b6abbb101b8554d40dfbbfc1a5fe7fdfe42ccc18b13ff09fd75307cfd"
+   ]
+  },
+  "factory->complete": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "borrowed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "exported_record",
+    "same_translation_unit": true,
+    "scalars": []
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "exported": 3,
+    "null": 5
+   },
+   "report_sha256": "3bea0b8e88d1386586340776eea7ca8d663f0e78149d92824ea8613db214bfe1",
+   "graphs_sha256": [
+    "d4bba6f76c3a18a203e7a875f370347fffd8fe997ed7e95be8f8982bf912317b",
+    "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a"
+   ]
+  },
+  "factory->error": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "borrowed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "exported_record",
+    "same_translation_unit": true,
+    "scalars": []
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "exported": 3,
+    "null": 5
+   },
+   "report_sha256": "3bea0b8e88d1386586340776eea7ca8d663f0e78149d92824ea8613db214bfe1",
+   "graphs_sha256": [
+    "d4bba6f76c3a18a203e7a875f370347fffd8fe997ed7e95be8f8982bf912317b",
+    "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a"
+   ]
+  },
+  "complete->destroy": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "consumed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "borrowed_record",
+    "same_translation_unit": true,
+    "scalars": []
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "void": 2
+   },
+   "report_sha256": "6e4d94fd9e8a061c0892a30fee32a052e5dab84ed83035230b8cd80cce0f55be",
+   "graphs_sha256": [
+    "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a",
+    "6dd7a12b6abbb101b8554d40dfbbfc1a5fe7fdfe42ccc18b13ff09fd75307cfd"
+   ]
+  },
+  "error->destroy": {
+   "native_status": "native_verified",
+   "kind": "source-bound abstract contract closure",
+   "closure_binding": {
+    "consumer_alignment": 8,
+    "consumer_effect": "consumed_record",
+    "container": "KlHttpBufReader",
+    "first_member": "base",
+    "members": {
+     "descriptor": "alloc",
+     "extent": "cap",
+     "owned": "data"
+    },
+    "producer_alignment": 8,
+    "producer_effect": "borrowed_record",
+    "same_translation_unit": true,
+    "scalars": []
+   },
+   "reference_binding_equal": true,
+   "lean_verdict": "accepted",
+   "returns": {
+    "void": 2
+   },
+   "report_sha256": "6e4d94fd9e8a061c0892a30fee32a052e5dab84ed83035230b8cd80cce0f55be",
+   "graphs_sha256": [
+    "70c852c5fe6bb0bc8a10eabde04a1e344d94c6219f74f8c7f1ff1566b9efe94a",
+    "6dd7a12b6abbb101b8554d40dfbbfc1a5fe7fdfe42ccc18b13ff09fd75307cfd"
+   ]
+  }
+ },
+ "controls": {
+  "a shared provider's return does not establish buf_on_data's scalars (buf_on_complete -> buf_on_data)": {
+   "status": "rejected",
+   "failed_premises": [
+    "E10",
+    "E5",
+    "E8",
+    "E9"
+   ]
+  },
+  "a consumer premising an unconditional len <= max_size is not closed (buf_on_data -> strict buf_on_complete)": {
+   "status": "rejected",
+   "failed_premises": [
+    "E9"
+   ]
+  },
+  "a consumer premising the first cap bytes initialized is not closed (buf_on_data -> buf_on_complete)": {
+   "status": "rejected",
+   "failed_premises": [
+    "E10"
+   ]
+  },
+  "a consumer naming another extent member is outside the binding": {
+   "status": "unsupported",
+   "failed_premises": []
+  },
+  "a consumer premising a stronger alignment is outside the binding": {
+   "status": "unsupported",
+   "failed_premises": []
+  }
+ },
+ "checks": [
+  {
+   "check": "Keel is the pinned revision, with unmodified tracked sources",
+   "ok": true,
+   "detail": {
+    "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+    "modified": ""
+   }
+  },
+  {
+   "check": "Keel configures its allocation alignment, with the pinned configured header",
+   "ok": true,
+   "detail": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+  },
+  {
+   "check": "kl_http_body_reader_buffer: Python/Lean verified_with_trust with Lean replay accepted",
+   "ok": true,
+   "detail": {
+    "status": "verified_with_trust",
+    "lean": "accepted",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_data: Python/Lean verified_with_trust with Lean replay accepted",
+   "ok": true,
+   "detail": {
+    "status": "verified_with_trust",
+    "lean": "accepted",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_complete: Python/Lean verified_with_trust with Lean replay accepted",
+   "ok": true,
+   "detail": {
+    "status": "verified_with_trust",
+    "lean": "accepted",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_error: Python/Lean verified_with_trust with Lean replay accepted",
+   "ok": true,
+   "detail": {
+    "status": "verified_with_trust",
+    "lean": "accepted",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_destroy: Python/Lean verified_with_trust with Lean replay accepted",
+   "ok": true,
+   "detail": {
+    "status": "verified_with_trust",
+    "lean": "accepted",
+    "reason": null
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_data: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_data: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_data: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [
+      "len",
+      "cap",
+      "max_size"
+     ],
+     "producer_effect": "exported_record",
+     "consumer_effect": "borrowed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "borrowed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "exported_record",
+     "same_translation_unit": true,
+     "scalars": [
+      "len",
+      "cap",
+      "max_size"
+     ]
+    }
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_data: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_data: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_data: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "buf_on_data -> buf_on_data: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [
+      "len",
+      "cap",
+      "max_size"
+     ],
+     "producer_effect": "borrowed_record",
+     "consumer_effect": "borrowed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "borrowed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "borrowed_record",
+     "same_translation_unit": true,
+     "scalars": [
+      "len",
+      "cap",
+      "max_size"
+     ]
+    }
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_data: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     54,
+     54
+    ]
+   }
+  },
+  {
+   "check": "append closure: both return values (0 and -1) occur, and every return of each meets every premise",
+   "ok": true,
+   "detail": {
+    "-1": 26,
+    "0": 26
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_complete: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_complete: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "buf_on_data -> buf_on_complete: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [],
+     "producer_effect": "borrowed_record",
+     "consumer_effect": "borrowed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "borrowed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "borrowed_record",
+     "same_translation_unit": true,
+     "scalars": []
+    }
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_complete: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     54,
+     54
+    ]
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_error: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_error: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "buf_on_data -> buf_on_error: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [],
+     "producer_effect": "borrowed_record",
+     "consumer_effect": "borrowed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "borrowed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "borrowed_record",
+     "same_translation_unit": true,
+     "scalars": []
+    }
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_on_error: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     54,
+     54
+    ]
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_destroy: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_destroy: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "buf_on_data -> buf_destroy: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [],
+     "producer_effect": "borrowed_record",
+     "consumer_effect": "consumed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "consumed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "borrowed_record",
+     "same_translation_unit": true,
+     "scalars": []
+    }
+   }
+  },
+  {
+   "check": "buf_on_data -> buf_destroy: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     54,
+     54
+    ]
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_complete: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_complete: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_complete: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [],
+     "producer_effect": "exported_record",
+     "consumer_effect": "borrowed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "borrowed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "exported_record",
+     "same_translation_unit": true,
+     "scalars": []
+    }
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_complete: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_error: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_error: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_error: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [],
+     "producer_effect": "exported_record",
+     "consumer_effect": "borrowed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "borrowed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "exported_record",
+     "same_translation_unit": true,
+     "scalars": []
+    }
+   }
+  },
+  {
+   "check": "kl_http_body_reader_buffer -> buf_on_error: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     10,
+     10
+    ]
+   }
+  },
+  {
+   "check": "buf_on_complete -> buf_destroy: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_complete -> buf_destroy: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "buf_on_complete -> buf_destroy: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [],
+     "producer_effect": "borrowed_record",
+     "consumer_effect": "consumed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "consumed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "borrowed_record",
+     "same_translation_unit": true,
+     "scalars": []
+    }
+   }
+  },
+  {
+   "check": "buf_on_complete -> buf_destroy: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "check": "buf_on_error -> buf_destroy: native crust closure issues native_verified (source-bound abstract contract closure)",
+   "ok": true,
+   "detail": {
+    "status": "native_verified",
+    "reason": null
+   }
+  },
+  {
+   "check": "buf_on_error -> buf_destroy: the native route's graphs are the reference route's",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "buf_on_error -> buf_destroy: the native closure binding equals the reference binding",
+   "ok": true,
+   "detail": {
+    "reference": {
+     "container": "KlHttpBufReader",
+     "same_translation_unit": true,
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "owned": "data",
+      "extent": "cap"
+     },
+     "scalars": [],
+     "producer_effect": "borrowed_record",
+     "consumer_effect": "consumed_record",
+     "producer_alignment": 8,
+     "consumer_alignment": 8
+    },
+    "native": {
+     "consumer_alignment": 8,
+     "consumer_effect": "consumed_record",
+     "container": "KlHttpBufReader",
+     "first_member": "base",
+     "members": {
+      "descriptor": "alloc",
+      "extent": "cap",
+      "owned": "data"
+     },
+     "producer_alignment": 8,
+     "producer_effect": "borrowed_record",
+     "same_translation_unit": true,
+     "scalars": []
+    }
+   }
+  },
+  {
+   "check": "buf_on_error -> buf_destroy: Lean closure-exits accepts, identical to the native report at every return",
+   "ok": true,
+   "detail": {
+    "lean": [
+     "{\"verdict\":\"accepted\"}"
+    ],
+    "lines": [
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "check": "control: a shared provider's return does not establish buf_on_data's scalars (buf_on_complete -> buf_on_data): rejected",
+   "ok": true,
+   "detail": {
+    "status": "rejected",
+    "reason": "CR008 0 a producer return does not meet the consumer's entry premises",
+    "failed": [
+     "E10",
+     "E5",
+     "E8",
+     "E9"
+    ]
+   }
+  },
+  {
+   "check": "control: a consumer premising an unconditional len <= max_size is not closed (buf_on_data -> strict buf_on_complete): rejected",
+   "ok": true,
+   "detail": {
+    "status": "rejected",
+    "reason": "CR008 0 a producer return does not meet the consumer's entry premises",
+    "failed": [
+     "E9"
+    ]
+   }
+  },
+  {
+   "check": "control: a consumer premising the first cap bytes initialized is not closed (buf_on_data -> buf_on_complete): rejected",
+   "ok": true,
+   "detail": {
+    "status": "rejected",
+    "reason": "CR008 0 a producer return does not meet the consumer's entry premises",
+    "failed": [
+     "E10"
+    ]
+   }
+  },
+  {
+   "check": "control: a consumer naming another extent member is outside the binding: unsupported",
+   "ok": true,
+   "detail": {
+    "status": "unsupported",
+    "reason": "producer and consumer contracts name different extent members",
+    "failed": []
+   }
+  },
+  {
+   "check": "control: a consumer premising a stronger alignment is outside the binding: unsupported",
+   "ok": true,
+   "detail": {
+    "status": "unsupported",
+    "reason": "producer alignment below the consumer premise",
+    "failed": []
+   }
+  },
+  {
+   "check": "the closure receipt equals the committed one",
+   "ok": true,
+   "detail": null
+  }
+ ]
+}

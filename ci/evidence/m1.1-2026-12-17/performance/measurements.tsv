@@ -1,0 +1,101 @@
+engine	label	rep	real	user	sys	maxrss	load1	verdict
+interp	startup (no command)	1	1.18	0.16	0.26	383025152	7.02	
+interp	startup (no command)	2	0.21	0.13	0.07	382648320	7.02	
+interp	startup (no command)	3	0.21	0.13	0.07	382222336	7.02	
+interp	startup (no command)	4	0.21	0.13	0.07	381534208	7.02	
+interp	startup (no command)	5	0.21	0.13	0.07	382124032	7.02	
+interp	on_body: decode the caller alone (flat)	1	0.26	0.14	0.08	393461760	7.02	decoded
+interp	on_body: decode the caller alone (flat)	2	0.22	0.14	0.07	393052160	7.02	decoded
+interp	on_body: decode the caller alone (flat)	3	0.22	0.14	0.06	393838592	7.02	decoded
+interp	on_body: decode the caller alone (flat)	4	0.22	0.14	0.07	394002432	7.02	decoded
+interp	on_body: decode the caller alone (flat)	5	0.25	0.15	0.09	394035200	7.02	decoded
+interp	on_body: provider verification and summary	1	63.26	41.91	0.26	399360000	7.02	{"summary":"accepted"}
+interp	on_body: provider verification and summary	2	71.60	42.46	0.29	399589376	45.91	{"summary":"accepted"}
+interp	on_body: provider verification and summary	3	71.30	42.62	0.33	399163392	87.26	{"summary":"accepted"}
+interp	on_body: provider verification and summary	4	50.40	42.02	0.25	399425536	101.39	{"summary":"accepted"}
+interp	on_body: provider verification and summary	5	46.84	41.88	0.27	398852096	79.32	{"summary":"accepted"}
+interp	on_body: full invocation replay	1	47.62	40.54	0.26	399949824	66.73	accepted
+interp	on_body: full invocation replay	2	44.51	40.29	0.22	399998976	53.48	accepted
+interp	on_body: full invocation replay	3	41.78	40.07	0.20	399015936	43.93	accepted
+interp	on_body: full invocation replay	4	42.31	40.35	0.20	399966208	36.44	accepted
+interp	on_body: full invocation replay	5	46.81	41.38	0.23	399818752	33.27	accepted
+interp	nested: feed_impl summary	1	46.93	42.02	0.27	399278080	31.45	{"summary":"accepted"}
+interp	nested: feed_impl summary	2	50.87	43.08	0.31	399818752	29.29	{"summary":"accepted"}
+interp	nested: feed_impl summary	3	41.60	41.24	0.17	399507456	32.56	{"summary":"accepted"}
+interp	nested: feed_impl summary	4	41.39	41.11	0.16	398475264	21.49	{"summary":"accepted"}
+interp	nested: feed_impl summary	5	43.26	41.32	0.20	399261696	17.84	{"summary":"accepted"}
+interp	nested: g summary (verifies feed_impl)	1	42.59	41.41	0.19	399966208	19.78	{"summary":"accepted"}
+interp	nested: g summary (verifies feed_impl)	2	43.38	41.53	0.20	399933440	18.50	{"summary":"accepted"}
+interp	nested: g summary (verifies feed_impl)	3	42.32	41.13	0.18	399622144	18.88	{"summary":"accepted"}
+interp	nested: g summary (verifies feed_impl)	4	44.54	41.30	0.21	400343040	19.37	{"summary":"accepted"}
+interp	nested: g summary (verifies feed_impl)	5	41.63	41.17	0.17	399556608	29.43	{"summary":"accepted"}
+interp	nested: h summary (verifies g, feed_impl)	1	41.67	41.33	0.17	399900672	20.90	{"summary":"accepted"}
+interp	nested: h summary (verifies g, feed_impl)	2	41.49	41.23	0.19	400162816	16.52	{"summary":"accepted"}
+interp	nested: h summary (verifies g, feed_impl)	3	41.72	41.34	0.18	399884288	12.47	{"summary":"accepted"}
+interp	nested: h summary (verifies g, feed_impl)	4	42.30	41.70	0.22	399769600	15.77	{"summary":"accepted"}
+interp	nested: h summary (verifies g, feed_impl)	5	42.48	41.58	0.23	400211968	13.90	{"summary":"accepted"}
+interp	nested: g invocation replay	1	41.10	40.15	0.22	399360000	16.05	accepted
+interp	nested: g invocation replay	2	40.98	40.23	0.21	399622144	21.35	accepted
+interp	nested: g invocation replay	3	40.67	40.17	0.19	399605760	21.21	accepted
+interp	nested: g invocation replay	4	40.64	40.13	0.20	398966784	16.85	accepted
+interp	nested: g invocation replay	5	41.12	40.26	0.18	399802368	14.46	accepted
+interp	nested: h invocation replay	1	41.77	41.00	0.20	399736832	18.71	accepted
+interp	nested: h invocation replay	2	41.03	40.57	0.18	399294464	25.56	accepted
+interp	nested: h invocation replay	3	40.64	40.36	0.17	399982592	24.93	accepted
+interp	nested: h invocation replay	4	40.63	40.28	0.16	400031744	17.51	accepted
+interp	nested: h invocation replay	5	40.72	40.44	0.17	399179776	18.35	accepted
+interp	nested: f invocation replay	1	40.65	40.39	0.17	399900672	14.78	accepted
+interp	nested: f invocation replay	2	40.85	40.49	0.17	399654912	12.64	accepted
+interp	nested: f invocation replay	3	41.54	40.62	0.20	399851520	11.78	accepted
+interp	nested: f invocation replay	4	41.37	40.59	0.21	399392768	15.25	accepted
+interp	nested: f invocation replay	5	40.48	40.20	0.17	400031744	14.19	accepted
+native	startup (no command)	1	0.06	0.00	0.01	7733248	11.48	
+native	startup (no command)	2	0.00	0.00	0.00	7749632	11.48	
+native	startup (no command)	3	0.00	0.00	0.00	7766016	11.48	
+native	startup (no command)	4	0.00	0.00	0.00	7749632	11.48	
+native	startup (no command)	5	0.00	0.00	0.00	7749632	11.48	
+native	on_body: decode the caller alone (flat)	1	0.02	0.00	0.00	11091968	11.48	decoded
+native	on_body: decode the caller alone (flat)	2	0.00	0.00	0.00	11091968	11.20	decoded
+native	on_body: decode the caller alone (flat)	3	0.00	0.00	0.00	11091968	11.20	decoded
+native	on_body: decode the caller alone (flat)	4	0.00	0.00	0.00	11091968	11.20	decoded
+native	on_body: decode the caller alone (flat)	5	0.00	0.00	0.00	11075584	11.20	decoded
+native	on_body: provider verification and summary	1	2.75	2.72	0.00	15138816	11.20	{"summary":"accepted"}
+native	on_body: provider verification and summary	2	2.74	2.72	0.00	15138816	11.20	{"summary":"accepted"}
+native	on_body: provider verification and summary	3	2.73	2.72	0.00	15122432	11.02	{"summary":"accepted"}
+native	on_body: provider verification and summary	4	2.72	2.71	0.00	15122432	11.02	{"summary":"accepted"}
+native	on_body: provider verification and summary	5	2.73	2.71	0.00	15106048	10.86	{"summary":"accepted"}
+native	on_body: full invocation replay	1	2.74	2.72	0.00	15335424	10.86	accepted
+native	on_body: full invocation replay	2	2.73	2.71	0.00	15302656	10.55	accepted
+native	on_body: full invocation replay	3	2.73	2.72	0.00	15351808	10.55	accepted
+native	on_body: full invocation replay	4	2.74	2.72	0.00	15302656	10.18	accepted
+native	on_body: full invocation replay	5	2.74	2.72	0.00	15319040	10.17	accepted
+native	nested: feed_impl summary	1	2.73	2.71	0.00	15122432	10.17	{"summary":"accepted"}
+native	nested: feed_impl summary	2	2.73	2.72	0.00	15171584	10.32	{"summary":"accepted"}
+native	nested: feed_impl summary	3	2.74	2.73	0.00	15138816	10.32	{"summary":"accepted"}
+native	nested: feed_impl summary	4	2.74	2.73	0.00	15122432	10.53	{"summary":"accepted"}
+native	nested: feed_impl summary	5	2.74	2.72	0.00	15171584	10.53	{"summary":"accepted"}
+native	nested: g summary (verifies feed_impl)	1	2.75	2.73	0.00	15368192	10.33	{"summary":"accepted"}
+native	nested: g summary (verifies feed_impl)	2	2.78	2.74	0.00	15351808	10.33	{"summary":"accepted"}
+native	nested: g summary (verifies feed_impl)	3	2.75	2.73	0.00	15319040	10.54	{"summary":"accepted"}
+native	nested: g summary (verifies feed_impl)	4	2.75	2.74	0.00	15368192	10.42	{"summary":"accepted"}
+native	nested: g summary (verifies feed_impl)	5	2.74	2.73	0.00	15335424	10.42	{"summary":"accepted"}
+native	nested: h summary (verifies g, feed_impl)	1	2.75	2.73	0.00	15368192	10.22	{"summary":"accepted"}
+native	nested: h summary (verifies g, feed_impl)	2	2.74	2.72	0.00	15368192	10.22	{"summary":"accepted"}
+native	nested: h summary (verifies g, feed_impl)	3	2.75	2.74	0.00	15384576	9.89	{"summary":"accepted"}
+native	nested: h summary (verifies g, feed_impl)	4	2.73	2.72	0.00	15351808	9.89	{"summary":"accepted"}
+native	nested: h summary (verifies g, feed_impl)	5	2.75	2.73	0.00	15335424	9.97	{"summary":"accepted"}
+native	nested: g invocation replay	1	2.74	2.72	0.00	15319040	9.97	accepted
+native	nested: g invocation replay	2	2.73	2.72	0.00	15351808	9.90	accepted
+native	nested: g invocation replay	3	2.73	2.71	0.00	15319040	9.90	accepted
+native	nested: g invocation replay	4	2.73	2.72	0.00	15302656	9.90	accepted
+native	nested: g invocation replay	5	2.74	2.72	0.00	15302656	9.75	accepted
+native	nested: h invocation replay	1	2.76	2.74	0.00	15302656	9.75	accepted
+native	nested: h invocation replay	2	2.75	2.74	0.00	15351808	10.09	accepted
+native	nested: h invocation replay	3	2.75	2.73	0.00	15319040	10.09	accepted
+native	nested: h invocation replay	4	2.75	2.73	0.00	15335424	10.08	accepted
+native	nested: h invocation replay	5	2.75	2.73	0.00	15368192	10.08	accepted
+native	nested: f invocation replay	1	2.74	2.72	0.00	15335424	10.72	accepted
+native	nested: f invocation replay	2	2.74	2.73	0.00	15351808	10.72	accepted
+native	nested: f invocation replay	3	2.74	2.72	0.00	15368192	10.82	accepted
+native	nested: f invocation replay	4	2.73	2.71	0.00	15319040	11.15	accepted
+native	nested: f invocation replay	5	2.74	2.72	0.00	15335424	11.15	accepted

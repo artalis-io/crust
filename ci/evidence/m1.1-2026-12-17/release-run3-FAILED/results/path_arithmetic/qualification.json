@@ -1,0 +1,624 @@
+{
+  "2 * (len / 2) - len (odd len)": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=1",
+        "max_size=0 len=1 cap=2^63",
+        "max_size=0 len=27",
+        "max_size=0 len=27 cap=2^63",
+        "max_size=0 len=59",
+        "max_size=0 len=59 cap=2^63",
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX cap=2^63",
+        "max_size=64 len=1",
+        "max_size=64 len=1 cap=2^63",
+        "max_size=64 len=27",
+        "max_size=64 len=27 cap=2^63",
+        "max_size=64 len=59",
+        "max_size=64 len=59 cap=2^63",
+        "max_size=64 len=SIZE_MAX",
+        "max_size=64 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 10 unsigned subtraction not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 10 unsigned subtraction not established without wrap (possible IR block path 0)"
+  },
+  "2 * (len / 2) <= len (the exact quotient)": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "Keel cab77b02 lines 15-23: SIZE_MAX - br->len (unsigned long, size_t's canonical type)": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "a 32-bit member": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported scalar comparison operand",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported scalar comparison operand"
+  },
+  "a checked sum stored into len": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "a comparison whose first token is a macro expansion": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "a constant assigned, then scaled": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "a conversion to a signed type": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported scalar condition operands",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported scalar condition operands"
+  },
+  "a fact not carried past the join": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX - 1",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63",
+        "max_size=64 len=SIZE_MAX",
+        "max_size=64 len=SIZE_MAX - 1",
+        "max_size=64 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=64 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 11 unsigned addition not established without wrap (possible IR block path 0 2 3)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 11 unsigned addition not established without wrap (possible IR block path 0 2 3)"
+  },
+  "a factor read at run time": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported size_t local initializer",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported size_t local initializer"
+  },
+  "a formal compared without a size declaration": {
+    "native": "unsupported",
+    "native_reason": "CR851: provider formal type differs from its contract on len",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: provider formal type differs from its contract on len"
+  },
+  "a local read before any assignment": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR001 9 comparison of an unassigned value (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR001 9 comparison of an unassigned value (possible IR block path 0)"
+  },
+  "a member load spelled through a macro (site still refused)": {
+    "native": "unsupported",
+    "native_reason": "unsupported macro evaluation site",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported macro evaluation site"
+  },
+  "a named result declared through a typedef of size_t": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "a product of two values": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported size_t local initializer",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported size_t local initializer"
+  },
+  "a reassigned local's earlier bound": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=0 cap=2^63",
+        "max_size=0 len=1 cap=2^63",
+        "max_size=64 len=0 cap=2^63",
+        "max_size=64 len=1 cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 12 unsigned multiplication not established without wrap (possible IR block path 0 2 4)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 12 unsigned multiplication not established without wrap (possible IR block path 0 2 4)"
+  },
+  "another target configuration (LLP64: size_t is unsigned long long)": {
+    "native": "unsupported",
+    "native_reason": "only the pinned driver's native target is admitted",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "only the pinned driver's native target is admitted"
+  },
+  "assigned on one branch, read on both": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR001 11 comparison of an unassigned value (possible IR block path 0 2 3)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR001 11 comparison of an unassigned value (possible IR block path 0 2 3)"
+  },
+  "buf_on_data cab77b02 lines 15-32 (guard, limits, capacity growth), transcribed": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "buf_on_data lines 11-25 transcribed (e987b54d)": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX - 1",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 13 unsigned addition not established without wrap (possible IR block path 0 3 5 6)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 13 unsigned addition not established without wrap (possible IR block path 0 3 5 6)"
+  },
+  "cap * 2 under cap <= SIZE_MAX / 2 + 1": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=0 cap=2^63",
+        "max_size=0 len=1 cap=2^63",
+        "max_size=0 len=26 cap=2^63",
+        "max_size=0 len=27 cap=2^63",
+        "max_size=0 len=59 cap=2^63",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63",
+        "max_size=64 len=0 cap=2^63",
+        "max_size=64 len=1 cap=2^63",
+        "max_size=64 len=26 cap=2^63",
+        "max_size=64 len=27 cap=2^63",
+        "max_size=64 len=59 cap=2^63",
+        "max_size=64 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=64 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 11 unsigned multiplication not established without wrap (possible IR block path 0 1)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 11 unsigned multiplication not established without wrap (possible IR block path 0 1)"
+  },
+  "cap * 2 without a bound": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=0 cap=2^63",
+        "max_size=0 len=1 cap=2^63",
+        "max_size=0 len=26 cap=2^63",
+        "max_size=0 len=27 cap=2^63",
+        "max_size=0 len=59 cap=2^63",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63",
+        "max_size=64 len=0 cap=2^63",
+        "max_size=64 len=1 cap=2^63",
+        "max_size=64 len=26 cap=2^63",
+        "max_size=64 len=27 cap=2^63",
+        "max_size=64 len=59 cap=2^63",
+        "max_size=64 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=64 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 9 unsigned multiplication not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 9 unsigned multiplication not established without wrap (possible IR block path 0)"
+  },
+  "cap - len (len <= cap)": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "cap - len without the relation": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)"
+  },
+  "failures": [],
+  "len rewritten, then read (no stale relation)": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 10 value load requires a symbolic member (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 10 value load requires a symbolic member (possible IR block path 0)"
+  },
+  "max_size - len without max_size > 0": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=0",
+        "max_size=0 len=0 cap=2^63",
+        "max_size=0 len=1",
+        "max_size=0 len=1 cap=2^63",
+        "max_size=0 len=26",
+        "max_size=0 len=26 cap=2^63",
+        "max_size=0 len=27",
+        "max_size=0 len=27 cap=2^63",
+        "max_size=0 len=59",
+        "max_size=0 len=59 cap=2^63",
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX - 1",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)"
+  },
+  "max_size > 0 && len > max_size - len (bounded append prefix)": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "multiplication by a constant under a bound (admitted since M2d)": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "mutations": {
+    "a comparison operand substituted (cap for cap - len)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source operand is bound to different graph slots",
+      "python": "source operand is bound to different graph slots"
+    },
+    "a doubling factor changed": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "checked arithmetic operand differs",
+      "python": "checked arithmetic operand differs"
+    },
+    "a guard's constant changed": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "comparison operand differs",
+      "python": "comparison operand differs"
+    },
+    "a quotient's divisor changed": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "checked arithmetic operand differs",
+      "python": "checked arithmetic operand differs"
+    },
+    "a subtrahend constant changed": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "checked arithmetic operand differs",
+      "python": "checked arithmetic operand differs"
+    },
+    "addition operands in the other order": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source operand is bound to different graph slots",
+      "python": "source operand is bound to different graph slots"
+    },
+    "an assignment dropped": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source and CFG execution sites differ",
+      "python": "source and CFG execution sites differ"
+    },
+    "an assignment's source substituted (need for cap * 2)": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "source operand is bound to different graph slots",
+      "python": "source operand is bound to different graph slots"
+    },
+    "formal kinds swapped in the contract and the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "provider formal type differs from its contract",
+      "python": "provider formal type differs from its contract"
+    },
+    "formal kinds swapped in the contract and the growth graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "provider formal type differs from its contract",
+      "python": "provider formal type differs from its contract"
+    },
+    "the size formal replaced by len's entry value": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "distinct source operands share a graph slot",
+      "python": "distinct source operands share a graph slot"
+    }
+  },
+  "n + 1 after n < SIZE_MAX": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "n + 1 unguarded": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX cap=2^63",
+        "max_size=64 len=SIZE_MAX",
+        "max_size=64 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 8 unsigned addition not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 8 unsigned addition not established without wrap (possible IR block path 0)"
+  },
+  "n - 1 after n > 0": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "n - 1 unguarded": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=0",
+        "max_size=0 len=0 cap=2^63",
+        "max_size=64 len=0",
+        "max_size=64 len=0 cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)"
+  },
+  "one unsafe path among safe ones": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX - 1",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63",
+        "max_size=64 len=SIZE_MAX",
+        "max_size=64 len=SIZE_MAX - 1",
+        "max_size=64 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=64 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 16 unsigned addition not established without wrap (possible IR block path 0 2 4 7 9)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 16 unsigned addition not established without wrap (possible IR block path 0 2 4 7 9)"
+  },
+  "shared: a checked sum stored": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission"
+  },
+  "shared: cap - len": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "the guard after the difference it protects": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=0",
+        "max_size=0 len=0 cap=2^63",
+        "max_size=0 len=1",
+        "max_size=0 len=1 cap=2^63",
+        "max_size=0 len=26",
+        "max_size=0 len=26 cap=2^63",
+        "max_size=0 len=27",
+        "max_size=0 len=27 cap=2^63",
+        "max_size=0 len=59",
+        "max_size=0 len=59 cap=2^63",
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX - 1",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 8 unsigned subtraction not established without wrap (possible IR block path 0)"
+  },
+  "the hardened guard off by one": {
+    "execution": {
+      "intact": true,
+      "wraps": []
+    },
+    "native": "rejected",
+    "native_reason": "CR008 9 unsigned addition not established without wrap (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 9 unsigned addition not established without wrap (possible IR block path 0)"
+  },
+  "the same growth without the length guard (e987b54d)": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX - 1",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 12 unsigned addition not established without wrap (possible IR block path 0 3 5 6)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 12 unsigned addition not established without wrap (possible IR block path 0 3 5 6)"
+  },
+  "the unlimited mode (max_size == 0): len + n": {
+    "execution": {
+      "intact": true,
+      "wraps": [
+        "max_size=0 len=SIZE_MAX",
+        "max_size=0 len=SIZE_MAX - 1",
+        "max_size=0 len=SIZE_MAX - 1 cap=2^63",
+        "max_size=0 len=SIZE_MAX cap=2^63"
+      ]
+    },
+    "native": "rejected",
+    "native_reason": "CR008 12 unsigned addition not established without wrap (possible IR block path 0 3 5 6)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 12 unsigned addition not established without wrap (possible IR block path 0 3 5 6)"
+  },
+  "unsigned long long: size_t's width, a distinct type": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported scalar condition operands",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported scalar condition operands"
+  }
+}

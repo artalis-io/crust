@@ -1,0 +1,15 @@
+before keel head=10fad338355998829987d9dd51244799fd4ef087 pin_ok=yes dirty=0 tree=4d53d98538b4e8297d7df9019e900d2aa15acd38
+before keel-alignment head=ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278 pin_ok=yes dirty=0 tree=b9c3bd6068e881727ae253275e140f00727666e1
+before bitnet head=ab9e8e8661371ee33fb086980b675aae88246de5 pin_ok=yes dirty=0 tree=cf3e0a13035177f4bf0820610bb62b01582bc6a5
+before otto head=ad177d22752cb8f30dc4666496984e4056c52397 pin_ok=yes dirty=0 tree=fa9a32f661368b851adec66371e60eb76b8a2427
+build rc=0
+release rc=70
+artifacts-final rc=0
+source-final rc=0
+total 432s
+after keel head=10fad338355998829987d9dd51244799fd4ef087 pin_ok=yes dirty=0 tree=4d53d98538b4e8297d7df9019e900d2aa15acd38
+after keel-alignment head=ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278 pin_ok=yes dirty=0 tree=b9c3bd6068e881727ae253275e140f00727666e1
+after bitnet head=ab9e8e8661371ee33fb086980b675aae88246de5 pin_ok=yes dirty=0 tree=cf3e0a13035177f4bf0820610bb62b01582bc6a5
+after otto head=ad177d22752cb8f30dc4666496984e4056c52397 pin_ok=yes dirty=0 tree=fa9a32f661368b851adec66371e60eb76b8a2427
+manifest-final rc=0
+DONE

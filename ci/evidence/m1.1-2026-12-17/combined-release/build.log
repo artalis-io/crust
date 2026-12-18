@@ -1,0 +1,119 @@
+[  1%] Building CXX object src/package/CMakeFiles/crust_package.dir/package.cpp.o
+[  2%] Building CXX object src/correspondence/CMakeFiles/crust_correspondence.dir/correspondence.cpp.o
+[  4%] Building CXX object src/package/CMakeFiles/mutation_trace.dir/mutation_trace.cpp.o
+[  4%] Building C object CMakeFiles/annotation_erasure.dir/tests/frontend/erasure.c.o
+[  5%] Building CXX object src/kernel/CMakeFiles/crust_kernel.dir/kernel.cpp.o
+[  6%] Building CXX object src/admission/CMakeFiles/crust-admission-audit.dir/audit.cpp.o
+[  7%] Building CXX object src/package/CMakeFiles/range_trace.dir/range_trace.cpp.o
+[  7%] Built target crust_annotation_header
+[  9%] Linking C executable annotation_erasure
+[ 10%] Building C object src/contracts/CMakeFiles/initialized_constructor_native.dir/__/__/tests/contracts/initialized/provider.c.o
+[ 11%] Building C object src/contracts/CMakeFiles/initialized_constructor_native.dir/__/__/tests/contracts/initialized/client.c.o
+[ 11%] Built target annotation_erasure
+[ 12%] Building C object src/contracts/CMakeFiles/initialized_constructor_native.dir/__/__/tests/contracts/initialized/native.c.o
+[ 13%] Building C object src/contracts/CMakeFiles/runtime_bytes_native.dir/__/__/tests/contracts/runtime_bytes/provider.c.o
+[ 14%] Linking C executable initialized_constructor_native
+[ 15%] Building C object src/contracts/CMakeFiles/runtime_bytes_native.dir/__/__/tests/contracts/runtime_bytes/client.c.o
+[ 17%] Building C object src/contracts/CMakeFiles/runtime_bytes_native.dir/__/__/tests/contracts/runtime_bytes/native.c.o
+[ 18%] Linking C executable runtime_bytes_native
+[ 18%] Built target initialized_constructor_native
+[ 19%] Building C object src/production/CMakeFiles/keel_reader_lifecycle.dir/__/__/tests/keel/reader_lifecycle.c.o
+[ 19%] Built target runtime_bytes_native
+[ 20%] Building C object src/production/CMakeFiles/keel_reader_lifecycle.dir/__/__/tests/production/mutable_client.c.o
+[ 21%] Building CXX object src/production/CMakeFiles/crust-production-audit.dir/audit.cpp.o
+[ 22%] Linking CXX executable mutation_trace
+[ 23%] Building C object src/production/CMakeFiles/keel_reader_lifecycle.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/allocator.c.o
+[ 25%] Building C object src/production/CMakeFiles/keel_reader_lifecycle.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/protocols/http/http_body_reader_buffer.c.o
+[ 26%] Linking CXX static library libcrust_package.a
+[ 27%] Linking CXX executable range_trace
+[ 27%] Built target mutation_trace
+[ 28%] Linking C executable keel_reader_lifecycle
+[ 29%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/__/__/tests/production/caller_native.c.o
+[ 29%] Built target crust_package
+[ 30%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/protocols/http/http1_parser_llhttp.c.o
+[ 31%] Building C object src/production/CMakeFiles/keel_multipart_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/tests/protocols/http/test_http_multipart_stream.c.o
+[ 31%] Built target range_trace
+[ 31%] Built target keel_reader_lifecycle
+[ 32%] Building CXX object src/kernel/CMakeFiles/crust_kernel.dir/reader.cpp.o
+[ 34%] Building C object src/production/CMakeFiles/metadata12_native.dir/__/__/tests/production/metadata12_native.c.o
+[ 35%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/protocols/http/http_body_reader_buffer.c.o
+[ 36%] Building C object src/production/CMakeFiles/metadata12_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/protocols/http/http_body_reader_multipart.c.o
+[ 37%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/allocator.c.o
+[ 38%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/allocator_default_stdlib.c.o
+[ 39%] Building C object src/production/CMakeFiles/metadata12_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/allocator.c.o
+[ 40%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/vendor/llhttp/api.c.o
+[ 42%] Linking C executable metadata12_native
+[ 43%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/vendor/llhttp/http.c.o
+[ 44%] Building C object src/production/CMakeFiles/keel_multipart_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/protocols/http/http_body_reader_buffer.c.o
+[ 44%] Built target metadata12_native
+[ 45%] Building C object src/production/CMakeFiles/keel_llhttp_forward_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/vendor/llhttp/llhttp.c.o
+[ 46%] Building C object src/production/CMakeFiles/keel_multipart_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/protocols/http/http_body_reader_multipart.c.o
+[ 47%] Building C object tests/g1/CMakeFiles/contract_fixture_object.dir/json-c-0.18/arraylist.c.o
+[ 47%] Built target contract_fixture_object
+[ 48%] Building C object src/production/CMakeFiles/keel_multipart_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/allocator.c.o
+[ 50%] Building C object tests/g2/CMakeFiles/mutation_fixture_object.dir/__/g1/json-c-0.18/arraylist.c.o
+[ 51%] Building C object src/production/CMakeFiles/keel_multipart_native.dir/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/pins/keel/src/allocator_default_stdlib.c.o
+[ 51%] Built target mutation_fixture_object
+[ 52%] Building C object tests/g3/CMakeFiles/byte_view_lifecycle_native.dir/hts/native.c.o
+[ 53%] Linking C executable keel_multipart_native
+[ 54%] Linking C executable byte_view_lifecycle_native
+[ 54%] Built target keel_multipart_native
+[ 55%] Building CXX object src/package/CMakeFiles/package_trace.dir/__/__/tests/package/trace.cpp.o
+[ 56%] Linking C executable keel_llhttp_forward_native
+[ 56%] Built target byte_view_lifecycle_native
+[ 57%] Building CXX object src/package/CMakeFiles/package_tests.dir/__/__/tests/package/check.cpp.o
+[ 57%] Built target keel_llhttp_forward_native
+[ 59%] Building CXX object src/package/CMakeFiles/package_seal_trace.dir/__/__/tests/differential/package_seal.cpp.o
+[ 60%] Linking CXX executable package_trace
+[ 61%] Linking CXX executable package_tests
+[ 62%] Linking CXX executable package_seal_trace
+[ 62%] Built target package_trace
+[ 63%] Building CXX object src/production/CMakeFiles/crust_qualification_link.dir/package/link.cpp.o
+[ 63%] Built target package_tests
+[ 63%] Built target package_seal_trace
+[ 64%] Building CXX object src/admission/CMakeFiles/crust-admission-audit.dir/__/kernel/kernel.cpp.o
+[ 65%] Building C object tests/g1/CMakeFiles/contract_fixture_native.dir/native.c.o
+[ 67%] Linking C executable contract_fixture_native
+[ 67%] Built target contract_fixture_native
+[ 68%] Building C object tests/g2/CMakeFiles/mutation_fixture_native.dir/native.c.o
+[ 69%] Linking C executable mutation_fixture_native
+[ 70%] Building CXX object src/admission/CMakeFiles/crust-admission-audit.dir/__/kernel/scalar_cfg.cpp.o
+[ 70%] Built target mutation_fixture_native
+[ 71%] Building CXX object src/kernel/CMakeFiles/crust_kernel.dir/scalar_cfg.cpp.o
+[ 72%] Linking CXX static library libcrust_qualification_link.a
+[ 72%] Built target crust_qualification_link
+[ 73%] Building CXX object src/production/CMakeFiles/crust-package-check.dir/package/check.cpp.o
+[ 75%] Building CXX object src/production/CMakeFiles/legacy_package_tests.dir/__/__/tests/production/package_link.cpp.o
+[ 76%] Linking CXX executable ../package/crust-package-check
+[ 76%] Built target crust-package-check
+[ 77%] Linking CXX executable legacy_package_tests
+[ 77%] Built target legacy_package_tests
+[ 78%] Linking CXX static library libcrust_kernel.a
+[ 78%] Built target crust_kernel
+[ 79%] Building CXX object src/kernel/CMakeFiles/crust_region_test.dir/__/__/tests/kernel/region_test.cpp.o
+[ 80%] Building CXX object src/kernel/CMakeFiles/crust_kernel_test.dir/__/__/tests/kernel/kernel_test.cpp.o
+[ 81%] Building CXX object src/kernel/CMakeFiles/crust-ir.dir/driver.cpp.o
+[ 82%] Linking CXX shared module libcrust-production-audit.so
+[ 82%] Built target crust-production-audit
+[ 84%] Linking CXX executable crust-ir
+[ 85%] Linking CXX executable crust_region_test
+[ 85%] Built target crust-ir
+[ 85%] Built target crust_region_test
+[ 86%] Linking CXX executable crust_kernel_test
+[ 86%] Built target crust_kernel_test
+[ 87%] Linking CXX shared module libcrust-admission-audit.so
+[ 87%] Built target crust-admission-audit
+[ 88%] Linking CXX static library libcrust_correspondence.a
+[ 88%] Built target crust_correspondence
+[ 89%] Building CXX object src/frontend/CMakeFiles/crust.dir/frontend.cpp.o
+[ 92%] Building CXX object src/frontend/CMakeFiles/crust-fault.dir/native_route.cpp.o
+[ 93%] Building CXX object src/frontend/CMakeFiles/crust.dir/headers.cpp.o
+[ 93%] Building CXX object src/frontend/CMakeFiles/crust-fault.dir/database.cpp.o
+[ 94%] Building CXX object src/frontend/CMakeFiles/crust-fault.dir/headers.cpp.o
+[ 95%] Building CXX object src/frontend/CMakeFiles/crust-fault.dir/frontend.cpp.o
+[ 96%] Building CXX object src/frontend/CMakeFiles/crust.dir/database.cpp.o
+[ 97%] Building CXX object src/frontend/CMakeFiles/crust.dir/native_route.cpp.o
+[ 98%] Linking CXX executable crust
+[100%] Linking CXX executable crust-fault
+[100%] Built target crust
+[100%] Built target crust-fault

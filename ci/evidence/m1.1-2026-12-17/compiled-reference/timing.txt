@@ -1,0 +1,12 @@
+interp on_body: 41.243 s wall 41.023+0.208 s cpu
+accepted
+compiled on_body: 2.664 s wall 2.632+0.026 s cpu
+accepted
+interp on_body: 40.707 s wall 40.532+0.172 s cpu
+accepted
+compiled on_body: 2.677 s wall 2.666+0.007 s cpu
+accepted
+interp on_body: 40.116 s wall 39.931+0.185 s cpu
+accepted
+compiled on_body: 2.673 s wall 2.660+0.010 s cpu
+accepted

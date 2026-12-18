@@ -1,0 +1,17 @@
+e1e77f40a5f4e9b81de5871ad2f020caad7f6b18
+ M ci/qualification.py
+ M formal/lean/ResourceCFG.lean
+ M src/contracts/check.py
+ M src/contracts/dispatch_binding.py
+ M src/frontend/frontend.cpp
+ M src/frontend/native_route.cpp
+ M src/frontend/native_route.hpp
+ M src/kernel/reader.cpp
+ M tests/contracts/direct_calls/nested.py
+ M tests/contracts/dispatch/nonvacuity/NonVacuity.lean
+ M tests/contracts/dispatch/nonvacuity/qualification.py
+ M tests/contracts/exported_records/compose_compare.py
+ M tests/contracts/native_correspondence/malformed_pipeline.py
+?? tests/contracts/direct_calls/decoder.py
+?? tests/contracts/direct_calls/receipts.py
+?? tests/contracts/dispatch_source/fixtures/identity/

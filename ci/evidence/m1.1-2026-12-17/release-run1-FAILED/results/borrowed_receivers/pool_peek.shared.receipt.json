@@ -1,0 +1,142 @@
+{
+  "arithmetic": "no_whole_cfg_arithmetic_claim",
+  "audit_sha256": "b209588d9f0655e907b4f16ec0c4df02fb9850a085569b64da4d6fd261fa12ca",
+  "contract_binding": "bound",
+  "contracts_sha256": "f7c34b79f02a336d880f73d865fa50a03bc7f1dfa8ba96ee4e35a088499eb7c1",
+  "dependencies": {
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_peek.c": "abf6323bb52ba96c02ef806e2feda718fce367097bfcb4886dfbbf9f4d2637d9",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/consumed_records/include/containers.h": "43156d268c8d242c0f54d432f5f5e48aa0a4e2c65ea6674e24acb38166de41b9",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include/arena.h": "b93346d86ffa2fab21cb27d6669e9e0e8a6b97e8df2de89fbef62cc06c5ad9db",
+    "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include/pool.h": "efd01b7923b5929ace09e6f90c7b4963f9e11264a3d2e1a42b2c201e158194ce",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+  },
+  "effective_contracts_sha256": "cd6e5f6a33e1c771088a0d5db3c528fcf34d4f4672e3aaf4154c23795f3111f2",
+  "ensures": [
+    "at every normal return the lent record is given back in its entry lifetime, with its entry evidence, its descriptor member designating the instance and its owned child installed and related (or, where the entry admits it, null): checked on the actual exit state",
+    "nothing else is live and no loan is outstanding at return",
+    "every cell of the record is unchanged (shared receiver)",
+    "the entry premises are not established here; callers must establish them"
+  ],
+  "evidence_class": "production-function provider of a borrowed receiver under explicit entry premises; not a call sequence, dispatch or lifecycle",
+  "function": "pool_peek",
+  "lowering": {
+    "ir": "crust-ir 1\nscalar_function void 32\ntyped_record 0 48 8 64 desc:64:16:8 own:64:24:8 ulong:64:32:8 ulong:64:40:8\naggregate_borrow 1 0 3\nowned_field 3 0 1\nentry_record 1 0 2 8\nentry_descriptor 0 0\nentry_child 3 3 nullable\nreceiver shared\nallocator_instance 0\nsize_bits 64\nextent_literal 2 48\nslot 0 allocator\nslot 1 owner\nslot 2 symbol\nslot 3 owner\nblock 0\n  present 3 @7 1 2\nblock 1\n  return\nblock 2\n  edges 4\nblock 3\n  edges 4\nblock 4\n  return\n",
+    "trust": [
+      "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+      "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+      "pool_peek.self=crust.entry.E1 record=PoolBuf extent=48 alignment=8",
+      "pool_peek.self=crust.entry.E2 first_member=base",
+      "pool_peek.self=crust.entry.E3 loan mode=shared",
+      "pool_peek.self=crust.entry.E4 descriptor=alloc",
+      "pool_peek.self=crust.entry.E5 owned=data nullable=1",
+      "pool_peek.self=crust.entry.E6 owned=data extent=cap",
+      "pool_peek.self=crust.entry.E7 loans=none"
+    ]
+  },
+  "operands": {
+    "CStyleCastExpr": 1,
+    "CompoundStmt": 1,
+    "DeclRefExpr": 2,
+    "IfStmt": 1,
+    "ImplicitCastExpr": 3,
+    "MemberExpr": 1,
+    "ReturnStmt": 1,
+    "integer_result_types": 0
+  },
+  "ownership": "native-invocation-checked",
+  "production_analysis_tokens_sha256": "4251754f497fb1870a72f6555741966e0f7745a9a9a49569e1f89c6ee825e09f",
+  "profile": {
+    "absent_include_dirs": [],
+    "clang": "Homebrew clang version 22.1.8",
+    "driver_sha256": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/consumed_records/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/typed_instances/include"
+    ],
+    "namespace_sha256": "c2dd0d265837f1d8ee435e4ad7925a653c47753570d20706cadd65e459c52893",
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": [
+    "pool_alloc=crust.allocator.acquire: from the instance designated by formal 0, a fresh base of exactly the requested extent (formal 1) or null; a whole-descriptor copy designates the same instance",
+    "pool_free=crust.allocator.release: consumes the live base (formal 1) acquired from the instance designated by formal 0 with its captured extent (formal 2)",
+    "pool_peek.self=crust.entry.E1 record PoolBuf: R is a live allocation holding exactly one complete PoolBuf object; the record is the whole allocation, with captured extent 48 bytes (sizeof(PoolBuf)); its layout is the configured, source-checked one; its base is aligned to at least 8 bytes (an entry precondition, not established by any cast and not an allocator guarantee)",
+    "pool_peek.self=crust.entry.E2 receiver: self is non-null and equals &R->base (the first member, at offset 0, checked against the source); the object at self is that member of the live R of E1 (premised; offset 0 alone does not establish it); self and the downcast pointer designate one resource R with one owner",
+    "pool_peek.self=crust.entry.E3 loan (shared): the caller lends R and every child R owns for the call and keeps their ownership; the call may read R and its child, and writes, releases, moves or replaces none of them (every cell of R is unchanged at every return); at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either",
+    "pool_peek.self=crust.entry.E4 descriptor: R->alloc is initialized and references descriptor storage D that stays valid, live and unmodified by other agents during the call and designates allocator instance I; R and its child were captured from I; their captured provenance is fixed by this premise, independently of later contents of R->alloc",
+    "pool_peek.self=crust.entry.E5 owned child: R->data is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)",
+    "pool_peek.self=crust.entry.E6 extent: when C exists, R->cap holds K; the relation names this member of this record lifetime and this child's identity; any write to R->cap, and any move, release or replacement of C or R, ends it; R->cap keeps one authoritative representation, its typed cell",
+    "pool_peek.self=crust.entry.E7 permissions: no outstanding loan or view of R or its child at entry",
+    "no external interference with tracked allocations"
+  ],
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release/snapshot/tests/contracts/borrowed_receivers/fixtures/pool_peek.c",
+  "source_correspondence": {
+    "borrowed_record": {
+      "alignment": 8,
+      "container": "PoolBuf",
+      "first_member": "base",
+      "mode": "shared",
+      "nullable_child": true,
+      "record_bytes": 48
+    },
+    "checked": "downcast to the container's first member, entry declarations against the contract and layout, acquisition outcomes, descriptor copies and writes, sized acquisitions and releases, released base displacement, null tests and literal results, typed record layout, declared alignment premise, member stores, loads and pointer tests, descriptor member stores and reads, and the allocator operands that use them, owned members: acquisition destinations, installation, extraction, null assignment, null tests and releases through the member",
+    "descriptor_formals": 0,
+    "feasible_source_paths": 2,
+    "graph_sha256": "8045c4b580e6e7df0c8ddc4f2e181c236ca79ca010f42a6e9aeee42f35c6d8c3",
+    "source_sha256": "abf6323bb52ba96c02ef806e2feda718fce367097bfcb4886dfbbf9f4d2637d9"
+  },
+  "status": "verified_with_trust",
+  "witness": {
+    "engine": "Lean ResourceCFG.safeProviderInvocation",
+    "graph_sha256": "8045c4b580e6e7df0c8ddc4f2e181c236ca79ca010f42a6e9aeee42f35c6d8c3",
+    "lean_model": {
+      "artifacts": {
+        "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+        "ResourceCFG.olean": "cd1d0d20837a03b36324eb68dca4c2ed585e94639517ae402d9b5149e743970f"
+      },
+      "artifacts_sha256": "bfff452af9574f5ff4459ea39255e06df0df53d08881a54870db129254d29ffd",
+      "format": "crust-lean-model/2",
+      "key": "8c22761da0bbc7fb22880c3f4906d70c046fa0c194ef4a083a55eff02e1466a8",
+      "mode": "shared",
+      "modules": [
+        {
+          "name": "Ownership",
+          "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+        },
+        {
+          "name": "ResourceCFG",
+          "source_sha256": "b9b45bd7912a044e3537c86b16d04a49b02a6fa251475b6c9859af5551399201"
+        }
+      ],
+      "toolchain": {
+        "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+        "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+        "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+      }
+    },
+    "model_sha256": "b9b45bd7912a044e3537c86b16d04a49b02a6fa251475b6c9859af5551399201",
+    "ownership_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc",
+    "scope": "consumed-record provider replayed from every premised entry state (E1-E7)",
+    "verdict": "accepted",
+    "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+  }
+}

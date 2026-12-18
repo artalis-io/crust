@@ -1,0 +1,7 @@
+ok   native, provider feed_impl: status native_verified in both; 322 baseline values, every one unchanged but 1 build-identity digests; added: []
+ok   native, caller conn_feed: status native_verified in both; 337 baseline values, every one unchanged but 1 build-identity digests; added: ['/dependency_tree', '/dispatch_providers[]/kind', '/dispatch_providers[]/premises', '/kernel_ir']
+ok   reference, provider feed_impl: status verified_with_trust in both; 198 baseline values, every one unchanged but 6 build-identity digests; added: []
+ok   reference, caller conn_feed: status verified_with_trust in both; 212 baseline values, every one unchanged but 6 build-identity digests; added: ['/dependency_tree', '/dispatch_providers[]/kind', '/dispatch_providers[]/premises', '/kernel_ir']
+4/4 receipts compatible
+  161.20s user 11.44s system 97% cpu 2:56.19 total
+rc 0

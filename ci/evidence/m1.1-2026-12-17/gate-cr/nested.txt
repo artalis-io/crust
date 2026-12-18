@@ -1,0 +1,91 @@
+ok   g: native_verified and verified_with_trust (Lean accepted)
+ok   g: both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   h: native_verified and verified_with_trust (Lean accepted)
+ok   h: both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   f: native_verified and verified_with_trust (Lean accepted)
+ok   f: both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   g': native_verified and verified_with_trust (Lean accepted)
+ok   g': both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   h': native_verified and verified_with_trust (Lean accepted)
+ok   h': both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   f': native_verified and verified_with_trust (Lean accepted)
+ok   f': both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   1. h and g verified as their own functions; each pinned by its caller with its receipt's unit, graph and effective-contract digests
+ok   2. f's lowered graph: one `call` of h (id 6), no dispatch and no other call
+ok   2. f's kernel graph embeds exactly h's verified kernel graph, as a direct target
+ok   2. h's graph: one `call` of g (id 5), no dispatch; it embeds exactly g's verified kernel graph
+ok   2. g's graph: one `dispatch` to feed_impl (id 0), no call; it embeds feed_impl's verified graph
+ok   3. the summary of g: native and Lean identical (4 classes)
+ok   3. the summary of g': native and Lean identical (2 classes)
+ok   3. the summary of h: native and Lean identical (3 classes)
+ok   3. the summary of h': native and Lean identical (1 classes)
+ok   3. g' changes the classes at g (replaced-child classes: g 1, g' 0) and through h's call site at h (h 1, h' 0)
+ok   3. and at f: f's return states native = Lean (6), f''s native = Lean (2); the child is replaced in 2 of f's and 0 of f''s
+ok   3. g''s unit under g's pin refuses at h's binding (both routes)
+ok   3. g' under its own pin re-qualifies h (h' verified) and changes f's receipt
+ok   the non-vacuity fixtures are f's and f''s kernel graphs, byte for byte
+ok   4. f's receipt lists the dependency tree f (0), h (1), g (2), feed_impl (3), each with its pins and definition identity
+ok   5. W cut from g via h, W owed from h, C nconn_resumed from g via h: each in f's premises with its provenance
+ok   5. the callee input premises (h's and g's byte source and size) propagated with provenance
+ok   5. every premise of h's receipt is accounted for once (discharged with its reason, or propagated), and no propagated row is rendered as established
+ok   control, identity: a pin for another function: unsupported
+ok   control, identity: a unit substitution (h's pin, nested_variant.c's h): unsupported
+ok   control, identity: a graph substitution: unsupported
+ok   control, identity: an effective-contract substitution: unsupported
+ok   control, identity: a nested provider's pin substituted (g's, in h's row): unsupported
+ok   control, identity: a call of a function with no pin (f's calls absent): unsupported
+ok   control, dependencies: direct recursion (h pins itself, id 6): refused at contract binding (a function's calls may not name it): unsupported
+ok   control, dependencies: mutual recursion (g pins f): unsupported
+ok   control, dependencies: cycle evasion, h re-pinned under another effective contract (id 7): unsupported
+ok   control, dependencies: cycle evasion, h re-pinned under another verified-graph pin (id 7): unsupported
+ok   control, dependencies: cycle evasion, h's unit supplied again at another path (id 7): unsupported
+ok   control, dependencies: depth 4 (feed_impl, at depth 3, pins one more provider): unsupported
+ok   control, dependencies: 17 embedded graphs by repetition (feed_impl reached through 15 of g's pins: 1 + 1 + 15), refused before any verification: unsupported
+ok   control, dependencies: the same structure at 16 occurrences passes the limit and proceeds to verification (where g's synthetic extra slots are refused): unsupported
+ok   control, dependencies: an id naming two functions (h at 5, g at 5): unsupported
+ok   control, dependencies: a dependency's unit not supplied: unsupported
+ok   control, paths: the call's argument at another level (the receiver's): unsupported
+ok   control, paths: the callee's path differs (h's member req.reader within another member): unsupported
+ok   control, permission: an exclusive callee under a shared caller: rejected
+ok   control, premises: a callee W not declared by the caller (f without cut): unsupported
+ok   control, premises: a callee W declared with another footprint (cut at level 1): unsupported
+ok   control, premises: a callee C dropped (g's import undeclared): unsupported
+ok   control, paths: the call's argument through an alias: unsupported
+ok   control, paths: the callee premised non-null, the call outside the caller's null test: rejected
+ok   control, identity: a same-signature unpinned function called: unsupported
+ok   g verified under three configurations: one unit digest, three different verified graphs
+ok   identity, g pinned under identity/a, the run configured with identity/b: unsupported
+ok   identity, g pinned under identity/a, the run configured with -DG_PAUSED_RESULT=3: unsupported
+ok   identity, the control: pinned and run under identity/b: native_verified
+ok   identity, the control: pinned and run under -DG_PAUSED_RESULT=3: native_verified
+ok   audit: f's premise accounting, from its receipt and h's
+ok   audit: h's premise accounting, from its receipt and g's
+ok   audit control, a propagated premise dropped from f's premises: refused (callee 6: h.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)
+ok   audit control, an inherited premise turned into a discharged one: refused (callee 6: h.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)
+ok   audit control, an intermediate provenance hop (via g) removed: refused (callee 6: g.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)
+ok   audit control, an inherited premise of no callee premise added: refused (an inherited premise from no callee premise: [inherited via the direct call of h (target 6)
+ok   audit control, an unknown premise class injected into h's receipt (the record accepting it): refused (callee 6: a premise of no known class was accepted: h.c=crust.entry.X1 extension: a future)
+ok   audit control, h's receipt substituted by h''s (another verified unit's summary): refused (callee 6: the receipt is not the embedded, pinned one)
+ok   an unknown premise class: both routes' classifications refuse it, identically ('an unaccounted-for premise of direct callee h: X1')
+ok   the control: h's own premises, both classifications identical to f's recorded accounting
+ok   the six f variants are present and keep every line number
+ok   correspondence, f against its own graph: accepted (traces identical: True)
+ok   correspondence, h against its own graph: accepted (traces identical: True)
+ok   correspondence, g against its own graph: accepted (traces identical: True)
+ok   correspondence, f's variant argument_alias: "unsupported direct call: the first argument must be the access path's value at the declared level" (traces identical: True)
+ok   correspondence, f's variant call_removed: 'unsupported scalar condition operands' (traces identical: True)
+ok   correspondence, f's variant extra_call: 'source and CFG execution sites differ' (traces identical: True)
+ok   correspondence, f's variant moved_branch: 'graph call tests differ from source' (traces identical: True)
+ok   correspondence, f's variant test_changed: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, f's variant unpinned_function: 'access path used other than by its admitted reads' (traces identical: True)
+ok   kernel text, f's kernel graph, unmutated: native accepted, Lean accepted
+ok   kernel text, g's block removed from h's: native unsupported, Lean unsupported
+ok   kernel text, h's block duplicated: native unsupported, Lean unsupported
+ok   kernel text, `direct` dropped from h's header: native rejected, Lean rejected
+ok   kernel text, depth 4 (a block embedded in feed_impl's): native unsupported, Lean unsupported
+ok   kernel text, 17 embedded graphs (h's block repeated under ids 7-10, g's under 12): native unsupported, Lean unsupported
+ok   kernel text, 1 KiB of trailing blank lines (outside the canonical input language: refused by both): native unsupported, Lean unsupported
+ok   kernel text, over 4 MiB of text (the same padding; outside the canonical input language): native unsupported, Lean unsupported
+88/88 nested direct-call checks
+  659.71s user 180.28s system 106% cpu 13:10.73 total
+rc 0

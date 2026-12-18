@@ -1,0 +1,6 @@
+{
+  "unconditional": {
+    "reason": "CR008 67 typed access lacks live aligned record storage (possible IR block path 0 2 4 5 7 9 12 13)\n",
+    "status": "rejected"
+  }
+}

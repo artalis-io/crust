@@ -1,0 +1,1104 @@
+{
+ "boundary": [
+  {
+   "bytes": 1048576,
+   "case": "exactly 1 MiB",
+   "expected": true,
+   "lean": true,
+   "native": true
+  },
+  {
+   "bytes": 1048577,
+   "case": "1 MiB + 1 byte",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 4131,
+   "case": "a 4096-byte line",
+   "expected": true,
+   "lean": true,
+   "native": true
+  },
+  {
+   "bytes": 4132,
+   "case": "a 4097-byte line",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 33,
+   "case": "no final line feed",
+   "expected": true,
+   "lean": true,
+   "native": true
+  },
+  {
+   "bytes": 35,
+   "case": "two final line feeds (a blank last line)",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 35,
+   "case": "a blank line inside",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 38,
+   "case": "a line of spaces",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 38,
+   "case": "indentation",
+   "expected": true,
+   "lean": true,
+   "native": true
+  },
+  {
+   "bytes": 35,
+   "case": "a trailing space",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 35,
+   "case": "a double space between tokens",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 34,
+   "case": "a tab",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 35,
+   "case": "a carriage return",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 35,
+   "case": "a non-ASCII digit",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 35,
+   "case": "a control character",
+   "expected": false,
+   "lean": false,
+   "native": false
+  },
+  {
+   "bytes": 0,
+   "case": "the empty text",
+   "expected": false,
+   "lean": false,
+   "native": false
+  }
+ ],
+ "flat": [
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/borrowed_receivers/move_guard/local_call_baseline.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/borrowed_receivers/move_guard/local_call_child_moved.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/borrowed_receivers/move_guard/local_call_child_moved_member_nulled.ir"
+  },
+  {
+   "contract": true,
+   "count": 3,
+   "flat": false,
+   "legacy_accepts": false,
+   "nested_accepts": true,
+   "nested_equals_legacy": false,
+   "text": "tests/contracts/dispatch/nonvacuity/nested_f.kernel.ir"
+  },
+  {
+   "contract": true,
+   "count": 2,
+   "flat": false,
+   "legacy_accepts": false,
+   "nested_accepts": true,
+   "nested_equals_legacy": false,
+   "text": "tests/contracts/dispatch/nonvacuity/nested_variant_f.kernel.ir"
+  },
+  {
+   "contract": true,
+   "count": 1,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/dispatch/nonvacuity/on_body.kernel.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/confined_both_exact_paths_export.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/confined_token_path_zero.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/entry_child_literal_release.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/entry_child_related_member_release.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/entry_child_zero_release.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/factory_destroy_sized_value.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/literal_release_exact.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/literal_release_zero.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/mixed_release_literal_size.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/mixed_release_zero.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/scalar_local_literal_release.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/sized_destroy_exact.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/sized_destroy_zero.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/token_export.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/token_release_nonzero.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/native_soundness/sized_release/token_release_zero.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/owned_children/local_storage.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/owned_children/projected.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/owned_children/root_scalar.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/symbolic_room/construct.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/symbolic_slice/constructor.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/contracts/symbolic_slice/indexed.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/differential/cfg/initialize.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/g2/cfg/construct.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/g2/cfg/consume.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/g2/cfg/mutate.ir"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f2/results/holdout.json:ir:32"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f2/results/holdout.json:ir:33"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f2/results/holdout.json:ir:34"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f2/results/r7.json:ir:35"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f2/results/r7.json:ir:36"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f2/results/r7.json:ir:37"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f2.json:ir:38"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f2.json:ir:39"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f2.json:ir:40"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f2.json:ir:41"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f2.json:ir:42"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f2.json:ir:43"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f3.json:ir:44"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f3.json:ir:45"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f3.json:ir:46"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/f3.json:ir:47"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/r7.json:ir:48"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/r7.json:ir:49"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/r7.json:ir:50"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/r7.json:ir:51"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/r7.json:ir:52"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/f3/results/r7.json:ir:53"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/destroy.receipt.json:ir:54"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/destroy.receipt.json:ir:55"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/factory.receipt.json:ir:56"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/factory.receipt.json:ir:57"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/destroy.receipt.json:ir:58"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/destroy.receipt.json:ir:59"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/factory.receipt.json:ir:60"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/cab77b023a8a/factory.receipt.json:ir:61"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/destroy.receipt.json:ir:62"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/destroy.receipt.json:ir:63"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/factory.receipt.json:ir:64"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/e987b54dd1d0/factory.receipt.json:ir:65"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/ee63966dcffc/destroy.receipt.json:ir:66"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/ee63966dcffc/destroy.receipt.json:ir:67"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/ee63966dcffc/factory.receipt.json:ir:68"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/alignment/v2/ee63966dcffc/factory.receipt.json:ir:69"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/buf_on_complete.receipt.json:ir:70"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/buf_on_complete.receipt.json:ir:71"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/buf_on_error.receipt.json:ir:72"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/buf_on_error.receipt.json:ir:73"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/cab77b023a8a/buf_on_complete.receipt.json:ir:74"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/cab77b023a8a/buf_on_complete.receipt.json:ir:75"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/cab77b023a8a/buf_on_error.receipt.json:ir:76"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/cab77b023a8a/buf_on_error.receipt.json:ir:77"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/ee63966dcffc/buf_on_complete.receipt.json:ir:78"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/ee63966dcffc/buf_on_complete.receipt.json:ir:79"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/ee63966dcffc/buf_on_data.receipt.json:ir:80"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/ee63966dcffc/buf_on_data.receipt.json:ir:81"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/ee63966dcffc/buf_on_error.receipt.json:ir:82"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/borrowed/ee63966dcffc/buf_on_error.receipt.json:ir:83"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/buf_destroy.receipt.json:ir:84"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/dispatch/ee63966dcffc/conn_body_complete.receipt.json:graph:85"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/keel/stdlib_free.receipt.json:ir:86"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/bn_platform_aligned_free.receipt.json:ir:87"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/inspection/function-boundary-attempt.json:ir:88"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/inspection/lifetime-probes.json:ir:89"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/inspection/outcomes.json:ir:90"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/inspection/r0-qualification.json:ir:91"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/inspection/r1-r2-qualification.json:ir:92"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": true,
+   "nested_accepts": true,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/inspection/typed-store-probes.json:ir:93"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/keel100/controls/bn_platform_aligned_free.receipt.json:ir:94"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/keel100/controls/stdlib_free.json:ir:95"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/keel100/controls/trace_destructor.receipt.json:ir:96"
+  },
+  {
+   "contract": true,
+   "count": 0,
+   "flat": true,
+   "legacy_accepts": false,
+   "nested_accepts": false,
+   "nested_equals_legacy": true,
+   "text": "tests/ownership_adoption/scoped/trace_destructor.receipt.json:ir:97"
+  }
+ ],
+ "malformed": [
+  {
+   "case": "the nested chain, unmodified",
+   "expected": "accepted",
+   "lean": "accepted",
+   "native": "accepted"
+  },
+  {
+   "case": "the flat L3 caller, unmodified",
+   "expected": "accepted",
+   "lean": "accepted",
+   "native": "accepted"
+  },
+  {
+   "case": "a header indented",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "an inner header indented (it becomes a graph line of h)",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "a header with an extra word",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "a header with a non-numeric id",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "a header's id out of range (2^32)",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "`direct` misspelled",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "a stray end_provider at the top level",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "an embedded block never closed",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "an extra end_provider inside a block",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "an inner block's end removed (its parent closes late)",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "`provider 1 2 3` inside a block (no header; a graph line of h)",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "an embedded block after the first block",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "the same id embedded twice, direct and indirect",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  },
+  {
+   "case": "the flat caller's provider also marked direct (the same summary; its dispatch still needs the interface binding)",
+   "expected": "accepted",
+   "lean": "accepted",
+   "native": "accepted"
+  },
+  {
+   "case": "the flat caller's provider block nested inside itself",
+   "expected": "refused",
+   "lean": "unsupported",
+   "native": "unsupported"
+  }
+ ]
+}

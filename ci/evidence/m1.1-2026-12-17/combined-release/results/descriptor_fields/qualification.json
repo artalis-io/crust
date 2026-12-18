@@ -1,0 +1,162 @@
+{
+  "after_destruction": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "sanitizer",
+    "qualified": true,
+    "reason": "CR001 10 1 has no live permission on this path (possible IR block path 0 1 3 5)\n"
+  },
+  "arena_box": {
+    "driver": "verified_with_trust",
+    "interface": "arena",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 9
+    },
+    "qualified": true
+  },
+  "conditional": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 14 descriptor load requires an initialized member (possible IR block path 0 1 3 5 6 8 9)\n"
+  },
+  "copied_before_overwrite": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 4
+    },
+    "qualified": true
+  },
+  "copied_before_release": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 5
+    },
+    "qualified": true
+  },
+  "failures": [],
+  "field_allocates": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 2
+    },
+    "qualified": true
+  },
+  "mutations": {
+    "siblings: same-typed descriptor member substituted in a read": {
+      "correspondence": "refused: descriptor member read differs",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "two_instances: stored and subsequently used designation changed together": {
+      "correspondence": "refused: source operand is bound to different graph slots",
+      "kernel": "accepted",
+      "lean": "accepted"
+    }
+  },
+  "null_member": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/descriptor_fields/fixtures/null_member.c:3:5: error: CR851: unsupported descriptor member operand\n    3 | int null_member(PoolAllocator *pool)\n      |     ^\n1 error generated.\n"
+  },
+  "opaque_member": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/descriptor_fields/fixtures/opaque_member.c:4:5: error: CR851: unsupported descriptor member operand\n    4 | int opaque_member(PoolAllocator *pool)\n      |     ^\n1 error generated.\n"
+  },
+  "overwrite_before_release": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR006 11 release through allocator instance '1' differs from acquiring instance '0' (possible IR block path 0 1 3 5)\n"
+  },
+  "overwrite_restored": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 6
+    },
+    "qualified": true
+  },
+  "reacquire": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 8
+    },
+    "qualified": true
+  },
+  "siblings": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 7
+    },
+    "qualified": true
+  },
+  "stale_reacquire": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 14 descriptor load requires an initialized member (possible IR block path 0 1 3 5 6 8 10)\n"
+  },
+  "store_release": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 1
+    },
+    "qualified": true
+  },
+  "two_instances": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "leaks": 0,
+      "schedules": 5,
+      "value": 3
+    },
+    "qualified": true
+  },
+  "uninitialized": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR008 9 descriptor load requires an initialized member (possible IR block path 0 1 3 5)\n"
+  },
+  "wrong_member": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR006 11 release through allocator instance '1' differs from acquiring instance '0' (possible IR block path 0 1 3 5)\n"
+  },
+  "zero_member": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/descriptor_fields/fixtures/zero_member.c:3:5: error: CR851: unsupported descriptor member operand\n    3 | int zero_member(PoolAllocator *pool)\n      |     ^\n1 error generated.\n"
+  }
+}

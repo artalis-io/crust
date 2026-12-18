@@ -1,0 +1,1 @@
+harness defect: the rc line of route_mode used 'grep -c | sed s/^1/0/;s/^0/1/', which maps 1 to 1; the probe printed 'route execution modes: ok'. Corrected in gate-cr.sh after this run.

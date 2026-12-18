@@ -1,0 +1,7 @@
+{
+  "model_build_seconds": 356.073,
+  "post_run_verification": [
+    "release failed: [Errno 2] No such file or directory: '/Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/release/crust-release.6o0pkx99/lean-model.j35h5ncr/sources/Ownership.lean'"
+  ],
+  "returncode": null
+}

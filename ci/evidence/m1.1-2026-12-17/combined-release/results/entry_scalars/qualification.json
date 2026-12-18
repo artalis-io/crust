@@ -1,0 +1,191 @@
+{
+  "a 32-bit member declared an entry scalar": {
+    "native": "unsupported",
+    "native_reason": "CR851: entry scalar member differs from its contract on es_complete",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: entry scalar member differs from its contract on es_complete"
+  },
+  "a comparison of entry values (admitted since M2c)": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "a load after a write (no entry value survives a store)": {
+    "native": "rejected",
+    "native_reason": "CR008 8 value load requires a symbolic member (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 8 value load requires a symbolic member (possible IR block path 0)"
+  },
+  "a load of an undeclared member": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported size_t local initializer",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported size_t local initializer"
+  },
+  "a missing member declared an entry scalar": {
+    "native": "unsupported",
+    "native_reason": "CR851: entry scalar member differs from its contract on es_complete",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: entry scalar member differs from its contract on es_complete"
+  },
+  "a relation naming an undeclared member": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "a relation of a member with itself": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "a relation of another form": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "a repeated relation": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "a signed member declared an entry scalar": {
+    "native": "unsupported",
+    "native_reason": "CR851: entry scalar member differs from its contract on es_complete",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: entry scalar member differs from its contract on es_complete"
+  },
+  "cap rebound while the child is live": {
+    "native": "rejected",
+    "native_reason": "CR008 0 borrowed receiver's child extent is no longer related to its extent member (possible IR block path 0)",
+    "python": "rejected",
+    "qualified": true,
+    "reason": "CR008 0 borrowed receiver's child extent is no longer related to its extent member (possible IR block path 0)"
+  },
+  "cap's value stored into max_size": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "every entry value read": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "failures": [],
+  "len rebound by a literal": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "mutations": {
+    "a declared relation dropped from the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    },
+    "a different member loaded in the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "value member load differs",
+      "python": "value member load differs"
+    },
+    "a different member stored in the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "value member store differs",
+      "python": "value member store differs"
+    },
+    "an entry scalar and its load dropped from the graph": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unexpected graph prerequisites",
+      "python": "unexpected graph prerequisites"
+    },
+    "max_size undeclared in the contract and the graph, its load dropped": {
+      "identical_traces": true,
+      "kernel": "accepted",
+      "lean": "accepted",
+      "native": "unsupported size_t local initializer",
+      "python": "unsupported size_t local initializer"
+    }
+  },
+  "relations without scalars": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "scalars and relations declared, receiver discarded": {
+    "execution": {
+      "caller_observation": "intact",
+      "entry_states": 2
+    },
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": ""
+  },
+  "shared: a value store": {
+    "native": "unsupported",
+    "native_reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: lowered graph violates the instruction forms: operation outside a shared receiver's permission"
+  },
+  "the owned member declared an entry scalar": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  }
+}

@@ -1,0 +1,29 @@
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_on_error, with its premised interface, is verified in its own unit
+Traceback (most recent call last):
+  File "/Users/mark/artalis.io/src/crust/tests/ownership_adoption/keel_body_error.py", line 146, in <module>
+    own_r = reference("buf_on_error", root / PROVIDER, contracts("provider", [], caller_rows=False))
+  File "/Users/mark/artalis.io/src/crust/tests/ownership_adoption/keel_body_error.py", line 129, in reference
+    run = subprocess.run([str(opts.driver), "--source", str(source), "--admit-function", function, "--contracts",
+                          str(path), "--lean", str(opts.lean), *config(),
+                          *sum((["--provider", p] for p in providers), [])],
+                         capture_output=True, text=True, timeout=7200)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 699, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1243, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2186, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/crust-n4-work/relbuild/src/contracts/crust-contracts'
+  0.59s user 0.34s system 95% cpu 0.966 total
+rc 1

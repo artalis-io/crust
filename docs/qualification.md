@@ -599,6 +599,21 @@ unchanged after qualification (`ci/evidence/l3-completion-2026-12-15/`). The new
     `call` directive (fixed), and a load-induced Lean replay timeout (not an M1 regression).
 - **Records:** `ci/evidence/m1-2026-12-16/`. Results and deviations: `docs/production/m1-results.md`.
 
+### M1.1 closure and the compiled Lean reference (2026-12-18, returned for review)
+
+- **New checks.** Two checks were added, so the release inventory is now **119**:
+  - `platform/direct-calls-decoder` (M1.1);
+  - `platform/lean-reference-differential`: the interpreted and compiled executions of the Lean reference model
+    compared.
+- **Qualification.**
+  - Three complete releases of M1.1 alone failed and are recorded separately:
+    - 116/118: a genuine native/Lean input-language mismatch, corrected;
+    - 117/118 and 116/118: Lean replay timeouts under load.
+  - A first release of the combined snapshot failed in its setup, before any check ran; corrected.
+  - One complete immutable release-tier run of the combined M1.1 and compiled-reference snapshot then passed
+    **119/119**, with the 60 s replay limit unchanged.
+- **Records:** `ci/evidence/m1.1-2026-12-17/`. See `docs/production/m1.1-closure.md` and `docs/lean-reference.md`.
+
 ## `native_verified` activation (2026-12-07)
 
 See [native-verified.md](native-verified.md).

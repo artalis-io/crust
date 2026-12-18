@@ -1,0 +1,730 @@
+[
+ {
+  "case": "on_data",
+  "command": "dispatch-summary",
+  "same": true,
+  "interp": "\"replace\",\"entry\":\"live\",\"unchanged\":[4]}\n{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}\n{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}\n{\"summary\":\"accepted\"}\n",
+  "native": "\"replace\",\"entry\":\"live\",\"unchanged\":[4]}\n{\"value\":\"-1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[2,3,4]}\n{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[3,4]}\n{\"summary\":\"accepted\"}\n"
+ },
+ {
+  "case": "complete",
+  "command": "dispatch-summary",
+  "same": true,
+  "interp": "{\"value\":\"void\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[]}\n{\"value\":\"void\",\"child\":\"null\",\"entry\":\"null\",\"unchanged\":[]}\n{\"summary\":\"accepted\"}\n",
+  "native": "{\"value\":\"void\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[]}\n{\"value\":\"void\",\"child\":\"null\",\"entry\":\"null\",\"unchanged\":[]}\n{\"summary\":\"accepted\"}\n"
+ },
+ {
+  "case": "destroy",
+  "command": "dispatch-summary",
+  "same": true,
+  "interp": "{\"value\":\"void\",\"child\":\"null\",\"entry\":\"live\",\"unchanged\":[]}\n{\"summary\":\"accepted\"}\n",
+  "native": "{\"value\":\"void\",\"child\":\"null\",\"entry\":\"live\",\"unchanged\":[]}\n{\"summary\":\"accepted\"}\n"
+ },
+ {
+  "case": "complete1",
+  "command": "dispatch-summary",
+  "same": true,
+  "interp": "{\"value\":\"void\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[]}\n{\"value\":\"void\",\"child\":\"null\",\"entry\":\"null\",\"unchanged\":[]}\n{\"summary\":\"accepted\"}\n",
+  "native": "{\"value\":\"void\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[]}\n{\"value\":\"void\",\"child\":\"null\",\"entry\":\"null\",\"unchanged\":[]}\n{\"summary\":\"accepted\"}\n"
+ },
+ {
+  "case": "frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1)",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "frame control: without that fact, len + 1 after the dispatch is not admitted",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "frame control: without that fact, len + 1 after the dispatch is not admitted",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh symbols",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh symbols",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":false}\n{\"verdict\":\"rejected\"}\n",
+  "native": "},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":false}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected)",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "44073709551615\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":false}\n{\"verdict\":\"rejected\"}\n",
+  "native": "44073709551615\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":false}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "E1: a caller premising a nullable child dispatches completion from both of its child states",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1: a caller premising a nullable child dispatches completion from both of its child states",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "744073709551615\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "744073709551615\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "a nullable root, tested before the dispatch: both alternatives",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "a nullable root, tested before the dispatch: both alternatives",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "a nullable root, the null alternative returning -1",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "a nullable root, the null alternative returning -1",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "a live root with the same test (its null branch unreachable)",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "a live root with the same test (its null branch unreachable)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "a nullable root dispatched without its null test",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a nullable root dispatched without its null test",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "a nullable root with the test inverted: the dispatch on the null alternative",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a nullable root with the test inverted: the dispatch on the null alternative",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "a provider premising a nullable root (a provider's receiver is premised live)",
+  "command": "invocation",
+  "same": true,
+  "interp": "unsupported\n",
+  "native": "unsupported\n"
+ },
+ {
+  "case": "a provider premising a nullable root (a provider's receiver is premised live)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"verdict\":\"unsupported\"}\n",
+  "native": "{\"verdict\":\"unsupported\"}\n"
+ },
+ {
+  "case": "append through dispatch: 0 with the child kept and with it replaced, -1 with it kept",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "append through dispatch: 0 with the child kept and with it replaced, -1 with it kept",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "append, then completion: completion's null class is not applicable to a live child (E1)",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "append, then completion: completion's null class is not applicable to a live child (E1)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "destruction through dispatch from the owning caller",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "destruction through dispatch from the owning caller",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"verdict\":\"unsupported\"}\n",
+  "native": "{\"verdict\":\"unsupported\"}\n"
+ },
+ {
+  "case": "an exclusive provider from a shared loan: no permission",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "an exclusive provider from a shared loan: no permission",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "destruction from a borrowed caller: no ownership",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "destruction from a borrowed caller: no ownership",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a dispatch after destruction: the lifetime and permission ended",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a dispatch after destruction: the lifetime and permission ended",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"verdict\":\"unsupported\"}\n",
+  "native": "{\"verdict\":\"unsupported\"}\n"
+ },
+ {
+  "case": "the slot of another provider (on_complete's) named for on_data",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "the slot of another provider (on_complete's) named for on_data",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a receiver whose interface binds the slot elsewhere",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a receiver whose interface binds the slot elsewhere",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a provider premising another interface",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a provider premising another interface",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "current symbols claimed in the wrong order",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "current symbols claimed in the wrong order",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a fresh symbol that is an extent literal (72 for max_size)",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a fresh symbol that is an extent literal (72 for max_size)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a fresh symbol that is a current one",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a fresh symbol that is a current one",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a byte source without the caller's unshared premise",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a byte source without the caller's unshared premise",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a provider that is not verified (no R5: its prefix obligation fails) is refused",
+  "command": "invocation",
+  "same": true,
+  "interp": "unsupported\n",
+  "native": "unsupported\n"
+ },
+ {
+  "case": "a provider that is not verified (no R5: its prefix obligation fails) is refused",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"verdict\":\"unsupported\"}\n",
+  "native": "{\"verdict\":\"unsupported\"}\n"
+ },
+ {
+  "case": "a provider with a stronger contract (an unconditional len <= max_size) substituted: premise not met",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a provider with a stronger contract (an unconditional len <= max_size) substituted: premise not met",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "a provider guaranteeing less (no limit exit relation) substituted: admitted, but the caller's own limit obligation is then not established",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "a provider guaranteeing less (no limit exit relation) substituted: admitted, but the caller's own limit obligation is then not established",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":false}\n{\"verdict\":\"rejected\"}\n",
+  "native": "},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":false}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "no provider embedded for the id",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "no provider embedded for the id",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: a consistent live child",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: a consistent live child",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: consistent live and null child states",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: consistent live and null child states",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: the child released and nulled (consistent), then the dispatch",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: the child released and nulled (consistent), then the dispatch",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: the child released, not nulled (store vacant, history retired): refused",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "E1 admission, zero inputs: the child released, not nulled (store vacant, history retired): refused",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"rejected\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "E1 admission, one input: a consistent live child",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1 admission, one input: a consistent live child",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "E1 admission, one input: consistent live and null child states",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1 admission, one input: consistent live and null child states",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "E1 admission, one input: the child released and nulled (consistent), then the dispatch",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1 admission, one input: the child released and nulled (consistent), then the dispatch",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "E1 admission, one input: the child released, not nulled: refused",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "E1 admission, one input: the child released, not nulled: refused",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"rejected\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "E1 admission, two inputs: a consistent live child",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "E1 admission, two inputs: a consistent live child",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "E1 admission, two inputs: the null child state refused by E5 (on_data premises a live child)",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "E1 admission, two inputs: the null child state refused by E5 (on_data premises a live child)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "E1 admission, two inputs: the child released, not nulled: refused",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "E1 admission, two inputs: the child released, not nulled: refused",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"rejected\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "M1: a nested direct call: the direct callee itself dispatches completion (depth 2)",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "M1: a nested direct call: the direct callee itself dispatches completion (depth 2)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "M1 control: the nested callee's own target removed (its summary is refused)",
+  "command": "invocation",
+  "same": true,
+  "interp": "unsupported\n",
+  "native": "unsupported\n"
+ },
+ {
+  "case": "M1 control: the nested callee's own target removed (its summary is refused)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"verdict\":\"unsupported\"}\n",
+  "native": "{\"verdict\":\"unsupported\"}\n"
+ },
+ {
+  "case": "M1: a direct call of completion (zero inputs) from a live child",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "M1: a direct call of completion (zero inputs) from a live child",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "M1: a direct call of completion from a nullable child: both child states, entry-conditioned",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "M1: a direct call of completion from a nullable child: both child states, entry-conditioned",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "73709551615\",\"-\",\"-\",\"-\",\"-\"],\"live\":[{\"slot\":1,\"evidence\":{\"a\":0,\"x\":72,\"g\":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "M1: a direct call of on_data (two inputs, result test): kept and replaced classes",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "M1: a direct call of on_data (two inputs, result test): kept and replaced classes",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": "8},\"cells\":[\"desc:0\",null,\"sym:10\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "M1: a direct call and a dispatch in one caller (completion as both kinds of target)",
+  "command": "invocation",
+  "same": true,
+  "interp": "accepted\n",
+  "native": "accepted\n"
+ },
+ {
+  "case": "M1: a direct call and a dispatch in one caller (completion as both kinds of target)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n",
+  "native": ":8},\"cells\":[\"desc:0\",null,\"sym:7\",\"sym:8\",\"sym:9\"],\"installed\":null,\"related\":null},{\"slot\":3,\"evidence\":null,\"cells\":null,\"installed\":[1,0,1],\"related\":[1,3]}]},\"holds\":true}\n{\"verdict\":\"accepted\"}\n"
+ },
+ {
+  "case": "M1 control: a call of a provider embedded only as a dispatch target (not a direct target)",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "M1 control: a call of a provider embedded only as a dispatch target (not a direct target)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "M1 control: a call of an id with no embedded provider",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "M1 control: a call of an id with no embedded provider",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "M1 control: a direct exclusive target from a shared caller (no permission)",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "M1 control: a direct exclusive target from a shared caller (no permission)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "M1 control: a fresh symbol that is an extent literal (Gap A, for a call)",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "M1 control: a fresh symbol that is an extent literal (Gap A, for a call)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ },
+ {
+  "case": "M1 control: a call of on_data from a nullable child (its null state refused by E5)",
+  "command": "invocation",
+  "same": true,
+  "interp": "rejected\n",
+  "native": "rejected\n"
+ },
+ {
+  "case": "M1 control: a call of on_data from a nullable child (its null state refused by E5)",
+  "command": "borrow-exits",
+  "same": true,
+  "interp": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n",
+  "native": "{\"state\":\"unreached\"}\n{\"verdict\":\"rejected\"}\n"
+ }
+]

@@ -1,0 +1,93 @@
+provider a/reader.c   native_verified  source 020a75876451 graph 5802e17e3653
+provider b/reader.c   native_verified  source 8f8a62ca9524 graph 202a13687f39
+provider c/reader.c   native_verified  source e88e5d9dca1c graph e8fa5596cd6c
+provider c/plain.c    native_verified  source ec1277f13b94 graph d4506d9ef7f8
+provider d/reader.c   native_verified  source 6e9a63d92c78 graph 5802e17e3653
+provider e/reader.c   rejected         source 62b248ff2609 graph 04c851a6804b
+ok   the caller over unit A's provider, pinned to A: native native_verified, reference verified_with_trust
+ok   a caller unit defining its own static feed_impl: never resolved by name: native native_verified, reference verified_with_trust
+ok   unit B's same-named static, pinned to B: its own evidence: native native_verified, reference verified_with_trust
+ok   A's pin, B's unit supplied: same static name, another unit: native unsupported, reference unsupported
+ok   A's unit with B's graph pinned: receipt substitution: native unsupported, reference unsupported
+ok   A's unit with B's unit digest pinned: unit substitution: native unsupported, reference unsupported
+ok   external linkage pinned for a static definition: native unsupported, reference unsupported
+ok   no provider pinned: native unsupported, reference unsupported
+ok   pinned, but no unit supplied: native unsupported, reference unsupported
+ok   a unit supplied for a provider the caller does not dispatch: native unsupported, reference unsupported
+ok   layout mismatch: the provider unit configures the shared header differently: native unsupported, reference unsupported
+ok   the same shared header without the skew: layouts agree: native native_verified, reference verified_with_trust
+ok   configuration mismatch: the caller's configuration changes the pinned provider's graph: native unsupported, reference unsupported
+ok   a provider whose canonical signature differs from the slot's: native unsupported, reference unsupported
+ok   a provider not verified in its own unit: native unsupported, reference unsupported
+ok   the receiver through a local alias (an access path outside L3c): native unsupported, reference unsupported
+ok   the slot of one record with another as receiver: native unsupported, reference unsupported
+ok   the receiver formal reassigned before the call: native unsupported, reference unsupported
+ok   the dispatch result stored and returned: native unsupported, reference unsupported
+ok   a substituted contract (another release interface) with the provider's graph unchanged: native unsupported, reference unsupported
+ok   duplicate rows for the provider: native unsupported, reference unsupported
+ok   a caller and a provider of one name (rows ambiguous): native unsupported, reference unsupported
+ok   the access path through locals, the nullable root tested: native native_verified, reference verified_with_trust
+ok   the access path read in full at each use: native native_verified, reference verified_with_trust
+ok   the root premised non-null, the test kept: native native_verified, reference verified_with_trust
+ok   an explicit cast of the void * member: native unsupported, reference unsupported
+ok   an intermediate path object written: native unsupported, reference unsupported
+ok   a path local reassigned between the test and the dispatch: native unsupported, reference unsupported
+ok   a path local's address escapes: native unsupported, reference unsupported
+ok   a volatile path local: native unsupported, reference unsupported
+ok   the incorrect designation of the void * member: native unsupported, reference unsupported
+ok   an invalid intermediate object (a non-pointer member): native unsupported, reference unsupported
+ok   a nullable receiver dispatched without its null test: native rejected, reference rejected
+ok   the dispatch on the null alternative (the test inverted): native rejected, reference rejected
+ok   the imported interface without the provider's permission (a shared loan): native rejected, reference rejected
+ok   E2: two declared member writes, then the dispatch through the embedded member: native native_verified, reference verified_with_trust
+ok   E2: a negated literal and a parenthesized value formal: native native_verified, reference verified_with_trust
+ok   E2: a declared write after the dispatch: native native_verified, reference verified_with_trust
+ok   E2: an undeclared write (status written, not declared): native unsupported, reference unsupported
+ok   E2: the value formal not declared: native unsupported, reference unsupported
+ok   E2: a write declared on a level the path does not have: native unsupported, reference unsupported
+ok   E2: the path member itself declared as a write: native unsupported, reference unsupported
+ok   E2: the embedded member undeclared on the path step: native unsupported, reference unsupported
+ok   E2: a write through another pointer (an escaping address): native unsupported, reference unsupported
+ok   E2: a written value read from another member: native unsupported, reference unsupported
+ok   E2: a compound write: native unsupported, reference unsupported
+ok   E2: the path member written: native unsupported, reference unsupported
+ok   E2: a declared member written through a cast: native unsupported, reference unsupported
+ok   E2: the value formal also used as a condition: native unsupported, reference unsupported
+ok   E2: a bit-field written: native unsupported, reference unsupported
+ok   E2: a union member written: native unsupported, reference unsupported
+ok   E2: a member of a packed record written: native unsupported, reference unsupported
+ok   S2: an unmodelled condition over declared reads and an imported call: native native_verified, reference verified_with_trust
+ok   S2: a negated conjunction with an enumerator inequality: native native_verified, reference verified_with_trust
+ok   S2: a read undeclared (state): native unsupported, reference unsupported
+ok   S2: the imported call undeclared: native unsupported, reference unsupported
+ok   S2: an import of a function that is not an int query (sconn_touch): native unsupported, reference unsupported
+ok   S2: a condition calling a function that is not imported: native unsupported, reference unsupported
+ok   S2: a volatile member read: native unsupported, reference unsupported
+ok   S2: a declared read used as a written value: native unsupported, reference unsupported
+ok   S2: a declared read stored in a local: native unsupported, reference unsupported
+ok   S2: an imported result stored in a local: native unsupported, reference unsupported
+ok   S2: an imported call with an alias of the path object: native unsupported, reference unsupported
+ok   S2: a condition mixing the receiver null test with a declared read: native unsupported, reference unsupported
+ok   S2: a comparison of two declared reads: native unsupported, reference unsupported
+65/65 dispatch source cases
+ok   correspondence, unmutated: accepted (traces identical: True)
+ok   correspondence, the slot of the other member (destroy's offset): 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, another provider id: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, arguments reordered: 'dispatch argument differs' (traces identical: True)
+ok   correspondence, the byte source's ordinal changed: 'dispatch argument differs' (traces identical: True)
+ok   correspondence, the result test's operator changed: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, the result test's constant changed: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, the result test dropped: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, the receiver is the owned child: 'dispatch receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, current symbols reordered: 'dispatch receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, a fresh symbol reusing a current one: 'dispatch receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, the dispatch site moved: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, successors swapped: 'returned result differs' (traces identical: True)
+ok   correspondence, the interface bindings swapped: 'unexpected graph prerequisites' (traces identical: True)
+ok   correspondence, the interface table's extent changed: 'unexpected graph prerequisites' (traces identical: True)
+ok   correspondence, E2 member writes: accepted (traces identical: True)
+ok   correspondence, S2 unmodelled condition: accepted (traces identical: True)
+ok   correspondence, S2 the choice's owed alternative dropped: 'source and CFG execution sites differ' (traces identical: True)
+18/18 dispatch correspondence controls
+  959.34s user 178.36s system 437% cpu 4:20.02 total
+rc 0

@@ -1,0 +1,40 @@
+ok   flat corpus: 98 caller graphs, 73 accepted by the legacy decoder
+ok   every legacy-accepted graph is in the theorem's domain (flatForm, inputContract, at most 16 embedded)
+ok   on every one, decodeCallerNested (the CLI) equals decodeCaller
+ok   a graph the legacy decoder refuses is accepted by the CLI only if it uses M1's forms (not flatForm): 2 such, ['tests/contracts/dispatch/nonvacuity/nested_f.kernel.ir', 'tests/contracts/dispatch/nonvacuity/nested_variant_f.kernel.ir']
+ok   sequence, the nested chain, unmodified: native accepted, Lean accepted
+ok   sequence, the flat L3 caller, unmodified: native accepted, Lean accepted
+ok   sequence, a header indented: native unsupported, Lean unsupported
+ok   sequence, an inner header indented (it becomes a graph line of h): native unsupported, Lean unsupported
+ok   sequence, a header with an extra word: native unsupported, Lean unsupported
+ok   sequence, a header with a non-numeric id: native unsupported, Lean unsupported
+ok   sequence, a header's id out of range (2^32): native unsupported, Lean unsupported
+ok   sequence, `direct` misspelled: native unsupported, Lean unsupported
+ok   sequence, a stray end_provider at the top level: native unsupported, Lean unsupported
+ok   sequence, an embedded block never closed: native unsupported, Lean unsupported
+ok   sequence, an extra end_provider inside a block: native unsupported, Lean unsupported
+ok   sequence, an inner block's end removed (its parent closes late): native unsupported, Lean unsupported
+ok   sequence, `provider 1 2 3` inside a block (no header; a graph line of h): native unsupported, Lean unsupported
+ok   sequence, an embedded block after the first block: native unsupported, Lean unsupported
+ok   sequence, the same id embedded twice, direct and indirect: native unsupported, Lean unsupported
+ok   sequence, the flat caller's provider also marked direct (the same summary; its dispatch still needs the interface binding): native accepted, Lean accepted
+ok   sequence, the flat caller's provider block nested inside itself: native unsupported, Lean unsupported
+ok   input language, exactly 1 MiB: native in, Lean in
+ok   input language, 1 MiB + 1 byte: native out, Lean out
+ok   input language, a 4096-byte line: native in, Lean in
+ok   input language, a 4097-byte line: native out, Lean out
+ok   input language, no final line feed: native in, Lean in
+ok   input language, two final line feeds (a blank last line): native out, Lean out
+ok   input language, a blank line inside: native out, Lean out
+ok   input language, a line of spaces: native out, Lean out
+ok   input language, indentation: native in, Lean in
+ok   input language, a trailing space: native out, Lean out
+ok   input language, a double space between tokens: native out, Lean out
+ok   input language, a tab: native out, Lean out
+ok   input language, a carriage return: native out, Lean out
+ok   input language, a non-ASCII digit: native out, Lean out
+ok   input language, a control character: native out, Lean out
+ok   input language, the empty text: native out, Lean out
+0 failures; flat corpus 98, sequences 17, boundaries 16
+  348.67s user 3.99s system 85% cpu 6:52.39 total
+rc 0

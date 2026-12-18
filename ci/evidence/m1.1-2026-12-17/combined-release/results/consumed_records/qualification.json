@@ -1,0 +1,142 @@
+{
+  "arena_destroy": {
+    "driver": "verified_with_trust",
+    "interface": "arena",
+    "native": {
+      "entry_states": 2,
+      "leaks": 0
+    },
+    "qualified": true
+  },
+  "base_accessed": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/consumed_records/fixtures/base_accessed.c:3:6: error: CR851: unsupported destination place\n    3 | void base_accessed(struct vbase *self)\n      |      ^\n1 error generated.\n"
+  },
+  "cap_overwritten": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 8 release size is not the related extent member of the owning record (possible IR block path 0 1)\n"
+  },
+  "double_release": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "abort",
+    "qualified": true,
+    "reason": "CR001 8 3 has no live allocation lifetime to release (possible IR block path 0 1)\n"
+  },
+  "extent member substituted in the contract": {
+    "driver": "rejected",
+    "qualified": true,
+    "reason": "CR008 8 release size is not the related extent member of the owning record (possible IR block path 0 1)\n"
+  },
+  "failures": [],
+  "foreign_base": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/consumed_records/fixtures/foreign_base.c:3:6: error: CR851: consumed receiver is not the container's first member on foreign_base\n    3 | void foreign_base(struct vbase *self)\n      |      ^\ne"
+  },
+  "leaked_record": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "leak",
+    "qualified": true,
+    "reason": "CR004 0 1 remains live at return (possible IR block path 0 1 3)\n"
+  },
+  "misplaced_base": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/consumed_records/fixtures/misplaced_base.c:3:6: error: CR851: consumed receiver is not the container's first member on misplaced_base\n    3 | void misplaced_base(struct vbase *self)\n      |   "
+  },
+  "missing_child": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "leak",
+    "qualified": true,
+    "reason": "CR003 6 1 has an outstanding owned field (possible IR block path 0)\n"
+  },
+  "mutations": {
+    "pool_destroy: entry alignment premise strengthened": {
+      "correspondence": "refused: entry declarations differ from the consumed-record contract",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_destroy: extent premise and release size moved together to the length member": {
+      "correspondence": "refused: entry declarations differ from the consumed-record contract",
+      "kernel": "accepted",
+      "lean": "accepted"
+    },
+    "pool_destroy: nullable child premise narrowed to a live child": {
+      "correspondence": "refused: entry declarations differ from the consumed-record contract",
+      "kernel": "accepted",
+      "lean": "accepted"
+    }
+  },
+  "owned member substituted in the contract": {
+    "driver": "unsupported",
+    "qualified": true,
+    "reason": "unsupported consumed-record entry contract"
+  },
+  "pool_destroy": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "entry_states": 2,
+      "leaks": 0
+    },
+    "qualified": true
+  },
+  "pool_destroy (alignment 4)": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/consumed_records/fixtures/pool_destroy.c:4:6: error: CR851: entry alignment below the container's alignment on pool_destroy\n    4 | void pool_destroy(struct vbase *self)\n      |      ^\nerror: "
+  },
+  "pool_destroy_live": {
+    "driver": "verified_with_trust",
+    "interface": "pool",
+    "native": {
+      "entry_states": 1,
+      "leaks": 0
+    },
+    "qualified": true
+  },
+  "receiver_reused": {
+    "driver": "unsupported",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/m11/release-cr/snapshot/tests/contracts/consumed_records/fixtures/receiver_reused.c:3:6: error: CR851: unsupported destination place\n    3 | void receiver_reused(struct vbase *self)\n      |      ^\n1 error generated.\n"
+  },
+  "record_first": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "sanitizer",
+    "qualified": true,
+    "reason": "CR003 6 1 has an outstanding owned field (possible IR block path 0)\n"
+  },
+  "unguarded_null": {
+    "driver": "rejected",
+    "interface": "pool",
+    "qualified": true,
+    "reason": "CR001 7 3 has no live allocation lifetime to release (possible IR block path 0)\n"
+  },
+  "wrong_record_size": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 8 executed release size differs from captured allocation extent (possible IR block path 0 1 3)\n"
+  },
+  "wrong_size_member": {
+    "driver": "rejected",
+    "interface": "pool",
+    "native": "release mismatch",
+    "qualified": true,
+    "reason": "CR008 7 release size is not the related extent member of the owning record (possible IR block path 0 1)\n"
+  }
+}
