@@ -181,14 +181,16 @@ def check(tx, plugin, lean, caller, provider, entry, contract, *, kernel=None, e
             (directory/"Run.lean").write_text("import ResourceCFG\n")
             (directory/"provider.ir").write_text(bound["ir"])
             (directory/"image.ir").write_text(image)
-            checked = subprocess.run([lean,"--run","Run.lean","linked-invocation","provider.ir","image.ir",
-                                      str(provider_entry),caller_record,str(caller_member),*([str(expected_return)] if expected_return is not None else [])],
-                                     cwd=directory,env=env,capture_output=True,text=True,timeout=60)
+            from lean_reference import run as reference_run
+            checked, execution = reference_run(lean, compiled, directory, ["linked-invocation", "provider.ir", "image.ir",
+                                               str(provider_entry), caller_record, str(caller_member),
+                                               *([str(expected_return)] if expected_return is not None else [])],
+                                               env, 60)
             if checked.returncode or checked.stdout != "accepted\n":
                 raise ValueError("independent linked replay refused: " + checked.stdout + checked.stderr)
         if expected_return is not None:
             result["all_feasible_returns_equal"] = expected_return
-        result.update(linked_lean_model=compiled.receipt(), cross_unit_import="checked", ownership="native-invocation-checked", caller_replay="accepted",
+        result.update(linked_lean_model=compiled.receipt(), linked_lean_execution=execution, cross_unit_import="checked", ownership="native-invocation-checked", caller_replay="accepted",
                       caller_graph=image, provider_graph=bound["ir"], provider_entry=provider_entry,
                       caller_graph_sha256=sha(image.encode()), caller_record=int(caller_record),
                       caller_member=caller_member, provider_record=0, provider_member=ordinal,

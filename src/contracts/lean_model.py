@@ -1055,7 +1055,8 @@ def release(lean, roots, command, record, keep=False, formal=FORMAL):
     Returns the command's status, or 70 when the setup or the post-run
     verification fails. A record is always written.
     """
-    saved = {k: os.environ.get(k) for k in ("CRUST_LEAN_MODEL_CACHE", "CRUST_LEAN_MODEL_MODE", "CRUST_LEAN_MODEL_PIN")}
+    saved = {k: os.environ.get(k) for k in ("CRUST_LEAN_MODEL_CACHE", "CRUST_LEAN_MODEL_MODE", "CRUST_LEAN_MODEL_PIN",
+                                            "CRUST_LEAN_REFERENCE_DIR", "CRUST_LEAN_REFERENCE_PIN")}
     result, run = {"returncode": None, "post_run_verification": None}, None
     try:
         run = Path(tempfile.mkdtemp(prefix="crust-release.", dir=_release_parent()))
@@ -1067,6 +1068,19 @@ def release(lean, roots, command, record, keep=False, formal=FORMAL):
         result["model_build_seconds"] = round(time.monotonic() - start, 3)
         pin = ",".join(f"{m.key}:{artifact_digest(m.digests)}" for m in models.values())
         os.environ["CRUST_LEAN_MODEL_PIN"] = pin
+        # The compiled reference (lean_reference): the ResourceCFG model compiled to native code once for the run,
+        # pinned by its identity digest and verified again after the run, like the model artifacts.
+        reference = None
+        if "ResourceCFG" in models:
+            from lean_reference import build as build_reference, verify as verify_reference
+            start = time.monotonic()
+            build_reference(lean, models["ResourceCFG"], run / "reference", formal)
+            reference = verify_reference(run / "reference", models["ResourceCFG"])
+            result["reference_build_seconds"] = round(time.monotonic() - start, 3)
+            os.environ["CRUST_LEAN_REFERENCE_DIR"] = str(run / "reference")
+            os.environ["CRUST_LEAN_REFERENCE_PIN"] = reference.digest
+            result["reference"] = {"identity_sha256": reference.digest, "identity": reference.document,
+                                   "build_times": json.loads((run / "reference/build-times.json").read_text())}
         env = dict(os.environ, **{f"CRUST_LEAN_MODEL_PATH_{root.upper()}": str(m.path) for root, m in models.items()})
         result.update(pin=pin, models={root: m.receipt() for root, m in models.items()})
         start = time.monotonic()
@@ -1082,6 +1096,11 @@ def release(lean, roots, command, record, keep=False, formal=FORMAL):
                     failures.append(f"{root}: artifacts changed during the run")
             except (ModelIdentityError, OSError) as error:
                 failures.append(f"{root}: {error}")
+        if reference is not None:
+            try:
+                verify_reference(run / "reference", models["ResourceCFG"], reference.digest)
+            except Exception as error:  # noqa: BLE001 - any failure invalidates the run
+                failures.append(f"compiled reference: {error}")
         result["post_run_verification"] = failures or "passed"
         log = run / "cache/.builds.log"
         builds = []

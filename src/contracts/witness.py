@@ -31,6 +31,13 @@ def compile_model(lean, folder, formal, ownership, model, env):
     return compiled
 
 
+def _cli(lean, compiled, folder, env, args, timeout=60):
+    """One command of the reference model's CLI, in the configured execution mode (lean_reference): the compiled
+    reference by default, `lean --run` when CRUST_LEAN_REFERENCE_MODE=interpreted. Returns (result, execution)."""
+    from lean_reference import run
+    return run(lean, compiled, folder, args, env, timeout)
+
+
 def _model_fields(compiled):
     # Name the model by the exact sources that were compiled, and record the
     # compiled artifacts additively. Historical receipts lack `lean_model`.
@@ -46,7 +53,8 @@ def replay(lean, kernel, entries):
               "functions": {}}
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        result.update(_model_fields(compile_model(lean, folder, formal, ownership, model, env)))
+        compiled = compile_model(lean, folder, formal, ownership, model, env)
+        result.update(_model_fields(compiled))
         runner = folder / "Run.lean"
         runner.write_text("import ResourceCFG\n")
         for role, entry in entries.items():
@@ -56,8 +64,8 @@ def replay(lean, kernel, entries):
             source, proof = folder/"program.ir", folder/"entry.facts"
             source.write_bytes(graph)
             proof.write_bytes(facts)
-            check = subprocess.run([lean, "--run", runner, "admit-report", source, proof], cwd=work,
-                                   env=env, text=True, capture_output=True, timeout=60)
+            check, execution = _cli(lean, compiled, folder, env, ["admit-report", source, proof])
+            result["lean_execution"] = execution
             verdict = check.stdout.splitlines()
             typed = any(line.startswith("scalar_target ") for line in entry["ir"].splitlines())
             counts = verdict[2].split() if len(verdict) == 3 else []
@@ -68,8 +76,7 @@ def replay(lean, kernel, entries):
                  and verdict[1] in ("extent-bound", "extent-unestablished", "no-sized-operation", "request-bound")
                  and (not typed or valid_counts),
                  "independent CFG witness was not accepted")
-            complete = subprocess.run([lean, "--run", runner, "admit-complete", source, proof],
-                                      cwd=work, env=env, text=True, capture_output=True, timeout=60)
+            complete, _ = _cli(lean, compiled, folder, env, ["admit-complete", source, proof])
             need((complete.returncode, complete.stdout.splitlines()) in
                  ((0, ["accepted"]), (2, ["unsupported"])),
                  "independent arithmetic completeness check failed")
@@ -89,8 +96,7 @@ def replay(lean, kernel, entries):
                 wire = "\n".join([header, *(r[token] for r in rows)]) + "\n"
                 path = folder / (mode + ".facts")
                 path.write_text(wire)
-                checked = subprocess.run([lean,"--run",runner,mode,path],cwd=work,env=env,
-                                         text=True,capture_output=True,timeout=60)
+                checked, _ = _cli(lean, compiled, folder, env, [mode, path])
                 need(checked.returncode == 0 and checked.stdout.splitlines() == ["accepted"] * len(rows),
                      "independent " + mode + " replay failed")
                 numbers = {"checked":len(rows),"facts_sha256":sha(wire.encode()),"scope":scope}
@@ -157,8 +163,7 @@ def replay_invocation(lean, graph):
         runner.write_text("import ResourceCFG\n")
         source = folder / "invocation.ir"
         source.write_text(graph)
-        replayed = subprocess.run([lean,"--run",runner,"invocation",source],cwd=folder,
-                                  env=env,capture_output=True,text=True,timeout=60)
+        replayed, execution = _cli(lean, compiled, folder, env, ["invocation", source])
         need(replayed.returncode == 0 and replayed.stdout == "accepted\n",
              "independent invocation replay refused")
     provider = "\nscalar_function void " in graph
@@ -171,7 +176,7 @@ def replay_invocation(lean, graph):
              "satisfying every exit premise" if factory else
              "closed single-program invocation under bound allocator premises")
     return {"engine":engine, "version":version, "verdict":"accepted",
-            **_model_fields(compiled),
+            **_model_fields(compiled), "lean_execution": execution,
             "graph_sha256":sha(graph.encode()), "scope":scope}
 
 

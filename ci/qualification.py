@@ -397,6 +397,16 @@ def inventory():
                   "the receipts with mutation controls (dropped, falsely discharged, provenance hop removed, unsourced "
                   "inherited row, unknown class injected, another unit's summary) and both routes' classifications "
                   "refusing an unknown class identically; synthetic"),
+        dict(id="platform/lean-reference-differential", tier="platform", group="contracts", needs=["lean", "build"],
+             run="python3 tests/contracts/lean_reference/differential.py --lean {lean} --kernel {kernel} "
+                 "--work {results}/lean_reference/work --results {results}/lean_reference",
+             note="the Lean reference model's two execution modes compared, interpreted (lean --run) and compiled "
+                  "(lean_reference): byte-identical output and exit status on the production on_body caller, the "
+                  "nested M1 chain at every level, accepted, rejected and unsupported dispatch-suite cases, "
+                  "malformed inputs and the typed-CFG witness commands; and the compiled reference's identity "
+                  "controls (an altered executable, another model, another format, another pin and an unknown "
+                  "mode refused; the interpreted mode still available). Agreement is evidence about these "
+                  "executions, not a proof of the compiler"),
         dict(id="platform/direct-calls-decoder", tier="platform", group="contracts", needs=["lean", "build"],
              platforms=["Darwin"],
              run="python3 tests/contracts/direct_calls/decoder.py --kernel {kernel} --lean {lean} --modules {modules} "
