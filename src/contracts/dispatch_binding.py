@@ -243,3 +243,49 @@ def in_unit_of(rows, selected):
     pinned = {p["function"] for r in rows for p in (pins(r) or [])}
     return [r for r in rows if not ((r.get("function") in pinned and r.get("function") != selected) or
                                     (pins(r) and selected in pinned and r.get("function") != selected))]
+
+
+def classify_callee_premises(rows, caller_rows, function, target, level):
+    """M1 (native_route classifyCalleePremises): each premise of a direct callee's receipt discharged (a fixed
+    reason) or propagated (instantiated, with provenance); any other premise refuses the call. Returns the record
+    and the propagated rows; raises Refused."""
+    record, inherited = [], []
+    for row in rows:
+        at = row.find("=crust.entry.")
+        disposition, reason = "discharged", None
+        if at < 0:
+            if row in caller_rows:
+                reason = "subsumed: identical caller premise"
+            elif "=crust.provider.byte_source." in row or "=crust.provider.size:" in row:
+                disposition = "propagated"
+                reason = ("%s [inherited via the direct call of %s (target %d) at access-path level %d; a callee "
+                          "input premise, for the call's argument]" % (row, function, target, level))
+            else:
+                raise Refused("an unaccounted-for premise of direct callee %s: %s" % (function, row[:120]))
+        else:
+            key = row[at + len("=crust.entry."):].split(" ")[0]
+            cls, num = key[:1], key[1:]
+            numeric = num.isdigit() and num.isascii() and len(num) < 9
+            if cls == "E" and numeric and 1 <= int(num) <= 12:
+                reason = ("admission: interfaceClosure" if int(num) in (11, 12) else
+                          "admission: closureAt" if int(num) in (8, 9) else
+                          "admission: entryMatchesEntry, closureAt, permissionOk")
+            elif cls == "P" and numeric:
+                reason = "composition: P%d" % (int(num) + level)
+            elif key == "I1":
+                reason = "identity: caller I1"
+            elif key == "N1":
+                reason = "subsumed: caller N1"
+            elif key == "T1":
+                reason = "subsumed: caller T1"
+            elif cls in ("W", "C") and numeric:
+                disposition = "propagated"
+                reason = ("%s [inherited via the direct call of %s (target %d) at access-path level %d; "
+                          "instantiated key %s%d]" % (row, function, target, level, cls, int(num) + level))
+            else:
+                raise Refused("an unaccounted-for premise of direct callee %s: %s" % (function, key))
+        if disposition == "propagated":
+            inherited.append(reason)
+        record.append({"premise": row, "disposition": disposition,
+                       "reason": "propagated" if disposition == "propagated" else reason})
+    return record, inherited

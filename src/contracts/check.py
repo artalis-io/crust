@@ -501,10 +501,15 @@ def main():
                             digest = hashlib.sha256(Path(unit).read_bytes()).hexdigest()
                         except OSError:
                             digest = "unreadable"
-                        # the unit by content (a copy at another path is the same unit), function, linkage
-                        return "%s|%s|%s" % (digest if digest != "unreadable" else "unreadable:" + unit, fn, linkage)
+                        # the unit by content (a copy at another path is the same unit), the run's configuration
+                        # (one for every node; binding check 5 compares it per receipt), function, linkage
+                        return "%s|%s|%s|%s" % (digest if digest != "unreadable" else "unreadable:" + unit,
+                                                configuration_digest, fn, linkage)
 
                     id_function, tree_ids, occurrences = {}, set(), [0]
+                    configuration_digest = hashlib.sha256(json.dumps(
+                        [args.target, [str(i) for i in args.include], list(args.define), [str(x) for x in args.system],
+                         list(args.cflag)]).encode()).hexdigest()
 
                     def pins_of(fn, did):
                         r = next((x for x in contract_rows if x.get("function") == fn), None) or {}
@@ -609,49 +614,12 @@ def main():
                             checks.append("every member write of the callee is declared by the caller at the composed "
                                           "level")
                             caller_rows = set(lowered["trust"]) | {"no external interference with tracked allocations"}
-                            for row in provider_receipt.get("requires") or []:
-                                at = row.find("=crust.entry.")
-                                disposition, reason = "discharged", None
-                                if at < 0:
-                                    if row in caller_rows:
-                                        reason = "subsumed: identical caller premise"
-                                    elif "=crust.provider.byte_source." in row or "=crust.provider.size:" in row:
-                                        # a callee input premise (its formal's region or size), for the call's
-                                        # argument: propagated, not discharged
-                                        disposition = "propagated"
-                                        reason = ("%s [inherited via the direct call of %s (target %d) at access-path "
-                                                  "level %d; a callee input premise, for the call's argument]" % (
-                                                      row, pin["function"], pid, level))
-                                    else:
-                                        need(False, "an unaccounted-for premise of direct callee %s: %s" % (
-                                            pin["function"], row[:120]))
-                                else:
-                                    key = row[at + len("=crust.entry."):].split(" ")[0]
-                                    cls, num = key[:1], key[1:]
-                                    if cls == "E" and num.isdigit():
-                                        reason = ("admission: interfaceClosure" if int(num) in (11, 12) else
-                                                  "admission: closureAt" if int(num) in (8, 9) else
-                                                  "admission: entryMatchesEntry, closureAt, permissionOk")
-                                    elif cls == "P" and num.isdigit():
-                                        reason = "composition: P%d" % (int(num) + level)
-                                    elif key == "I1":
-                                        reason = "identity: caller I1"
-                                    elif key == "N1":
-                                        reason = "subsumed: caller N1"
-                                    elif key == "T1":
-                                        reason = "subsumed: caller T1"
-                                    elif cls in ("W", "C") and num.isdigit():
-                                        disposition = "propagated"
-                                        reason = ("%s [inherited via the direct call of %s (target %d) at access-path "
-                                                  "level %d; instantiated key %s%d]" % (row, pin["function"], pid, level,
-                                                                                        cls, int(num) + level))
-                                    else:
-                                        need(False, "an unaccounted-for premise of direct callee %s: %s" % (
-                                            pin["function"], key))
-                                if disposition == "propagated":
-                                    inherited_premises.append(reason)
-                                premise_record.append({"premise": row, "disposition": disposition,
-                                                       "reason": "propagated" if disposition == "propagated" else reason})
+                            try:
+                                premise_record, inherited = dispatch_binding.classify_callee_premises(
+                                    provider_receipt.get("requires") or [], caller_rows, pin["function"], pid, level)
+                            except dispatch_binding.Refused as refusal:
+                                need(False, str(refusal))
+                            inherited_premises.extend(inherited)
                         provider_ir = provider_receipt["lowering"]["ir"]
                         if provider_receipt.get("kernel_ir") is not None:
                             # M1: a callee with dependencies of its own, embedded with them (its kernel graph:

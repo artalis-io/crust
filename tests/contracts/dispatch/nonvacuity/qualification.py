@@ -145,6 +145,14 @@ def main():
         if not nested_returns or "through a nested application: true" not in f_section:
             failures.append("M1: no return of h through g's summary at f's call site")
         print(f"M1 nested: {len(nested_returns)} provider returns evaluated across the chain")
+        # M1.1: dispatchAdmitted_eq (and callAdmitted's counterpart), evaluated at every application point
+        eqs = [l.strip() for l in out.splitlines() if l.startswith("M1.1 equations ")]
+        counts = [tuple(int(x) for x in re.search(r"(\d+) evaluated .*admitted (\d+), refused (\d+)", l).groups())
+                  for l in eqs]
+        if len(eqs) != 6 or any("all equal: true" not in l for l in eqs) or \
+                any(n == 0 or a == 0 or r == 0 for n, a, r in counts):
+            failures.append("M1.1 admission equations: " + "; ".join(eqs))
+        print(f"M1.1 admission equations: {len(eqs)} callers and providers, all equal")
         if covered != {"retained", "replaced", "null"}:
             failures.append(f"outcomes covered: {sorted(covered)}")
     print(f"{len(returns)} provider returns evaluated; outcomes covered: {sorted(covered)}")

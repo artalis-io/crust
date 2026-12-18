@@ -310,6 +310,47 @@ partial def nestedWitness (name : String) (src : String) (depth : Nat) : IO Unit
       nestedWitness (name ++ " > provider " ++ toString id) ("\n".intercalate ls) (depth - 1)
 
 
+/-! M1.1: `dispatchAdmitted_eq` and its `call` counterpart, evaluated. At every reachable dispatch point of a decoded
+caller (and every call point), both sides of the equation are computed for the point's own admission and for two
+refuted variants (another slot; an id with no target), and compared. -/
+def rhsDispatch (p : Program) (F : BlockValues) (slot recv pr : Nat) (args : List Nat) (cur fr : List Nat)
+    (test : Option (Cmp × Int)) : Bool :=
+  match p.dispatchTargets.lookup pr with
+  | some S => indirectResolves p F slot pr S && applicationAdmitted p F S recv args cur fr test
+  | none => false
+
+def rhsCall (p : Program) (F : BlockValues) (recv pr : Nat) (args : List Nat) (cur fr : List Nat)
+    (test : Option (Cmp × Int)) : Bool :=
+  match p.dispatchTargets.lookup pr with
+  | some S => directResolves p pr && applicationAdmitted p F S recv args cur fr test
+  | none => false
+
+partial def admissionEquations (name : String) (src : String) (depth : Nat) : IO Unit := do
+  let some p := decodeCallerAt depth src | IO.println ("M1.1 equations " ++ name ++ ": does not decode")
+  let pts := (entryStarts p ++ nullRootStarts p).flatMap fun q => applicationPoints p q 64
+  let mut results : List (Bool × Bool) := []
+  for q in pts do
+    let some b := p.blocks[q.pc]? | pure ()
+    let some F := evaluateEffects p q b.ops | pure ()
+    match b.term with
+    | .dispatch slot recv pr args cur fr test _ _ =>
+      for (sl, id) in [(slot, pr), (slot + 100, pr), (slot, 99)] do
+        results := results ++ [(dispatchAdmitted p F sl recv id args cur fr test, rhsDispatch p F sl recv id args cur fr test)]
+    | .call recv pr args cur fr test _ _ =>
+      for id in [pr, 99] do
+        results := results ++ [(callAdmitted p F recv id args cur fr test, rhsCall p F recv id args cur fr test)]
+    | _ => pure ()
+  let equal := results.all fun (l, r) => l == r
+  let trues := (results.filter (·.1)).length
+  IO.println ("M1.1 equations " ++ name ++ ": " ++ toString results.length ++ " evaluated at " ++
+    toString pts.length ++ " points, all equal: " ++ toString equal ++ " (admitted " ++ toString trues ++
+    ", refused " ++ toString (results.length - trues) ++ ")")
+  if depth > 1 then
+    if let some (_, provs) := splitEmbedded (src.splitOn "\n") 0 none [] [] [] then
+      for (id, _, ls) in provs do
+        admissionEquations (name ++ " > provider " ++ toString id) ("\n".intercalate ls) (depth - 1)
+
+
 #eval witness "on_body (production, Keel ee63966, kernel graph b5182f44)" onBodySrc [(0, onBodyProvider0)]
 #eval semanticReport "on_body (production)" onBodySrc [(0, onBodyProvider0)]
 #eval witness "APPEND_COMPLETE (suite caller: on_data then complete)" appendCompleteSrc [(0, onDataSrc), (1, completeSrc)]
@@ -318,3 +359,7 @@ partial def nestedWitness (name : String) (src : String) (depth : Nat) : IO Unit
 #eval semanticReport "E1 caller" e1Src [(0, onDataSrc), (1, completeSrc)]
 #eval nestedWitness "f (M1 nested synthetic chain f > h > g > feed_impl)" nestedFSrc 3
 #eval nestedWitness "f' (M1 nested variant: g' without dispatch)" nestedVariantSrc 3
+#eval admissionEquations "on_body (production)" onBodySrc 1
+#eval admissionEquations "APPEND_COMPLETE (suite)" appendCompleteSrc 1
+#eval admissionEquations "E1 caller" e1Src 1
+#eval admissionEquations "f (nested chain)" nestedFSrc 3

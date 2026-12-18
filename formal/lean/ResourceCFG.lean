@@ -14158,25 +14158,44 @@ def embeddedCount (source : String) : Nat :=
     | ["provider", _] | ["provider", _, "direct"] => true
     | _ => false).length
 
--- M1: the limits (depth 3 below the caller, 16 embedded graph occurrences, 4 MiB of text), then depth-3 decoding.
+-- M1.1: the canonical input language, the native reader's exactly (src/kernel/reader.cpp, `canonicalInput`): at
+-- most 1 MiB in all; printable ASCII (0x20-0x7E) and line feeds only; one optional final line feed; every line
+-- non-blank, at most 4096 bytes, indentation (spaces) then tokens separated by single spaces, no trailing space.
+def canonicalLine (l : String) : Bool :=
+  l.utf8ByteSize ≤ 4096 && l.all (fun c => 0x20 ≤ c.toNat && c.toNat ≤ 0x7E) &&
+    (let body := l.dropWhile (· == ' '); !body.isEmpty && (body.splitOn " ").all (!·.isEmpty))
+
+def inputContract (source : String) : Bool :=
+  source.utf8ByteSize ≤ 1048576 &&
+    ((if source.endsWith "\n" then source.dropRight 1 else source).splitOn "\n").all canonicalLine
+
+-- M1.1: at every level, embedded graphs precede the level's first block, and their ids are 32-bit (the native
+-- reader's rules). The stack holds, per open level, whether a `block` line has been seen at it.
+def providersFirst : List String → List Bool → Bool
+  | [], _ => true
+  | l :: ls, st => match l.splitOn " " with
+    | ["provider", n] | ["provider", n, "direct"] =>
+      (match st with | seen :: _ => !seen | [] => true) && (n.toNat?.any (· < 2 ^ 32)) &&
+        providersFirst ls (false :: st)
+    | ["end_provider"] => providersFirst ls st.tail
+    | "block" :: _ => providersFirst ls (match st with | _ :: r => true :: r | [] => [])
+    | _ => providersFirst ls st
+
+-- M1.1: every command of the CLI reads a crust-ir program through the canonical input language (the native
+-- reader checks every input the same way): a text outside it reads as empty, which no decoder accepts.
+def readGraph (path : System.FilePath) : IO String := do
+  let s ← IO.FS.readFile path
+  return if inputContract s then s else ""
+
+-- M1: the limits (the canonical input language and embedded graphs first, M1.1; 16 embedded graph occurrences;
+-- depth 3 below the caller), then depth-3 decoding.
 def decodeCallerNested (source : String) : Option Program := do
-  guard (source.utf8ByteSize ≤ 4 * 1024 * 1024 && embeddedCount source ≤ 16)
+  guard (inputContract source && embeddedCount source ≤ 16 && providersFirst (source.splitOn "\n") [false])
   decodeCallerAt 3 source
 
--- M1: whether a caller text uses M1's forms (a direct-call target, or an embedded graph with its own embedded
--- graphs). The CLI decodes such texts with decodeCallerNested; every other text with the unchanged decodeCaller.
-def m1Markers (source : String) : Bool :=
-  match splitEmbedded (source.splitOn "\n") 0 none [] [] [] with
-  | some (_, ps) => ps.any fun (_, direct, ls) => direct || ls.any fun l => match l.splitOn " " with
-      | ["provider", _] | ["provider", _, "direct"] => true
-      | _ => false
-  | none => false
-
--- The size limit (4 MiB, decodeCallerNested's) comes first: m1Markers scans the whole text. A text over the limit
--- is refused whatever its form (the native reader refuses any input over 1 MiB).
-def decodeCallerCLI (source : String) : Option Program :=
-  if source.utf8ByteSize > 4 * 1024 * 1024 then none
-  else if m1Markers source then decodeCallerNested source else decodeCaller source
+-- M1.1: the CLI's one decoder for callers. There is no selection and no fallback: a flat caller decodes exactly as
+-- the legacy decodeCaller (decodeCallerNested_flat), anything else only as decodeCallerNested.
+def decodeCallerCLI (source : String) : Option Program := decodeCallerNested source
 
 theorem safeInvocation_sound {p fuel q} (ok : safeInvocation p fuel q = true) :
     CheckedPath p [] (fun _ => True) (fun f r => cleanReturn f r = true) q :=
@@ -14810,7 +14829,7 @@ end CRust.ResourceCFG
 
 open CRust.ResourceCFG in
 private def replayFile (program witness : String) : IO UInt32 := do
-  let some p := parseProgram (← IO.FS.readFile program) | IO.println "unsupported"; return 2
+  let some p := parseProgram (← CRust.ResourceCFG.readGraph program) | IO.println "unsupported"; return 2
   let accepted := replayText p (← IO.FS.readFile witness)
   IO.println (if accepted then "accepted" else "rejected")
   return if accepted then 0 else 1
@@ -14861,7 +14880,7 @@ private def batch : List String → IO UInt32
 open CRust.ResourceCFG in
 private def decisions (programs : List String) : IO UInt32 := do
   for program in programs do
-    match parseProgram (← IO.FS.readFile program) with
+    match parseProgram (← CRust.ResourceCFG.readGraph program) with
     | none => IO.println "unsupported"
     | some p => IO.println (if (propose p).any (check p) then "accepted" else "rejected")
   return 0
@@ -16833,6 +16852,43 @@ theorem decodeFunctionGraphForEntry_parse {source : String} {b : Bool} {P : Prog
     | (split at h)))
   all_goals (first | rfl | (simp only [pure, Option.some.injEq] at h; exact h) | (cases h) | (simp at h))
 
+theorem guard_some_iff {c : Prop} [Decidable c] {u : Unit} : (guard c : Option Unit) = some u ↔ c := by
+  by_cases hc : c <;> simp [guard, hc]
+
+-- M1.1: a decoded flat graph carries no embedded targets: it is the admitted record (`guard (p = admittedProgram)`),
+-- whose target fields are the defaults.
+set_option maxHeartbeats 4000000 in
+theorem decodeFunctionGraphForEntry_targets {source : String} {b : Bool} {P : Program}
+    (h : decodeFunctionGraphForEntry source b = some P) : P.dispatchTargets = [] ∧ P.directTargets = [] := by
+  unfold decodeFunctionGraphForEntry at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨p, _, h⟩ := h
+  revert h
+  generalize List.lookup 0 p.localEntries = incoming
+  intro h
+  repeat' (first
+    | (obtain ⟨_, _, h⟩ := h)
+    | (simp only [Option.bind_eq_some] at h)
+    | (simp only [pure, Option.some_bind] at h)
+    | (simp only [bind, Option.bind_eq_some] at h)
+    | (split at h))
+  all_goals (first
+    | (have e1 : p = P := by
+         first
+         | rfl
+         | (simp only [pure, Option.some.injEq] at *; assumption)
+         | (exact bind_const_some _ _ _ ‹_›)
+         | (simp only [bind] at *; exact bind_const_some _ _ _ ‹_›)
+       simp only [guard_some_iff] at *
+       subst_vars
+       exact ⟨rfl, rfl⟩)
+    | (simp only [guard_some_iff] at *; rw [‹P = _›]; exact ⟨rfl, rfl⟩)
+    | contradiction)
+
+theorem decodeFunctionGraph_targets {source : String} {P : Program} (h : decodeFunctionGraph source = some P) :
+    P.dispatchTargets = [] ∧ P.directTargets = [] :=
+  decodeFunctionGraphForEntry_targets h
+
 theorem decodeFunctionGraph_wf {source : String} {P : Program} (h : decodeFunctionGraph source = some P) :
     entryComposes P = true ∧ exportComposes P = true :=
   parseProgramCore_wf (decodeFunctionGraphForEntry_parse h)
@@ -18307,6 +18363,196 @@ theorem dispatch_closed_nested_sound
 
 
 
+
+/-! M1.1: flat-decoder preservation. On a flat caller text (the legacy form: `provider N` blocks without nested
+blocks, `end_provider` exactly, no direct targets; the decidable `flatForm`), the nested decoder is the legacy
+decoder: `decodeCallerNested_flat`. `flatForm` also checks, per embedded text, that splitting it at line feeds and
+joining it again gives it back (`flatChild`): core Lean has no `String.splitOn`/`intercalate` round-trip lemma, so
+the round trip is checked, not assumed. -/
+
+def headerLine (l : String) : Bool := match l.splitOn " " with
+  | ["provider", _] | ["provider", _, "direct"] | ["end_provider"] => true
+  | _ => false
+
+def flatLines : List String → Bool → Bool
+  | [], inBlock => !inBlock
+  | l :: ls, false => match l.splitOn " " with
+    | ["provider", _] => flatLines ls true
+    | ["provider", _, "direct"] => false
+    | ["end_provider"] => false
+    | _ => flatLines ls false
+  | l :: ls, true =>
+    if l == "end_provider" then (l.splitOn " " == ["end_provider"]) && flatLines ls false
+    else !headerLine l && flatLines ls true
+
+def tagFlat (x : Nat × List String) : Nat × Bool × List String := (x.1, false, x.2)
+
+theorem split_agree : ∀ (ls : List String) (st : Option Nat) (cur rest : List String)
+    (ps : List (Nat × List String)), flatLines ls st.isSome = true →
+    splitEmbedded ls (if st.isSome then 1 else 0) (st.map (·, false)) cur rest (ps.map tagFlat) =
+      (decodeCaller.go ls st cur rest ps).map (fun r => (r.1, r.2.map tagFlat))
+  | [], none, _, _, _, _ => by simp [splitEmbedded, decodeCaller.go]
+  | [], some _, _, _, _, h => by simp [flatLines] at h
+  | l :: ls, none, cur, rest, ps, h => by
+    have ih := fun st cur rest ps (hf : flatLines ls (Option.isSome st) = true) => split_agree ls st cur rest ps hf
+    simp only [Option.isSome_none, flatLines] at h
+    show splitEmbedded (l :: ls) 0 none cur rest (ps.map tagFlat) =
+      (decodeCaller.go (l :: ls) none cur rest ps).map (fun r => (r.1, r.2.map tagFlat))
+    split at h
+    · rename_i n hw
+      have e1 : decodeCaller.go (l :: ls) none cur rest ps =
+          n.toNat?.bind fun k => decodeCaller.go ls (some k) [] rest ps := by
+        simp only [decodeCaller.go, hw]; rfl
+      have e2 : splitEmbedded (l :: ls) 0 none cur rest (ps.map tagFlat) =
+          n.toNat?.bind fun k => splitEmbedded ls 1 (some (k, false)) [] rest (ps.map tagFlat) := by
+        simp only [splitEmbedded, hw]; rfl
+      rw [e1, e2]
+      cases n.toNat? with
+      | none => rfl
+      | some k => simpa using ih (some k) [] rest ps h
+    · simp at h
+    · simp at h
+    · rename_i hw1 hw2 hw3
+      have e1 : decodeCaller.go (l :: ls) none cur rest ps = decodeCaller.go ls none [] (rest ++ [l]) ps := by
+        simp only [decodeCaller.go]
+        try (split <;> simp_all)
+      have e2 : splitEmbedded (l :: ls) 0 none cur rest (ps.map tagFlat) =
+          splitEmbedded ls 0 none [] (rest ++ [l]) (ps.map tagFlat) := by
+        simp only [splitEmbedded]
+        try (split <;> simp_all)
+      rw [e1, e2]
+      simpa using ih none [] (rest ++ [l]) ps h
+  | l :: ls, some id, cur, rest, ps, h => by
+    have ih := fun st cur rest ps (hf : flatLines ls (Option.isSome st) = true) => split_agree ls st cur rest ps hf
+    simp only [Option.isSome_some, flatLines] at h
+    show splitEmbedded (l :: ls) 1 (some (id, false)) cur rest (ps.map tagFlat) =
+      (decodeCaller.go (l :: ls) (some id) cur rest ps).map (fun r => (r.1, r.2.map tagFlat))
+    split at h
+    · rename_i he
+      simp only [Bool.and_eq_true, beq_iff_eq] at h
+      obtain ⟨hw, hf⟩ := h
+      have e1 : decodeCaller.go (l :: ls) (some id) cur rest ps = decodeCaller.go ls none [] rest (ps ++ [(id, cur)]) := by
+        simp [decodeCaller.go, he]
+      have e2 : splitEmbedded (l :: ls) 1 (some (id, false)) cur rest (ps.map tagFlat) =
+          splitEmbedded ls 0 none [] rest ((ps ++ [(id, cur)]).map tagFlat) := by
+        simp only [splitEmbedded, hw]
+        simp [tagFlat]
+      rw [e1, e2]
+      simpa using ih none [] rest (ps ++ [(id, cur)]) hf
+    · rename_i he
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+      obtain ⟨hh, hf⟩ := h
+      have e1 : decodeCaller.go (l :: ls) (some id) cur rest ps = decodeCaller.go ls (some id) (cur ++ [l]) rest ps := by
+        simp [decodeCaller.go, he]
+      have e2 : splitEmbedded (l :: ls) 1 (some (id, false)) cur rest (ps.map tagFlat) =
+          splitEmbedded ls 1 (some (id, false)) (cur ++ [l]) rest (ps.map tagFlat) := by
+        simp only [headerLine] at hh
+        simp only [splitEmbedded]
+        try (split <;> first | (simp_all; done) | (rename_i hx; exact absurd ‹(id, false) = _›.symm (hx id).1))
+      rw [e1, e2]
+      simpa using ih (some id) (cur ++ [l]) rest ps hf
+
+
+def noHeaderLines (ls : List String) : Bool := ls.all (!headerLine ·)
+
+theorem split_noHeaders : ∀ (ls rest : List String) (ps : List (Nat × Bool × List String)),
+    noHeaderLines ls = true → splitEmbedded ls 0 none [] rest ps = some (rest ++ ls, ps)
+  | [], _, _, _ => by simp [splitEmbedded]
+  | l :: ls, rest, ps, h => by
+    simp only [noHeaderLines, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at h
+    obtain ⟨hl, hr⟩ := h
+    have e : splitEmbedded (l :: ls) 0 none [] rest ps = splitEmbedded ls 0 none [] (rest ++ [l]) ps := by
+      simp only [headerLine] at hl
+      simp only [splitEmbedded]
+      try (split <;> first | (simp_all; done) | skip)
+    rw [e, split_noHeaders ls (rest ++ [l]) ps hr]
+    simp
+
+def flatChild (t : String) : Bool :=
+  noHeaderLines (t.splitOn "\n") && "\n".intercalate (t.splitOn "\n") == t
+
+theorem decodeCallerAt_flatChild
+    {d : Nat} {t : String} (h : flatChild t = true) : decodeCallerAt (d + 1) t = decodeFunctionGraph t := by
+  simp only [flatChild, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨hn, hr⟩ := h
+  unfold decodeCallerAt
+  rw [split_noHeaders _ [] [] hn]
+  simp only [List.nil_append, hr, bind, Option.bind]
+  cases hp : decodeFunctionGraph t with
+  | none => rfl
+  | some p =>
+    obtain ⟨h1, h2⟩ := decodeFunctionGraph_targets hp
+    simp only [List.mapM, List.mapM.loop, List.reverse_nil, List.map_nil, List.eraseDups, List.length_nil,
+      if_true, guard, pure, failure]
+    cases p
+    simp_all [List.eraseDups.loop]
+
+def flatForm (source : String) : Bool :=
+  flatLines (source.splitOn "\n") false && providersFirst (source.splitOn "\n") [false] &&
+    match decodeCaller.go (source.splitOn "\n") none [] [] [] with
+    | some (_, ps) => ps.all fun x => flatChild ("\n".intercalate x.2)
+    | none => true
+
+theorem mapM_flat
+    {d : Nat} : ∀ (ps : List (Nat × List String)), ps.all (fun x => flatChild ("\n".intercalate x.2)) = true →
+    (ps.map tagFlat).mapM (fun (x : Nat × Bool × List String) => do
+        let P ← decodeCallerAt (d + 1) ("\n".intercalate x.2.2)
+        guard !P.entryRootNullable
+        return (x.1, ← summaryOf P)) =
+      ps.mapM (fun (x : Nat × List String) => do
+        let P ← decodeFunctionGraph ("\n".intercalate x.2)
+        guard !P.entryRootNullable
+        return (x.1, ← summaryOf P))
+  | [], _ => rfl
+  | x :: ps, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    simp only [List.map_cons, List.mapM_cons, tagFlat, decodeCallerAt_flatChild h.1]
+    rw [mapM_flat ps h.2]
+
+theorem filter_tagFlat : ∀ (ps : List (Nat × List String)),
+    (ps.map tagFlat).filter (fun x => x.snd.fst) = []
+  | [] => rfl
+  | _ :: ps => filter_tagFlat ps
+
+theorem decodeCallerNested_flat
+    {source : String} (flat : flatForm source = true) (contract : inputContract source = true)
+    (count : embeddedCount source ≤ 16) : decodeCallerNested source = decodeCaller source := by
+  simp only [flatForm, Bool.and_eq_true] at flat
+  obtain ⟨⟨hl, hfirst⟩, hc⟩ := flat
+  have agree := split_agree (source.splitOn "\n") none [] [] [] hl
+  simp only [Option.isSome_none, Option.map_none, List.map_nil] at agree
+  have hguard : (inputContract source && decide (embeddedCount source ≤ 16) &&
+      providersFirst (source.splitOn "\n") [false]) = true := by
+    rw [contract, decide_eq_true count, hfirst]; rfl
+  unfold decodeCallerNested decodeCaller decodeCallerAt
+  simp only [hguard, guard, if_true, pure, Option.some_bind, Bind.bind]
+  rw [show splitEmbedded (source.splitOn "\n") 0 none [] [] [] = _ from agree]
+  cases hg : decodeCaller.go (source.splitOn "\n") none [] [] [] with
+  | none => rfl
+  | some r =>
+    obtain ⟨callerLines, ps⟩ := r
+    rw [hg] at hc
+    simp only at hc
+    simp only [Option.map_some', Option.some_bind]
+    cases hp : decodeFunctionGraph ("\n".intercalate callerLines) with
+    | none => simp
+    | some p =>
+      simp only [Option.some_bind]
+      have e := mapM_flat (d := 1) ps hc
+      simp only [Bind.bind, pure, guard] at e
+      rw [e]
+      obtain ⟨_, h2⟩ := decodeFunctionGraph_targets hp
+      congr 1
+      funext targets
+      congr 1
+      funext u
+      have hf : List.map (fun x => x.fst) (List.filter (fun x => x.snd.fst) (List.map tagFlat ps)) = [] := by
+        rw [filter_tagFlat]; rfl
+      rw [hf]
+      cases p
+      subst h2
+      rfl
+
 end ModularSoundness
 
 /-! E2: member-disjoint writes. A declared write of a path object's integer member emits no operation in the
@@ -18369,7 +18615,7 @@ open CRust.ResourceCFG in
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["invocation",path] => do
-    let some p := decodeCallerCLI (← IO.FS.readFile path) | IO.println "unsupported"; return 2
+    let some p := decodeCallerCLI (← CRust.ResourceCFG.readGraph path) | IO.println "unsupported"; return 2
     if p.sharedFormal.isSome then
       IO.println "entry premises required"
       return 2
@@ -18432,7 +18678,8 @@ def main (args : List String) : IO UInt32 := do
     -- M1: a provider with embedded dependencies of its own (a direct callee that dispatches or calls) is decoded
     -- as a caller (decodeCallerCLI); every other text as before.
     let text ← IO.FS.readFile path
-    let decoded := if (text.splitOn "\n").any (·.startsWith "provider ") then decodeCallerCLI text
+    let decoded := if !inputContract text then none
+      else if (text.splitOn "\n").any (·.startsWith "provider ") then decodeCallerCLI text
       else decodeFunctionGraph text
     let some P := decoded | IO.println "{\"summary\":\"unsupported\"}"; return 2
     match summaryOf P with
@@ -18447,7 +18694,7 @@ def main (args : List String) : IO UInt32 := do
       IO.println "{\"summary\":\"accepted\"}"
       return 0
   | ["borrow-exits",path] => do
-    let some p := decodeCallerCLI (← IO.FS.readFile path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some p := decodeCallerCLI (← CRust.ResourceCFG.readGraph path) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
     if p.receiver.isNone then
       IO.println "{\"verdict\":\"unsupported\"}"
       return 2
@@ -18455,8 +18702,8 @@ def main (args : List String) : IO UInt32 := do
     for line in lines do IO.println line
     return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
   | ["compose-exits",producerFile,consumerFile] => do
-    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
     if !(f.pointerResult && consumerProfile c && exitMatchesEntry f c) then
       IO.println "{\"verdict\":\"unsupported\"}"
       return 2
@@ -18464,8 +18711,8 @@ def main (args : List String) : IO UInt32 := do
     for line in lines do IO.println line
     return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
   | ["compose-run",producerFile,consumerFile] => do
-    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "unsupported"; return 2
-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2
+    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph producerFile) | IO.println "unsupported"; return 2
+    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "unsupported"; return 2
     if !(f.pointerResult && consumerProfile c && exitMatchesEntry f c) then
       IO.println "unsupported"
       return 2
@@ -18478,8 +18725,8 @@ def main (args : List String) : IO UInt32 := do
   | ["closure-exits",producerFile,consumerFile] => do
     -- L1 contract closure: a factory's or a borrowed provider's returns against a provider's entry
     -- premises (native crust-ir --closure).
-    let some f := decodeFunctionGraph (← IO.FS.readFile producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph producerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
+    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "{\"verdict\":\"unsupported\"}"; return 2
     let factory := f.pointerResult && exitMatchesEntry f c
     let borrowed := !f.pointerResult && f.receiver.isSome && entryMatchesEntry f c
     if c.entryRecord.isNone || !(factory || borrowed) then
@@ -18489,8 +18736,8 @@ def main (args : List String) : IO UInt32 := do
     for line in lines do IO.println line
     return if lines.getLast? == some "{\"verdict\":\"accepted\"}" then 0 else 1
   | ["compose",factoryFile,consumerFile] => do
-    let some f := decodeFunctionGraph (← IO.FS.readFile factoryFile) | IO.println "unsupported"; return 2
-    let some c := decodeFunctionGraph (← IO.FS.readFile consumerFile) | IO.println "unsupported"; return 2
+    let some f := decodeFunctionGraph (← CRust.ResourceCFG.readGraph factoryFile) | IO.println "unsupported"; return 2
+    let some c := decodeFunctionGraph (← CRust.ResourceCFG.readGraph consumerFile) | IO.println "unsupported"; return 2
     if f.pointerResult && c.voidResult && exitMatchesEntry f c then
       IO.println "compatible"
       return 0
@@ -18503,8 +18750,8 @@ def main (args : List String) : IO UInt32 := do
         let some v := z.toInt? | throw (IO.userError "invalid return postcondition")
         pure (some v)
       | _ => throw (IO.userError "invalid linked invocation arguments")
-    let some provider := decodeFunctionGraph (← IO.FS.readFile providerFile) | IO.println "unsupported"; return 2
-    let some p := decodeFunctionGraph (← IO.FS.readFile imageFile) | IO.println "unsupported"; return 2
+    let some provider := decodeFunctionGraph (← CRust.ResourceCFG.readGraph providerFile) | IO.println "unsupported"; return 2
+    let some p := decodeFunctionGraph (← CRust.ResourceCFG.readGraph imageFile) | IO.println "unsupported"; return 2
     let some entry := entryId.toNat? | return 2
     let some record := recordId.toNat? | return 2
     let some member := memberId.toNat? | return 2
@@ -18516,7 +18763,7 @@ def main (args : List String) : IO UInt32 := do
     IO.println "rejected"
     return 1
   | ["decode-function",path] => do
-    if (decodeFunctionGraph (← IO.FS.readFile path)).isSome then
+    if (decodeFunctionGraph (← CRust.ResourceCFG.readGraph path)).isSome then
       IO.println "decoded"
       return 0
     IO.println "unsupported"
@@ -18529,7 +18776,7 @@ def main (args : List String) : IO UInt32 := do
     return if verdicts.all id then 0 else 1
   | ["admit-report",program,witness] | ["admit-extents",program,witness] | ["admit-complete",program,witness] => do
     let complete := args.head? == some "admit-complete"
-    let some p := parseProgram (← IO.FS.readFile program) |
+    let some p := parseProgram (← CRust.ResourceCFG.readGraph program) |
       if complete then IO.println "unsupported"
       return 2
     let some lines := rows (← IO.FS.readFile witness) |
@@ -18568,7 +18815,7 @@ def main (args : List String) : IO UInt32 := do
   | "batch" :: rest => batch rest
   | "decisions" :: rest => decisions rest
   | ["propose",program] =>
-    let some p := parseProgram (← IO.FS.readFile program) | return 2
+    let some p := parseProgram (← CRust.ResourceCFG.readGraph program) | return 2
     let some fs := propose p | return 1
     IO.println (printFacts p fs)
     return 0

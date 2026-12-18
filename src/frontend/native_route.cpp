@@ -68,6 +68,56 @@ struct Refusal {
   std::string message, failure;
 };
 
+// M1: the direct callee's premises, each discharged (a fixed reason) or propagated (instantiated, with provenance)
+// into the caller's premises; any other premise refuses the call. The one classification the route applies, also
+// run alone by `crust classify-premises` (qualification).
+std::optional<Refusal> classifyCalleePremises(const std::vector<std::string> &rows, const std::set<std::string> &callerRows,
+                                              const std::string &function, int64_t id, int64_t level,
+                                              llvm::json::Array &premiseRecord, std::vector<std::string> &inherited) {
+  const std::string marker = "=crust.entry.";
+  for (const auto &row : rows) {
+    const auto at = row.find(marker);
+    std::string disposition = "discharged", reason;
+    if (at == std::string::npos) {
+      if (callerRows.count(row)) reason = "subsumed: identical caller premise";
+      else if (row.find("=crust.provider.byte_source.") != std::string::npos ||
+               row.find("=crust.provider.size:") != std::string::npos) {
+        // a callee input premise (its formal's region or size), for the call's argument: propagated
+        disposition = "propagated";
+        reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
+                 ") at access-path level " + std::to_string(level) + "; a callee input premise, for the call's argument]";
+      } else
+        return Refusal{"an unaccounted-for premise of direct callee " + function + ": " + row.substr(0, 120), ""};
+    } else {
+      const std::string rest = row.substr(at + marker.size());
+      const std::string key = rest.substr(0, rest.find(' '));
+      const char cls = key.empty() ? '?' : key[0];
+      const std::string num = key.size() > 1 ? key.substr(1) : std::string();
+      const bool numeric = !num.empty() && num.size() < 9 && std::all_of(num.begin(), num.end(), ::isdigit);
+      if (cls == 'E' && numeric && std::stoi(num) >= 1 && std::stoi(num) <= 12) {
+        const int e = std::stoi(num);
+        reason = e == 11 || e == 12 ? "admission: interfaceClosure"
+               : e == 8 || e == 9 ? "admission: closureAt"
+                                  : "admission: entryMatchesEntry, closureAt, permissionOk";
+      } else if (cls == 'P' && numeric) reason = "composition: P" + std::to_string(std::stoi(num) + level);
+      else if (key == "I1") reason = "identity: caller I1";
+      else if (key == "N1") reason = "subsumed: caller N1";
+      else if (key == "T1") reason = "subsumed: caller T1";
+      else if ((cls == 'W' || cls == 'C') && numeric) {
+        disposition = "propagated";
+        const std::string instantiated = std::string(1, cls) + std::to_string(std::stoi(num) + level);
+        reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
+                 ") at access-path level " + std::to_string(level) + "; instantiated key " + instantiated + "]";
+      } else
+        return Refusal{"an unaccounted-for premise of direct callee " + function + ": " + key, ""};
+    }
+    if (disposition == "propagated") inherited.push_back(reason);
+    premiseRecord.push_back(llvm::json::Object{{"premise", row}, {"disposition", disposition},
+                                               {"reason", disposition == "propagated" ? std::string("propagated") : reason}});
+  }
+  return std::nullopt;
+}
+
 std::string hex(llvm::ArrayRef<uint8_t> digest) { return llvm::toHex(digest, true); }
 std::string sha(llvm::StringRef bytes) { return hex(llvm::SHA256::hash(llvm::arrayRefFromStringRef(bytes))); }
 
@@ -1926,10 +1976,20 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                               q->getString("linkage") ? q->getString("linkage")->str() : std::string());
       return deps;
     };
+    // M1.1: the run's verification configuration, one for every node: every dependency is verified with exactly
+    // these options (the child invocations below), and binding check 5 compares each receipt's effective
+    // configuration with the caller's. A definition's lowered semantics under it is pinned by its verified graph.
+    std::string configuration = "target=" + o.target.value_or("") + "\n";
+    for (const auto &i : o.includes) configuration += "I=" + i + "\n";
+    for (const auto &d : o.defines) configuration += "D=" + d + "\n";
+    for (const auto &x : o.systems) configuration += "system=" + x + "\n";
+    for (const auto &c : o.cflags) configuration += "cflag=" + c + "\n";
+    const std::string configurationDigest = sha(configuration);
     auto identityOf = [&](const std::string &unit, const std::string &fn, const std::string &linkage) {
       const auto bytes = readFile(unit, 64u * 1024u * 1024u);
-      // the unit by content (a copy at another path is the same unit), the function, its linkage
-      return (bytes ? sha(*bytes) : std::string("unreadable:") + unit) + "|" + fn + "|" + linkage;
+      // the unit by content (a copy at another path is the same unit), the configuration, the function, linkage
+      return (bytes ? sha(*bytes) : std::string("unreadable:") + unit) + "|" + configurationDigest + "|" + fn + "|" +
+             linkage;
     };
     std::map<int64_t, std::string> idFunction;
     size_t occurrences = 0;
@@ -2199,49 +2259,12 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
         std::set<std::string> callerRows;
         for (const auto &t : l.trust) if (auto s_ = t.getAsString()) callerRows.insert(s_->str());
         callerRows.insert("no external interference with tracked allocations");
-        const std::string marker = "=crust.entry.";
+        std::vector<std::string> calleeRows;
         if (const auto *rows = r->getArray("trusted_premises"))
-          for (const auto &rowValue : *rows) {
-            const std::string row = rowValue.getAsString() ? rowValue.getAsString()->str() : std::string();
-            const auto at = row.find(marker);
-            std::string disposition = "discharged", reason;
-            if (at == std::string::npos) {
-              if (callerRows.count(row)) reason = "subsumed: identical caller premise";
-              else if (row.find("=crust.provider.byte_source.") != std::string::npos ||
-                       row.find("=crust.provider.size:") != std::string::npos) {
-                // a callee input premise (its formal's region or size), for the call's argument: propagated
-                disposition = "propagated";
-                reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
-                         ") at access-path level " + std::to_string(level) + "; a callee input premise, for the call's argument]";
-              } else
-                return unsupported({"an unaccounted-for premise of direct callee " + function + ": " + row.substr(0, 120), ""});
-            } else {
-              const std::string rest = row.substr(at + marker.size());
-              const std::string key = rest.substr(0, rest.find(' '));
-              const char cls = key.empty() ? '?' : key[0];
-              const std::string num = key.size() > 1 ? key.substr(1) : std::string();
-              const bool numeric = !num.empty() && std::all_of(num.begin(), num.end(), ::isdigit);
-              if (cls == 'E' && numeric) {
-                const int e = std::stoi(num);
-                reason = e == 11 || e == 12 ? "admission: interfaceClosure"
-                       : e == 8 || e == 9 ? "admission: closureAt"
-                                          : "admission: entryMatchesEntry, closureAt, permissionOk";
-              } else if (cls == 'P' && numeric) reason = "composition: P" + std::to_string(std::stoi(num) + level);
-              else if (key == "I1") reason = "identity: caller I1";
-              else if (key == "N1") reason = "subsumed: caller N1";
-              else if (key == "T1") reason = "subsumed: caller T1";
-              else if ((cls == 'W' || cls == 'C') && numeric) {
-                disposition = "propagated";
-                const std::string instantiated = std::string(1, cls) + std::to_string(std::stoi(num) + level);
-                reason = row + " [inherited via the direct call of " + function + " (target " + std::to_string(id) +
-                         ") at access-path level " + std::to_string(level) + "; instantiated key " + instantiated + "]";
-              } else
-                return unsupported({"an unaccounted-for premise of direct callee " + function + ": " + key, ""});
-            }
-            if (disposition == "propagated") inheritedPremises.push_back(reason);
-            premiseRecord.push_back(llvm::json::Object{{"premise", row}, {"disposition", disposition},
-                                                       {"reason", disposition == "propagated" ? std::string("propagated") : reason}});
-          }
+          for (const auto &rowValue : *rows) calleeRows.push_back(rowValue.getAsString() ? rowValue.getAsString()->str() : "");
+        if (auto refused = classifyCalleePremises(calleeRows, callerRows, function, id, level, premiseRecord,
+                                                  inheritedPremises))
+          return unsupported(*refused);
       }
       embedded += "provider " + std::to_string(id) + (direct ? " direct" : "") + "\n" + providerKernel + (providerKernel.empty() || providerKernel.back() == '\n' ? "" : "\n") +
                   "end_provider\n";
@@ -2404,4 +2427,35 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       {"not_established", llvm::json::Array{"verified direct C call sequence", "verified indirect dispatch",
                                             "complete production lifecycle"}}};
   return finish("native_verified", 0);
+}
+
+// `crust classify-premises FILE`: classifyCalleePremises alone, on {"premises", "caller_premises", "function",
+// "id", "level"}; prints {"records", "inherited"} or {"refused"}. A qualification instrument: it verifies nothing.
+int crust::frontend::classifyPremisesCommand(int argc, char **argv) {
+  if (argc != 3) { llvm::errs() << "usage: crust classify-premises FILE\n"; return 2; }
+  auto bytes = readFile(argv[2], 16u * 1024u * 1024u);
+  if (!bytes) return 2;
+  auto parsed = llvm::json::parse(*bytes);
+  if (!parsed) { llvm::consumeError(parsed.takeError()); return 2; }
+  const auto *o = parsed->getAsObject();
+  if (!o || !o->getArray("premises") || !o->getArray("caller_premises") || !o->getString("function") ||
+      !o->getInteger("id") || !o->getInteger("level")) return 2;
+  std::vector<std::string> rows;
+  for (const auto &v : *o->getArray("premises")) rows.push_back(v.getAsString() ? v.getAsString()->str() : "");
+  std::set<std::string> callerRows;
+  for (const auto &v : *o->getArray("caller_premises")) if (v.getAsString()) callerRows.insert(v.getAsString()->str());
+  llvm::json::Array records;
+  std::vector<std::string> inherited;
+  const auto refused = classifyCalleePremises(rows, callerRows, o->getString("function")->str(), *o->getInteger("id"),
+                                              *o->getInteger("level"), records, inherited);
+  llvm::json::Object out;
+  if (refused) out["refused"] = refused->message;
+  else {
+    out["records"] = std::move(records);
+    llvm::json::Array inh;
+    for (const auto &i : inherited) inh.push_back(i);
+    out["inherited"] = std::move(inh);
+  }
+  llvm::outs() << llvm::json::Value(std::move(out)) << "\n";
+  return refused ? 1 : 0;
 }

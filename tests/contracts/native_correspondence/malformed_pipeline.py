@@ -14,11 +14,11 @@ evidence reads a graph through a decoder before any verdict:
     instrument that issues no verification status.
 
 For each stored graph this control requires: the native reader rejects it as malformed; and `crust
-correspond` reports no verification status. The two decoders differ in one respect, blank lines: the
-native reader rejects any blank line, the Lean decoder skips blank lines. So for a graph whose only
-malformation is blank lines, the Lean verdict must equal its verdict on the graph with blank lines
-removed, which the native reader must accept (the same program, which both engines then judge); for
-every other malformation the Lean decoder must not accept it. It also records the standalone checker's own verdict, which stays outside any
+correspond` reports no verification status. Since M1.1 both decoders read one canonical input language
+(`reader.cpp` `canonicalInput`, Lean `inputContract`): blank lines are outside it for both, so the Lean
+decoder must not accept any of these graphs. Before M1.1 the decoders differed on blank lines (the native
+reader rejected them, the Lean decoder skipped them), and a graph whose only malformation was blank lines
+was judged by Lean as its blank-free form; the blank-free form is still recorded. It also records the standalone checker's own verdict, which stays outside any
 route (standalone hardening is a separately tracked defense-in-depth item).
 """
 import argparse
@@ -50,7 +50,8 @@ with tempfile.TemporaryDirectory() as work:
     for n, case in enumerate(cases):
         graph = case["graph"]
         reader = subprocess.run([opts.kernel], input=graph, capture_output=True, text=True, timeout=60)
-        malformed = reader.returncode != 0 and "malformed or oversized textual IR" in reader.stderr
+        malformed = reader.returncode != 0 and ("malformed or oversized textual IR" in reader.stderr or
+                                                "canonical input language" in reader.stderr)
         path = folder / f"g{n}.ir"
         path.write_text(graph)
         lean = subprocess.run([opts.lean, "--run", folder / "Run.lean", "invocation", path], cwd=folder, env=env,
@@ -86,14 +87,8 @@ with tempfile.TemporaryDirectory() as work:
         normalized = "\n".join(line for line in graph.split("\n") if line.strip()) + "\n"
         blank_only = subprocess.run([opts.kernel], input=normalized, capture_output=True, text=True,
                                     timeout=60).stderr.find("malformed or oversized textual IR") < 0
-        if blank_only:
-            npath = folder / f"n{n}.ir"
-            npath.write_text(normalized)
-            same = subprocess.run([opts.lean, "--run", folder / "Run.lean", "invocation", npath], cwd=folder, env=env,
-                                  capture_output=True, text=True, timeout=600).stdout.strip()
-            lean_ok = lean == same
-        else:
-            lean_ok = lean != "accepted"
+        # One input language (M1.1): no malformation, blank lines included, is accepted by Lean.
+        lean_ok = lean != "accepted"
         ok = malformed and lean_ok and no_status
         print(f"{'ok  ' if ok else 'FAIL'} {case['case']}: reader {'malformed' if malformed else reader.returncode}, "
               f"{'(blank lines only) ' if blank_only else ''}Lean {lean or '(no verdict)'}, correspond {out.get('correspondence', out.get('status', '?'))}")
@@ -103,5 +98,5 @@ with tempfile.TemporaryDirectory() as work:
     if failures:
         raise SystemExit(f"{len(failures)} malformed graphs reached a route without decoder rejection")
     print("all 23 malformed graphs are rejected by the native reader, which every evidence route requires; the Lean "
-          "decoder rejects every one except blank-line-only variants, which it judges exactly as the normalized "
-          "graph; the correspondence instrument issues no status")
+          "decoder rejects every one (one canonical input language, blank lines included); the correspondence "
+          "instrument issues no status")

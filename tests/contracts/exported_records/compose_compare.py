@@ -35,7 +35,7 @@ open CRust.ResourceCFG
   for line in pairs do
     match line.splitOn "\t" with
     | [id, a, b] =>
-      let lines := match decodeFunctionGraph (← IO.FS.readFile a), decodeFunctionGraph (← IO.FS.readFile b) with
+      let lines := match decodeFunctionGraph (← readGraph a), decodeFunctionGraph (← readGraph b) with
         | some f, some c =>
           if f.pointerResult && consumerProfile c && exitMatchesEntry f c then composeExitsReport f c
           else ["{\"verdict\":\"unsupported\"}"]

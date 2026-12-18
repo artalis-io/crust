@@ -148,8 +148,8 @@ def config():
     return out + ["--system", opts.system]
 
 
-def native(function, source, rows, providers=()):
-    run = subprocess.run([opts.crust, "verify", "--function", function, "--contracts", str(write(rows)), *config(),
+def native(function, source, rows, providers=(), extra=()):
+    run = subprocess.run([opts.crust, "verify", "--function", function, "--contracts", str(write(rows)), *config(), *extra,
                           *sum((["--provider", p] for p in providers), []), str(source)],
                          capture_output=True, text=True, timeout=7200)
     try:
@@ -158,9 +158,9 @@ def native(function, source, rows, providers=()):
         return {"status": "error", "reason": run.stderr[-400:]}
 
 
-def reference(function, source, rows, providers=()):
+def reference(function, source, rows, providers=(), extra=()):
     run = subprocess.run([opts.driver, "--source", str(source), "--admit-function", function, "--contracts",
-                          str(write(rows)), "--lean", opts.lean, *config(),
+                          str(write(rows)), "--lean", opts.lean, *config(), *extra,
                           *sum((["--provider", p] for p in providers), [])],
                          capture_output=True, text=True, timeout=14400)
     try:
@@ -170,7 +170,7 @@ def reference(function, source, rows, providers=()):
 
 
 failures = []
-records = {"genuineness": [], "controls": [], "correspondence": [], "kernel_text": []}
+records = {"genuineness": [], "controls": [], "identity": [], "premises": [], "correspondence": [], "kernel_text": []}
 
 
 def check_(group, label, ok, detail=""):
@@ -476,6 +476,164 @@ for (label, _, _, _, expected, reason), n, r in results:
     records["controls"][-1].update(native=n.get("reason"), reference=r.get("reason"))
 
 
+# ---- M1.1 verification identity. A unit's dependency closure is a function of its bytes and the run's
+# configuration: quoted includes resolve only through the configured include directories, never the unit's own
+# directory. So identical source bytes differ in lowered semantics only through configuration: here the include
+# directory supplying paused_result.h (identity/a: 1, identity/b: 2) or -DG_PAUSED_RESULT=3. The pin of the verified
+# graph refuses each interchange; the same structure re-pinned under the variant configuration is accepted.
+IU = FIX / "identity/nested.c"
+CONF = {"a": ["-I", str(FIX / "identity/a")], "b": ["-I", str(FIX / "identity/b")],
+        "d": ["-I", str(FIX / "identity/a"), "-D", "G_PAUSED_RESULT=3"]}
+gv_ = {k: native("g", IU, tree(pins), P0, extra=v) for k, v in CONF.items()}
+gp = {k: pin_of("g", v) for k, v in gv_.items()}
+check_("identity", "g verified under three configurations: one unit digest, three different verified graphs",
+       all(v.get("status") == "native_verified" for v in gv_.values()) and
+       len({v["source_sha256"] for v in gp.values()}) == 1 and len({v["graph_sha256"] for v in gp.values()}) == 3,
+       str({k: v.get("reason") for k, v in gv_.items()}))
+IDENTITY = [
+    ("g pinned under identity/a, the run configured with identity/b", "a", "b", "unsupported",
+     "its verified graph is the pinned qualified one"),
+    ("g pinned under identity/a, the run configured with -DG_PAUSED_RESULT=3", "a", "d", "unsupported",
+     "its verified graph is the pinned qualified one"),
+    ("the control: pinned and run under identity/b", "b", "b", "native_verified", ""),
+    ("the control: pinned and run under -DG_PAUSED_RESULT=3", "d", "d", "native_verified", ""),
+]
+for label, pinned, run_, expected, reason in IDENTITY:
+    rows = tree(dict(pins, g=gp[pinned]))
+    n_ = native("h", IU, rows, P0 + ["5=%s" % IU], extra=CONF[run_])
+    r_ = reference("h", IU, rows, P0 + ["5=%s" % IU], extra=CONF[run_])
+    want_r = "verified_with_trust" if expected == "native_verified" else expected
+    ok = n_.get("status") == expected and r_.get("status") == want_r and (
+        not reason or (reason in (n_.get("reason") or "") and reason in (r_.get("reason") or "")))
+    check_("identity", "identity, %s: %s" % (label, n_.get("status")), ok, "native %s %r; reference %s %r" % (
+        n_.get("status"), (n_.get("reason") or "")[:160], r_.get("status"), (r_.get("reason") or "")[:160]))
+
+# ---- M1.1 premise propagation, audited independently: from the receipts alone, without either route's
+# classification. Each premise of each direct callee's receipt must be discharged with the reason its class
+# fixes, or propagated: present in the caller's premises exactly once, the callee row followed by its provenance
+# hop. Every inherited row of the caller must come from exactly one callee row. Mutated receipts must fail.
+import copy  # noqa: E402
+import re as _re  # noqa: E402
+
+DISCHARGE = [(r"E(8|9)$", "admission: closureAt"), (r"E(11|12)$", "admission: interfaceClosure"),
+             (r"E([1-7]|10)$", "admission: entryMatchesEntry, closureAt, permissionOk"),
+             (r"I1$", "identity: caller I1"), (r"N1$", "subsumed: caller N1"), (r"T1$", "subsumed: caller T1")]
+
+
+def audit(caller, callees):
+    """Problems found in `caller`'s premise accounting (an empty list: none)."""
+    problems = []
+    own = [x for x in caller.get("trusted_premises") or [] if "[inherited via the direct call of" not in x]
+    inherited = [x for x in caller.get("trusted_premises") or [] if "[inherited via the direct call of" in x]
+    sourced = []
+    for dp in caller.get("dispatch_providers") or []:
+        if dp.get("kind") != "direct":
+            continue
+        callee = callees.get(dp["id"])
+        if callee is None:
+            problems.append("no receipt for direct callee %s" % dp["id"])
+            continue
+        rows = callee.get("trusted_premises") or []
+        if callee.get("graph_sha256") != dp.get("graph_sha256") or callee.get("kernel_ir") is not None and \
+                ("provider %d direct\n%s" % (dp["id"], callee["kernel_ir"])) not in (caller.get("kernel_ir") or ""):
+            problems.append("callee %s: the receipt is not the embedded, pinned one" % dp["id"])
+        if [x["premise"] for x in dp.get("premises") or []] != rows:
+            problems.append("callee %s: the record does not list exactly its receipt's premises" % dp["id"])
+        level = 0  # the synthetic chain's calls are at level 0
+        hop = " [inherited via the direct call of %s (target %d) at access-path level %d; " % (
+            dp["function"], dp["id"], level)
+        for rec in dp.get("premises") or []:
+            row = rec["premise"]
+            m = _re.search(r"=crust\.entry\.(\S+)", row)
+            key = m.group(1) if m else None
+            want = None
+            if key:
+                want = next((r for pat, r in DISCHARGE if _re.match(pat, key)), None)
+                if want is None and _re.match(r"P\d+$", key):
+                    want = "composition: P%d" % (int(key[1:]) + level)
+                if want is None and _re.match(r"[WC]\d+$", key):
+                    want = "propagate:%s%d" % (key[0], int(key[1:]) + level)
+            elif row in own:
+                want = "subsumed: identical caller premise"
+            elif "=crust.provider.byte_source." in row or "=crust.provider.size:" in row:
+                want = "propagate:input"
+            if want is None:
+                problems.append("callee %s: a premise of no known class was accepted: %s" % (dp["id"], row[:80]))
+            elif want.startswith("propagate:"):
+                suffix = ("instantiated key %s]" % want.split(":")[1]) if want != "propagate:input" else \
+                    "a callee input premise, for the call's argument]"
+                expected = row + hop + suffix
+                if rec["disposition"] != "propagated" or inherited.count(expected) != 1:
+                    problems.append("callee %s: %s is not propagated with its provenance" % (dp["id"], row[:60]))
+                sourced.append(expected)
+            elif rec["disposition"] != "discharged" or rec["reason"] != want:
+                problems.append("callee %s: %s discharged as %r, not %r" % (dp["id"], row[:60], rec["reason"], want))
+    for x in inherited:
+        if sourced.count(x) != 1:
+            problems.append("an inherited premise from no callee premise: %s" % x[-120:])
+    return problems
+
+
+audit_callees = lambda over=None: dict({6: h, 5: g}, **(over or {}))
+check_("premises", "audit: f's premise accounting, from its receipt and h's", audit(f, {6: h}) == [],
+       str(audit(f, {6: h})))
+check_("premises", "audit: h's premise accounting, from its receipt and g's", audit(h, {5: g}) == [],
+       str(audit(h, {5: g})))
+deep = next((x for x in f["trusted_premises"] if via_g in x and via_h in x), None)
+prop = next((x for x in f["trusted_premises"] if via_h in x), None)
+MUT = []
+m = copy.deepcopy(f)
+m["trusted_premises"].remove(prop)
+MUT.append(("a propagated premise dropped from f's premises", m, {6: h}))
+m = copy.deepcopy(f)
+rec = next(x for x in m["dispatch_providers"][0]["premises"] if x["disposition"] == "propagated")
+rec["disposition"], rec["reason"] = "discharged", "subsumed: caller N1"
+m["trusted_premises"] = [x for x in m["trusted_premises"] if not x.startswith(rec["premise"] + " [")]
+MUT.append(("an inherited premise turned into a discharged one", m, {6: h}))
+m = copy.deepcopy(f)
+m["trusted_premises"] = [x if x != deep else x[:x.index(via_g)] + x[x.index(via_h):] for x in m["trusted_premises"]]
+MUT.append(("an intermediate provenance hop (via g) removed", m, {6: h}))
+m = copy.deepcopy(f)
+m["trusted_premises"].append(prop.replace("member owed", "member paused") if "member owed" in prop else prop + " ")
+MUT.append(("an inherited premise of no callee premise added", m, {6: h}))
+hu = copy.deepcopy(h)
+hu["trusted_premises"] = hu["trusted_premises"] + ["h.c=crust.entry.X1 extension: a future premise class"]
+m = copy.deepcopy(f)
+m["dispatch_providers"][0]["premises"].append({"premise": hu["trusted_premises"][-1], "disposition": "discharged",
+                                               "reason": "subsumed: caller N1"})
+MUT.append(("an unknown premise class injected into h's receipt (the record accepting it)", m, {6: hu}))
+MUT.append(("h's receipt substituted by h''s (another verified unit's summary)", f, {6: hv}))
+for label, caller_, callees_ in MUT:
+    found = audit(caller_, callees_)
+    check_("premises", "audit control, %s: refused (%s)" % (label, found[0][:90] if found else "accepted"), bool(found))
+
+# the routes' own classifications, alone, on the synthetic fixture with an unknown class: both refuse, identically
+sys.path.insert(0, str(root / "src/contracts"))
+import dispatch_binding as _db  # noqa: E402
+fixture = {"premises": hu["trusted_premises"], "caller_premises": [x for x in f["trusted_premises"]
+                                                                   if "[inherited via" not in x],
+           "function": "h", "id": 6, "level": 0}
+(opts.work / "classify-unknown.json").write_text(json.dumps(fixture))
+nat = subprocess.run([opts.crust, "classify-premises", str(opts.work / "classify-unknown.json")], capture_output=True,
+                     text=True)
+try:
+    _db.classify_callee_premises(fixture["premises"], set(fixture["caller_premises"]) |
+                                 {"no external interference with tracked allocations"}, "h", 6, 0)
+    py = None
+except _db.Refused as e:
+    py = str(e)
+nref = (json.loads(nat.stdout or "{}") or {}).get("refused")
+check_("premises", "an unknown premise class: both routes' classifications refuse it, identically (%r)" % nref,
+       nref is not None and nref == py and "X1" in nref)
+fixture_ok = dict(fixture, premises=h["trusted_premises"])
+(opts.work / "classify-ok.json").write_text(json.dumps(fixture_ok))
+nat = json.loads(subprocess.run([opts.crust, "classify-premises", str(opts.work / "classify-ok.json")],
+                                capture_output=True, text=True).stdout or "{}")
+pyr, pyi = _db.classify_callee_premises(fixture_ok["premises"], set(fixture_ok["caller_premises"]) |
+                                        {"no external interference with tracked allocations"}, "h", 6, 0)
+check_("premises", "the control: h's own premises, both classifications identical to f's recorded accounting",
+       nat.get("records") == pyr == f["dispatch_providers"][0]["premises"] and nat.get("inherited") == pyi)
+
 # ---- independent correspondence: each checker alone (no lowering), each function against its own graph
 def python_trace(graph, source, function, rows):
     tx = Translation(opts.clang, [source], [str(i) for i in INCLUDES], [], [opts.system], scoped_admission=True)
@@ -548,9 +706,9 @@ TEXT = [
     ("17 embedded graphs (h's block repeated under ids 7-10, g's under 12)",
      fk[:at0] + "".join(hblock.replace("provider 6 direct", "provider %d direct" % i, 1) for i in range(7, 11)) +
      gblock.replace("provider 5 direct", "provider 12 direct", 1) + fk[at0:], "refused"),
-    ("1 KiB of trailing blank lines (accepted by Lean; the native reader refuses blank lines)", fk + "\n" * 1024,
-     "lean-accepted"),
-    ("over 4 MiB of text (the same padding; refused by Lean's 4 MiB limit, natively by the reader's 1 MiB)", fk + "\n" * (4 * 1024 * 1024 + 1), "refused"),
+    ("1 KiB of trailing blank lines (outside the canonical input language: refused by both)", fk + "\n" * 1024,
+     "refused"),
+    ("over 4 MiB of text (the same padding; outside the canonical input language)", fk + "\n" * (4 * 1024 * 1024 + 1), "refused"),
 ]
 for label, text, expected in TEXT:
     nv, (lv,) = judge(text)

@@ -10,7 +10,42 @@
 
 namespace crust {
 namespace {
-bool llvm_starts_with(const std::string &s, const char *prefix) { return s.rfind(prefix, 0) == 0; }
+// M1.1: the canonical input language, Lean `inputContract` exactly: at most 1 MiB in all; printable ASCII
+// (0x20-0x7E) and line feeds only; one optional final line feed; every line non-blank, at most 4096 bytes,
+// indentation (spaces) then tokens separated by single spaces, no trailing space.
+bool canonicalInput(const std::string &text) {
+  if (text.size() > 1048576) return false;
+  const std::string body = !text.empty() && text.back() == '\n' ? text.substr(0, text.size() - 1) : text;
+  size_t start = 0;
+  while (true) {
+    const size_t end = body.find('\n', start);
+    const std::string line = body.substr(start, end == std::string::npos ? std::string::npos : end - start);
+    if (line.size() > 4096) return false;
+    for (const char c : line)
+      if (static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) > 0x7e) return false;
+    const size_t first = line.find_first_not_of(' ');
+    if (first == std::string::npos) return false;                       // blank
+    if (line.back() == ' ' || line.find("  ", first) != std::string::npos) return false;  // spacing
+    if (end == std::string::npos) return true;
+    start = end + 1;
+  }
+}
+// M1.1: an embedded-graph header or its end, as Lean splitEmbedded matches them (the exact words of an unindented
+// line): `provider N`, `provider N direct`, `end_provider`.
+std::vector<std::string> spaceWords(const std::string &line) {
+  std::vector<std::string> out;
+  size_t start = 0;
+  while (true) {
+    const size_t end = line.find(' ', start);
+    out.push_back(line.substr(start, end == std::string::npos ? std::string::npos : end - start));
+    if (end == std::string::npos) return out;
+    start = end + 1;
+  }
+}
+bool headerLine(const std::string &line) {
+  const auto w = spaceWords(line);
+  return (w.size() == 2 && w[0] == "provider") || (w.size() == 3 && w[0] == "provider" && w[2] == "direct");
+}
 template<typename UInt>
 bool number(std::string_view word, UInt &value) {
   if (word.empty())
@@ -30,7 +65,20 @@ bool projection(const std::vector<std::string>& words, size_t start, IntProjecti
 thread_local unsigned embeddingDepth = 0;
 thread_local unsigned embeddedOccurrences = 0;
 } // namespace
-Result parse(std::istream &stream, Program &output) {
+Result parse(std::istream &input, Program &output) {
+  // M1.1: the whole input is read and checked against the canonical input language before anything is parsed (an
+  // embedded graph's text is part of an input already checked).
+  std::istringstream stream;
+  {
+    std::string all;
+    for (int c; (c = input.get()) != std::istream::traits_type::eof();) {
+      if (all.size() > 1048576) break;
+      all.push_back(static_cast<char>(c));
+    }
+    if (embeddingDepth == 0 && !canonicalInput(all))
+      return Result{"CR900", "input outside the canonical input language (1 MiB, printable ASCII, canonical lines)", 0};
+    stream.str(all);
+  }
   if (embeddingDepth == 0) embeddedOccurrences = 0;
   Program parsed;
   bool header = false;
@@ -62,7 +110,10 @@ Result parse(std::istream &stream, Program &output) {
       continue;
     }
     unsigned index = 0;
-    if (w[0] == "provider") {
+    if (w[0] == "provider" || w[0] == "end_provider") {
+      // M1.1: a header is an unindented line of exactly these words (Lean splitEmbedded); any other line that
+      // starts with these words is no directive of the graph language.
+      if (w[0] == "end_provider" || !headerLine(row)) return bad();
       // provider ID … end_provider (L3b): an embedded provider graph, summarized from its verified returns.
       // M1: `provider ID direct` marks a direct-call target (resolved by `call`, not by an interface slot).
       unsigned id;
@@ -84,7 +135,7 @@ Result parse(std::istream &stream, Program &output) {
         if (inner == "end_provider") {
           if (nested == 0) { closed = true; break; }
           --nested;
-        } else if (llvm_starts_with(inner, "provider ")) {
+        } else if (headerLine(inner)) {
           ++nested;
         }
         text += inner + "\n";

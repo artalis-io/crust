@@ -391,7 +391,21 @@ def inventory():
                   "premises propagated with provenance); identity, dependency (cycles, cycle evasion, depth, "
                   "occurrence limits), path, permission and premise controls; independent correspondence of f, h, g "
                   "and six line-preserving f variants with identical traces; kernel-text controls (blocks removed or "
-                  "duplicated, direct dropped, depth 4, 17 occurrences, over 4 MiB); synthetic"),
+                  "duplicated, direct dropped, depth 4, 17 occurrences, outside the canonical input language); M1.1: "
+                  "verification identity (one unit's bytes under include-directory and -D variants: interchange "
+                  "refused by the graph pin, re-pinned accepted), and premise propagation audited independently from "
+                  "the receipts with mutation controls (dropped, falsely discharged, provenance hop removed, unsourced "
+                  "inherited row, unknown class injected, another unit's summary) and both routes' classifications "
+                  "refusing an unknown class identically; synthetic"),
+        dict(id="platform/direct-calls-decoder", tier="platform", group="contracts", needs=["lean", "build"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/direct_calls/decoder.py --kernel {kernel} --lean {lean} --modules {modules} "
+                 "--work {results}/direct_calls_decoder/work --results {results}/direct_calls_decoder",
+             note="M1.1 the caller decoder and the canonical input language: on every flat caller graph of the "
+                  "repository, flatForm and the contract hold and decodeCallerNested (the CLI's one decoder) equals "
+                  "the legacy decodeCaller; malformed, mixed and ambiguous embedded-graph sequences judged alike by "
+                  "the native kernel and Lean; the input language's boundaries (1 MiB, 4096-byte lines, blank lines, "
+                  "spacing, alphabet, final line feed) identical natively and in Lean; synthetic"),
         dict(id="platform/e2-correspondence", tier="platform", group="contracts", needs=["build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/dispatch_source/e2_correspondence.py --crust {crust} --system {system} "
