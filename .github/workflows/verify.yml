@@ -95,7 +95,7 @@ jobs:
         run: |
           python3 ci/qualification.py --tier platform --group formal --lean "$LEAN" --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal-platform.json"
       - name: Execution-mode differential (the Lean reference model, interpreted and compiled)
-        run: python3 ci/qualification.py --tier platform --only platform/lean-reference-differential --lean "$LEAN" --build build --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/lean-reference.json"
+        run: python3 ci/qualification.py --tier platform --only platform/lean-reference-differential --lean "$LEAN" --build build --work "$RUNNER_TEMP/q" --results "$(mktemp -d)/results" --report "$RUNNER_TEMP/lean-reference.json"
   standalone:
     # N4: the native configured route in a container image with no Python, Lean or
     # compiler, no network and process creation denied. The references (the same
