@@ -82,6 +82,14 @@ jobs:
           cmake -S . -B build -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/llvm" \
             -DCMAKE_C_COMPILER="$RUNNER_TEMP/llvm/bin/clang" -DCMAKE_CXX_COMPILER="$RUNNER_TEMP/llvm/bin/clang++"
           cmake --build build --parallel
+      - name: Compiled Lean reference (built and identity-verified before any timed route invocation)
+        run: |
+          start=$(date +%s)
+          python3 src/contracts/lean_reference.py --lean "$LEAN" path | tee "$RUNNER_TEMP/lean-reference.txt"
+          echo "compiled reference build and verification: $(( $(date +%s) - start )) s"
+          reference=$(cut -d' ' -f1 "$RUNNER_TEMP/lean-reference.txt")
+          echo "identity sha256: $(cut -d' ' -f2 "$RUNNER_TEMP/lean-reference.txt")"
+          cat "$reference/build-times.json" "$reference/identity.json"
       - run: python3 ci/qualification.py --tier self-contained --tier external --group formal --group contracts --lean "$LEAN" --llvm "$RUNNER_TEMP/llvm" --build build --keel external/keel --bitnet external/bitnet.c --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal.json"
       - name: Platform security checks (model cache, as the unprivileged runner user)
         run: |
