@@ -530,6 +530,16 @@ def inventory():
                   "both routes: E1 entry-conditioned summary of buf_on_error, E2 declared member writes (body_cut, "
                   "body_error_status) checked disjoint from req.body_reader in the configured layout, their "
                   "writability and separation premised (W0); production controls; this site only"),
+        dict(id="platform/production-keel-s1", tier="platform", group="production",
+             evidence="production-function-alternatives", needs=["lean", "build", "llvm", "keel-alignment"],
+             platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/keel_s1.py --root {keel_alignment} --driver {driver} "
+                 "--crust {crust} --lean {lean} --system {system} --kernel {kernel} --results {results}/keel_s1",
+             note="S1: the unmodified kl_http_request_body_complete (Keel ee63966 http_connection.c:613-620) as two "
+                  "independently admitted entry alternatives, both routes: A (no connection, premise Q1) dispatches "
+                  "the request's reader; B (a connection, P1) applies S2's existing qualified contract by "
+                  "call_nullable (M1.2), S2 pinned to its committed receipt's identity, its nullable summary native = "
+                  "Lean; controls; the alternatives' combination (increment D) is not claimed"),
         dict(id="platform/production-keel-body-complete", tier="platform", group="production",
              evidence="production-dispatch-site", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/keel_body_complete.py --root {keel_alignment} --driver {driver} "
