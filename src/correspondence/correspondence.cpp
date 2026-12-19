@@ -1862,7 +1862,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       // An unnamed borrowed receiver: the body never downcasts it, so the premised child
       // state is chosen at entry (as the graph side does), not at the downcast.
       std::function<int64_t(const Value &)> discardedUses = [&](const Value &x) -> int64_t {
-        if (is(x, "kind", "CStyleCastExpr") && is(x, "castKind", "ToVoid")) return countUses(x, receiver);
+        // S1-A (allocator_correspondence): `(void)g(…)` discards a call's result, not the receiver
+        if (is(x, "kind", "CStyleCastExpr") && is(x, "castKind", "ToVoid") && !innerOr(x).empty() &&
+            !is(strip(innerOr(x)[0], {}), "kind", "CallExpr"))
+          return countUses(x, receiver);
         int64_t n = 0;
         for (const auto &c : innerOr(x)) n += discardedUses(c);
         return n;
@@ -1874,7 +1877,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         for (const auto &decl : entry.inputs) {
           if (entry.inputKind[decl] == "size") continue;  // M2c: a `size` formal's uses are scalar operands
           std::function<int64_t(const Value &)> discards = [&](const Value &x) -> int64_t {
-            if (is(x, "kind", "CStyleCastExpr") && is(x, "castKind", "ToVoid")) return countUses(x, decl);
+            // S1-A (allocator_correspondence): `(void)g(…)` discards a call's result, its arguments no discard
+            if (is(x, "kind", "CStyleCastExpr") && is(x, "castKind", "ToVoid") && !innerOr(x).empty() &&
+                !is(strip(innerOr(x)[0], {}), "kind", "CallExpr"))
+              return countUses(x, decl);
             int64_t n = 0;
             for (const auto &c : innerOr(x)) n += discards(c);
             return n;

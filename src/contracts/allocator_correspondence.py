@@ -935,6 +935,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
 
         def discarded_uses(n):
             if n.get("kind") == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
+                # S1-A: `(void)g(…)` discards a call's result, not the receiver: its arguments are no discard
+                if strip(child(n)).get("kind") == "CallExpr":
+                    return sum(discarded_uses(c) for c in n.get("inner", []))
                 return receiver_uses(n)
             return sum(discarded_uses(c) for c in n.get("inner", []))
         # An unnamed borrowed receiver: the body never downcasts it, so the premised child
@@ -948,6 +951,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
 
             def discards_of(n, decl):
                 if n.get("kind") == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
+                    # S1-A: `(void)g(…)` discards a call's result: its arguments are no discard (counted as call
+                    # arguments by dispatch_sources)
+                    if strip(child(n)).get("kind") == "CallExpr":
+                        return sum(discards_of(c, decl) for c in n.get("inner", []))
                     return uses_of(n, decl)
                 return sum(discards_of(c, decl) for c in n.get("inner", []))
             # M2c: a `size` formal's uses are scalar operands (checked where they occur); a byte source
