@@ -1,0 +1,1182 @@
+== contracts/dispatch-graphs
+ok   summary of on_data: identical: [{'value': '0', 'child': 'replace', 'entry': 'live', 'unchanged': [4]}, {'value': '-1', 'child': 'preserve', 'entry': 'live', 'unchanged': [2, 3, 4]}, {'value': '0', 'child': 'preserve', 'entry': 'live', 'unchanged': [3, 4]}]
+ok   summary of complete: identical: [{'value': 'void', 'child': 'preserve', 'entry': 'live', 'unchanged': []}, {'value': 'void', 'child': 'null', 'entry': 'null', 'unchanged': []}]
+ok   summary of destroy: identical: [{'value': 'void', 'child': 'null', 'entry': 'live', 'unchanged': []}]
+ok   summary of complete1: identical: [{'value': 'void', 'child': 'preserve', 'entry': 'live', 'unchanged': []}, {'value': 'void', 'child': 'null', 'entry': 'null', 'unchanged': []}]
+ok   frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1): native accepted, Lean accepted, 7 return states identical
+ok   frame control: without that fact, len + 1 after the dispatch is not admitted: native rejected, Lean rejected
+ok   stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh symbols: native rejected, Lean rejected
+ok   a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected): native rejected, Lean rejected
+ok   E1: a caller premising a nullable child dispatches completion from both of its child states: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   a nullable root, tested before the dispatch: both alternatives: native accepted, Lean accepted, 6 return states identical
+ok   a nullable root, the null alternative returning -1: native accepted, Lean accepted, 6 return states identical
+ok   a live root with the same test (its null branch unreachable): native accepted, Lean accepted, 6 return states identical
+ok   a nullable root dispatched without its null test: native rejected, Lean rejected
+ok   a nullable root with the test inverted: the dispatch on the null alternative: native rejected, Lean rejected
+ok   a provider premising a nullable root (a provider's receiver is premised live): native unsupported, Lean unsupported
+ok   append through dispatch: 0 with the child kept and with it replaced, -1 with it kept: native accepted, Lean accepted, 6 return states identical (child kept in 4, replaced in 2)
+ok   append, then completion: completion's null class is not applicable to a live child (E1): native accepted, Lean accepted, 6 return states identical
+ok   destruction through dispatch from the owning caller: native accepted, Lean accepted
+ok   an exclusive provider from a shared loan: no permission: native rejected, Lean rejected
+ok   destruction from a borrowed caller: no ownership: native rejected, Lean rejected
+ok   a dispatch after destruction: the lifetime and permission ended: native rejected, Lean rejected
+ok   the slot of another provider (on_complete's) named for on_data: native rejected, Lean rejected
+ok   a receiver whose interface binds the slot elsewhere: native rejected, Lean rejected
+ok   a provider premising another interface: native rejected, Lean rejected
+ok   current symbols claimed in the wrong order: native rejected, Lean rejected
+ok   a fresh symbol that is an extent literal (72 for max_size): native rejected, Lean rejected
+ok   a fresh symbol that is a current one: native rejected, Lean rejected
+ok   a byte source without the caller's unshared premise: native rejected, Lean rejected
+ok   a provider that is not verified (no R5: its prefix obligation fails) is refused: native unsupported, Lean unsupported
+ok   a provider with a stronger contract (an unconditional len <= max_size) substituted: premise not met: native rejected, Lean rejected
+ok   a provider guaranteeing less (no limit exit relation) substituted: admitted, but the caller's own limit obligation is then not established: native rejected, Lean rejected
+ok   no provider embedded for the id: native rejected, Lean rejected
+ok   E1 admission, zero inputs: a consistent live child: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, zero inputs: consistent live and null child states: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   E1 admission, zero inputs: the child released and nulled (consistent), then the dispatch: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, zero inputs: the child released, not nulled (store vacant, history retired): refused: native rejected, Lean rejected
+ok   E1 admission, one input: a consistent live child: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, one input: consistent live and null child states: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   E1 admission, one input: the child released and nulled (consistent), then the dispatch: native accepted, Lean accepted, 1 return states identical
+ok   E1 admission, one input: the child released, not nulled: refused: native rejected, Lean rejected
+ok   E1 admission, two inputs: a consistent live child: native accepted, Lean accepted, 6 return states identical (child kept in 4, replaced in 2)
+ok   E1 admission, two inputs: the null child state refused by E5 (on_data premises a live child): native rejected, Lean rejected
+ok   E1 admission, two inputs: the child released, not nulled: refused: native rejected, Lean rejected
+ok   M1: a nested direct call: the direct callee itself dispatches completion (depth 2): native accepted, Lean accepted, 1 return states identical
+ok   M1 control: the nested callee's own target removed (its summary is refused): native unsupported, Lean unsupported
+ok   M1: a direct call of completion (zero inputs) from a live child: native accepted, Lean accepted, 1 return states identical
+ok   M1: a direct call of completion from a nullable child: both child states, entry-conditioned: native accepted, Lean accepted, 2 return states identical (child kept in 1 of 2, replaced in 0)
+ok   M1: a direct call of on_data (two inputs, result test): kept and replaced classes: native accepted, Lean accepted, 6 return states identical (child kept in 4, replaced in 2)
+ok   M1: a direct call and a dispatch in one caller (completion as both kinds of target): native accepted, Lean accepted, 1 return states identical
+ok   M1 control: a call of a provider embedded only as a dispatch target (not a direct target): native rejected, Lean rejected
+ok   M1 control: a call of an id with no embedded provider: native rejected, Lean rejected
+ok   M1 control: a direct exclusive target from a shared caller (no permission): native rejected, Lean rejected
+ok   M1 control: a fresh symbol that is an extent literal (Gap A, for a call): native rejected, Lean rejected
+ok   M1 control: a call of on_data from a nullable child (its null state refused by E5): native rejected, Lean rejected
+ok   E1 admission, direct control (zero inputs): a null store with a live child lifetime refused by the agreement alone: inputs=0 consistent=true ready=true child=true agree=false inconsistent=false
+ok   E1 admission, direct control (one input): a null store with a live child lifetime refused by the agreement alone: inputs=1 consistent=true ready=true child=true agree=false inconsistent=false
+56/56 dispatch cases
+passed   contracts/dispatch-graphs
+== contracts/dispatch-nonvacuity
+ok   kernel witness w_replace_extent: [propext, Quot.sound]
+ok   kernel witness w_value: [propext]
+ok   kernel witness w_ranges_retained: [propext, Quot.sound]
+ok   kernel witness w_ranges_replaced: [propext, Quot.sound]
+ok   kernel witness w_ranges_null: [propext, Quot.sound]
+ok   kernel witness w_child_bindings: [propext]
+ok   kernel witness w_entry_live: [propext]
+ok   kernel witness w_entry_null: [propext]
+ok   kernel witness w_entry_keeps: [propext]
+ok   kernel witness w_e2_s4: [propext, Quot.sound]
+ok   kernel witness w_e2_overlap: 'CRust.ResourceCFG.L3Witness.w_e2_overlap' does not depend on any axioms
+ok   kernel witness w_call_resolves: 'CRust.ResourceCFG.M1Witness.w_call_resolves' does not depend on any axioms
+ok   kernel witness w_call_admitted: [propext, Quot.sound]
+ok   kernel witness w_call_successors: [propext, Quot.sound]
+ok   kernel witness w_call_needs_direct: [propext, Quot.sound]
+ok   kernel witness Nested.n_resolves: 'CRust.ResourceCFG.M1Witness.Nested.n_resolves' does not depend on any axioms
+ok   kernel witness Nested.n_admitted: [propext, Quot.sound]
+ok   kernel witness Nested.n_summary: [propext, Quot.sound]
+ok   kernel witness Nested.n_inner_admitted: [propext, Quot.sound]
+ok   kernel witness Nested.w_returns: [propext, Quot.sound]
+ok   kernel witness Nested.w_callee_dispatches: 'CRust.ResourceCFG.M1Witness.Nested.w_callee_dispatches' does not depend on any axioms
+ok   kernel witness Nested.w_nested_call_sound: [propext, Quot.sound]
+ok   kernel witness wsum: [propext, Quot.sound]
+ok   kernel witness w_nullValues: [propext, Quot.sound]
+ok   kernel witness w_live_is_m1: [propext, Quot.sound]
+ok   kernel witness w_nonNullable_refused: [propext, Quot.sound]
+ok   kernel witness w_null_receiver: [propext, Quot.sound]
+ok   kernel witness w_null_step: [propext, Quot.sound]
+ok   kernel witness w_null_needs_direct: [propext, Quot.sound]
+ok   kernel witness w_null_plain_call_refused: [propext, Quot.sound]
+ok   kernel witness w_wrong_receiver_null: [propext, Quot.sound]
+ok   kernel witness w_null_dispatch_refused: [propext, Quot.sound]
+ok   kernel witness w_null_routed: [propext, Quot.sound]
+ok   kernel witness w_tampered_coverage: [propext, Quot.sound]
+ok   kernel witness w_composes: [propext, Quot.sound]
+ok   kernel witness w_composes_wrong_receiver: [propext, Quot.sound]
+ok   kernel witness w_null_returns: [propext, Quot.sound]
+ok   kernel witness w_null_sound: [propext, Quot.sound]
+ok   kernel witness w_live_receiver: [propext, Quot.sound]
+ok   kernel witness w_live_successors: [propext, Quot.sound]
+ok   kernel witness w_wrong_receiver_live: [propext, Quot.sound]
+ok   kernel witness w_live_returns: [propext, Quot.sound]
+ok   kernel witness w_live_sound: [propext, Quot.sound]
+ok   kernel witness w_nested_nullValues: [propext, Quot.sound]
+ok   kernel witness w_nested_null: [propext, Quot.sound]
+ok   kernel witness w_nested_live: [propext, Quot.sound]
+NonVacuity.lean:260:21: warning: unused variable `rows`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+on_body (production, Keel ee63966, kernel graph b5182f44): 1 reachable dispatch points; caller entryComposes=true
+  block 1 provider 0 (caller child live): admitted, 6 successors; summaryOf P = S: true; P well-formed: true; 52 provider returns
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    outcomes covered: [retained, replaced]
+on_body (production)
+  block 1 provider 0, replaced (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 11 symbols
+  block 1 provider 0, retained (some -1): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 9 symbols
+  block 1 provider 0, retained (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 8 symbols
+  block 1: classes [replaced (some 0), retained (some -1), retained (some 0)]; witnessed [replaced (some 0), retained (some -1), retained (some 0)]
+APPEND_COMPLETE (suite caller: on_data then complete): 5 reachable dispatch points; caller entryComposes=true
+  block 0 provider 0 (caller child live): admitted, 6 successors; summaryOf P = S: true; P well-formed: true; 52 provider returns
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold
+    return, class retained (value (some -1), entry live): all internal hypotheses hold
+    return, class retained (value (some 0), entry live): all internal hypotheses hold
+    outcomes covered: [retained, replaced]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 2 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+APPEND_COMPLETE (suite)
+  block 0 provider 0, replaced (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 11 symbols
+  block 0 provider 0, retained (some -1): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 9 symbols
+  block 0 provider 0, retained (some 0): semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 8 symbols
+  block 0: classes [replaced (some 0), retained (some -1), retained (some 0)]; witnessed [replaced (some 0), retained (some -1), retained (some 0)]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(8, 0), (7, 0), (6, 0), (11, 1), (10, 0), (9, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(8, 0), (7, 0), (6, 0), (9, 1), (11, 1), (10, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(7, 0), (6, 0), (10, 0), (8, 0), (9, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+  block 2 provider 1, retained none: semantic premises satisfied; caller [(7, 0), (6, 0), (9, 1), (10, 0), (8, 0)]; provider 0 symbols
+  block 2: classes [retained none]; witnessed [retained none]
+E1 caller: a nullable child, dispatching completion from both child states: 2 reachable dispatch points; caller entryComposes=true
+  block 0 provider 1 (caller child live): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class retained (value none, entry live): all internal hypotheses hold
+    outcomes covered: [retained]
+  block 0 provider 1 (caller child null): admitted, 1 successors; summaryOf P = S: true; P well-formed: true; 1 provider returns
+    return, class null (value none, entry null): all internal hypotheses hold
+    outcomes covered: [null]
+E1 caller
+  block 0 provider 1, retained none: semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 0 symbols
+  block 0: classes [retained none]; witnessed [retained none]
+  block 0 provider 1, null none: semantic premises satisfied; caller [(9, 0), (8, 0), (7, 0), (6, 0)]; provider 0 symbols
+  block 0: classes [null none]; witnessed [null none]
+M1 f (M1 nested synthetic chain f > h > g > feed_impl) (depth 3): 1 reachable application points; entryComposes=true
+  block 1 direct call of provider 6 (caller child live): admitted, 6 successors; summaryOf P = S: true; 8 provider returns
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    M1 applicable classes [replaced (value (some 0), entry live), retained (value (some -1), entry live), retained (value (some 0), entry live)]; covered [retained (value (some 0), entry live) via, replaced (value (some 0), entry live) via, retained (value (some -1), entry live) via]
+M1 f (M1 nested synthetic chain f > h > g > feed_impl) > provider 6 (depth 2): 1 reachable application points; entryComposes=true
+  block 0 direct call of provider 5 (caller child live): admitted, 8 successors; summaryOf P = S: true; 7 provider returns
+    return, class retained (value (some 1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    M1 applicable classes [retained (value (some 1), entry live), replaced (value (some 0), entry live), retained (value (some -1), entry live), retained (value (some 0), entry live)]; covered [retained (value (some 1), entry live), replaced (value (some 0), entry live) via, retained (value (some -1), entry live) via, retained (value (some 0), entry live) via]
+M1 f (M1 nested synthetic chain f > h > g > feed_impl) > provider 6 > provider 5 (depth 1): 1 reachable application points; entryComposes=true
+  block 5 dispatch of provider 0 (caller child live): admitted, 6 successors; summaryOf P = S: true; 52 provider returns
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class replaced (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some -1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    M1 applicable classes [replaced (value (some 0), entry live), retained (value (some -1), entry live), retained (value (some 0), entry live)]; covered [retained (value (some -1), entry live), replaced (value (some 0), entry live), retained (value (some 0), entry live)]
+M1 f' (M1 nested variant: g' without dispatch) (depth 3): 1 reachable application points; entryComposes=true
+  block 1 direct call of provider 6 (caller child live): admitted, 2 successors; summaryOf P = S: true; 4 provider returns
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: true
+    M1 applicable classes [retained (value (some 0), entry live)]; covered [retained (value (some 0), entry live) via]
+M1 f' (M1 nested variant: g' without dispatch) > provider 6 (depth 2): 1 reachable application points; entryComposes=true
+  block 0 direct call of provider 5 (caller child live): admitted, 4 successors; summaryOf P = S: true; 2 provider returns
+    return, class retained (value (some 1), entry live): all internal hypotheses hold; through a nested application: false
+    return, class retained (value (some 0), entry live): all internal hypotheses hold; through a nested application: false
+    M1 applicable classes [retained (value (some 1), entry live), retained (value (some 0), entry live)]; covered [retained (value (some 1), entry live), retained (value (some 0), entry live)]
+M1 f' (M1 nested variant: g' without dispatch) > provider 6 > provider 5 (depth 1): 0 reachable application points; entryComposes=true
+M1.1 equations on_body (production): 3 evaluated at 1 points, all equal: true (admitted 1, refused 2)
+M1.1 equations APPEND_COMPLETE (suite): 15 evaluated at 5 points, all equal: true (admitted 5, refused 10)
+M1.1 equations E1 caller: 6 evaluated at 2 points, all equal: true (admitted 2, refused 4)
+M1.1 equations f (nested chain): 2 evaluated at 1 points, all equal: true (admitted 1, refused 1)
+M1.1 equations f (nested chain) > provider 6: 2 evaluated at 1 points, all equal: true (admitted 1, refused 1)
+M1.1 equations f (nested chain) > provider 6 > provider 5: 3 evaluated at 1 points, all equal: true (admitted 1, refused 2)
+M1 nested: 73 provider returns evaluated across the chain
+M1.1 admission equations: 6 callers and providers, all equal
+183 provider returns evaluated; outcomes covered: ['null', 'replaced', 'retained']
+non-vacuity: kernel witnesses and evaluated evidence hold
+passed   contracts/dispatch-nonvacuity
+== contracts/native-correspondence
+{
+ "comparisons": 866,
+ "by_origin": {
+  "fixture": 98,
+  "corruption": 17,
+  "graph mutation": 588,
+  "encoding": 32,
+  "source mutation": 117,
+  "lowering refused": 22,
+  "adversarial": 14
+ },
+ "failures": [],
+ "obligation_messages": 235,
+ "exercised": 156,
+ "classified": {
+  "native alphabet refusal; Python accepts": 6,
+  "native alphabet refusal; Python refuses: unexpected graph prerequisites": 11,
+  "native alphabet refusal; Python refuses: unsupported control edge": 2,
+  "native alphabet refusal; Python refuses: misplaced control transfer": 2,
+  "native alphabet refusal; Python refuses: graph slot kind differs from source operand": 2,
+  "native alphabet refusal; Python refuses: release operand, size, base displacement or site differs": 1
+ },
+ "never_exercised": [
+  "a call statement has one successor",
+  "a copy destination must be the receiver's owned member",
+  "a copy source must be a byte-source formal with a declared region",
+  "a dispatch statement has one successor",
+  "a member write overlaps the access path's storage",
+  "a non-null condition is not the path's first step",
+  "a null condition contradicts the path's first-step premise",
+  "a resize result must be tested by the next statement",
+  "a void * path member needs an explicit designation",
+  "access path member differs from its declaration",
+  "access path root is not an unqualified record pointer",
+  "access path step does not designate a complete record",
+  "access path used other than by its admitted reads",
+  "alignment binding configuration header is not the analysed unit's",
+  "alignment binding constant differs from the analysed unit's",
+  "an access-path local's type differs from the path's",
+  "an explicit designation applies to a void * member only",
+  "call argument differs",
+  "call receiver or symbols differ from the entry",
+  "call target, result test or site differs",
+  "checked arithmetic differs",
+  "checked arithmetic differs from its declaration",
+  "checked arithmetic operand differs",
+  "compound assignment operand is not a size_t value",
+  "copy destination, source, end or site differs",
+  "copy differs from its declaration",
+  "copy offset or length operand differs",
+  "declared acquisition alignment differs from its binding",
+  "dispatch argument differs",
+  "dispatch receiver or symbols differ from the entry",
+  "dispatch slot, provider, result test or site differs",
+  "entry scalar member differs from its contract",
+  "graph call tests differ from source",
+  "graph dispatch tests differ from source",
+  "graph entry root differs from the contract",
+  "graph resizes differ from source",
+  "imported call differs from its declaration",
+  "interface base is not a struct",
+  "interface base is not uniquely declared",
+  "interface layout unavailable",
+  "interface slots differ from the base's function-pointer members",
+  "malformed call",
+  "malformed dispatch",
+  "member access differs from its declaration",
+  "member access layout unavailable",
+  "more 
+native and Python correspondence agree at every obligation of every comparison
+passed   contracts/native-correspondence
+== contracts/native-correspondence-boundary
+ok   sources include only the library header, LLVM, Clang and standard headers
+ok   the build target names no frontend, admission or kernel directory or target
+ok   the build target's include directories are LLVM's and Clang's only
+ok   the archive references no kernel, lowering or audit symbol
+ok   the archive defines the correspondence entry points
+the correspondence library is independent of lowering, the audit consumer and the kernel
+passed   contracts/native-correspondence-boundary
+== contracts/native-correspondence-frozen-reference
+reader-malformed, accepted by the checker alone (refused by the reader in every route): typed_instances pool_mixed
+reader-malformed, accepted by the checker alone (refused by the reader in every route): typed_instances pool_pointer
+reader-malformed, accepted by the checker alone (refused by the reader in every route): typed_instances pool_reacquire
+reader-malformed, accepted by the checker alone (refused by the reader in every route): typed_instances arena_mixed
+reader-malformed, accepted by the checker alone (refused by the reader in every route): typed_instances weak_alignment
+reader-malformed, accepted by the checker alone (refused by the reader in every route): descriptor_fields store_release
+reader-malformed, accepted by the checker alone (refused by the reader in every route): descriptor_fields reacquire
+reader-malformed, accepted by the checker alone (refused by the reader in every route): descriptor_fields reacquire
+reader-malformed, accepted by the checker alone (refused by the reader in every route): descriptor_fields conditional
+reader-malformed, accepted by the checker alone (refused by the reader in every route): owned_fields extracted_leak
+reader-malformed, accepted by the checker alone (refused by the reader in every route): consumed_records cap_overwritten
+reader-malformed, accepted by the checker alone (refused by the reader in every route): exported_records leak_partial
+reader-malformed, accepted by the checker alone (refused by the reader in every route): exported_records unchecked_limit
+reader-malformed, accepted by the checker alone (refused by the reader in every route): exported_records child_extracted
+reader-malformed, accepted by the checker alone (refused by the reader in every route): sizeof_extents padding
+reader-malformed, accepted by the checker alone (refused by the reader in every route): sizeof_extents typedefs
+reader-malformed, accepted by the checker alone (refused by the reader in every route): sizeof_extents target_layout
+reader-malformed, accepted by the checker alone (refused by the reader in every route): sizeof_extents wrong_type
+reader-malformed, accepted by the checker alone (refused by the reader in every route): sizeof_extents undersized_access
+{"reference": "ea1a81294ae9c1124da1c76e7588e1f1df57550b", "comparisons": 472, "excluded": 0, "current_vocabulary_checks": 365, "malformed_rejected": 209, "malformed_accepted_by_checker_alone": 19, "differences": 0}
+the traced checker decides exactly as the frozen reference
+passed   contracts/native-correspondence-frozen-reference
+== contracts/malformed-graph-pipeline
+ok   typed_instances pool_mixed: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances pool_reacquire: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances uninitialized_read: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances short_extent: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   typed_instances no_alignment: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   descriptor_fields copied_before_release: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   descriptor_fields overwrite_restored: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields acquire_release: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields two_children: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields install_local: reader malformed, (blank lines only) Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields overwrite_live: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields double_release: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields stale_reacquire: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields extracted_leak: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields extracted_leak: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   owned_fields extracted_leak: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   consumed_records arena_destroy: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   exported_records leak_partial: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   exported_records leak_partial: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   exported_records unchecked_limit: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   sizeof_extents padding: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   sizeof_extents typedefs: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+ok   sizeof_extents padding_ignored: reader malformed, Lean unsupported, correspond qualification instrument: no verification status
+standalone Python checker on these graphs (outside every route): {'accepted': 23, 'refused': 0}
+all 23 malformed graphs are rejected by the native reader, which every evidence route requires; the Lean decoder rejects every one (one canonical input language, blank lines included); the correspondence instrument issues no status
+passed   contracts/malformed-graph-pipeline
+== platform/dispatch-source
+provider a/reader.c   native_verified  source 020a75876451 graph 5802e17e3653
+provider b/reader.c   native_verified  source 8f8a62ca9524 graph 202a13687f39
+provider c/reader.c   native_verified  source e88e5d9dca1c graph e8fa5596cd6c
+provider c/plain.c    native_verified  source ec1277f13b94 graph d4506d9ef7f8
+provider d/reader.c   native_verified  source 6e9a63d92c78 graph 5802e17e3653
+provider e/reader.c   rejected         source 62b248ff2609 graph 04c851a6804b
+ok   the caller over unit A's provider, pinned to A: native native_verified, reference verified_with_trust
+ok   a caller unit defining its own static feed_impl: never resolved by name: native native_verified, reference verified_with_trust
+ok   unit B's same-named static, pinned to B: its own evidence: native native_verified, reference verified_with_trust
+ok   A's pin, B's unit supplied: same static name, another unit: native unsupported, reference unsupported
+ok   A's unit with B's graph pinned: receipt substitution: native unsupported, reference unsupported
+ok   A's unit with B's unit digest pinned: unit substitution: native unsupported, reference unsupported
+ok   external linkage pinned for a static definition: native unsupported, reference unsupported
+ok   no provider pinned: native unsupported, reference unsupported
+ok   pinned, but no unit supplied: native unsupported, reference unsupported
+ok   a unit supplied for a provider the caller does not dispatch: native unsupported, reference unsupported
+ok   layout mismatch: the provider unit configures the shared header differently: native unsupported, reference unsupported
+ok   the same shared header without the skew: layouts agree: native native_verified, reference verified_with_trust
+ok   configuration mismatch: the caller's configuration changes the pinned provider's graph: native unsupported, reference unsupported
+ok   a provider whose canonical signature differs from the slot's: native unsupported, reference unsupported
+ok   a provider not verified in its own unit: native unsupported, reference unsupported
+ok   the receiver through a local alias (an access path outside L3c): native unsupported, reference unsupported
+ok   the slot of one record with another as receiver: native unsupported, reference unsupported
+ok   the receiver formal reassigned before the call: native unsupported, reference unsupported
+ok   the dispatch result stored and returned: native unsupported, reference unsupported
+ok   a substituted contract (another release interface) with the provider's graph unchanged: native unsupported, reference unsupported
+ok   duplicate rows for the provider: native unsupported, reference unsupported
+ok   a caller and a provider of one name (rows ambiguous): native unsupported, reference unsupported
+ok   the access path through locals, the nullable root tested: native native_verified, reference verified_with_trust
+ok   the access path read in full at each use: native native_verified, reference verified_with_trust
+ok   the root premised non-null, the test kept: native native_verified, reference verified_with_trust
+ok   an explicit cast of the void * member: native unsupported, reference unsupported
+ok   an intermediate path object written: native unsupported, reference unsupported
+ok   a path local reassigned between the test and the dispatch: native unsupported, reference unsupported
+ok   a path local's address escapes: native unsupported, reference unsupported
+ok   a volatile path local: native unsupported, reference unsupported
+ok   the incorrect designation of the void * member: native unsupported, reference unsupported
+ok   an invalid intermediate object (a non-pointer member): native unsupported, reference unsupported
+ok   a nullable receiver dispatched without its null test: native rejected, reference rejected
+ok   the dispatch on the null alternative (the test inverted): native rejected, reference rejected
+ok   the imported interface without the provider's permission (a shared loan): native rejected, reference rejected
+ok   E2: two declared member writes, then the dispatch through the embedded member: native native_verified, reference verified_with_trust
+ok   E2: a negated literal and a parenthesized value formal: native native_verified, reference verified_with_trust
+ok   E2: a declared write after the dispatch: native native_verified, reference verified_with_trust
+ok   E2: an undeclared write (status written, not declared): native unsupported, reference unsupported
+ok   E2: the value formal not declared: native unsupported, reference unsupported
+ok   E2: a write declared on a level the path does not have: native unsupported, reference unsupported
+ok   E2: the path member itself declared as a write: native unsupported, reference unsupported
+ok   E2: the embedded member undeclared on the path step: native unsupported, reference unsupported
+ok   E2: a write through another pointer (an escaping address): native unsupported, reference unsupported
+ok   E2: a written value read from another member: native unsupported, reference unsupported
+ok   E2: a compound write: native unsupported, reference unsupported
+ok   E2: the path member written: native unsupported, reference unsupported
+ok   E2: a declared member written through a cast: native unsupported, reference unsupported
+ok   E2: the value formal also used as a condition: native unsupported, reference unsupported
+ok   E2: a bit-field written: native unsupported, reference unsupported
+ok   E2: a union member written: native unsupported, reference unsupported
+ok   E2: a member of a packed record written: native unsupported, reference unsupported
+ok   S2: an unmodelled condition over declared reads and an imported call: native native_verified, reference verified_with_trust
+ok   S2: a negated conjunction with an enumerator inequality: native native_verified, reference verified_with_trust
+ok   S2: a read undeclared (state): native unsupported, reference unsupported
+ok   S2: the imported call undeclared: native unsupported, reference unsupported
+ok   S2: an import of a function that is not an int query (sconn_touch): native unsupported, reference unsupported
+ok   S2: a condition calling a function that is not imported: native unsupported, reference unsupported
+ok   S2: a volatile member read: native unsupported, reference unsupported
+ok   S2: a declared read used as a written value: native unsupported, reference unsupported
+ok   S2: a declared read stored in a local: native unsupported, reference unsupported
+ok   S2: an imported result stored in a local: native unsupported, reference unsupported
+ok   S2: an imported call with an alias of the path object: native unsupported, reference unsupported
+ok   S2: a condition mixing the receiver null test with a declared read: native unsupported, reference unsupported
+ok   S2: a comparison of two declared reads: native unsupported, reference unsupported
+65/65 dispatch source cases
+ok   correspondence, unmutated: accepted (traces identical: True)
+ok   correspondence, the slot of the other member (destroy's offset): 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, another provider id: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, arguments reordered: 'dispatch argument differs' (traces identical: True)
+ok   correspondence, the byte source's ordinal changed: 'dispatch argument differs' (traces identical: True)
+ok   correspondence, the result test's operator changed: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, the result test's constant changed: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, the result test dropped: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, the receiver is the owned child: 'dispatch receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, current symbols reordered: 'dispatch receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, a fresh symbol reusing a current one: 'dispatch receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, the dispatch site moved: 'dispatch slot, provider, result test or site differs' (traces identical: True)
+ok   correspondence, successors swapped: 'returned result differs' (traces identical: True)
+ok   correspondence, the interface bindings swapped: 'unexpected graph prerequisites' (traces identical: True)
+ok   correspondence, the interface table's extent changed: 'unexpected graph prerequisites' (traces identical: True)
+ok   correspondence, E2 member writes: accepted (traces identical: True)
+ok   correspondence, S2 unmodelled condition: accepted (traces identical: True)
+ok   correspondence, S2 the choice's owed alternative dropped: 'source and CFG execution sites differ' (traces identical: True)
+18/18 dispatch correspondence controls
+passed   platform/dispatch-source
+== platform/direct-calls
+ok   the leaf callee mark_owed is verified in its own unit by both routes
+ok   conn_mark's direct call: native_verified and verified_with_trust (Lean accepted)
+ok   both routes: the same caller graph and kernel graph (the callee embedded as a direct target)
+ok   both routes: the same binding (nine checks and three composition checks) and premise accounting
+ok   both routes: the same premises, in order
+ok   every premise of the callee's receipt is accounted for, once
+ok   the callee's W0 and C0 rows are propagated into the caller's premises, with provenance
+ok   no propagated row is rendered as established (each keeps its trusted wording)
+ok   control, a pin for another function: unsupported
+ok   control, a unit substitution: unsupported
+ok   control, a graph substitution: unsupported
+ok   control, a contract substitution: unsupported
+ok   control, the callee's write not declared by the caller: unsupported
+ok   control, the call's argument at another level (the receiver's): unsupported
+ok   control, an exclusive callee under a shared caller: unsupported-or-rejected
+ok   control, the call without the caller's null test (the callee's root premised non-null): rejected
+ok   control, the callee through a function-pointer variable: unsupported
+ok   correspondence, unmutated: accepted (traces identical: True)
+ok   correspondence, another target id: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, the result test's constant changed: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, the result test dropped: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, the call site moved: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, successors swapped: 'returned result differs' (traces identical: True)
+ok   correspondence, current symbols reordered: 'call receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, a fresh symbol reusing a current one: 'call receiver or symbols differ from the entry' (traces identical: True)
+ok   correspondence, the call turned into a dispatch: 'source and CFG event kinds differ' (traces identical: True)
+ok   S1-A: the call's argument a designated path value (level 1), its result discarded: native_verified and verified_with_trust
+ok   S1-A: both routes, the same graph, kernel graph, binding and premises
+ok   S1-A: the discarded result keeps every outcome class: the call has no result test and the callee's W and C rows are inherited at level 1
+ok   S1-A control: the path designating another type (NConn): unsupported
+ok   S1-A control: the call's argument declared at the root level: unsupported
+ok   S1-A control: the callee not pinned (no calls): unsupported
+ok   S1-A control: the callee's write undeclared at the composed level: unsupported
+ok   S1-A correspondence, unmutated: accepted (traces identical: True)
+ok   S1-A correspondence, a result test added to the discarded call: 'graph call tests differ from source' (traces identical: True)
+ok   S1-A correspondence, the call removed (its block an edge): 'source and CFG execution sites differ' (traces identical: True)
+ok   S1-A correspondence, another target id: 'call target, result test or site differs' (traces identical: True)
+ok   S1-B: the path read through the bound accessor xreq_conn: native_verified and verified_with_trust
+ok   S1-B: both routes, the same graph, kernel graph, binding and premises; the accessor named as a checked expansion in P1, the designation still the premise
+ok   S1-B control: the bound accessor with an extra statement: unsupported
+ok   S1-B control: the bound accessor reading another member: unsupported
+ok   S1-B control: the bound accessor casting to another type: unsupported
+ok   S1-B control: an accessor that is not defined: unsupported
+ok   S1-B control: an accessor on a step without a designation: unsupported
+ok   S1-B control: the source reads through another accessor than the bound one: unsupported
+ok   S1-B correspondence, the accessor caller against its own graph: accepted (traces identical: True)
+ok   S1-B correspondence, a source reading through another accessor, against that graph: "unsupported direct call: the first argument must be the access path's value at the declared level" (traces identical: True)
+47/47 direct-call checks
+passed   platform/direct-calls
+== platform/entry-conditions
+ok   the dispatch provider feed_impl is verified in its own unit
+ok   the callee mark_owed is verified in cond_complete.c
+ok   the callee mark_owed is verified in cond_variants.c
+ok   alternative A of xreq_complete: native_verified and verified_with_trust
+ok   alternative A: both routes, the same graph, kernel graph, binding and premises
+ok   alternative B of xreq_complete: native_verified and verified_with_trust
+ok   alternative B: both routes, the same graph, kernel graph, binding and premises
+ok   A's null condition is its own trusted premise Q1 (receipt provenance); B adds none (P1 premises it)
+ok   non-vacuity: A's graph holds the selected branch's dispatch and no call; B's the call and no dispatch
+ok   A over a source whose test's polarity is reversed: unsupported by both routes (the condition value is used other than by its test)
+ok   A over a source whose test's polarity is reversed: each checker refuses ('the condition value is used other than by its test'; traces identical: True)
+ok   B over a source whose test's polarity is reversed (the other branch selected and analysed): unsupported by both routes
+ok   B over a source whose test's polarity is reversed (the other branch selected and analysed): each checker refuses ('access path used other than by its admitted reads'; traces identical: True)
+ok   A's path with a non-null condition (reversed in the contract): unsupported by both routes (a non-null condition is not the path's first step)
+ok   A's path with a non-null condition (reversed in the contract): each checker refuses ("a non-null condition is not the path's first step"; traces identical: True)
+ok   B's path with a null condition (reversed in the contract: contradicts P1): unsupported by both routes (a null condition contradicts the path's first-step premise)
+ok   B's path with a null condition (reversed in the contract: contradicts P1): each checker refuses ("a null condition contradicts the path's first-step premise"; traces identical: True)
+ok   A with the condition on another void * member: unsupported by both routes (is not exactly the load of)
+ok   A with the condition on another void * member: each checker refuses ('the accessor xreq_conn is not exactly the load of other cast to SConn *'; traces identical: True)
+ok   A with the condition on a typed pointer member: unsupported by both routes (the condition member differs from its declaration)
+ok   A with the condition on a typed pointer member: each checker refuses ('the condition member differs from its declaration'; traces identical: True)
+ok   A with another accessor than the source's: unsupported by both routes (is not exactly the load of)
+ok   A with another accessor than the source's: each checker refuses ("the condition value is not the condition accessor's read of formal 0, declared first"; traces identical: True)
+ok   A with an accessor whose body differs (an extra statement), the source's own: unsupported by both routes (is not exactly the load of)
+ok   A with an accessor whose body differs (an extra statement), the source's own: each checker refuses ('the accessor xreq_conn_extra is not exactly the load of ctx cast to SConn *'; traces identical: True)
+ok   A with the condition designating another record (through its own accessor): unsupported by both routes (the condition value is not the condition accessor's read of formal 0, declared first)
+ok   A with the condition designating another record (through its own accessor): each checker refuses ("the condition value is not the condition accessor's read of formal 0, declared first"; traces identical: True)
+ok   A over a source reading through another accessor: unsupported by both routes (the condition value is not the condition accessor's read of formal 0, declared first)
+ok   A over a source reading through another accessor: each checker refuses ("the condition value is not the condition accessor's read of formal 0, declared first"; traces identical: True)
+ok   A over a source reassigning the value before its test: unsupported by both routes (the condition value is not tested by the next statement)
+ok   A over a source reassigning the value before its test: each checker refuses ('the condition value is not tested by the next statement'; traces identical: True)
+ok   B over a source reassigning the value before its test: unsupported by both routes (the condition value is not tested by the next statement)
+ok   B over a source reassigning the value before its test: each checker refuses ('the condition value is not tested by the next statement'; traces identical: True)
+ok   A over a source calling between the read and the test: unsupported by both routes (the condition value is not tested by the next statement)
+ok   A over a source calling between the read and the test: each checker refuses ('the condition value is not tested by the next statement'; traces identical: True)
+ok   B over a source calling between the read and the test: unsupported by both routes (the condition value is not tested by the next statement)
+ok   B over a source calling between the read and the test: each checker refuses ('the condition value is not tested by the next statement'; traces identical: True)
+ok   A over a source dereferencing the null condition value: unsupported by both routes (the condition value is used other than by its test)
+ok   A over a source dereferencing the null condition value: each checker refuses ('the condition value is used other than by its test'; traces identical: True)
+ok   A over a source using the null condition value beyond its test: unsupported by both routes (the condition value is used other than by its test)
+ok   A over a source using the null condition value beyond its test: each checker refuses ('the condition value is used other than by its test'; traces identical: True)
+ok   B with a non-null condition whose path step has no accessor: unsupported by both routes (a non-null condition is not the path's first step)
+ok   B with a non-null condition whose path step has no accessor: each checker refuses ("a non-null condition is not the path's first step"; traces identical: True)
+ok   correspondence, A's graph against A: accepted (traces identical: True)
+ok   correspondence, B's graph against B: accepted (traces identical: True)
+ok   correspondence, A's contract with B's graph (the excluded branch's effects): 'unexpected graph prerequisites' (traces identical: True)
+ok   correspondence, B's contract with A's graph (the excluded branch's effects): 'unexpected graph prerequisites' (traces identical: True)
+ok   correspondence, A's graph without the selected branch's dispatch: 'source and CFG execution sites differ' (traces identical: True)
+ok   correspondence, B's graph without the selected branch's call: 'source and CFG execution sites differ' (traces identical: True)
+ok   correspondence, coordinated: a reversed-polarity source with the graph of its then-branch: 'the condition value is used other than by its test' (traces identical: True)
+50/50 entry-condition checks
+passed   platform/entry-conditions
+== platform/nullable-calls
+ok   the dispatch provider feed_impl is verified in its own unit
+ok   the provider peek_flag is verified in its own unit
+ok   the provider peek_owed is verified in its own unit
+ok   the provider mark_owed is verified in its own unit
+ok   peek_flag and peek_owed are nullable-entry providers (their graphs declare entry_root_nullable); mark_owed is not
+ok   the nested nullable provider h_flag (calling peek_flag by call_nullable) is verified in its own unit
+ok   conn_flag: native_verified and verified_with_trust (Lean accepted)
+ok   conn_flag: both routes agree on graph, kernel graph, binding and premises
+ok   conn_flag: the call is `call_nullable` (no plain `call`)
+ok   conn_flag: the binding records the call's nullable-entry declaration as the callee's
+ok   conn_flag: every callee record premise (E row) is discharged for the live receiver only; path, write and import premises unqualified
+ok   conn_peek: native_verified and verified_with_trust (Lean accepted)
+ok   conn_peek: both routes agree on graph, kernel graph, binding and premises
+ok   conn_peek: the call is `call_nullable` (no plain `call`)
+ok   conn_peek: the binding records the call's nullable-entry declaration as the callee's
+ok   conn_peek: every callee record premise (E row) is discharged for the live receiver only; path, write and import premises unqualified
+ok   conn_peek_test: native_verified and verified_with_trust (Lean accepted)
+ok   conn_peek_test: both routes agree on graph, kernel graph, binding and premises
+ok   conn_peek_test: the call is `call_nullable` (no plain `call`)
+ok   conn_peek_test: the binding records the call's nullable-entry declaration as the callee's
+ok   conn_peek_test: every callee record premise (E row) is discharged for the live receiver only; path, write and import premises unqualified
+ok   conn_h: native_verified and verified_with_trust (Lean accepted)
+ok   conn_h: both routes agree on graph, kernel graph, binding and premises
+ok   conn_h: the call is `call_nullable` (no plain `call`)
+ok   conn_h: the binding records the call's nullable-entry declaration as the callee's
+ok   conn_h: every callee record premise (E row) is discharged for the live receiver only; path, write and import premises unqualified
+ok   conn_peek_test: the result test is on the call (`eq:1`), routing the null value
+ok   nullable-summary of peek_flag: accepted, the kernel's equal to Lean's (null values and live classes)
+ok   nullable-summary of peek_owed: accepted, the kernel's equal to Lean's (null values and live classes)
+ok   nullable-summary of h_flag: accepted, the kernel's equal to Lean's (null values and live classes)
+ok   nullable-summary of the non-nullable mark_owed: refused by the kernel and by Lean
+ok   peek_flag's live summary has classes from both child states (E1: entry null and live)
+ok   h_flag (nested) applies peek_flag's null value at its own null start: its own null value is 0
+ok   a non-nullable provider (mark_owed) from a nullable caller without a null test: refused by both routes
+ok   a nullable callee pinned without `nullable`: refused by both routes
+ok   a non-nullable callee pinned with `nullable`: refused by both routes
+ok   the callee's member write undeclared by the caller (a missing transitive premise): refused by both routes
+ok   conn_flag's kernel graph: accepted by the native kernel and by Lean
+ok   kernel graph, a nullable provider embedded as a dispatch (not direct) target: changed, and refused by the kernel and by Lean
+ok   kernel graph, the plain `call` keyword for a nullable target: changed, and refused by the kernel and by Lean
+ok   kernel graph, `call_nullable` naming another slot than the caller's root (receiver identity): changed, and refused by the kernel and by Lean
+ok   the relevant-effect caller (peek_owed guaranteeing no exit relation) is refused by the native route, at its kernel graph
+ok   fault drop-null-values, dropped null-receiver outcomes (a missing applicable outcome class): observable (faulty kernel accepted, Lean rejected, correct kernel rejected)
+ok   fault live-in-null, the live application at a null receiver (incorrect receiver-state filtering): observable (faulty kernel rejected, Lean accepted, correct kernel accepted)
+ok   fault fabricate-null, a record identity manufactured at the null receiver: observable (faulty kernel rejected, Lean accepted, correct kernel accepted)
+ok   fault skip-e1, no E1 child-state filter in the live application (incorrect child-state filtering): observable (faulty kernel rejected, Lean accepted, correct kernel accepted)
+ok   fault keep-symbols, a caller fact kept after the callee's relevant effect (its changed member): observable (faulty kernel accepted, Lean rejected, correct kernel rejected)
+ok   correspondence, unmutated: accepted (traces identical: True)
+ok   correspondence, the keyword `call` for the nullable callee: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, another target id: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, the call removed (its block an edge): 'source and CFG execution sites differ' (traces identical: True)
+51/51 nullable direct-application checks
+passed   platform/nullable-calls
+== platform/direct-calls-nested
+ok   g: native_verified and verified_with_trust (Lean accepted)
+ok   g: both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   h: native_verified and verified_with_trust (Lean accepted)
+ok   h: both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   f: native_verified and verified_with_trust (Lean accepted)
+ok   f: both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   g': native_verified and verified_with_trust (Lean accepted)
+ok   g': both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   h': native_verified and verified_with_trust (Lean accepted)
+ok   h': both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   f': native_verified and verified_with_trust (Lean accepted)
+ok   f': both routes, the same graph, kernel graph, binding, premises and dependency tree
+ok   1. h and g verified as their own functions; each pinned by its caller with its receipt's unit, graph and effective-contract digests
+ok   2. f's lowered graph: one `call` of h (id 6), no dispatch and no other call
+ok   2. f's kernel graph embeds exactly h's verified kernel graph, as a direct target
+ok   2. h's graph: one `call` of g (id 5), no dispatch; it embeds exactly g's verified kernel graph
+ok   2. g's graph: one `dispatch` to feed_impl (id 0), no call; it embeds feed_impl's verified graph
+ok   3. the summary of g: native and Lean identical (4 classes)
+ok   3. the summary of g': native and Lean identical (2 classes)
+ok   3. the summary of h: native and Lean identical (3 classes)
+ok   3. the summary of h': native and Lean identical (1 classes)
+ok   3. g' changes the classes at g (replaced-child classes: g 1, g' 0) and through h's call site at h (h 1, h' 0)
+ok   3. and at f: f's return states native = Lean (6), f''s native = Lean (2); the child is replaced in 2 of f's and 0 of f''s
+ok   3. g''s unit under g's pin refuses at h's binding (both routes)
+ok   3. g' under its own pin re-qualifies h (h' verified) and changes f's receipt
+ok   the non-vacuity fixtures are f's and f''s kernel graphs, byte for byte
+ok   4. f's receipt lists the dependency tree f (0), h (1), g (2), feed_impl (3), each with its pins and definition identity
+ok   5. W cut from g via h, W owed from h, C nconn_resumed from g via h: each in f's premises with its provenance
+ok   5. the callee input premises (h's and g's byte source and size) propagated with provenance
+ok   5. every premise of h's receipt is accounted for once (discharged with its reason, or propagated), and no propagated row is rendered as established
+ok   control, identity: a pin for another function: unsupported
+ok   control, identity: a unit substitution (h's pin, nested_variant.c's h): unsupported
+ok   control, identity: a graph substitution: unsupported
+ok   control, identity: an effective-contract substitution: unsupported
+ok   control, identity: a nested provider's pin substituted (g's, in h's row): unsupported
+ok   control, identity: a call of a function with no pin (f's calls absent): unsupported
+ok   control, dependencies: direct recursion (h pins itself, id 6): refused at contract binding (a function's calls may not name it): unsupported
+ok   control, dependencies: mutual recursion (g pins f): unsupported
+ok   control, dependencies: cycle evasion, h re-pinned under another effective contract (id 7): unsupported
+ok   control, dependencies: cycle evasion, h re-pinned under another verified-graph pin (id 7): unsupported
+ok   control, dependencies: cycle evasion, h's unit supplied again at another path (id 7): unsupported
+ok   control, dependencies: depth 4 (feed_impl, at depth 3, pins one more provider): unsupported
+ok   control, dependencies: 17 embedded graphs by repetition (feed_impl reached through 15 of g's pins: 1 + 1 + 15), refused before any verification: unsupported
+ok   control, dependencies: the same structure at 16 occurrences passes the limit and proceeds to verification (where g's synthetic extra slots are refused): unsupported
+ok   control, dependencies: an id naming two functions (h at 5, g at 5): unsupported
+ok   control, dependencies: a dependency's unit not supplied: unsupported
+ok   control, paths: the call's argument at another level (the receiver's): unsupported
+ok   control, paths: the callee's path differs (h's member req.reader within another member): unsupported
+ok   control, permission: an exclusive callee under a shared caller: rejected
+ok   control, premises: a callee W not declared by the caller (f without cut): unsupported
+ok   control, premises: a callee W declared with another footprint (cut at level 1): unsupported
+ok   control, premises: a callee C dropped (g's import undeclared): unsupported
+ok   control, paths: the call's argument through an alias: unsupported
+ok   control, paths: the callee premised non-null, the call outside the caller's null test: rejected
+ok   control, identity: a same-signature unpinned function called: unsupported
+ok   g verified under three configurations: one unit digest, three different verified graphs
+ok   identity, g pinned under identity/a, the run configured with identity/b: unsupported
+ok   identity, g pinned under identity/a, the run configured with -DG_PAUSED_RESULT=3: unsupported
+ok   identity, the control: pinned and run under identity/b: native_verified
+ok   identity, the control: pinned and run under -DG_PAUSED_RESULT=3: native_verified
+ok   audit: f's premise accounting, from its receipt and h's
+ok   audit: h's premise accounting, from its receipt and g's
+ok   audit control, a propagated premise dropped from f's premises: refused (callee 6: h.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)
+ok   audit control, an inherited premise turned into a discharged one: refused (callee 6: h.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)
+ok   audit control, an intermediate provenance hop (via g) removed: refused (callee 6: g.at=crust.provider.byte_source.disjoint: the region does no is not propagated w)
+ok   audit control, an inherited premise of no callee premise added: refused (an inherited premise from no callee premise: [inherited via the direct call of h (target 6)
+ok   audit control, an unknown premise class injected into h's receipt (the record accepting it): refused (callee 6: a premise of no known class was accepted: h.c=crust.entry.X1 extension: a future)
+ok   audit control, h's receipt substituted by h''s (another verified unit's summary): refused (callee 6: the receipt is not the embedded, pinned one)
+ok   an unknown premise class: both routes' classifications refuse it, identically ('an unaccounted-for premise of direct callee h: X1')
+ok   the control: h's own premises, both classifications identical to f's recorded accounting
+ok   the six f variants are present and keep every line number
+ok   correspondence, f against its own graph: accepted (traces identical: True)
+ok   correspondence, h against its own graph: accepted (traces identical: True)
+ok   correspondence, g against its own graph: accepted (traces identical: True)
+ok   correspondence, f's variant argument_alias: "unsupported direct call: the first argument must be the access path's value at the declared level" (traces identical: True)
+ok   correspondence, f's variant call_removed: 'unsupported scalar condition operands' (traces identical: True)
+ok   correspondence, f's variant extra_call: 'source and CFG execution sites differ' (traces identical: True)
+ok   correspondence, f's variant moved_branch: 'graph call tests differ from source' (traces identical: True)
+ok   correspondence, f's variant test_changed: 'call target, result test or site differs' (traces identical: True)
+ok   correspondence, f's variant unpinned_function: 'access path used other than by its admitted reads' (traces identical: True)
+ok   kernel text, f's kernel graph, unmutated: native accepted, Lean accepted
+ok   kernel text, g's block removed from h's: native unsupported, Lean unsupported
+ok   kernel text, h's block duplicated: native unsupported, Lean unsupported
+ok   kernel text, `direct` dropped from h's header: native rejected, Lean rejected
+ok   kernel text, depth 4 (a block embedded in feed_impl's): native unsupported, Lean unsupported
+ok   kernel text, 17 embedded graphs (h's block repeated under ids 7-10, g's under 12): native unsupported, Lean unsupported
+ok   kernel text, 1 KiB of trailing blank lines (outside the canonical input language: refused by both): native unsupported, Lean unsupported
+ok   kernel text, over 4 MiB of text (the same padding; outside the canonical input language): native unsupported, Lean unsupported
+88/88 nested direct-call checks
+passed   platform/direct-calls-nested
+== platform/lean-reference-differential
+ok   identity: the verified reference, pinned by its identity digest: accepted
+ok   identity: its executable altered (one byte appended): refused (compiled reference executable differs from its recorded digest)
+ok   identity: its identity naming another model: refused (stale compiled reference: built from another model)
+ok   identity: its identity of another format: refused (reference format differs)
+ok   identity: a pin of another identity: refused (compiled reference is not the pinned one)
+ok   identity: an unknown execution mode: refused (CRUST_LEAN_REFERENCE_MODE must be 'compiled' or 'interpreted')
+ok   identity: the interpreted mode remains available (lean --run)
+same on_body: invocation replay: accepted (exit 0)
+same on_body: return states: {"verdict":"accepted"} (exit 0)
+same on_body: its provider's summary: {"summary":"accepted"} (exit 0)
+same nested f: invocation replay: accepted (exit 0)
+same nested f: return states: {"verdict":"accepted"} (exit 0)
+same nested h: invocation replay: accepted (exit 0)
+same nested h: summary (embeds g, feed_impl): {"summary":"accepted"} (exit 0)
+same nested g: summary (embeds feed_impl): {"summary":"accepted"} (exit 0)
+same nested feed_impl: summary: {"summary":"accepted"} (exit 0)
+same suite (accepted): frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1): accepted (exit 0)
+same suite (accepted), return states: frame: a fact about an unrelated input survives the dispatch (len <= 100 admits len + 1): {"verdict":"accepted"} (exit 0)
+same suite (accepted): E1: a caller premising a nullable child dispatches completion from both of its child states: accepted (exit 0)
+same suite (accepted), return states: E1: a caller premising a nullable child dispatches completion from both of its child states: {"verdict":"accepted"} (exit 0)
+same suite (accepted): a nullable root, tested before the dispatch: both alternatives: accepted (exit 0)
+same suite (accepted), return states: a nullable root, tested before the dispatch: both alternatives: {"verdict":"accepted"} (exit 0)
+same suite (accepted): a nullable root, the null alternative returning -1: accepted (exit 0)
+same suite (accepted), return states: a nullable root, the null alternative returning -1: {"verdict":"accepted"} (exit 0)
+same suite (rejected): frame control: without that fact, len + 1 after the dispatch is not admitted: rejected (exit 1)
+same suite (rejected): stale facts: a provider without exit relations; the entry relation len <= cap does not hold of the fresh symbols: rejected (exit 1)
+same suite (rejected): a caller premising a nullable child and an initialized prefix: the null alternative's prefix (rejected): rejected (exit 1)
+same suite (rejected): a nullable root dispatched without its null test: rejected (exit 1)
+same suite (unsupported): a provider premising a nullable root (a provider's receiver is premised live): unsupported (exit 2)
+same suite (unsupported): a provider that is not verified (no R5: its prefix obligation fails) is refused: unsupported (exit 2)
+same suite (unsupported): M1 control: the nested callee's own target removed (its summary is refused): unsupported (exit 2)
+same malformed: blank line: unsupported (exit 2)
+same malformed: indented embedded header: unsupported (exit 2)
+same malformed: stray end_provider: unsupported (exit 2)
+same malformed: not crust-ir: {"summary":"unsupported"} (exit 2)
+same malformed: over 1 MiB: unsupported (exit 2)
+same typed witness admit-report: tests/contracts/symbolic_room/construct.ir: scalar-checked 2 6 0 2 (exit 0)
+same typed witness admit-complete: tests/contracts/symbolic_room/construct.ir: accepted (exit 0)
+same typed witness admit-report: tests/contracts/symbolic_slice/constructor.ir: scalar-checked 2 0 0 2 (exit 0)
+same typed witness admit-complete: tests/contracts/symbolic_slice/constructor.ir: accepted (exit 0)
+33/33 cases byte-identical (interpreted 929 s, compiled 63 s); coverage: commands ['admit-complete', 'admit-report', 'borrow-exits', 'dispatch-summary', 'invocation'], exits [0, 1, 2]
+passed   platform/lean-reference-differential
+== platform/direct-calls-decoder
+ok   flat corpus: 98 caller graphs, 73 accepted by the legacy decoder
+ok   every legacy-accepted graph is in the theorem's domain (flatForm, inputContract, at most 16 embedded)
+ok   on every one, decodeCallerNested (the CLI) equals decodeCaller
+ok   a graph the legacy decoder refuses is accepted by the CLI only if it uses M1's forms (not flatForm): 2 such, ['tests/contracts/dispatch/nonvacuity/nested_f.kernel.ir', 'tests/contracts/dispatch/nonvacuity/nested_variant_f.kernel.ir']
+ok   sequence, the nested chain, unmodified: native accepted, Lean accepted
+ok   sequence, the flat L3 caller, unmodified: native accepted, Lean accepted
+ok   sequence, a header indented: native unsupported, Lean unsupported
+ok   sequence, an inner header indented (it becomes a graph line of h): native unsupported, Lean unsupported
+ok   sequence, a header with an extra word: native unsupported, Lean unsupported
+ok   sequence, a header with a non-numeric id: native unsupported, Lean unsupported
+ok   sequence, a header's id out of range (2^32): native unsupported, Lean unsupported
+ok   sequence, `direct` misspelled: native unsupported, Lean unsupported
+ok   sequence, a stray end_provider at the top level: native unsupported, Lean unsupported
+ok   sequence, an embedded block never closed: native unsupported, Lean unsupported
+ok   sequence, an extra end_provider inside a block: native unsupported, Lean unsupported
+ok   sequence, an inner block's end removed (its parent closes late): native unsupported, Lean unsupported
+ok   sequence, `provider 1 2 3` inside a block (no header; a graph line of h): native unsupported, Lean unsupported
+ok   sequence, an embedded block after the first block: native unsupported, Lean unsupported
+ok   sequence, the same id embedded twice, direct and indirect: native unsupported, Lean unsupported
+ok   sequence, the flat caller's provider also marked direct (the same summary; its dispatch still needs the interface binding): native accepted, Lean accepted
+ok   sequence, the flat caller's provider block nested inside itself: native unsupported, Lean unsupported
+ok   input language, exactly 1 MiB: native in, Lean in
+ok   input language, 1 MiB + 1 byte: native out, Lean out
+ok   input language, a 4096-byte line: native in, Lean in
+ok   input language, a 4097-byte line: native out, Lean out
+ok   input language, no final line feed: native in, Lean in
+ok   input language, two final line feeds (a blank last line): native out, Lean out
+ok   input language, a blank line inside: native out, Lean out
+ok   input language, a line of spaces: native out, Lean out
+ok   input language, indentation: native in, Lean in
+ok   input language, a trailing space: native out, Lean out
+ok   input language, a double space between tokens: native out, Lean out
+ok   input language, a tab: native out, Lean out
+ok   input language, a carriage return: native out, Lean out
+ok   input language, a non-ASCII digit: native out, Lean out
+ok   input language, a control character: native out, Lean out
+ok   input language, the empty text: native out, Lean out
+0 failures; flat corpus 98, sequences 17, boundaries 16
+passed   platform/direct-calls-decoder
+== platform/e2-correspondence
+ok   member_write               accepted
+ok   comma                      refused: unsupported assignment
+ok   compound                   refused: access path used other than by its admitted reads
+ok   duplicate_write            accepted
+ok   increment                  refused: access path used other than by its admitted reads
+ok   nested_in_condition        refused: expected direct binding
+ok   nested_in_value            refused: unsupported member write value
+ok   nonliteral_value           refused: access path used other than by its admitted reads
+ok   other_object_write         refused: access path used other than by its admitted reads
+ok   path_member_write          refused: access path used other than by its admitted reads
+ok   pointer_write              refused: access path used other than by its admitted reads
+ok   undeclared_after_dispatch  refused: access path used other than by its admitted reads
+ok   undeclared_member          refused: access path used other than by its admitted reads
+ok   write_in_dispatch_arg      refused: unsupported scalar comparison operand
+14/14 E2 correspondence cases (both checkers independent, identical traces)
+passed   platform/e2-correspondence
+== platform/production-keel-borrowed
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   kl_realloc: the contract record is the pinned header's (blob), its interface is the one buf_on_data's contract uses, with content preservation (R5), and each premise's published sentence is in its recorded lines: {"blob": "11a79d20b9e0bf6d7e6b68789494cb09ec836ca2", "unbound": []}
+ok   buf_on_complete: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_on_complete: native native_verified: {"status": "native_verified", "reason": null}
+ok   buf_on_complete: identical graph, trusted premises, guarantees and correspondence record
+ok   buf_on_complete: native and Lean return states identical, and the borrowed-return check holds of each (2 states): {"native": ["{\"verdict\":\"accepted\"}"], "lean": ["{\"verdict\":\"accepted\"}"]}
+ok   control: buf_on_complete under an exclusive receiver also verifies, both routes: {"python": "verified_with_trust", "native": "native_verified"}
+ok   control: buf_on_complete under the consumed-record contract is refused, both routes identically (a consumed receiver's discard is not an admitted statement): "CR851: unsupported executable statement in closed invocation"
+ok   control: buf_on_complete's graph read as consuming the record is refused by both engines: {"kernel": "CR900 0 allocator instance premises require the declared instance profile", "lean": "unsupported"}
+ok   buf_on_error: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_on_error: native native_verified: {"status": "native_verified", "reason": null}
+ok   buf_on_error: identical graph, trusted premises, guarantees and correspondence record
+ok   buf_on_error: native and Lean return states identical, and the borrowed-return check holds of each (2 states): {"native": ["{\"verdict\":\"accepted\"}"], "lean": ["{\"verdict\":\"accepted\"}"]}
+ok   control: buf_on_error under an exclusive receiver also verifies, both routes: {"python": "verified_with_trust", "native": "native_verified"}
+ok   control: buf_on_error under the consumed-record contract is refused, both routes identically (a consumed receiver's discard is not an admitted statement): "CR851: unsupported executable statement in closed invocation"
+ok   control: buf_on_error's graph read as consuming the record is refused by both engines: {"kernel": "CR900 0 allocator instance premises require the declared instance profile", "lean": "unsupported"}
+ok   buf_on_data: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_on_data: native native_verified: {"status": "native_verified", "reason": null}
+ok   buf_on_data: identical graph, trusted premises, guarantees and correspondence record
+ok   buf_on_data: native and Lean return states identical, and the borrowed-return check holds of each (52 states): {"native": ["{\"verdict\":\"accepted\"}"], "lean": ["{\"verdict\":\"accepted\"}"]}
+ok   control: buf_destroy under a borrowed contract is refused, both routes (releasing the lent record is outside an exclusive receiver's authority): {"python": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_body_reader_buf", "native": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_body_reader_buf"}
+ok   control: buf_on_data without R5 (kl_realloc's replacement keeps no prefix evidence) is refused by both routes, identically: {"python": "rejected", "native": "rejected", "reason": "CR008 39 copy into a child without initialized-prefix evidence (a gap) (possible IR block path 0 2 4 7 9 10 12 14 15 17 20 21 22 24 26 27)", "native_reason": "CR008 39 copy into a child without initialized-prefix evidence (a gap) (possible IR b
+ok   control: buf_on_data a nullable child (no initialized bytes when the child is null) is refused by both routes, identically: {"python": "rejected", "native": "rejected", "reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 1)", "native_reason": "CR008 0 declared initialized prefix not established at return (possible IR block path 0 1)"}
+ok   control: buf_on_data no source region premise (the byte source is only a pointer value) is refused by both routes, identically: {"python": "unsupported", "native": "unsupported", "reason": "CR851: provider formal data outside its admitted use (line 39) on buf_on_data", "native_reason": "CR851: provider formal data outside its admitted use (line 39) on buf_on_data"}
+ok   control: buf_on_data no non-overlap premise is refused by both routes, identically: {"python": "unsupported", "native": "unsupported", "reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority", "native_reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority"}
+ok   control: buf_on_data no interference premise is refused by both routes, identically: {"python": "unsupported", "native": "unsupported", "reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority", "native_reason": "CR851: lowered graph violates the instruction forms: operation outside an exclusive receiver's authority"}
+ok   assessment: buf_on_data (one-formal contract, void result) is refused by both routes, identically: {"python": "unsupported", "native": "unsupported", "reason": "CR851: provider signature differs from its contract on buf_on_data", "native_reason": "CR851: provider signature differs from its contract on buf_on_data"}
+ok   assessment: buf_on_data (one-formal contract, int result) is refused by both routes, identically: {"python": "unsupported", "native": "unsupported", "reason": "CR851: provider signature differs from its contract on buf_on_data", "native_reason": "CR851: provider signature differs from its contract on buf_on_data"}
+ok   assessment: buf_on_data (provider signature (M2a): byte source, size, int result) is refused by both routes, identically: {"python": "unsupported", "native": "unsupported", "reason": "CR851: provider formal data outside its admitted use (line 39) on buf_on_data", "native_reason": "CR851: provider formal data outside its admitted use (line 39) on buf_on_data"}
+ok   assessment: buf_on_data (entry scalars (M2b): len, cap, max_size and their relations) is refused by both routes, identically: {"python": "unsupported", "native": "unsupported", "reason": "CR851: provider formal data outside its admitted use (line 39) on buf_on_data", "native_reason": "CR851: provider formal data outside its admitted use (line 39) on buf_on_data"}
+ok   receipt buf_on_complete equals the committed receipt (raw bytes)
+ok   receipt buf_on_error equals the committed receipt (raw bytes)
+ok   receipt buf_on_data: differs from the committed receipt in raw bytes only by the authorized v1 size wording
+ok   receipt buf_on_data equals the committed receipt after the authorized v1 size wording normalization (not raw byte equality)
+Keel buf_on_complete, buf_on_error and buf_on_data: verified as borrowed-receiver providers by both routes
+passed   platform/production-keel-borrowed
+== platform/production-keel-closure
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   kl_http_body_reader_buffer: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_on_data: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_on_complete: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_on_error: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_destroy: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   kl_http_body_reader_buffer -> buf_on_data: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   kl_http_body_reader_buffer -> buf_on_data: the native route's graphs are the reference route's
+ok   kl_http_body_reader_buffer -> buf_on_data: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": ["len", "cap", "max_size"], "producer_effect": "exported_record", "consumer_effect": "borrowed_record", "producer_ali
+ok   kl_http_body_reader_buffer -> buf_on_data: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [10, 10]}
+ok   buf_on_data -> buf_on_data: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   buf_on_data -> buf_on_data: the native route's graphs are the reference route's
+ok   buf_on_data -> buf_on_data: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": ["len", "cap", "max_size"], "producer_effect": "borrowed_record", "consumer_effect": "borrowed_record", "producer_ali
+ok   buf_on_data -> buf_on_data: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [54, 54]}
+ok   append closure: both return values (0 and -1) occur, and every return of each meets every premise: {"-1": 26, "0": 26}
+ok   buf_on_data -> buf_on_complete: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   buf_on_data -> buf_on_complete: the native route's graphs are the reference route's
+ok   buf_on_data -> buf_on_complete: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": [], "producer_effect": "borrowed_record", "consumer_effect": "borrowed_record", "producer_alignment": 8, "consumer_al
+ok   buf_on_data -> buf_on_complete: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [54, 54]}
+ok   buf_on_data -> buf_on_error: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   buf_on_data -> buf_on_error: the native route's graphs are the reference route's
+ok   buf_on_data -> buf_on_error: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": [], "producer_effect": "borrowed_record", "consumer_effect": "borrowed_record", "producer_alignment": 8, "consumer_al
+ok   buf_on_data -> buf_on_error: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [54, 54]}
+ok   buf_on_data -> buf_destroy: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   buf_on_data -> buf_destroy: the native route's graphs are the reference route's
+ok   buf_on_data -> buf_destroy: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": [], "producer_effect": "borrowed_record", "consumer_effect": "consumed_record", "producer_alignment": 8, "consumer_al
+ok   buf_on_data -> buf_destroy: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [54, 54]}
+ok   kl_http_body_reader_buffer -> buf_on_complete: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   kl_http_body_reader_buffer -> buf_on_complete: the native route's graphs are the reference route's
+ok   kl_http_body_reader_buffer -> buf_on_complete: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": [], "producer_effect": "exported_record", "consumer_effect": "borrowed_record", "producer_alignment": 8, "consumer_al
+ok   kl_http_body_reader_buffer -> buf_on_complete: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [10, 10]}
+ok   kl_http_body_reader_buffer -> buf_on_error: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   kl_http_body_reader_buffer -> buf_on_error: the native route's graphs are the reference route's
+ok   kl_http_body_reader_buffer -> buf_on_error: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": [], "producer_effect": "exported_record", "consumer_effect": "borrowed_record", "producer_alignment": 8, "consumer_al
+ok   kl_http_body_reader_buffer -> buf_on_error: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [10, 10]}
+ok   buf_on_complete -> buf_destroy: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   buf_on_complete -> buf_destroy: the native route's graphs are the reference route's
+ok   buf_on_complete -> buf_destroy: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": [], "producer_effect": "borrowed_record", "consumer_effect": "consumed_record", "producer_alignment": 8, "consumer_al
+ok   buf_on_complete -> buf_destroy: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [4, 4]}
+ok   buf_on_error -> buf_destroy: native crust closure issues native_verified (source-bound abstract contract closure): {"status": "native_verified", "reason": null}
+ok   buf_on_error -> buf_destroy: the native route's graphs are the reference route's
+ok   buf_on_error -> buf_destroy: the native closure binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "scalars": [], "producer_effect": "borrowed_record", "consumer_effect": "consumed_record", "producer_alignment": 8, "consumer_al
+ok   buf_on_error -> buf_destroy: Lean closure-exits accepts, identical to the native report at every return: {"lean": ["{\"verdict\":\"accepted\"}"], "lines": [4, 4]}
+ok   control: a shared provider's return does not establish buf_on_data's scalars (buf_on_complete -> buf_on_data): rejected: {"status": "rejected", "reason": "CR008 0 a producer return does not meet the consumer's entry premises", "failed": ["E10", "E5", "E8", "E9"]}
+ok   control: a consumer premising an unconditional len <= max_size is not closed (buf_on_data -> strict buf_on_complete): rejected: {"status": "rejected", "reason": "CR008 0 a producer return does not meet the consumer's entry premises", "failed": ["E9"]}
+ok   control: a consumer premising the first cap bytes initialized is not closed (buf_on_data -> buf_on_complete): rejected: {"status": "rejected", "reason": "CR008 0 a producer return does not meet the consumer's entry premises", "failed": ["E10"]}
+ok   control: a consumer naming another extent member is outside the binding: unsupported: {"status": "unsupported", "reason": "producer and consumer contracts name different extent members", "failed": []}
+ok   control: a consumer premising a stronger alignment is outside the binding: unsupported: {"status": "unsupported", "reason": "producer alignment below the consumer premise", "failed": []}
+ok   the closure receipt equals the committed one
+50/50 checks
+passed   platform/production-keel-closure
+== platform/production-keel-dispatch
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_on_data, with its premised interface, is verified in its own unit
+ok   on_body, native route: native_verified
+ok   on_body, qualified route: verified_with_trust, Lean accepted
+ok   both routes: the same caller graph, the same kernel graph with the embedded provider: ["b5182f444a9cae178acb0a0bb73765d4f620d5d78247caf37738e27a006eecf7", "b5182f444a9cae178acb0a0bb73765d4f620d5d78247caf37738e27a006eecf7"]
+ok   both routes: the same cross-unit binding of buf_on_data (all nine checks, its contract pinned)
+ok   both routes: the same effective contract scope (caller and provider)
+ok   both routes: the same premises: []
+ok   premise row present: P0 path root
+ok   premise row present: P1 path step
+ok   premise row present: P2 path step
+ok   premise row present: P3 path step
+ok   premise row present: P4 receiver
+ok   premise row present: I1 receiver identity
+ok   premise row present: N1 non-interference
+ok   premise row present: T1 temporal authority
+ok   premise row present: E3 loan
+ok   premise row present: E11 interface
+ok   premise row present: E12 interface provenance
+ok   control, a pin for another function (buf_on_complete: another slot type): unsupported: ["Clang rejected production TU: error: CR851: contract declaration binding failed for on_body\n", "Clang rejected production TU: error: CR851: contract declaration binding failed for on_body\n1 error generated.\n"]
+ok   control, a shared loan: no permission for the exclusive provider: rejected: ["CR008 163 dispatch not admitted (4) (possible IR block path 0 1)", "CR008 163 dispatch not admitted (4) (possible IR block path 0 1)\n"]
+ok   control, an incorrect designation of p->data (KlHttpRequest): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http1_parser_llhttp.c:157:12: error: CR851: access path step", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http1_parser_llhttp.c:157:12: erro
+ok   control, a contract substitution: another effective contract pinned for the same unit and graph: unsupported: ["cross-TU binding of provider 0: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f", "cross-TU binding of provider 0: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8
+ok   control, a receipt substitution: the provider's graph pinned without its interface premise: unsupported: ["cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)", "cross-TU binding of provider 0: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336
+25/25 production dispatch checks
+passed   platform/production-keel-dispatch
+== platform/production-keel-body-error
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_on_error, with its premised interface, is verified in its own unit
+ok   buf_on_error, qualified route: verified_with_trust, Lean accepted
+ok   conn_body_error, native route: native_verified
+ok   conn_body_error, qualified route: verified_with_trust, Lean accepted
+ok   both routes: the same caller graph, the same kernel graph with the embedded provider: ["f5626208accc37fe7db687da283065c18162ce25a656bd416c09ee42c94d4427", "f5626208accc37fe7db687da283065c18162ce25a656bd416c09ee42c94d4427"]
+ok   both routes: the same cross-unit binding of buf_on_error (all nine checks, its contract pinned)
+ok   both routes: the same effective contract scope (caller and provider)
+ok   both routes: the same premises: []
+ok   premise row present: P0 path root
+ok   premise row present: P1 path step: the object the previous step designates has member req.body_reader
+ok   premise row present: P2 receiver
+ok   premise row present: W0 member write: the object formal c designates is writable at member body_cut
+ok   premise row present: W0 member write: the object formal c designates is writable at member body_error_status
+ok   premise row present: I1 receiver identity
+ok   premise row present: N1 non-interference
+ok   premise row present: T1 temporal authority
+ok   premise row present: E3 loan
+ok   premise row present: E11 interface
+ok   premise row present: E12 interface provenance
+ok   both routes: the same checked member-write footprints, each disjoint from req.body_reader: [[{"level": 0, "member": "body_cut", "offset": 4264, "path_member": "req.body_reader", "path_offset": 2712, "path_size": 8, "size": 4}, {"level": 0, "member": "body_error_status", "offset": 4268, "path_member": "req.body_reader", "path_offset": 2712, "path_size": 8, "size": 4}], [{"level": 0, "membe
+ok   both routes: the declared member writes are stated in the ensures
+ok   control, an undeclared write (body_error_status omitted from the accesses): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: provider formal stat", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, a missing value formal (status not declared): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: provider signature d", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, a write declared on another path level (the receiver's object): unsupported: ["unsupported borrowed-receiver entry contract", "unsupported borrowed-receiver entry contract"]
+ok   control, the path member itself declared as a write (req.body_reader): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: member access differ", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, the embedded member undeclared (body_reader as a member of the connection): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: CR851: access path member d", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:553:13: error: C
+ok   control, a pin for another function (buf_on_complete: the same slot type, another slot): unsupported: ["Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_error\n", "Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_error\n1 error generated.\n"]
+ok   control, a contract substitution: another effective contract pinned for the same unit and graph: unsupported: ["cross-TU binding of provider 2: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f", "cross-TU binding of provider 2: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8
+ok   control, a receipt substitution: the provider's graph pinned without its interface premise: unsupported: ["cross-TU binding of provider 2: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)", "cross-TU binding of provider 2: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336
+31/31 production dispatch checks
+passed   platform/production-keel-body-error
+== platform/production-keel-s1
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_on_complete is verified in its own unit
+ok   S2 (conn_body_complete) is verified in its own unit, with the committed S2 receipt's identity (unit, graph and kernel graph digests): its existing qualified contract: {"source_sha256": ["b1aabc1aa109b1d1a183c4a82f0d1b1dbc37869272b62248bc39fca439eea8e2", "b1aabc1aa109b1d1a183c4a82f0d1b1dbc37869272b62248bc39fca439eea8e2"], "graph_sha256": ["0fddd0630c6f52f5e032af97b9b48207be312cf9aff5d519421797cd540c4d6b", "0fddd0630c6f52f5e032af97b9b48207be312cf9aff5d519421797cd54
+ok   S2's nullable summary: accepted, the native kernel's equal to Lean's, null value 1 (no reader: nothing to do), live classes from both child states: {"kernel": "{\"null_value\":\"1\"}\n{\"value\":\"0\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[]}\n{\"value\":\"1\",\"child\":\"preserve\",\"entry\":\"live\",\"unchanged\":[]}\n{\"value\":\"0\",\"child\":\"null\",\"entry\":\"null\",\"unchanged\":[]}\n{\"value\":\"1\",\"child\":\"null\
+ok   S1 alternative A: native_verified and verified_with_trust (Lean accepted): ["", ""]
+ok   S1 alternative A: both routes agree on graph, kernel graph, binding and premises
+ok   S1 alternative B: native_verified and verified_with_trust (Lean accepted): ["", ""]
+ok   S1 alternative B: both routes agree on graph, kernel graph, binding and premises
+ok   A: its condition is its own premise Q1 (null at entry); B adds none (P1 premises the non-null value)
+ok   B: the S2 call is `call_nullable` at path level 1 (S2 applied by its summary, not flattened)
+ok   B: S2's binding: the pinned function, unit, graph and contract, its nullable-entry declaration the callee's: ["the receipt is of the pinned function conn_body_complete", "its unit is the pinned one (content sha256 b1aabc1aa109b1d1a183c4a82f0d1b1dbc37869272b62248bc39fca439eea8e2)", "its verified graph is the pinned qualified one (sha256 0fddd0630c6f52f5e032af97b9b48207be312cf9aff5d519421797cd540c4d6b)", "it
+ok   B: S2's record premises (E rows) discharged for the live receiver only; its W and C premises propagated (instantiated at level 1)
+ok   B: the propagated premises are in S1's premises, with provenance (W1 body_complete_owed, C1 import)
+ok   control, B with the S2 call pinned without `nullable`: refused by both routes: ["cross-TU binding of provider 2: the call's nullable-entry declaration is the callee's", "cross-TU binding of provider 2: the call's nullable-entry declaration is the callee's"]
+ok   control, B pinned to a substituted S2 graph: refused by both routes: ["cross-TU binding of provider 2: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)", "cross-TU binding of provider 2: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336
+ok   control, B pinned to another function (buf_on_complete): refused by both routes: ["Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_request_body_complete\n", "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_request_body_complete\n1 error generated.\n"]
+ok   control, A with its condition reversed (non-null: not its path's first step): refused by both routes: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:613:6: error: CR851: a non-null condition ", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:613:6: error: CR
+ok   control, B with its condition reversed (null: contradicts P1): refused by both routes: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:613:6: error: CR851: a null condition cont", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:613:6: error: CR
+19/19 S1 production checks
+passed   platform/production-keel-s1
+== platform/production-keel-body-complete
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment, with the pinned configured header: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_on_complete, with its premised interface, is verified in its own unit
+ok   buf_on_complete, qualified route: verified_with_trust, Lean accepted
+ok   conn_body_complete, native route: native_verified
+ok   conn_body_complete, qualified route: verified_with_trust, Lean accepted
+ok   both routes: the same caller graph, the same kernel graph with the embedded provider: ["fda80966c9be529cfd5ac9ba9192a71ad7eee8c58168f4eebf6301acf3b8931c", "fda80966c9be529cfd5ac9ba9192a71ad7eee8c58168f4eebf6301acf3b8931c"]
+ok   both routes: the same cross-unit binding of buf_on_complete (all nine checks, its contract pinned)
+ok   both routes: the same effective contract scope (caller and provider)
+ok   both routes: the same premises: []
+ok   premise row present: P0 path root
+ok   premise row present: P1 path step: the object the previous step designates has member req.body_reader
+ok   premise row present: P2 receiver
+ok   premise row present: W0 member write: the object formal c designates is writable at member body_complete_owed
+ok   premise row present: C0 imported call: kl_http_conn_resumed_this_iteration, called with the object formal c designates, is a trusted imported contract, not verified
+ok   premise row present: I1 receiver identity
+ok   premise row present: N1 non-interference
+ok   premise row present: T1 temporal authority
+ok   premise row present: E3 loan
+ok   premise row present: E11 interface
+ok   premise row present: E12 interface provenance
+ok   both routes: the same checked member-write footprints, each disjoint from req.body_reader: [[{"level": 0, "member": "body_complete_owed", "offset": 4304, "path_member": "req.body_reader", "path_offset": 2712, "path_size": 8, "size": 4}], [{"level": 0, "member": "body_complete_owed", "offset": 4304, "path_member": "req.body_reader", "path_offset": 2712, "path_size": 8, "size": 4}]]
+ok   both routes: the declared member writes are stated in the ensures
+ok   both routes: the unmodelled condition is stated in the ensures, both successors verified
+ok   the condition is one nondeterministic choice in the graph (a two-target edges), the owed and the dispatch alternatives both present
+ok   both routes: the same number of feasible source paths: [6, 6]
+ok   control, an undeclared read (state omitted from the accesses): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: C
+ok   control, the imported call undeclared: unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: C
+ok   control, an import of a function with another signature (kl_http_conn_body_cut: void): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: imported call differ", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: C
+ok   control, a read declared as a write (state: an enum member): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported scalar c", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: C
+ok   control, the write undeclared (body_complete_owed): unsupported: ["Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: CR851: unsupported destinat", "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_connection.c:597:12: error: C
+ok   control, a pin for another function (buf_on_error: the same slot type, another slot): unsupported: ["Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_complete\n", "Clang rejected production TU: error: CR851: contract declaration binding failed for conn_body_complete\n1 error generated.\n"]
+ok   control, a contract substitution: another effective contract pinned for the same unit and graph: unsupported: ["cross-TU binding of provider 1: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8085163a3ccb973c0e76568594f", "cross-TU binding of provider 1: its effective contract is the pinned one (unit-scoped rows, sha256 24006a277ce20de5294370eb86708173dc8
+ok   control, a receipt substitution: the provider's graph pinned without its interface premise: unsupported: ["cross-TU binding of provider 1: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336098f2bdca)", "cross-TU binding of provider 1: its verified graph is the pinned qualified one (sha256 40961b2f78daa25d1e47d9bf8d22d10a9d93c712a4887b45cb05336
+34/34 production dispatch checks
+passed   platform/production-keel-body-complete
+== platform/production-keel-alignment
+ok   Keel is the pinned revision, with unmodified tracked sources: {"revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278", "modified": ""}
+ok   Keel configures its allocation alignment (make alloc-alignment): {"value": 8, "platform": "darwin-libsystem", "origin": "probed alignof(max_align_t)", "allocator_guarantee": 16, "include_directory": "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/build/alloc_config/8", "header_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"}
+ok   the configured header is the one the published contract pins: "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+ok   buf_destroy: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   buf_destroy: native native_verified: {"status": "native_verified", "reason": null}
+ok   buf_destroy: identical binding records and trusted premises
+ok   buf_destroy: identical lowered graph
+ok   kl_http_body_reader_buffer: Python/Lean verified_with_trust with Lean replay accepted: {"status": "verified_with_trust", "lean": "accepted", "reason": null}
+ok   kl_http_body_reader_buffer: native native_verified: {"status": "native_verified", "reason": null}
+ok   kl_http_body_reader_buffer: identical binding records and trusted premises
+ok   kl_http_body_reader_buffer: identical lowered graph
+ok   factory: kl_malloc's alignment is bound from KL_ALLOC_ALIGNMENT in the configured header: {"configuration_header": {"path": "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/build/alloc_config/8/keel/alloc_config.h", "sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"}, "configuration_identity": {"components": {"compiler": {"llvm": "22.1.8", "target": "arm64-ap
+ok   control: the committed contract without alignment is rejected (CR008), both routes: {"python": "CR008 74 typed access lacks live aligned record storage (possible IR block path ", "native": "CR008 74 typed access lacks live aligned record storage (possible IR block path "}
+ok   control: an unbound literal 8 verifies but carries no binding: not admissible as the published contract: "native_verified"
+ok   exit compatibility: Lean compose-run accepts the factory's exits for buf_destroy's entry: "accepted"
+ok   exit compatibility: the native composition agrees with Lean at every exit
+ok   exit compatibility: Lean compose finds the factory's exit declarations compatible with buf_destroy's entry: "compatible"
+ok   exit compatibility control: an altered consumer (extent member len) is incompatible: "incompatible"
+ok   exit compatibility control: an altered consumer (entry alignment 16) is incompatible: "incompatible"
+ok   source-bound composition: native crust compose issues native_verified: {"status": "native_verified", "reason": null}
+ok   source-bound composition: the native binding equals the reference binding: {"reference": {"container": "KlHttpBufReader", "same_translation_unit": true, "first_member": "base", "members": {"descriptor": "alloc", "owned": "data", "extent": "cap"}, "producer_alignment": 8, "consumer_alignment": 8}, "native": {"consumer_alignment": 8, "container": "KlHttpBufReader", "first_me
+note historical receipt destroy (version 1): historical: revision e987b54d, kept, not compared at the current pin ee63966d
+note historical receipt factory (version 1): historical: revision e987b54d, kept, not compared at the current pin ee63966d
+note historical receipt composition (version 1): historical: revision e987b54d, kept, not compared at the current pin ee63966d
+ok   one location-independent configuration identity across the receipts: ["ab537a26774dda7140ffc73a48dcc05d7f02f67a013a30002ea24f246db18a78"]
+ok   receipt destroy (version 2) equals the committed receipt
+ok   receipt factory (version 2) equals the committed receipt
+ok   receipt composition (version 2) equals the committed receipt
+ok   the provenance record matches: historical receipts unchanged, the same identity and version-2 receipts: {"recorded": true}
+Keel production integration under the published alignment contract: verified by both routes
+passed   platform/production-keel-alignment
+production-function: 2 passed
+production-interface-caller: none
+production-lifecycle: none
+qualification: 21 passed, 0 failed, 0 blocked
+rc 0
+changed: 0
+elapsed 9957s

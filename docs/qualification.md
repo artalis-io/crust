@@ -614,6 +614,29 @@ unchanged after qualification (`ci/evidence/l3-completion-2026-12-15/`). The new
     **119/119**, with the 60 s replay limit unchanged.
 - **Records:** `ci/evidence/m1.1-2026-12-17/`. See `docs/production/m1.1-closure.md` and `docs/lean-reference.md`.
 
+### S1 increments A–C and M1.2 nullable direct application (2026-12-19)
+
+- **New checks.** Three checks are registered, so the release inventory is now **122**:
+  - `platform/entry-conditions`: S1-C, 50 checks;
+  - `platform/nullable-calls`: M1.2, 51 checks, including five injected kernel faults, each observable against
+    Lean;
+  - `platform/production-keel-s1`: 19 checks.
+- **Qualification.**
+  - One complete immutable release-tier run passed **122/122** in 21,834 s.
+  - An earlier complete run failed, 121/122, and is recorded separately. The cause was a missing classification row
+    for the new `call_nullable` directive; the correction was documentation only.
+- **Hosted:** see below, when run.
+- **Records:** `ci/evidence/m1.2-2026-12-19/`. Results and metrics: `docs/production/m1.2-results.md`.
+
+| Kind | Record |
+|---|---|
+| S1 `kl_http_request_body_complete` (Keel `ee63966`) | **Not counted as a verified production function** (increment D, the combination, is deferred). Alternative A (no connection) is **conditionally verified** under Q1. Alternative B (a connection) is **conditionally verified** under P1. Both are verified through both routes |
+| Modular direct application in production | **First production use of M1.2.** Alternative B applies S2's existing qualified contract by `call_nullable`, pinned to the committed S2 receipt's digests, without flattening |
+| Trusted premises | **None added by M1.2.** Q1 is increment C's premise and belongs to alternative A only |
+| Conditionally verified production dispatch sites | **3** (unchanged) |
+| Buffer-reader obligations discharged | **14 of 19** (unchanged). F1 and F7 are partial; C1–C3 are open |
+| Complete production lifecycles | **0** |
+
 ## `native_verified` activation (2026-12-07)
 
 See [native-verified.md](native-verified.md).

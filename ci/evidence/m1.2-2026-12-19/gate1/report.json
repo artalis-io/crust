@@ -1,0 +1,361 @@
+{
+  "checks": [
+    {
+      "command": "python3 tests/contracts/dispatch/graphs.py --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --modules /Users/mark/.cache/crust/lean-models/3719f7df15619cdce1ab91d751666714b88b91b93bc92dc974858a90715db871",
+      "group": "contracts",
+      "id": "contracts/dispatch-graphs",
+      "needs": [
+        "lean",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 2722.2,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/dispatch/nonvacuity/qualification.py --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --modules /Users/mark/.cache/crust/lean-models/3719f7df15619cdce1ab91d751666714b88b91b93bc92dc974858a90715db871",
+      "group": "contracts",
+      "id": "contracts/dispatch-nonvacuity",
+      "needs": [
+        "lean"
+      ],
+      "returncode": 0,
+      "seconds": 972.8,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/native_correspondence/differential.py --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/native_correspondence",
+      "group": "contracts",
+      "id": "contracts/native-correspondence",
+      "needs": [
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 899.5,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/native_correspondence/boundary.py --library /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/correspondence/libcrust_correspondence.a",
+      "group": "contracts",
+      "id": "contracts/native-correspondence-boundary",
+      "needs": [
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 0.1,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/native_correspondence/frozen_reference.py --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir",
+      "group": "contracts",
+      "id": "contracts/native-correspondence-frozen-reference",
+      "needs": [
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 1377.6,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/native_correspondence/malformed_pipeline.py --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --modules /Users/mark/.cache/crust/lean-models/3719f7df15619cdce1ab91d751666714b88b91b93bc92dc974858a90715db871 --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so",
+      "group": "contracts",
+      "id": "contracts/malformed-graph-pipeline",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 49.9,
+      "status": "passed",
+      "tier": "self-contained"
+    },
+    {
+      "command": "python3 tests/contracts/dispatch_source/qualification.py --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/dispatch_source/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/dispatch_source",
+      "group": "contracts",
+      "id": "platform/dispatch-source",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 284.2,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/contracts/direct_calls/qualification.py --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/direct_calls/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/direct_calls",
+      "group": "contracts",
+      "id": "platform/direct-calls",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 162.8,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/contracts/direct_calls/conditions.py --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/entry_conditions/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/entry_conditions",
+      "group": "contracts",
+      "id": "platform/entry-conditions",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 106.1,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/contracts/direct_calls/nullable.py --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --kernel-fault /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir-fault --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/nullable_calls/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/nullable_calls",
+      "group": "contracts",
+      "id": "platform/nullable-calls",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 153.5,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/contracts/direct_calls/nested.py --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --modules /Users/mark/.cache/crust/lean-models/3719f7df15619cdce1ab91d751666714b88b91b93bc92dc974858a90715db871 --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/direct_calls_nested/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/direct_calls_nested --jobs 4",
+      "group": "contracts",
+      "id": "platform/direct-calls-nested",
+      "needs": [
+        "lean",
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 838.6,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/contracts/lean_reference/differential.py --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/lean_reference/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/lean_reference",
+      "group": "contracts",
+      "id": "platform/lean-reference-differential",
+      "needs": [
+        "lean",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 995.0,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/contracts/direct_calls/decoder.py --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --modules /Users/mark/.cache/crust/lean-models/3719f7df15619cdce1ab91d751666714b88b91b93bc92dc974858a90715db871 --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/direct_calls_decoder/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/direct_calls_decoder",
+      "group": "contracts",
+      "id": "platform/direct-calls-decoder",
+      "needs": [
+        "lean",
+        "build"
+      ],
+      "returncode": 0,
+      "seconds": 419.4,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/contracts/dispatch_source/e2_correspondence.py --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --work /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/e2_correspondence/work --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/e2_correspondence",
+      "group": "contracts",
+      "id": "platform/e2-correspondence",
+      "needs": [
+        "build",
+        "llvm"
+      ],
+      "returncode": 0,
+      "seconds": 46.8,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/ownership_adoption/keel_borrowed.py --root /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966 --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/keel_borrowed",
+      "evidence": "production-function",
+      "group": "production",
+      "id": "platform/production-keel-borrowed",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel-alignment"
+      ],
+      "returncode": 0,
+      "seconds": 123.5,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/ownership_adoption/keel_closure.py --root /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966 --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/keel_closure",
+      "evidence": "production-composition",
+      "group": "production",
+      "id": "platform/production-keel-closure",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel-alignment"
+      ],
+      "returncode": 0,
+      "seconds": 379.8,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/ownership_adoption/keel_dispatch.py --root /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966 --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/keel_dispatch",
+      "evidence": "production-dispatch-site",
+      "group": "production",
+      "id": "platform/production-keel-dispatch",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel-alignment"
+      ],
+      "returncode": 0,
+      "seconds": 92.4,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/ownership_adoption/keel_body_error.py --root /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966 --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/keel_body_error",
+      "evidence": "production-dispatch-site",
+      "group": "production",
+      "id": "platform/production-keel-body-error",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel-alignment"
+      ],
+      "returncode": 0,
+      "seconds": 85.1,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/ownership_adoption/keel_s1.py --root /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966 --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/keel_s1",
+      "evidence": "production-function-alternatives",
+      "group": "production",
+      "id": "platform/production-keel-s1",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel-alignment"
+      ],
+      "returncode": 0,
+      "seconds": 135.3,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/ownership_adoption/keel_body_complete.py --root /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966 --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/keel_body_complete",
+      "evidence": "production-dispatch-site",
+      "group": "production",
+      "id": "platform/production-keel-body-complete",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel-alignment"
+      ],
+      "returncode": 0,
+      "seconds": 75.9,
+      "status": "passed",
+      "tier": "platform"
+    },
+    {
+      "command": "python3 tests/ownership_adoption/keel_alignment.py --root /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966 --driver /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/contracts/crust-contracts --crust /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/frontend/crust --kernel /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/kernel/crust-ir --lean /Users/mark/.local/share/crust/toolchains/lean-4.19.0-darwin_aarch64/bin/lean --clang /opt/homebrew/Cellar/llvm/22.1.8/bin/clang --audit /Users/mark/.claude/jobs/f96eef8d/tmp/build/src/admission/libcrust-admission-audit.so --system /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include --results /Users/mark/.claude/jobs/f96eef8d/tmp/n/gate1/results/keel_alignment",
+      "evidence": "production-function",
+      "group": "production",
+      "id": "platform/production-keel-alignment",
+      "needs": [
+        "lean",
+        "build",
+        "llvm",
+        "keel-alignment"
+      ],
+      "returncode": 0,
+      "seconds": 33.0,
+      "status": "passed",
+      "tier": "platform"
+    }
+  ],
+  "external_revisions": {
+    "bitnet": null,
+    "keel": null,
+    "keel-alignment": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+    "otto": null
+  },
+  "machine": "arm64",
+  "pins": {
+    "bitnet": {
+      "repository": "https://github.com/artalis-io/bitnet.c",
+      "revision": "ab9e8e8661371ee33fb086980b675aae88246de5"
+    },
+    "keel": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "10fad338355998829987d9dd51244799fd4ef087"
+    },
+    "keel-alignment": {
+      "repository": "https://github.com/artalis-io/keel",
+      "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+    },
+    "lean": {
+      "version": "4.19.0"
+    },
+    "llvm": {
+      "version": "22.1.8"
+    },
+    "otto": {
+      "repository": "https://github.com/artalis-io/otto",
+      "revision": "ad177d22752cb8f30dc4666496984e4056c52397"
+    }
+  },
+  "platform": "Darwin",
+  "production_evidence": {
+    "production-composition": {
+      "passed": 1
+    },
+    "production-dispatch-site": {
+      "passed": 3
+    },
+    "production-function": {
+      "passed": 2
+    },
+    "production-function-alternatives": {
+      "passed": 1
+    },
+    "production-lifecycle": {}
+  },
+  "release": false,
+  "repository_revision": "259e56cd6d5e21790ab6c9c738b8be3d8ce6c7e8",
+  "summary": {
+    "blocked": 0,
+    "failed": 0,
+    "passed": 21
+  },
+  "tiers": [
+    "external",
+    "platform",
+    "self-contained"
+  ]
+}

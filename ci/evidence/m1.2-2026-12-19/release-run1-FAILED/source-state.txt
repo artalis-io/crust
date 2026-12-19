@@ -1,0 +1,34 @@
+259e56cd6d5e21790ab6c9c738b8be3d8ce6c7e8
+ M ci/qualification.py
+ M formal/lean/ResourceCFG.lean
+ M src/contracts/allocator_correspondence.py
+ M src/contracts/check.py
+ M src/contracts/dispatch_binding.py
+ M src/contracts/entry_premises.py
+ M src/contracts/function_effects.py
+ M src/correspondence/correspondence.cpp
+ M src/frontend/lowering.hpp
+ M src/frontend/native_route.cpp
+ M src/kernel/CMakeLists.txt
+ M src/kernel/driver.cpp
+ M src/kernel/kernel.cpp
+ M src/kernel/kernel.hpp
+ M src/kernel/reader.cpp
+ M tests/contracts/direct_calls/qualification.py
+ M tests/contracts/dispatch/nonvacuity/qualification.py
+ M tests/contracts/dispatch_source/include/members.h
+?? docs/production/n0-feasibility.md
+?? docs/production/next-adoption-proposal.md
+?? docs/production/nullable-direct-application.md
+?? docs/production/s1-design.md
+?? formal/lean/M12Witness.lean
+?? tests/contracts/direct_calls/conditions.py
+?? tests/contracts/direct_calls/nullable.py
+?? tests/contracts/dispatch_source/fixtures/call_accessor.c
+?? tests/contracts/dispatch_source/fixtures/call_accessor_other.c
+?? tests/contracts/dispatch_source/fixtures/call_cast.c
+?? tests/contracts/dispatch_source/fixtures/cond_complete.c
+?? tests/contracts/dispatch_source/fixtures/cond_variants.c
+?? tests/contracts/dispatch_source/fixtures/f/
+?? tests/contracts/dispatch_source/fixtures/nullable_calls.c
+?? tests/ownership_adoption/keel_s1.py

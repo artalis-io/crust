@@ -1,0 +1,25 @@
+Regression controls for the two increment-A correspondence defects (2026-12-19).
+Scratch copy of the qualified tree with both fixes reverted in both checkers (allocator_correspondence.py discarded_uses/discards_of; correspondence.cpp discardedUses/discards); its own build; platform/nullable-calls run against it:
+
+FAIL the nested nullable provider h_flag (calling peek_flag by call_nullable) is verified in its own unit: graph entry child differs from the contract
+FAIL conn_flag: native_verified and verified_with_trust (Lean accepted): graph entry child differs from the contract | graph entry child differs from the contract
+FAIL conn_flag: the call is `call_nullable` (no plain `call`)
+FAIL conn_flag: the binding records the call's nullable-entry declaration as the callee's
+FAIL conn_flag: every callee record premise (E row) is discharged for the live receiver only; path, write and import premises unqualified
+FAIL conn_peek: native_verified and verified_with_trust (Lean accepted): provider formal outside its admitted use | provider formal outside its admitted use
+FAIL conn_peek: the call is `call_nullable` (no plain `call`)
+FAIL conn_peek: the binding records the call's nullable-entry declaration as the callee's
+FAIL conn_peek: every callee record premise (E row) is discharged for the live receiver only; path, write and import premises unqualified
+FAIL conn_h: native_verified and verified_with_trust (Lean accepted): graph entry child differs from the contract | graph entry child differs from the contract
+FAIL conn_h: the call is `call_nullable` (no plain `call`)
+FAIL conn_h: the binding records the call's nullable-entry declaration as the callee's
+FAIL conn_h: every callee record premise (E row) is discharged for the live receiver only; path, write and import premises unqualified
+FAIL nullable-summary of h_flag: accepted, the kernel's equal to Lean's (null values and live classes): {"summary":"unsupported"}
+FAIL h_flag (nested) applies peek_flag's null value at its own null start: its own null value is 0
+FAIL conn_flag's kernel graph: accepted by the native kernel and by Lean
+FAIL kernel graph, a nullable provider embedded as a dispatch (not direct) target: changed, and refused by the kernel and by Lean
+FAIL kernel graph, the plain `call` keyword for a nullable target: changed, and refused by the kernel and by Lean
+FAIL kernel graph, `call_nullable` naming another slot than the caller's root (receiver identity): changed, and refused by the kernel and by Lean
+
+
+With the fixes (the qualified tree): 51/51 (release run 2). Receiver-use accounting: conn_flag, conn_h, h_flag; formal-argument accounting: conn_peek; refused by both routes (native: crust's checker; reference: the Python checker).
