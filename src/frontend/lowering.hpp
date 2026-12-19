@@ -283,8 +283,9 @@ struct ConsumedRecord {
   // object type its value designates (explicitly, for a `void *` member); the last step's value is the
   // receiver &R->first, or null when the root is nullable.
   // E2: a step's member may be reached through embedded (non-pointer) struct members (`within`).
+  // S1-B: a designated step may be read through a bound accessor (`accessor`), checked to be exactly the load.
   struct PathStep { const FieldDecl *member; QualType target; bool explicitDesignation; std::string designation = {};
-                    std::vector<const FieldDecl *> within = {}; };
+                    std::vector<const FieldDecl *> within = {}; const FunctionDecl *accessor = nullptr; };
   std::vector<PathStep> path = {};
   // E2: a declared write of an integer member of the path object at `level` (< the path's length), its configured
   // byte range disjoint from that object's path member; values: formals used only as such a write's value.
@@ -302,6 +303,11 @@ struct ConsumedRecord {
   std::set<unsigned> valueFormals = {};
   bool rootNullable = false;
   std::string factory = {};  // the exporting factory named by the interface clause (imported provenance)
+  // S1-C: an entry condition: the null state of a `void *` member of formal 0's object, read through its bound
+  // accessor; it decides the source's test of that value, and only the selected branch is lowered.
+  struct Condition { const FieldDecl *member; QualType target; std::string designation; const FunctionDecl *accessor;
+                     bool null; };
+  std::optional<Condition> condition = {};
 };
 // A factory that exports one record from a declared allocator instance through its
 // first member (the exported-record route). The exit premises mirror a consumed-
@@ -656,7 +662,8 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                                 (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u) + (exitList ? 1u : 0u) +
                                 (initializedName ? 1u : 0u) + (interfaceClause ? 1u : 0u) + (pathClause ? 1u : 0u) +
                                 (clause && clause->get("accesses") ? 1u : 0u) + (clause && clause->get("values") ? 1u : 0u) +
-                                (clause && clause->get("imports") ? 1u : 0u) + (clause && clause->get("calls") ? 1u : 0u);
+                                (clause && clause->get("imports") ? 1u : 0u) + (clause && clause->get("calls") ? 1u : 0u) +
+                                (clause && clause->get("condition") ? 1u : 0u);  // S1-C
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
           (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
@@ -686,6 +693,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       // by the contract (never inferred); the last step's value designates the container's first member.
       std::vector<ConsumedRecord::PathStep> pathSteps;
       bool rootNullable = false;
+      std::optional<ConsumedRecord::Condition> entryCondition;  // S1-C
       if (pathClause) {
         auto namedRecord = [&](llvm::StringRef name) -> QualType {
           QualType found;
@@ -701,6 +709,31 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         const auto nul = pathClause->getBoolean("nullable");
         if (!list || list->empty() || !nul) return refuseDecl(fn, "malformed access path");
         rootNullable = *nul;
+        // S1-B: the one definition of `name` in this unit, if its body is exactly `return (T *)p->member;`, p its
+        // only parameter (a pointer to `rec`, possibly const), T `target`; otherwise null.
+        auto bindAccessor = [&](llvm::StringRef name, const FieldDecl *field, const RecordDecl *rec,
+                                QualType target) -> const FunctionDecl * {
+          const FunctionDecl *accessor = nullptr;
+          for (auto *d : ctx.getTranslationUnitDecl()->decls())
+            if (auto *f = dyn_cast<FunctionDecl>(d); f && f->getName() == name && f->doesThisDeclarationHaveABody())
+              accessor = accessor ? nullptr : f;
+          const auto *body = accessor ? dyn_cast<CompoundStmt>(accessor->getBody()) : nullptr;
+          const auto *ret = body && body->size() == 1 ? dyn_cast<ReturnStmt>(body->body_front()) : nullptr;
+          const auto *cast = ret && ret->getRetValue() ? dyn_cast<CStyleCastExpr>(ret->getRetValue()->IgnoreParens()) : nullptr;
+          const auto *load = cast && cast->getCastKind() == CK_BitCast ? dyn_cast<ImplicitCastExpr>(cast->getSubExpr()->IgnoreParens()) : nullptr;
+          const auto *mem = load && load->getCastKind() == CK_LValueToRValue ? dyn_cast<MemberExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+          const auto *base = mem && mem->isArrow() && mem->getMemberDecl() == field ? dyn_cast<ImplicitCastExpr>(mem->getBase()->IgnoreParens()) : nullptr;
+          const auto *ref = base && base->getCastKind() == CK_LValueToRValue ? dyn_cast<DeclRefExpr>(base->getSubExpr()->IgnoreParens()) : nullptr;
+          const auto *parm = accessor && accessor->getNumParams() == 1 ? accessor->getParamDecl(0) : nullptr;
+          const auto ptype = parm ? parm->getType() : QualType();
+          if (!ref || !parm || ref->getDecl() != parm || !ptype->isPointerType() || !rec ||
+              !ptype->getPointeeType()->getAsRecordDecl() ||
+              ptype->getPointeeType()->getAsRecordDecl()->getDefinition() != rec ||
+              !ctx.hasSameType(cast->getType(), ctx.getPointerType(target)) ||
+              !ctx.hasSameType(accessor->getReturnType(), ctx.getPointerType(target)) || accessor->hasAttrs())
+            return nullptr;
+          return accessor;
+        };
         const RecordDecl *current = base;
         levelRecords.clear();
         levelRecords.push_back(base ? base->getDefinition() : nullptr);
@@ -739,9 +772,49 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
           if (target.isNull() || target.hasQualifiers() || !target->getAsRecordDecl() ||
               !target->getAsRecordDecl()->getDefinition())
             return refuseDecl(fn, "access path step does not designate a complete record");
-          pathSteps.push_back({field, target, designates.has_value(), designates ? designates->str() : std::string(), within});
+          // S1-B: a bound accessor of this step: a definition of this unit whose body is exactly
+          // `return (T *)p->member;`, p its only parameter (a pointer to this level's record, possibly const), T the
+          // designation. Bound from the source; never assumed.
+          const FunctionDecl *accessor = nullptr;
+          if (const auto name = x ? x->getString("accessor") : std::nullopt) {
+            if (!designates || !within.empty()) return refuseDecl(fn, "a bound accessor reads a designated step only");
+            accessor = bindAccessor(*name, field, levelRecords.back(), target);
+            if (!accessor)
+              return refuseDecl(fn, "the bound accessor is not exactly the load of the step's member cast to its designation");
+          }
+          pathSteps.push_back({field, target, designates.has_value(), designates ? designates->str() : std::string(), within,
+                               accessor});
           current = target->getAsRecordDecl();
           levelRecords.push_back(current ? current->getDefinition() : nullptr);
+        }
+        // S1-C: the entry condition: a `void *` member of formal 0's record (never embedded), designating a complete
+        // record, read through its bound accessor. A non-null condition is the path's first step (P1 premises it);
+        // a null one never is (P1 would contradict it).
+        if (const auto *c = clause->getObject("condition")) {
+          const auto m = c->getString("member"), d = c->getString("designates"), a = c->getString("accessor");
+          const auto nul = c->getBoolean("null");
+          const RecordDecl *root = levelRecords.front();
+          const FieldDecl *field = nullptr;
+          if (root && m && !root->isUnion() && !packedRecord(root))
+            for (auto *f : root->fields()) if (f->getName() == *m) field = f;
+          if (!d || !a || !nul || !field || field->isBitField() || field->getType().hasQualifiers() ||
+              !field->getType()->isPointerType() || !field->getType()->getPointeeType()->isVoidType() ||
+              field->getType()->getPointeeType().hasQualifiers())
+            return refuseDecl(fn, "the condition member differs from its declaration");
+          const QualType target = namedRecord(*d);
+          if (target.isNull() || target.hasQualifiers() || !target->getAsRecordDecl() ||
+              !target->getAsRecordDecl()->getDefinition())
+            return refuseDecl(fn, "the condition does not designate a complete record");
+          const FunctionDecl *accessor = bindAccessor(*a, field, root, target);
+          if (!accessor)
+            return refuseDecl(fn, "the condition accessor is not exactly the load of its member cast to its designation");
+          const auto &first = pathSteps.front();
+          if (*nul ? first.member == field
+                   : (first.member != field || !first.explicitDesignation || first.designation != *d ||
+                      first.accessor != accessor || !first.within.empty()))
+            return refuseDecl(fn, *nul ? "a null condition contradicts the path's first-step premise"
+                                       : "a non-null condition is not the path's first step");
+          entryCondition = ConsumedRecord::Condition{field, target, d->str(), accessor, *nul};
         }
         base = current;
         // E2: the declared member writes on the path objects, each disjoint from its object's path member.
@@ -1044,6 +1117,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       entry.directCalls = directCallees;
       entry.valueFormals = valueFormalSet;
       entry.rootNullable = rootNullable;
+      entry.condition = entryCondition;  // S1-C
       if (interfaceClause && interfaceClause->getString("factory")) entry.factory = interfaceClause->getString("factory")->str();
       if (pathClause && !borrowing) return refuseDecl(fn, "an access-path receiver is borrowed, never consumed");
       entry.inputs = inputs;
@@ -1506,6 +1580,19 @@ struct Lower {
     if (!consumedEntry) return std::nullopt;
     const auto &steps = consumedEntry->path;
     e = e->IgnoreParens();
+    if (const auto *call = dyn_cast<CallExpr>(e)) {
+      // S1-B: a call of a bound accessor of step k on the level-k value: the level-(k+1) value
+      const auto *f = call->getDirectCallee();
+      for (size_t k = 0; f && k < steps.size(); ++k)
+        if (steps[k].accessor && f->getCanonicalDecl() == steps[k].accessor->getCanonicalDecl() && call->getNumArgs() == 1) {
+          const Expr *a = call->getArg(0)->IgnoreParens();
+          if (const auto *noop = dyn_cast<ImplicitCastExpr>(a); noop && noop->getCastKind() == CK_NoOp)  // T * to const T *
+            a = noop->getSubExpr();
+          const auto l = pathLevel(a);
+          return l && *l == k ? std::optional<unsigned>(k + 1) : std::nullopt;
+        }
+      return std::nullopt;
+    }
     const auto *cast = dyn_cast<ImplicitCastExpr>(e);
     if (!cast) return std::nullopt;
     if (cast->getCastKind() == CK_BitCast) {
@@ -2411,8 +2498,12 @@ struct Lower {
       trust.insert(prefix + "P0 root");
       for (size_t k = 0; k < e.path.size(); ++k)
         trust.insert(prefix + "P" + std::to_string(k + 1) + " member=" + dottedMember(e.path[k].within, e.path[k].member) +
-                     (e.path[k].explicitDesignation ? " designates=" + e.path[k].designation : std::string()));
+                     (e.path[k].explicitDesignation ? " designates=" + e.path[k].designation : std::string()) +
+                     (e.path[k].accessor ? " accessor=" + e.path[k].accessor->getNameAsString() : std::string()));  // S1-B
       trust.insert(prefix + "P" + std::to_string(e.path.size() + 1) + " receiver nullable=" + (e.rootNullable ? "1" : "0"));
+      if (e.condition && e.condition->null)  // S1-C: a null entry condition is its own premise (a non-null one is P1)
+        trust.insert(prefix + "Q1 condition member=" + e.condition->member->getNameAsString() + " designates=" +
+                     e.condition->designation + " accessor=" + e.condition->accessor->getNameAsString() + " null=1");
       for (const auto &a : e.accesses)  // E2: each declared member write (its premise row W)
         if (a.write) trust.insert(prefix + "W" + std::to_string(a.level) + " write=" + dottedMember(a.within, a.member));
       for (const auto &c : e.imports)  // S2: each imported read-only call (its premise row C)
@@ -3256,10 +3347,73 @@ struct Lower {
     program.exitRecord = e;
     return true;
   }
+  // S1-C: the body under the entry condition. Its first statement declares the condition value, initialized by the
+  // condition accessor applied to formal 0; the next is an `if` testing exactly that value (`!v` or `v`). Under the
+  // condition the test's outcome is decided: the result is the declaration (only for a non-null condition, where it
+  // names the path's level-1 value), the selected branch, and the statements after the `if` unless the selected
+  // branch ends in a return. A null condition value has no other use. The excluded branch is never lowered.
+  const Stmt *specializedBody(const FunctionDecl *fn) {
+    const auto &c = *consumedEntry->condition;
+    auto *b = dyn_cast_or_null<CompoundStmt>(fn->getBody());
+    const auto loc = fn->getLocation();
+    auto *decl = b && b->size() >= 2 ? dyn_cast<DeclStmt>(b->body_front()) : nullptr;
+    const auto *v = decl && decl->isSingleDecl() ? dyn_cast<VarDecl>(decl->getSingleDecl()) : nullptr;
+    const auto *call = v && v->hasInit() && v->getStorageClass() == SC_None && !v->hasAttrs() && !v->getType().hasQualifiers()
+                           ? dyn_cast<CallExpr>(v->getInit()->IgnoreParens()) : nullptr;
+    const Expr *arg = call && call->getNumArgs() == 1 && call->getDirectCallee() &&
+                              call->getDirectCallee()->getCanonicalDecl() == c.accessor->getCanonicalDecl()
+                          ? call->getArg(0)->IgnoreParens() : nullptr;
+    if (const auto *noop = dyn_cast_or_null<ImplicitCastExpr>(arg); noop && noop->getCastKind() == CK_NoOp)
+      arg = noop->getSubExpr()->IgnoreParens();
+    const auto *load = dyn_cast_or_null<ImplicitCastExpr>(arg);
+    const auto *ref = load && load->getCastKind() == CK_LValueToRValue ? dyn_cast<DeclRefExpr>(load->getSubExpr()->IgnoreParens()) : nullptr;
+    if (!ref || fn->getNumParams() == 0 || ref->getDecl() != fn->getParamDecl(0) ||
+        !ctx.hasSameType(v->getType(), ctx.getPointerType(c.target))) {
+      fail(loc, "the condition value is not the condition accessor's read of formal 0, declared first");
+      return nullptr;
+    }
+    auto *ifs = dyn_cast<IfStmt>(*std::next(b->body_begin()));
+    const Expr *test = ifs && !ifs->getInit() && !ifs->getConditionVariable() && !ifs->isConsteval()
+                           ? ifs->getCond()->IgnoreParens() : nullptr;
+    bool negated = false;
+    if (const auto *u = dyn_cast_or_null<UnaryOperator>(test); u && u->getOpcode() == UO_LNot) {
+      negated = true;
+      test = u->getSubExpr()->IgnoreParens();
+    }
+    if (const auto *pb = dyn_cast_or_null<ImplicitCastExpr>(test); pb && pb->getCastKind() == CK_PointerToBoolean)
+      test = pb->getSubExpr()->IgnoreParens();
+    const auto *tl = dyn_cast_or_null<ImplicitCastExpr>(test);
+    const auto *tr = tl && tl->getCastKind() == CK_LValueToRValue ? dyn_cast<DeclRefExpr>(tl->getSubExpr()->IgnoreParens()) : nullptr;
+    if (!tr || tr->getDecl() != v) {
+      fail(loc, "the condition value is not tested by the next statement");
+      return nullptr;
+    }
+    Stmt *branch = negated == c.null ? ifs->getThen() : ifs->getElse();
+    const auto *compound = dyn_cast_or_null<CompoundStmt>(branch);
+    const bool ends = branch && (isa<ReturnStmt>(branch) || (compound && !compound->body_empty() &&
+                                                             isa<ReturnStmt>(compound->body_back())));
+    std::vector<Stmt *> view;
+    if (!c.null) view.push_back(decl);
+    if (branch) view.push_back(branch);
+    if (!ends) view.insert(view.end(), std::next(b->body_begin(), 2), b->body_end());
+    std::function<bool(const Stmt *)> mentions = [&](const Stmt *n) {
+      if (!n) return false;
+      if (const auto *r = dyn_cast<DeclRefExpr>(n); r && r->getDecl() == v) return true;
+      for (const auto *k : n->children()) if (mentions(k)) return true;
+      return false;
+    };
+    if (c.null && std::any_of(view.begin(), view.end(), mentions)) {
+      fail(loc, "the condition value is used other than by its test");
+      return nullptr;
+    }
+    return CompoundStmt::Create(ctx, view, FPOptionsOverride(), b->getLBracLoc(), b->getRBracLoc());
+  }
   bool body(const FunctionDecl *fn) {
     if (closedScalar() && !inLocalProvider && !bindDescriptors(fn)) return false;
     if (closedScalar() && !inLocalProvider && !descriptorFormals.empty()) classifyOwnedMembers(fn->getBody());
-    if (!stmt(fn->getBody(), true)) return false;
+    const Stmt *analysed = fn->getBody();
+    if (consumedEntry && consumedEntry->condition && !(analysed = specializedBody(fn))) return false;  // S1-C
+    if (!stmt(analysed, true)) return false;
     if (exportEntry && !finishExport()) return false;
     for (auto &block : program.blocks) {
       if (!block.successors.empty() || block.guard != Guard::None || block.unreachable) continue;
@@ -3895,6 +4049,10 @@ struct Lower {
           isa<CStyleCastExpr>(s)))
       return fail(loc,"unsupported executable statement in closed invocation");
     if (auto *cast = dyn_cast<CStyleCastExpr>(s); cast && cast->getCastKind() == CK_ToVoid) {
+      // S1-A: `(void)g(…)`, a direct call of a declared callee with its result discarded: the same application
+      // as the call statement (every outcome class applied; nothing about the result is used).
+      if (auto *c = dyn_cast<CallExpr>(cast->getSubExpr()->IgnoreParens()); c && directCallee(c))
+        return dispatchStatement(c);
       auto *p = dyn_cast_or_null<ParmVarDecl>(binding(cast->getSubExpr()));
       if (exportEntry && p && exportEntry->discarded.count(p->getFunctionScopeIndex()) &&
           p->getType()->isPointerType() && !p->getType().hasQualifiers())

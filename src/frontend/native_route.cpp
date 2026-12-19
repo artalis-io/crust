@@ -344,6 +344,11 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
         if (!d || !std::regex_match(d->str(), name) || k + 1 == steps->size()) return false;
         keys.erase("designates");
       }
+      if (x && x->get("accessor")) {  // S1-B: a bound accessor reads a designated step only
+        const auto a = x->getString("accessor");
+        if (!a || !d || !std::regex_match(a->str(), name)) return false;
+        keys.erase("accessor");
+      }
       if (x && x->get("within")) {  // E2: embedded struct members leading to the step's pointer member
         const auto *w = x->getArray("within");
         if (!w || w->size() != 1) return false;  // one nesting level (configured offsetof designators)
@@ -395,7 +400,19 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
           return false;
       }
     }
-  } else if (entry.get("accesses") || entry.get("imports")) return false;
+  } else if (entry.get("accesses") || entry.get("imports") || entry.get("condition")) return false;
+  // S1-C (function_effects.entry_scalars_valid): an entry condition: the null state of a `void *` member of formal
+  // 0's object, read through a bound accessor and designating a record.
+  if (const auto *v = entry.get("condition")) {
+    const auto *x = v->getAsObject();
+    if (!x || keysOf(*x) != std::set<std::string>{"member", "designates", "accessor", "null"} ||
+        !x->getBoolean("null"))
+      return false;
+    for (const char *k : {"member", "designates", "accessor"}) {
+      const auto s = x->getString(k);
+      if (!s || !std::regex_match(s->str(), std::regex("[A-Za-z_]\\w*"))) return false;
+    }
+  }
   // M1 (function_effects.entry_scalars_valid): direct calls of qualified providers: pinned identity, a target id
   // distinct from every other, the access-path level of the call's first argument.
   if (const auto *v = entry.get("calls")) {
@@ -464,6 +481,7 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     entryKeys.erase("values");
     entryKeys.erase("imports");  // S2
     entryKeys.erase("calls");  // M1
+    entryKeys.erase("condition");  // S1-C
     bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
                                                           "alignment", "nullable"} &&
               (entry->get("scalars") || (!entry->get("relations") && !entry->get("exit_relations") &&

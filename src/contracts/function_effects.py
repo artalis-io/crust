@@ -65,10 +65,13 @@ def entry_scalars_valid(entry):
         steps = path.get("steps") if isinstance(path, dict) else None
         if not (isinstance(path, dict) and set(path) == {"steps", "nullable"} and isinstance(path["nullable"], bool)
                 and isinstance(steps, list) and 1 <= len(steps) <= 8 and all(
-                    isinstance(x, dict) and set(x) - {"designates", "within"} == {"member"} and
+                    isinstance(x, dict) and set(x) - {"designates", "within", "accessor"} == {"member"} and
                     isinstance(x["member"], str) and re.fullmatch(r"[A-Za-z_]\w*", x["member"]) and
                     (("designates" not in x) or (isinstance(x["designates"], str) and
                                                  re.fullmatch(r"[A-Za-z_]\w*", x["designates"]))) and
+                    # S1-B: a bound accessor reads a designated step only
+                    (("accessor" not in x) or ("designates" in x and isinstance(x["accessor"], str) and
+                                               re.fullmatch(r"[A-Za-z_]\w*", x["accessor"]))) and
                     (("within" not in x) or names_valid(x["within"]))
                     for x in steps) and "designates" not in steps[-1]):
             return False
@@ -116,7 +119,15 @@ def entry_scalars_valid(entry):
                     x["id"] not in ids and all(p.get("id") != x["id"] for p in pins_)):
                 return False
             ids.add(x["id"])
-    if "accesses" in entry or "imports" in entry:
+    # S1-C: an entry condition: the null state of a `void *` member of formal 0's object, read through a bound
+    # accessor and designating a record; it decides the source's test of that value (requires the access path).
+    if "condition" in entry:
+        x = entry["condition"]
+        if not (isinstance(x, dict) and set(x) == {"member", "designates", "accessor", "null"} and
+                all(isinstance(x[k], str) and re.fullmatch(r"[A-Za-z_]\w*", x[k])
+                    for k in ("member", "designates", "accessor")) and isinstance(x["null"], bool)):
+            return False
+    if "accesses" in entry or "imports" in entry or "condition" in entry:
         if "path" not in entry:
             return False
     if "values" in entry:
@@ -163,7 +174,7 @@ def normalize(row):
         names = ("container", "first_member", "descriptor", "owned", "extent")
         valid_entry = (isinstance(entry, dict) and
                        set(entry) - {"scalars", "relations", "exit_relations", "initialized", "interface", "path",
-                                     "accesses", "values", "imports", "calls"} ==
+                                     "accesses", "values", "imports", "calls", "condition"} ==
                        {*names, "alignment", "nullable"} and
                        ("scalars" in entry or not {"relations", "exit_relations", "initialized"} & set(entry)) and
                        entry_scalars_valid(entry) and

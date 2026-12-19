@@ -57,12 +57,15 @@ def path_rows(e, formal):
     for k, step in enumerate(steps, 1):
         # E2: a member reached through embedded struct members is spelled with its path (`req.body_reader`)
         m, d = ".".join([*step.get("within", []), step["member"]]), step.get("designates")
-        rows.append((f"P{k} member={m}" + (f" designates={d}" if d else ""),
+        a = step.get("accessor")  # S1-B
+        rows.append((f"P{k} member={m}" + (f" designates={d}" if d else "") + (f" accessor={a}" if a else ""),
                      f"P{k} path step: the object the previous step designates has member {m}, initialized and readable "
                      f"at entry and written by no one during the call (stable); its value designates a live, readable "
                      + (f"{d} object: the contract's explicit designation of the void * value, not inferred from the "
                         f"conversion" if d else "object of the member's declared pointee type")
-                     + "; a trusted premise, not established here"))
+                     + "; a trusted premise, not established here"
+                     + (f" (read through {a}, whose body both checkers establish is exactly this member's load cast to "
+                        f"{d} *: the expansion is checked, the designation stays the premise)" if a else "")))
     n = len(steps) + 1
     rows.append((f"P{n} receiver nullable={int(bool(path['nullable']))}",
                  f"P{n} receiver: the last step's value is "
@@ -70,6 +73,17 @@ def path_rows(e, formal):
                  + "the address of R's first member, R the record of E1"
                  + ("; the null alternative premises nothing and establishes nothing: the actual null test selects it, "
                     "and no dereference or dispatch is admitted on it" if path["nullable"] else "")))
+    # S1-C: a null entry condition is its own trusted premise (a non-null one is P1's and adds none).
+    cond = e.get("condition")
+    if cond and cond["null"]:
+        rows.append((f"Q1 condition member={cond['member']} designates={cond['designates']} accessor={cond['accessor']} "
+                     f"null=1",
+                     f"Q1 entry condition: formal {formal}'s member {cond['member']} is null at entry and written by no "
+                     f"one during the call (stable), so its read through {cond['accessor']} (whose body both checkers "
+                     f"establish is exactly that member's load cast to {cond['designates']} *) is null; a trusted "
+                     f"premise selecting this entry alternative, not established here. Under it the source's test of "
+                     f"that value is decided and only the selected branch is analysed; nothing is claimed for "
+                     f"executions where it fails"))
     # E2: each declared member write of a path object: its writability and its separation from R, R's child and
     # every other object are premised; its disjointness from the same object's path member is checked.
     for a in [a for a in e.get("accesses", []) if a["access"] == "write"]:

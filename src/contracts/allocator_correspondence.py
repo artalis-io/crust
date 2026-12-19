@@ -365,12 +365,69 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
          "caller definition is not located in the analysed source file")
     need(not re.search(rb"^[ \t]*#", data[begin["offset"]:end["offset"]], re.M),
          "preprocessor directive inside the caller definition")
+    # S1-C: an entry condition decides the source's test of the condition value. The body's first statement
+    # declares that value, initialized by the condition's accessor applied to formal 0; the next statement is an `if`
+    # testing exactly that value (`!v` or `v`). Under the condition the test's outcome is decided, so the analysed
+    # body is the specialized one: the declaration (only when it names a path value), the selected branch, and the
+    # statements after the `if` unless the selected branch ends in a return. The excluded branch is never analysed;
+    # nothing is claimed for executions where the condition fails. The accessor, member and types are bound below.
+    condition = caller["parameter"].get("condition") if provider else None
+    condition_var = None
+    if condition is not None:
+        def bare(n, *casts):
+            while n.get("kind") == "ParenExpr" or (n.get("kind") == "ImplicitCastExpr" and n.get("castKind") in casts):
+                n = n["inner"][0]
+            return n
+
+        def load_of(n, decl_id):
+            n = bare(n)
+            n = bare(n["inner"][0]) if n.get("kind") == "ImplicitCastExpr" and n.get("castKind") == "LValueToRValue" \
+                else {}
+            return n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == decl_id
+
+        stmts = body.get("inner", [])
+        d0 = stmts[0] if stmts else {}
+        v = d0["inner"][0] if d0.get("kind") == "DeclStmt" and len(d0.get("inner", [])) == 1 else {}
+        init = bare(v["inner"][0]) if v.get("kind") == "VarDecl" and v.get("init") == "c" and \
+            not v.get("storageClass") and len(v.get("inner", [])) == 1 else {}
+        callee = bare(init["inner"][0], "FunctionToPointerDecay") \
+            if init.get("kind") == "CallExpr" and len(init.get("inner", [])) == 2 else {}
+        arg = bare(init["inner"][1]) if callee else {}
+        arg = arg["inner"][0] if arg.get("kind") == "ImplicitCastExpr" and arg.get("castKind") == "NoOp" else arg
+        need(callee.get("kind") == "DeclRefExpr" and callee.get("referencedDecl", {}).get("kind") == "FunctionDecl" and
+             callee["referencedDecl"].get("name") == condition["accessor"] and bool(params) and
+             load_of(arg, params[0]["id"]),
+             "the condition value is not the condition accessor's read of formal 0, declared first")
+        t = stmts[1] if len(stmts) > 1 else {}
+        test = t["inner"][0] if t.get("kind") == "IfStmt" and not t.get("hasInit") and not t.get("hasVar") and \
+            len(t.get("inner", [])) in (2, 3) else {}
+        test = bare(test)
+        negated = test.get("kind") == "UnaryOperator" and test.get("opcode") == "!"
+        tested = bare(test["inner"][0]) if negated else test
+        tested = bare(tested, "PointerToBoolean")
+        need(bool(t) and bool(test) and load_of(tested, v["id"]),
+             "the condition value is not tested by the next statement")
+        holds = negated == condition["null"]  # the test's outcome under the condition
+        branch = t["inner"][1] if holds else (t["inner"][2] if len(t["inner"]) == 3 else None)
+        ends = branch is not None and (branch.get("kind") == "ReturnStmt" or (
+            branch.get("kind") == "CompoundStmt" and bool(branch.get("inner")) and
+            branch["inner"][-1].get("kind") == "ReturnStmt"))
+        body = dict(body, inner=([] if condition["null"] else [d0]) + ([branch] if branch is not None else []) +
+                    ([] if ends else stmts[2:]))
+
+        def mentions(n, decl_id):
+            here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == decl_id
+            return int(here) + sum(mentions(c, decl_id) for c in n.get("inner", []))
+        # A null condition value is never used beyond its test: never dereferenced, passed, copied or reassigned.
+        need(not condition["null"] or mentions(body, v["id"]) == 0,
+             "the condition value is used other than by its test")
+        condition_var = v
     entry = None
     if provider:
         spec = caller["parameter"]
         need(containers is not None and sizes is not None and
              set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized", "interface",
-                         "path", "accesses", "values", "imports", "calls"} ==
+                         "path", "accesses", "values", "imports", "calls", "condition"} ==
              {"receiver", "container", "first_member",
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
@@ -411,6 +468,12 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         # volatile) of the previous step's record; a `void *` member's object type designated explicitly;
         # the last step's pointee the container's first member type.
         path_steps = []
+        accessors = {}  # S1-B: a bound accessor's name -> the step (level) it reads
+
+        def strip_parens(n):
+            while n.get("kind") == "ParenExpr":
+                n = n["inner"][0]
+            return n
         member_writes, footprints, path_member_types = [], [], []  # E2
         member_reads, imported = [], {}  # S2
         if spec.get("path"):
@@ -471,6 +534,40 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     need(f is not None, "access path member differs from its declaration")
                     ids.append(f["id"])
                 return ids, rec
+            def bind_accessor(acc_name, f, rec, target, member, embedded):
+                # S1-B: the step may be read through a bound accessor: a function of this unit whose body is
+                # exactly `return (T *)p->member;`, p its only parameter (a pointer to this level's record,
+                # possibly const), T the designation. Bound here from the source, never assumed.
+                acc_defs = [acc_d for acc_d in ast.get("inner", []) if acc_d.get("kind") == "FunctionDecl" and
+                        acc_d.get("name") == acc_name and
+                        any(c.get("kind") == "CompoundStmt" for c in acc_d.get("inner", []))]
+                need(len(acc_defs) == 1, "the accessor %s has no single definition in the unit" % acc_name)
+                acc_d = acc_defs[0]
+                acc_parms = [c for c in acc_d.get("inner", []) if c.get("kind") == "ParmVarDecl"]
+                acc_body = [c for c in acc_d.get("inner", []) if c.get("kind") == "CompoundStmt"][0]
+                acc_pt = acc_parms[0]["type"]["qualType"] if len(acc_parms) == 1 else ""
+                acc_base_t = acc_pt[:-2].replace("const ", "", 1) if acc_pt.endswith(" *") else ""
+                acc_ret = acc_body.get("inner", [])
+                acc_r = strip_parens(acc_ret[0]["inner"][0]) if len(acc_ret) == 1 and acc_ret[0].get("kind") == "ReturnStmt" and \
+                    acc_ret[0].get("inner") else {}
+                acc_load = acc_r["inner"][0] if acc_r.get("kind") == "CStyleCastExpr" and acc_r.get("castKind") == "BitCast" and \
+                    len(acc_r.get("inner", [])) == 1 else {}
+                acc_mem = strip_parens(acc_load["inner"][0]) if acc_load.get("kind") == "ImplicitCastExpr" and \
+                    acc_load.get("castKind") == "LValueToRValue" else {}
+                acc_arg = strip_parens(acc_mem["inner"][0]) if acc_mem.get("kind") == "MemberExpr" and acc_mem.get("isArrow") and \
+                    acc_mem.get("referencedMemberDecl") == f["id"] and not embedded else {}
+                acc_ref = strip_parens(acc_arg["inner"][0]) if acc_arg.get("kind") == "ImplicitCastExpr" and \
+                    acc_arg.get("castKind") == "LValueToRValue" else {}
+                need(len(acc_parms) == 1 and record_spelled(acc_base_t) is not None and
+                     record_spelled(acc_base_t).get("id") == (rec or {}).get("id") and
+                     bool(acc_r) and qual(acc_r) == target + " *" and
+                     acc_d.get("type", {}).get("qualType", "").startswith(target + " *(") and
+                     acc_ref.get("kind") == "DeclRefExpr" and
+                     acc_ref.get("referencedDecl", {}).get("id") == acc_parms[0].get("id"),
+                     "the accessor %s is not exactly the load of %s cast to %s *" % (
+                         acc_name, member, target))
+
+            root_record = current  # S1-C: formal 0's record
             for step in spec["path"]["steps"]:
                 within_ids, current = along(current, step.get("within", []))
                 need(current is not None and current.get("tagUsed") == "struct" and not packed(current),
@@ -490,6 +587,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     target = pointee
                 need("const" not in target and record_spelled(target) is not None,
                      "access path step does not designate a complete record")
+                if "accessor" in step:
+                    bind_accessor(step["accessor"], f, current, target, step["member"], bool(within_ids))
+                    accessors[step["accessor"]] = len(path_steps)
                 path_steps.append((f["id"], target, "designates" in step, tuple(within_ids)))
                 path_member_types.append(t)
                 level_types.append(target)
@@ -532,6 +632,29 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(decls and all(qual(d) in ("int (%s *)" % t, "int (const %s *)" % t) for d in decls),
                      "imported call differs from its declaration")
                 imported[x["function"]] = x["argument"]
+            if condition is not None:
+                # S1-C: the condition's member: a `void *` member of formal 0's record (never embedded), designating a
+                # complete record, read through its bound accessor (the same rule as a path step's), the tested value
+                # of exactly that pointer type. A non-null condition is the path's first step (P1 premises it, so it
+                # adds no premise); a null one never is (P1 would contradict it).
+                c_fields = [f for f in (root_record or {}).get("inner", []) if f.get("kind") == "FieldDecl" and
+                            f.get("name") == condition["member"]]
+                c_field = c_fields[0] if len(c_fields) == 1 else None
+                need(c_field is not None and c_field["type"]["qualType"] == "void *" and
+                     not c_field.get("isBitfield") and not packed(root_record),
+                     "the condition member differs from its declaration")
+                c_target = named(condition["designates"])
+                need("const" not in c_target and record_spelled(c_target) is not None,
+                     "the condition does not designate a complete record")
+                bind_accessor(condition["accessor"], c_field, root_record, c_target, condition["member"], False)
+                need(qual(condition_var) == c_target + " *", "the condition value's type differs from its designation")
+                first_step = spec["path"]["steps"][0]
+                if condition["null"]:
+                    need(path_steps[0][0] != c_field["id"], "a null condition contradicts the path's first-step premise")
+                else:
+                    need(path_steps[0][0] == c_field["id"] and first_step.get("designates") == condition["designates"]
+                         and first_step.get("accessor") == condition["accessor"] and not first_step.get("within"),
+                         "a non-null condition is not the path's first step")
             need(first[1] == spec["first_member"] and first[2] == 0 and
                  path_steps[-1][1] == by_name[spec["first_member"]]["type"]["qualType"],
                  "formal is not the container's first member at offset 0")
@@ -581,6 +704,18 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             # explicitly designated `void *` member, its implicit conversion to the designated pointer.
             while x.get("kind") == "ParenExpr":
                 x = x["inner"][0]
+            if x.get("kind") == "CallExpr" and len(x.get("inner", [])) == 2:
+                # S1-B: a call of a bound accessor of step k on the level-k value: the level-(k+1) value
+                callee_ = strip(x["inner"][0], "FunctionToPointerDecay")
+                name_ = callee_.get("referencedDecl", {}).get("name") if callee_.get("kind") == "DeclRefExpr" and \
+                    callee_.get("referencedDecl", {}).get("kind") == "FunctionDecl" else None
+                k = accessors.get(name_)
+                if k is not None:
+                    a_ = strip_parens(x["inner"][1])
+                    if a_.get("kind") == "ImplicitCastExpr" and a_.get("castKind") == "NoOp":  # T * to const T *
+                        a_ = strip_parens(a_["inner"][0])
+                    return k + 1 if path_level(a_) == k else None
+                return None
             if x.get("kind") != "ImplicitCastExpr" or len(x.get("inner", [])) != 1:
                 return None
             sub = x["inner"][0]
@@ -1422,6 +1557,15 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 if shape[0] is not None:
                     need(False, "a resize result must be tested by the next statement")
                 return False
+            if provider and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid":
+                # S1-A: `(void)g(…)`: a direct call of a declared callee, its result discarded (the call event)
+                inner_ = n["inner"][0]
+                while inner_.get("kind") == "ParenExpr":
+                    inner_ = inner_["inner"][0]
+                dc = direct_call(inner_) if inner_.get("kind") == "CallExpr" else None
+                if dc is not None:
+                    dispatch_event(inner_, (None, None, dc), None, site_line(inner_))
+                    return False
             if borrowing and k == "CStyleCastExpr" and n.get("castKind") == "ToVoid" and \
                     ref(child(n)) == entry["receiver"]:
                 return False  # a discarded borrowed receiver: no operation

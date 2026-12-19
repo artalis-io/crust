@@ -1036,7 +1036,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       if (kindOf(c) == "CompoundStmt") bodies.push_back(&c);
     }
     if (bodies.size() != 1) structural();
-    const auto &body = *bodies[0];
+    const Value *bodyNode = bodies[0];
+    llvm::json::Value conditionView(nullptr);  // S1-C: the specialized body, when an entry condition decides a test
     const auto &begin = K(K(fn, "range"), "begin");
     const auto &end = K(K(fn, "range"), "end");
     {
@@ -1058,6 +1059,77 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       const std::string text = data.substr(std::min(b, data.size()), e > b ? e - b : 0);
       need(!std::regex_search(text, directive), "preprocessor directive inside the caller definition");
     }
+    // S1-C (allocator_correspondence): an entry condition decides the source's test of the condition value. The
+    // body's first statement declares that value, initialized by the condition's accessor applied to formal 0; the
+    // next is an `if` testing exactly that value (`!v` or `v`). The analysed body is the specialized one: the
+    // declaration (only when it names a path value), the selected branch, and the statements after the `if` unless
+    // the selected branch ends in a return. The excluded branch is never analysed.
+    const Value *conditionSpec = provider ? G(K(caller, "parameter"), "condition") : nullptr;
+    const Value *conditionVar = nullptr;
+    if (conditionSpec) {
+      auto bare = [&](const Value *n, std::initializer_list<const char *> casts) {
+        while (n) {
+          bool strip = is(*n, "kind", "ParenExpr");
+          for (const char *c : casts) strip = strip || (is(*n, "kind", "ImplicitCastExpr") && is(*n, "castKind", c));
+          if (!strip || innerOr(*n).empty()) break;
+          n = &innerOr(*n)[0];
+        }
+        return n;
+      };
+      auto loadOf = [&](const Value *n, const std::optional<std::string> &declId) {
+        n = bare(n, {});
+        n = n && is(*n, "kind", "ImplicitCastExpr") && is(*n, "castKind", "LValueToRValue") && !innerOr(*n).empty()
+                ? bare(&innerOr(*n)[0], {}) : nullptr;
+        return n && is(*n, "kind", "DeclRefExpr") && G(*n, "referencedDecl") && declId &&
+               GS(K(*n, "referencedDecl"), "id") == declId;
+      };
+      const bool nullCondition = O(*conditionSpec).getBoolean("null").value_or(false);
+      const auto &stmts = innerOr(*bodyNode);
+      const Value *d0 = !stmts.empty() ? &stmts[0] : nullptr;
+      const Value *v = d0 && is(*d0, "kind", "DeclStmt") && innerOr(*d0).size() == 1 ? &innerOr(*d0)[0] : nullptr;
+      const Value *init = v && is(*v, "kind", "VarDecl") && is(*v, "init", "c") && !G(*v, "storageClass") &&
+                                  innerOr(*v).size() == 1 ? bare(&innerOr(*v)[0], {}) : nullptr;
+      const Value *callee = init && is(*init, "kind", "CallExpr") && innerOr(*init).size() == 2
+                                ? bare(&innerOr(*init)[0], {"FunctionToPointerDecay"}) : nullptr;
+      const Value *arg = callee ? bare(&innerOr(*init)[1], {}) : nullptr;
+      if (arg && is(*arg, "kind", "ImplicitCastExpr") && is(*arg, "castKind", "NoOp") && !innerOr(*arg).empty())
+        arg = &innerOr(*arg)[0];
+      need(callee && is(*callee, "kind", "DeclRefExpr") && G(*callee, "referencedDecl") &&
+               is(K(*callee, "referencedDecl"), "kind", "FunctionDecl") &&
+               GS(K(*callee, "referencedDecl"), "name") == GS(*conditionSpec, "accessor") && !params.empty() &&
+               loadOf(arg, GS(*params[0], "id")),
+           "the condition value is not the condition accessor's read of formal 0, declared first");
+      const Value *t = stmts.size() > 1 ? &stmts[1] : nullptr;
+      const Value *test = t && is(*t, "kind", "IfStmt") && !truthyKey(*t, "hasInit") && !truthyKey(*t, "hasVar") &&
+                                  (innerOr(*t).size() == 2 || innerOr(*t).size() == 3) ? bare(&innerOr(*t)[0], {}) : nullptr;
+      const bool negated = test && is(*test, "kind", "UnaryOperator") && is(*test, "opcode", "!") && !innerOr(*test).empty();
+      const Value *tested = test ? bare(negated ? bare(&innerOr(*test)[0], {}) : test, {"PointerToBoolean"}) : nullptr;
+      need(t && test && loadOf(tested, GS(*v, "id")), "the condition value is not tested by the next statement");
+      const bool holds = negated == nullCondition;  // the test's outcome under the condition
+      const Value *branch = holds ? &innerOr(*t)[1] : (innerOr(*t).size() == 3 ? &innerOr(*t)[2] : nullptr);
+      const bool ends = branch && (is(*branch, "kind", "ReturnStmt") ||
+                                   (is(*branch, "kind", "CompoundStmt") && !innerOr(*branch).empty() &&
+                                    is(innerOr(*branch).back(), "kind", "ReturnStmt")));
+      llvm::json::Array view;
+      if (!nullCondition) view.push_back(*d0);
+      if (branch) view.push_back(*branch);
+      if (!ends)
+        for (size_t i = 2; i < stmts.size(); ++i) view.push_back(stmts[i]);
+      llvm::json::Object o = *bodyNode->getAsObject();
+      o["inner"] = std::move(view);
+      conditionView = std::move(o);
+      bodyNode = &conditionView;
+      std::function<int64_t(const Value &)> mentions = [&](const Value &n) -> int64_t {
+        int64_t here = is(n, "kind", "DeclRefExpr") && G(n, "referencedDecl") &&
+                       GS(K(n, "referencedDecl"), "id") == GS(*v, "id");
+        for (const auto &c : innerOr(n)) here += mentions(c);
+        return here;
+      };
+      // A null condition value is never used beyond its test: never dereferenced, passed, copied or reassigned.
+      need(!nullCondition || mentions(*bodyNode) == 0, "the condition value is used other than by its test");
+      conditionVar = v;
+    }
+    const auto &body = *bodyNode;
 
     // entry: the provider's or factory's resolved contract.
     struct Entry {
@@ -1089,6 +1161,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       std::vector<std::tuple<int64_t, std::vector<std::string>, std::string>> memberReads;
       std::map<std::string, int64_t> imported;
       std::map<std::string, int64_t> pathLocals;
+      std::map<std::string, int64_t> accessors;  // S1-B: a bound accessor's name -> the step (level) it reads
       int64_t table = 0;
       std::map<std::string, std::tuple<std::string, int64_t, int64_t>> slots;
       std::vector<int64_t> scalarMembers;  // symbolic scalar entry members (M2b), by ordinal
@@ -1199,6 +1272,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("values");
       presentKeys.erase("imports");  // S2
       presentKeys.erase("calls");  // M1
+      presentKeys.erase("condition");  // S1-C
       const auto *inputList = O(spec).getArray("inputs");
       const auto *valueList = O(spec).getArray("values");
       const bool scalarResult = is(spec, "result", "scalar");
@@ -1324,6 +1398,47 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           }
           return rec;
         };
+        // S1-B (allocator_correspondence.bind_accessor): a definition of this unit whose body is exactly
+        // `return (T *)p->member;`, p its only parameter (a pointer to this level's record, possibly const).
+        auto bindAccessor = [&](const std::string &accessorName, const Value *f, const Value *rec,
+                                const std::string &target, const std::string &member, bool embedded) {
+          std::vector<const Value *> defs;
+          for (const auto &d : inner(ast)) {
+            bool body = false;
+            for (const auto &c : innerOr(d)) body = body || kindOf(c) == "CompoundStmt";
+            if (is(d, "kind", "FunctionDecl") && GS(d, "name") == accessorName && body) defs.push_back(&d);
+          }
+          need(defs.size() == 1, "the accessor " + accessorName + " has no single definition in the unit");
+          const Value &d = *defs[0];
+          std::vector<const Value *> parms;
+          const Value *body = nullptr;
+          for (const auto &c : innerOr(d)) {
+            if (kindOf(c) == "ParmVarDecl") parms.push_back(&c);
+            if (kindOf(c) == "CompoundStmt") body = &c;
+          }
+          auto unparen = [&](const Value *n) { while (n && is(*n, "kind", "ParenExpr")) n = &innerOr(*n)[0]; return n; };
+          const std::string pt = parms.size() == 1 ? KS(K(*parms[0], "type"), "qualType") : std::string();
+          std::string baseT = llvm::StringRef(pt).ends_with(" *") ? pt.substr(0, pt.size() - 2) : std::string();
+          if (llvm::StringRef(baseT).starts_with("const ")) baseT = baseT.substr(6);
+          const auto &ret = body ? innerOr(*body) : innerOr(d);
+          const Value *r = body && ret.size() == 1 && is(ret[0], "kind", "ReturnStmt") && !innerOr(ret[0]).empty()
+                               ? unparen(&innerOr(ret[0])[0]) : nullptr;
+          const Value *load = r && is(*r, "kind", "CStyleCastExpr") && is(*r, "castKind", "BitCast") &&
+                                      innerOr(*r).size() == 1 ? &innerOr(*r)[0] : nullptr;
+          const Value *mem = load && is(*load, "kind", "ImplicitCastExpr") && is(*load, "castKind", "LValueToRValue")
+                                 ? unparen(&innerOr(*load)[0]) : nullptr;
+          const Value *arg = mem && is(*mem, "kind", "MemberExpr") && truthyKey(*mem, "isArrow") &&
+                                     GS(*mem, "referencedMemberDecl") == KS(*f, "id") && !embedded
+                                 ? unparen(&innerOr(*mem)[0]) : nullptr;
+          const Value *refv = arg && is(*arg, "kind", "ImplicitCastExpr") && is(*arg, "castKind", "LValueToRValue")
+                                  ? unparen(&innerOr(*arg)[0]) : nullptr;
+          need(parms.size() == 1 && recordSpelled(baseT) != nullptr && recordSpelled(baseT) == rec &&
+                   r && qual(*r) == target + " *" && llvm::StringRef(qual(d)).starts_with(target + " *(") &&
+                   refv && is(*refv, "kind", "DeclRefExpr") && G(*refv, "referencedDecl") &&
+                   GS(K(*refv, "referencedDecl"), "id") == GS(*parms[0], "id"),
+               "the accessor " + accessorName + " is not exactly the load of " + member + " cast to " + target + " *");
+        };
+        const Value *rootRecord = current;  // S1-C: formal 0's record
         for (const auto &step : *pathSpec->getArray("steps")) {
           const auto member = KS(step, "member");
           std::vector<std::string> withinIds;
@@ -1351,6 +1466,11 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           }
           need(target.find("const") == std::string::npos && recordSpelled(target) != nullptr,
                "access path step does not designate a complete record");
+          if (const auto *a = G(step, "accessor")) {
+            const std::string accessorName = a->getAsString() ? a->getAsString()->str() : std::string();
+            bindAccessor(accessorName, f, current, target, member, !withinIds.empty());
+            entry.accessors[accessorName] = static_cast<int64_t>(entry.path.size());
+          }
           entry.path.emplace_back(KS(*f, "id"), target, designated, withinIds);
           levelTypes.push_back(target);
           pathMembers.push_back(f);
@@ -1418,6 +1538,32 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             need(typed, "imported call differs from its declaration");
             entry.imported[KS(x, "function")] = level;
           }
+        if (conditionSpec) {
+          // S1-C (allocator_correspondence): the condition's member: a `void *` member of formal 0's record (never
+          // embedded), designating a complete record, read through its bound accessor, the tested value of exactly
+          // that pointer type. A non-null condition is the path's first step; a null one never is.
+          const Value *cField = nullptr;
+          int cCount = 0;
+          if (rootRecord)
+            for (const auto &x : innerOr(*rootRecord))
+              if (is(x, "kind", "FieldDecl") && GS(x, "name") == GS(*conditionSpec, "member")) { cField = &x; ++cCount; }
+          if (cCount != 1) cField = nullptr;
+          need(cField && KS(K(*cField, "type"), "qualType") == "void *" && !truthyKey(*cField, "isBitfield") &&
+                   !packed(*rootRecord),
+               "the condition member differs from its declaration");
+          const std::string cTarget = named(KS(*conditionSpec, "designates"));
+          need(cTarget.find("const") == std::string::npos && recordSpelled(cTarget) != nullptr,
+               "the condition does not designate a complete record");
+          bindAccessor(KS(*conditionSpec, "accessor"), cField, rootRecord, cTarget, KS(*conditionSpec, "member"), false);
+          need(qual(*conditionVar) == cTarget + " *", "the condition value's type differs from its designation");
+          const auto &firstStep = (*pathSpec->getArray("steps"))[0];
+          if (O(*conditionSpec).getBoolean("null").value_or(false))
+            need(std::get<0>(entry.path[0]) != KS(*cField, "id"), "a null condition contradicts the path's first-step premise");
+          else
+            need(std::get<0>(entry.path[0]) == KS(*cField, "id") && GS(firstStep, "designates") == GS(*conditionSpec, "designates") &&
+                     GS(firstStep, "accessor") == GS(*conditionSpec, "accessor") && !G(firstStep, "within"),
+                 "a non-null condition is not the path's first step");
+        }
         entry.pathNullable = pathSpec->getBoolean("nullable").value_or(false);
         need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
                  std::get<1>(entry.path.back()) == KS(K(*byName[KS(spec, "first_member")], "type"), "qualType"),
@@ -1473,6 +1619,23 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       pathLevel = [&, receiver](const Value &x0) -> std::optional<int64_t> {
         const Value *x = &x0;
         while (is(*x, "kind", "ParenExpr")) x = &innerOr(*x)[0];
+        if (is(*x, "kind", "CallExpr") && innerOr(*x).size() == 2) {
+          // S1-B: a call of a bound accessor of step k on the level-k value: the level-(k+1) value
+          const Value &callee = strip(innerOr(*x)[0], {"FunctionToPointerDecay"});
+          const bool fn = is(callee, "kind", "DeclRefExpr") && G(callee, "referencedDecl") &&
+                          is(K(callee, "referencedDecl"), "kind", "FunctionDecl");
+          const auto name = fn ? GS(K(callee, "referencedDecl"), "name") : std::nullopt;
+          if (!name || !entry.accessors.count(*name)) return std::nullopt;
+          const int64_t k = entry.accessors.at(*name);
+          const Value *a = &innerOr(*x)[1];
+          while (is(*a, "kind", "ParenExpr")) a = &innerOr(*a)[0];
+          if (is(*a, "kind", "ImplicitCastExpr") && is(*a, "castKind", "NoOp")) {  // T * to const T *
+            a = &innerOr(*a)[0];
+            while (is(*a, "kind", "ParenExpr")) a = &innerOr(*a)[0];
+          }
+          const auto l = pathLevel(*a);
+          return l && *l == k ? std::optional<int64_t>(k + 1) : std::nullopt;
+        }
         if (!is(*x, "kind", "ImplicitCastExpr") || innerOr(*x).size() != 1) return std::nullopt;
         const Value *sub = &innerOr(*x)[0];
         while (is(*sub, "kind", "ParenExpr")) sub = &innerOr(*sub)[0];
@@ -2493,6 +2656,16 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           }
           if (!shape.isNull()) need(false, "a resize result must be tested by the next statement");
           return false;
+        }
+        if (provider && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid") && !inner(n).empty()) {
+          // S1-A: `(void)g(…)`: a direct call of a declared callee, its result discarded (the call event)
+          const Value *call = &inner(n)[0];
+          while (is(*call, "kind", "ParenExpr")) call = &innerOr(*call)[0];
+          if (is(*call, "kind", "CallExpr"))
+            if (const auto direct = directCall(*call)) {
+              dispatchEvent(*call, nullptr, V(), siteLine(*call), direct);
+              return false;
+            }
         }
         if (borrowing && k == "CStyleCastExpr" && is(n, "castKind", "ToVoid") && ref(child(n)) == entry.receiver)
           return false;  // a discarded borrowed receiver: no operation
@@ -4235,14 +4408,20 @@ std::vector<std::pair<std::string, std::string>> pathRows(const Object &e, const
       for (const auto &n : *w) if (const auto s = n.getAsString()) m += s->str() + ".";
     m += o && o->getString("member") ? o->getString("member")->str() : std::string();
     const auto d = o ? o->getString("designates") : std::nullopt;
-    rows.push_back({"P" + std::to_string(k) + " member=" + m + (d ? " designates=" + d->str() : std::string()),
+    const auto a = o ? o->getString("accessor") : std::nullopt;  // S1-B
+    rows.push_back({"P" + std::to_string(k) + " member=" + m + (d ? " designates=" + d->str() : std::string()) +
+                        (a ? " accessor=" + a->str() : std::string()),
                     "P" + std::to_string(k) + " path step: the object the previous step designates has member " + m +
                         ", initialized and readable at entry and written by no one during the call (stable); its value "
                         "designates a live, readable " +
                         (d ? d->str() + " object: the contract's explicit designation of the void * value, not inferred "
                                         "from the conversion"
                            : std::string("object of the member's declared pointee type")) +
-                        "; a trusted premise, not established here"});
+                        "; a trusted premise, not established here" +
+                        (a ? " (read through " + a->str() + ", whose body both checkers establish is exactly this "
+                             "member's load cast to " + (d ? d->str() : std::string()) +
+                             " *: the expansion is checked, the designation stays the premise)"
+                           : std::string())});
   }
   const bool nullable = path->getBoolean("nullable").value_or(false);
   const auto n = std::to_string(steps->size() + 1);
@@ -4252,6 +4431,18 @@ std::vector<std::pair<std::string, std::string>> pathRows(const Object &e, const
                       (nullable ? "; the null alternative premises nothing and establishes nothing: the actual null test "
                                   "selects it, and no dereference or dispatch is admitted on it"
                                 : "")});
+  // S1-C (entry_premises): a null entry condition is its own trusted premise (a non-null one is P1's).
+  if (const auto *cond = e.getObject("condition"); cond && cond->getBoolean("null").value_or(false)) {
+    const std::string m = cond->getString("member")->str(), d = cond->getString("designates")->str(),
+                      a = cond->getString("accessor")->str();
+    rows.push_back({"Q1 condition member=" + m + " designates=" + d + " accessor=" + a + " null=1",
+                    "Q1 entry condition: formal " + formal + "'s member " + m +
+                        " is null at entry and written by no one during the call (stable), so its read through " + a +
+                        " (whose body both checkers establish is exactly that member's load cast to " + d +
+                        " *) is null; a trusted premise selecting this entry alternative, not established here. Under "
+                        "it the source's test of that value is decided and only the selected branch is analysed; "
+                        "nothing is claimed for executions where it fails"});
+  }
   // E2 (entry_premises): each declared member write of a path object: its writability and its separation from R,
   // R's child and every other object are premised; its disjointness from the same object's path member is checked.
   const auto *accesses = e.getArray("accesses");

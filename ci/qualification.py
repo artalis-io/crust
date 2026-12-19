@@ -379,6 +379,19 @@ def inventory():
                   "call's level, declared writes); every callee premise discharged with its reason or propagated (W, "
                   "C) with provenance; identity, write, level, permission, null-alternative and function-pointer "
                   "controls; call-term correspondence corruptions with identical traces; synthetic"),
+        dict(id="platform/entry-conditions", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/direct_calls/conditions.py --crust {crust} --driver {driver} "
+                 "--lean {lean} --system {system} --clang {clang} --audit {audit} "
+                 "--work {results}/entry_conditions/work --results {results}/entry_conditions",
+             note="S1-C conditional source correspondence and branch specialization under explicit entry premises, "
+                  "both routes: the S1 shape's two alternatives each verified as its own conditional entry record "
+                  "(A: a null condition, its own premise Q1; B: non-null, P1's, no new premise), non-vacuous; the "
+                  "lowering and both checkers each derive the selected branch; controls for reversed polarity (source "
+                  "and contract), wrong member, accessor or designation, reassignment or a call before the test, "
+                  "uses of a null condition value, excluded-branch and missing selected-branch graph effects, and a "
+                  "coordinated source and graph corruption, each refused for its intended reason with identical "
+                  "checker traces; synthetic"),
         dict(id="platform/direct-calls-nested", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/direct_calls/nested.py --crust {crust} --driver {driver} --kernel {kernel} "
