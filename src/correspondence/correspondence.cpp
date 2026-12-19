@@ -1182,6 +1182,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     std::function<std::optional<int64_t>(const Value &)> pathLevel =
         [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
     // M1 (allocator_correspondence.direct_call): a direct call of a declared callee; its target id.
+    std::set<int64_t> nullableCallIds;  // M1.2 (allocator_correspondence): pins declaring a nullable-entry callee
     std::function<std::optional<int64_t>(const Value &)> directCall =
         [](const Value &) -> std::optional<int64_t> { return std::nullopt; };
     // E2: member chains through embedded members, the step a member read takes, and declared member writes.
@@ -1773,7 +1774,10 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       std::map<std::string, std::pair<int64_t, int64_t>> calls_;  // function -> (id, argument level)
       if (const auto *list = O(spec).getArray("calls"))
         for (const auto &x : *list)
+        {
           calls_[KS(x, "function")] = {*K(x, "id").getAsInteger(), *K(x, "argument").getAsInteger()};
+          if (O(x).getBoolean("nullable").value_or(false)) nullableCallIds.insert(*K(x, "id").getAsInteger());
+        }
       directCall = [&, calls_](const Value &n) -> std::optional<int64_t> {
         if (!is(n, "kind", "CallExpr") || innerOr(n).size() < 2 || calls_.empty()) return std::nullopt;
         const auto &callee = strip(innerOr(n)[0], {"FunctionToPointerDecay"});
@@ -2645,8 +2649,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           need(value[0] == V("v"), "unsupported dispatch argument: a byte-source formal or a size_t value");
           args.push_back(value);
         }
-        if (direct)  // M1: a direct call's event (no slot)
-          events.push_back(V{V("call"), V(*direct), V::list(args), test, V(at)});
+        if (direct)  // M1: a direct call's event (no slot); M1.2: the pin's nullable-entry flag
+          events.push_back(V{V("call"), V(*direct), V::list(args), test, V(at), V(nullableCallIds.count(*direct) > 0)});
         else
           events.push_back(V{V("dispatch"), V(std::get<1>(*slot)), V(std::get<2>(*slot)), V::list(args), test, V(at)});
       };
@@ -3543,7 +3547,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             transferred = true;
             break;
           }
-          if (op == "call" && provider) {
+          if ((op == "call" || op == "call_nullable") && provider) {  // M1.2: call_nullable, the same fields
             // M1: call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO (the dispatch form without the slot)
             need(j == ops.size() - 1 && w.size() == 10, "malformed call");
             auto split = [](const std::string &x) {
@@ -3582,7 +3586,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
               gtest = V{V(w[6].substr(0, colon)), pyintV(w[6].substr(colon + 1))};
               target = *ok2 ? w[8] : w[9];
             }
-            events.push_back(V{V("call"), pyintV(w[2]), V::list(gargs), gtest, pyintV(llvm::StringRef(w[7]).substr(1))});
+            events.push_back(V{V("call"), pyintV(w[2]), V::list(gargs), gtest, pyintV(llvm::StringRef(w[7]).substr(1)),
+                               V(op == "call_nullable")});
             const auto t = pyintStr(target);
             need(static_cast<int64_t>(pc) < t && t < static_cast<int64_t>(blocks.size()), "unsupported control edge");
             pc = static_cast<size_t>(t);
@@ -3972,7 +3977,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             ok = x[0] == y[0] && (x[0] == V("s") ? x == y : bind(x[1], y[1], "extent").truthy());
           }
           need(ok, "call argument differs");
-          need(s[1] == g[1] && s[3] == g[3] && s[4] == g[4], "call target, result test or site differs");
+          need(s[1] == g[1] && s[3] == g[3] && s[4] == g[4] && s[5] == g[5], "call target, result test or site differs");
         } else if (kind == "bytecopy") {
           for (int k2 = 2; k2 <= 3; ++k2) {
             const V &x = s[k2], &y = g[k2];
@@ -4016,7 +4021,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
             std::istringstream in(w[4]);
             for (std::string item; std::getline(in, item, ',');)
               if (llvm::StringRef(item).starts_with("v:")) ok = ok && binding.hasValue(V(item.substr(2)));
-          } else if (w[0] == "call" && w.size() > 3 && w[3] != "-") {  // M1
+          } else if ((w[0] == "call" || w[0] == "call_nullable") && w.size() > 3 && w[3] != "-") {  // M1, M1.2
             std::istringstream in(w[3]);
             for (std::string item; std::getline(in, item, ',');)
               if (llvm::StringRef(item).starts_with("v:")) ok = ok && binding.hasValue(V(item.substr(2)));

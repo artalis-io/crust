@@ -108,8 +108,10 @@ def entry_scalars_valid(entry):
         if not (isinstance(calls, list) and 1 <= len(calls) <= 16 and "path" in entry):
             return False
         for x in calls:
-            if not (isinstance(x, dict) and set(x) == {"id", "function", "linkage", "source_sha256", "graph_sha256",
-                                                       "contract_sha256", "argument"} and
+            # M1.2: an optional `nullable`: the pinned callee is a nullable-entry provider (`call_nullable`)
+            if not (isinstance(x, dict) and set(x) - {"nullable"} == {"id", "function", "linkage", "source_sha256",
+                                                                      "graph_sha256", "contract_sha256", "argument"} and
+                    x.get("nullable", True) is True and
                     type(x["id"]) is int and x["id"] >= 0 and type(x["argument"]) is int and
                     0 <= x["argument"] <= len(entry["path"]["steps"]) and
                     isinstance(x["function"], str) and re.fullmatch(r"[A-Za-z_]\w*", x["function"]) and

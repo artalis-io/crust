@@ -472,7 +472,7 @@ def main():
                                          if line.split()[:1] == ["dispatch"]} |
                                         # M1: `call RECV PROVIDER …`: the direct callees
                                         {int(line.split()[2]) for line in lowered["ir"].splitlines()
-                                         if line.split()[:1] == ["call"]})
+                                         if line.split()[:1] in (["call"], ["call_nullable"])})
                     supplied = {}
                     for item in args.provider:
                         key, _, path = item.partition("=")
@@ -613,10 +613,19 @@ def main():
                                           "level")
                             checks.append("every member write of the callee is declared by the caller at the composed "
                                           "level")
+                            # M1.2: the call's nullable-entry declaration is the callee's (checked and recorded only
+                            # where either is nullable: historical bindings unchanged)
+                            pin_nullable = pin.get("nullable") is True
+                            callee_nullable = (callee_param.get("path") or {}).get("nullable") is True
+                            if pin_nullable or callee_nullable:
+                                need(pin_nullable == callee_nullable,
+                                     prefix + "the call's nullable-entry declaration is the callee's")
+                                checks.append("the call's nullable-entry declaration is the callee's")
                             caller_rows = set(lowered["trust"]) | {"no external interference with tracked allocations"}
                             try:
                                 premise_record, inherited = dispatch_binding.classify_callee_premises(
-                                    provider_receipt.get("requires") or [], caller_rows, pin["function"], pid, level)
+                                    provider_receipt.get("requires") or [], caller_rows, pin["function"], pid, level,
+                                    pin_nullable)
                             except dispatch_binding.Refused as refusal:
                                 need(False, str(refusal))
                             inherited_premises.extend(inherited)

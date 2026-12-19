@@ -1547,8 +1547,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 value = pvalue(a, site_line)
                 need(value[0] == "v", "unsupported dispatch argument: a byte-source formal or a size_t value")
                 args.append(value)
-            if kind_ is None:  # M1: a direct call's event (no slot)
-                events.append(("call", provider_id, args, test, at))
+            if kind_ is None:  # M1: a direct call's event (no slot); M1.2: the pin's nullable-entry flag
+                nullable_ = any(x["id"] == provider_id and x.get("nullable") is True for x in calls_.values())
+                events.append(("call", provider_id, args, test, at, nullable_))
             else:
                 events.append(("dispatch", offset, provider_id, args, test, at))
 
@@ -2100,8 +2101,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     need(pc < int(target) < len(blocks), "unsupported control edge")
                     pc = int(target)
                     break
-                if op == "call" and provider:
-                    # M1: call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO (the dispatch form without the slot)
+                if op in ("call", "call_nullable") and provider:
+                    # M1: call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO (the dispatch form without the slot);
+                    # M1.2: call_nullable, the same fields, for a nullable-entry callee
                     need(j == len(ops) - 1 and len(w) == 10, "malformed call")
                     _, recv, provider_id, args, cur, fr, test, loc, yes, no = w
                     fresh_ = [] if fr == "-" else fr.split(",")
@@ -2121,7 +2123,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                         ok = next(choices, None)
                         need(ok is not None, "graph call tests differ from source")
                         gtest, target = (top, int(tk)), (yes if ok else no)
-                    events.append(("call", int(provider_id), gargs, gtest, int(loc[1:])))
+                    events.append(("call", int(provider_id), gargs, gtest, int(loc[1:]), op == "call_nullable"))
                     need(pc < int(target) < len(blocks), "unsupported control edge")
                     pc = int(target)
                     break
@@ -2466,7 +2468,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 need(len(s[2]) == len(g[2]) and
                      all(x[0] == y[0] and (x == y if x[0] == "s" else bind(x[1], y[1], "extent"))
                          for x, y in zip(s[2], g[2])), "call argument differs")
-                need(s[1] == g[1] and s[3] == g[3] and s[4] == g[4], "call target, result test or site differs")
+                need(s[1] == g[1] and s[3] == g[3] and s[4] == g[4] and s[5] == g[5],
+                     "call target, result test or site differs")
             elif s[0] == "bytecopy":
                 for x, y in ((s[2], g[2]), (s[3], g[3])):
                     need(x[0] == y[0] == "v" and bind(x[1], y[1], "extent"), "copy offset or length operand differs")
@@ -2490,7 +2493,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             w[1:3] if w and w[0] == "move" else w[1:6] if w and w[0] == "resize_child" else
             w[1:5] if w and w[0] == "copy_bytes" else
             [x.split(":")[1] for x in w[4].split(",") if x.startswith("v:")] if w and w[0] == "dispatch" and w[4] != "-"
-            else [x.split(":")[1] for x in w[3].split(",") if x.startswith("v:")] if w and w[0] == "call" and w[3] != "-"
+            else [x.split(":")[1] for x in w[3].split(",") if x.startswith("v:")] if w and w[0] in ("call", "call_nullable") and w[3] != "-"
             else [])}
     need(used <= set(binding.values()), "graph uses a slot with no source operand")
     # Every child slot is the bound representation of exactly its source member,

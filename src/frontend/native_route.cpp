@@ -73,7 +73,8 @@ struct Refusal {
 // run alone by `crust classify-premises` (qualification).
 std::optional<Refusal> classifyCalleePremises(const std::vector<std::string> &rows, const std::set<std::string> &callerRows,
                                               const std::string &function, int64_t id, int64_t level,
-                                              llvm::json::Array &premiseRecord, std::vector<std::string> &inherited) {
+                                              llvm::json::Array &premiseRecord, std::vector<std::string> &inherited,
+                                              bool nullable = false) {
   const std::string marker = "=crust.entry.";
   for (const auto &row : rows) {
     const auto at = row.find(marker);
@@ -99,6 +100,8 @@ std::optional<Refusal> classifyCalleePremises(const std::vector<std::string> &ro
         reason = e == 11 || e == 12 ? "admission: interfaceClosure"
                : e == 8 || e == 9 ? "admission: closureAt"
                                   : "admission: entryMatchesEntry, closureAt, permissionOk";
+        // M1.2: a nullable-entry callee's record premises hold in its live alternative only
+        if (nullable) reason += "; live receiver only (the null alternative premises no record)";
       } else if (cls == 'P' && numeric) reason = "composition: P" + std::to_string(std::stoi(num) + level);
       else if (key == "I1") reason = "identity: caller I1";
       else if (key == "N1") reason = "subsumed: caller N1";
@@ -429,8 +432,11 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
           if (const auto *q = p.getAsObject(); q && q->getInteger("id")) interfaceIds.insert(*q->getInteger("id"));
     for (const auto &item : *list) {
       const auto *x = item.getAsObject();
-      if (!x || keysOf(*x) != std::set<std::string>{"id", "function", "linkage", "source_sha256", "graph_sha256",
-                                                    "contract_sha256", "argument"})
+      auto pinKeys = x ? keysOf(*x) : std::set<std::string>{};
+      // M1.2 (function_effects): an optional `nullable` (true only): the pinned callee is a nullable-entry provider
+      if (pinKeys.erase("nullable") && x->getBoolean("nullable") != std::optional<bool>(true)) return false;
+      if (!x || pinKeys != std::set<std::string>{"id", "function", "linkage", "source_sha256", "graph_sha256",
+                                                 "contract_sha256", "argument"})
         return false;
       const auto id = x->getInteger("id"), level = x->getInteger("argument");
       const auto f = x->getString("function"), l = x->getString("linkage");
@@ -1954,7 +1960,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
         std::istringstream words(text);
         std::string op, slot, recv, id;
         if (words >> op >> slot >> recv >> id && op == "dispatch") ids.insert(std::stoll(id));
-        else if (op == "call") ids.insert(std::stoll(recv));  // M1: `call RECV PROVIDER …` (the third word is the id)
+        else if (op == "call" || op == "call_nullable") ids.insert(std::stoll(recv));  // M1, M1.2: the third word is the id
       }
     }
     const auto row = rowOf(o.functions[0]);
@@ -2274,6 +2280,14 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
           if ((refused = check())) break;
         }
         if (refused) return unsupported(*refused);
+        // M1.2: the call's nullable-entry declaration is the callee's (its path's nullable receiver); checked, and
+        // recorded, only where either is nullable (historical bindings unchanged)
+        const bool pinNullable = pin->getBoolean("nullable").value_or(false);
+        const bool calleeNullable = calleePath && calleePath->getBoolean("nullable").value_or(false);
+        if (pinNullable || calleeNullable)
+          if ((refused = bindingNeed(pinNullable == calleeNullable,
+                                     "the call's nullable-entry declaration is the callee's")))
+            return unsupported(*refused);
         std::set<std::string> callerRows;
         for (const auto &t : l.trust) if (auto s_ = t.getAsString()) callerRows.insert(s_->str());
         callerRows.insert("no external interference with tracked allocations");
@@ -2281,7 +2295,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
         if (const auto *rows = r->getArray("trusted_premises"))
           for (const auto &rowValue : *rows) calleeRows.push_back(rowValue.getAsString() ? rowValue.getAsString()->str() : "");
         if (auto refused = classifyCalleePremises(calleeRows, callerRows, function, id, level, premiseRecord,
-                                                  inheritedPremises))
+                                                  inheritedPremises, pinNullable))
           return unsupported(*refused);
       }
       embedded += "provider " + std::to_string(id) + (direct ? " direct" : "") + "\n" + providerKernel + (providerKernel.empty() || providerKernel.back() == '\n' ? "" : "\n") +

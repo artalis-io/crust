@@ -245,7 +245,7 @@ def in_unit_of(rows, selected):
                                     (pins(r) and selected in pinned and r.get("function") != selected))]
 
 
-def classify_callee_premises(rows, caller_rows, function, target, level):
+def classify_callee_premises(rows, caller_rows, function, target, level, nullable=False):
     """M1 (native_route classifyCalleePremises): each premise of a direct callee's receipt discharged (a fixed
     reason) or propagated (instantiated, with provenance); any other premise refuses the call. Returns the record
     and the propagated rows; raises Refused."""
@@ -270,6 +270,8 @@ def classify_callee_premises(rows, caller_rows, function, target, level):
                 reason = ("admission: interfaceClosure" if int(num) in (11, 12) else
                           "admission: closureAt" if int(num) in (8, 9) else
                           "admission: entryMatchesEntry, closureAt, permissionOk")
+                if nullable:  # M1.2: a nullable-entry callee's record premises hold in its live alternative only
+                    reason += "; live receiver only (the null alternative premises no record)"
             elif cls == "P" and numeric:
                 reason = "composition: P%d" % (int(num) + level)
             elif key == "I1":

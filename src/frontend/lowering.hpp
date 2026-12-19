@@ -298,7 +298,7 @@ struct ConsumedRecord {
   std::vector<ImportedCall> imports = {};
   // M1: direct calls of qualified providers (pinned by the contract; bound and verified by the route): the callee's
   // canonical declaration, its target id, and the access-path level whose value is the call's first argument.
-  struct DirectCallee { const FunctionDecl *function; unsigned id; unsigned level; };
+  struct DirectCallee { const FunctionDecl *function; unsigned id; unsigned level; bool nullable = false; };  // M1.2
   std::vector<DirectCallee> directCalls = {};
   std::set<unsigned> valueFormals = {};
   bool rootNullable = false;
@@ -892,7 +892,9 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
               if (auto *f = dyn_cast<FunctionDecl>(d); f && f->getName() == *name) callee = f->getCanonicalDecl();
             if (!callee || callee == fn->getCanonicalDecl() || callee->getNumParams() < 1 || callee->isVariadic())
               return refuseDecl(fn, "direct callee differs from its declaration");
-            directCallees.push_back({callee, static_cast<unsigned>(*id), static_cast<unsigned>(*level)});
+            // M1.2: a pinned nullable-entry callee (`nullable`: true) is called by `call_nullable`
+            directCallees.push_back({callee, static_cast<unsigned>(*id), static_cast<unsigned>(*level),
+                                     x->getBoolean("nullable").value_or(false)});
           }
         }
       }
@@ -1707,6 +1709,7 @@ struct Lower {
     }
     DispatchCall d;
     d.direct = true;
+    d.nullable = dc->nullable;  // M1.2
     d.slot = 0;
     d.recv = consumedRoot;
     d.provider = dc->id;
