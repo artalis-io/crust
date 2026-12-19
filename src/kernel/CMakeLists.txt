@@ -9,6 +9,15 @@ if(BUILD_TESTING)
 endif()
 add_executable(crust-ir driver.cpp)
 target_link_libraries(crust-ir PRIVATE crust_kernel)
+# M1.2 qualification only: the kernel driver with one selectable fault in the nullable direct application
+# (CRUST_FAULT_NULLABLE); the product kernel and driver above are built without it.
+add_library(crust_kernel_fault STATIC kernel.cpp reader.cpp scalar_cfg.cpp)
+target_include_directories(crust_kernel_fault PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(crust_kernel_fault PUBLIC cxx_std_17)
+target_compile_options(crust_kernel_fault PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_compile_definitions(crust_kernel_fault PRIVATE CRUST_FAULT_INJECTION=1)
+add_executable(crust-ir-fault driver.cpp)
+target_link_libraries(crust-ir-fault PRIVATE crust_kernel_fault)
 if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME local-aggregate-inventory COMMAND ${Python3_EXECUTABLE}

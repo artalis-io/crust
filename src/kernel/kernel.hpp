@@ -90,6 +90,7 @@ struct DispatchCall {
     std::vector<char> argKinds;  // 's' a byte-source formal's ordinal, 'v' a scalar local (for correspondence)
     std::optional<std::pair<std::string, std::int64_t>> test = {};
     bool direct = false;  // M1: a direct call (`call`), resolved by directTargets rather than an interface slot
+    bool nullable = false;  // M1.2: a nullable direct call (`call_nullable`), resolved to nullableTargets
 };
 // An operand of a target-width unsigned comparison: a value slot or a constant.
 struct CompareOperand {
@@ -314,6 +315,8 @@ struct Program {
     // text is kept for serialization).
     std::map<unsigned, struct DispatchSummary> dispatchTargets = {};
     std::set<unsigned> directTargets = {};  // M1: the dispatchTargets ids a `call` may resolve to
+    // M1.2: qualified nullable-entry direct targets (a `call_nullable` resolves to them; never dispatch targets)
+    std::map<unsigned, struct NullableSummary> nullableTargets = {};
     std::vector<std::pair<unsigned, std::string>> providerGraphs = {};
     bool pointerResult = false;                       // the function returns a pointer: NULL or an export
     std::map<unsigned,unsigned> tokens = {};          // token symbol slot -> bits of its input conversion
@@ -352,6 +355,12 @@ struct DispatchSummary {
 // L3b: the summary of a provider accepted by its own checker, from its actual return states; nullopt when the
 // provider is refused (not accepted, or an outcome outside the summary model).
 std::optional<DispatchSummary> summaryOf(const Program& provider);
+// M1.2: a nullable-entry provider's contract: its live summary and its null-receiver result values.
+struct NullableSummary {
+    DispatchSummary live;
+    std::vector<std::optional<std::int64_t>> nullValues;
+};
+std::optional<NullableSummary> nullableSummaryOf(const Program& provider);
 struct Result {
     std::string code; // empty = accepted, CR9xx = unsupported
     std::string message;

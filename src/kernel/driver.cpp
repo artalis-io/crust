@@ -63,6 +63,27 @@ int main(int argc, char** argv) {
     std::cout << "{\"summary\":\"accepted\"}\n";
     return 0;
   }
+  if (argc == 3 && std::string(argv[1]) == "--nullable-summary") {
+    // M1.2: a nullable-entry provider's summary (Lean nullable-summary), by nullableSummaryOf itself.
+    crust::Program provider;
+    std::ifstream in(argv[2]);
+    if (!in || !crust::parse(in, provider).code.empty()) { std::cout << "{\"summary\":\"unsupported\"}\n"; return 2; }
+    const auto N = crust::nullableSummaryOf(provider);
+    if (!N) { std::cout << "{\"summary\":\"refused\"}\n"; return 1; }
+    for (const auto& v : N->nullValues)
+      std::cout << "{\"null_value\":\"" << (v ? std::to_string(*v) : std::string("void")) << "\"}\n";
+    for (const auto& cl : N->live.classes) {
+      auto unchanged = cl.unchanged;
+      std::sort(unchanged.begin(), unchanged.end());
+      std::cout << "{\"value\":\"" << (cl.value ? std::to_string(*cl.value) : std::string("void")) << "\",\"child\":\""
+                << (cl.child == crust::ChildOutcome::Preserve ? "preserve" : cl.child == crust::ChildOutcome::Replace ? "replace" : "null")
+                << "\",\"entry\":\"" << (cl.entryNull ? "null" : "live") << "\",\"unchanged\":[";
+      for (size_t k = 0; k < unchanged.size(); ++k) std::cout << (k ? "," : "") << unchanged[k];
+      std::cout << "]}\n";
+    }
+    std::cout << "{\"summary\":\"accepted\"}\n";
+    return 0;
+  }
   if (argc == 2 && std::string(argv[1]) == "--close-rows") {
     const auto verdict = crust::closeProbe(std::cin);
     std::cout << verdict << '\n';

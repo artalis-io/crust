@@ -2903,6 +2903,14 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
             if ((!p.interfaceLayout.empty() || (p.aggregate && p.aggregate->mode && p.aggregate->mode != PackageMode::Consume)) &&
                 (block.instructions.empty() || !exports(block.instructions.back().op)))
                 return explain({"CR007", "missing owning interface return"}, witness);
+            if (vacantReturns && exits) {  // M1.2: a null-start return, with its int value (nullableSummaryOf)
+                std::optional<std::int64_t> value;
+                if (const auto* literal = std::get_if<std::int64_t>(&block.scalarReturn)) value = *literal;
+                else if (const auto* site = std::get_if<DefinitionSite>(&block.scalarReturn))
+                    if (const auto d = current.definitions.find({site->block,site->instruction});
+                        d != current.definitions.end()) value = d->second;
+                exits->push_back({current, Op::End, value});
+            }
             if (p.receiver && !vacantReturns) {
                 // A borrowed receiver is given back at every return: checked on the actual
                 // exit state, never assumed from the entry.
@@ -3966,12 +3974,107 @@ std::optional<unsigned> postSymbol(const DispatchSummary& S, const OutcomeClass&
     return from[*j];
 }
 
+// L3b / M1 / M1.2 (Lean argumentOk): every argument meets its formal; shared by the live and the null-receiver
+// application.
+Result argumentsAdmitted(const Program& p, const State& f, const DispatchSummary& S, const DispatchCall& d) {
+    if (d.args.size() != S.inputs.size()) return Result{"CR008", "dispatch not admitted (14)"};
+    const auto ctx = pathContext(p, f);
+    for (size_t i = 0; i < S.inputs.size(); ++i) {
+        const auto [ord, kind] = S.inputs[i];
+        const unsigned a = d.args[i];
+        if (kind == "size") {
+            if (a >= p.slots.size() || p.slots[a].kind != Kind::Extent || f.extents[a] == unknownExtent) return Result{"CR008", "dispatch not admitted (15)"};
+        } else if (kind == "byte_source") {
+            if (std::find(p.providerInputs.begin(), p.providerInputs.end(), std::make_pair(a, std::string("byte_source"))) ==
+                p.providerInputs.end()) return Result{"CR008", "dispatch not admitted (16)"};
+            if (S.disjoint.count(ord) && !p.sourceDisjoint.count(a)) return Result{"CR008", "dispatch not admitted (17)"};
+            if (S.unshared.count(ord) && !p.sourceUnshared.count(a)) return Result{"CR008", "dispatch not admitted (18)"};
+            if (const auto region = S.regions.find(ord); region != S.regions.end()) {
+                if (region->second == 0 || region->second - 1 >= d.args.size()) return Result{"CR008", "dispatch not admitted (19)"};
+                const unsigned la = d.args[region->second - 1];
+                const auto lc = p.sourceRegions.find(a);
+                if (la >= p.slots.size() || f.extents[la] == unknownExtent || lc == p.sourceRegions.end()) return Result{"CR008", "dispatch not admitted (20)"};
+                const auto value = std::find_if(p.inputValues.begin(), p.inputValues.end(),
+                                                [&](const std::array<unsigned,3>& v) { return v[0] == lc->second; });
+                if (value == p.inputValues.end()) return Result{"CR008", "dispatch not admitted (21)"};
+                const unsigned k = static_cast<unsigned>(f.extents[la]);
+                const auto bytes = literalBytes(p, static_cast<int>(k));
+                const Row rk = bytes ? rowConst(p, static_cast<__int128>(*bytes)) : rowUnit(p, k);
+                const auto goal = rowSub(rk, rowUnit(p, (*value)[2]));
+                if (!ctx || !goal || !pathEntails(*ctx, *goal)) return Result{"CR008", "dispatch not admitted (22)"};
+            }
+        } else return Result{"CR008", "dispatch not admitted (23)"};
+    }
+    return {};
+}
+
 Result dispatchStep(const Program& p, const State& f, const Block& b, std::vector<std::pair<unsigned, State>>& out) {
     const Result refused{"CR008", "dispatch not admitted: target, receiver, permission or provider premises not established"};
     const auto& d = *b.dispatch;
-    const auto target = p.dispatchTargets.find(d.provider);
-    if (target == p.dispatchTargets.end() || !p.entryRecord || !p.integerRecord || !p.factsSlot) return Result{"CR008", "dispatch not admitted (1)"};
-    const auto& S = target->second;
+    const DispatchSummary* summary = nullptr;
+#ifdef CRUST_FAULT_INJECTION
+    // M1.2 qualification only (crust-ir-fault): one injected fault in the nullable direct application, named by
+    // CRUST_FAULT_NULLABLE; each must be observable against the Lean reference.
+    const char* faultEnv = std::getenv("CRUST_FAULT_NULLABLE");
+    const std::string fault = d.nullable && faultEnv ? faultEnv : "";
+#else
+    const std::string fault;
+#endif
+    if (d.nullable) {
+        // M1.2 (Lean nullableCallAdmitted): a nullable direct target, resolved directly; from a null receiver (the
+        // caller's root slot null and no root lifetime live) its null-receiver outcomes with the caller's state
+        // unchanged; otherwise the common application of its live summary below.
+        const auto nt = p.nullableTargets.find(d.provider);
+        if (nt == p.nullableTargets.end() || !p.entryRecord || !p.integerRecord || !p.factsSlot)
+            return Result{"CR008", "dispatch not admitted (1)"};
+        if (!p.directTargets.count(d.provider)) return Result{"CR008", "dispatch not admitted (2)"};
+        const auto& N = nt->second;
+        const auto& er = *p.entryRecord;
+        if (er.root == d.recv && f.bindings[d.recv] == knownNull && !f.allocations.count(er.root) &&
+            fault != "live-in-null") {
+            const auto& L = N.live;
+            if (L.consumes ? p.receiver.has_value()
+                           : (L.receiver == ReceiverMode::Exclusive && p.receiver == ReceiverMode::Shared))
+                return Result{"CR008", "dispatch not admitted (4)"};
+            if (d.test && L.voidResult) return Result{"CR008", "dispatch not admitted (13)"};
+            if (d.fresh.size() != L.entry.scalars.size()) return Result{"CR008", "dispatch not admitted (8)"};
+            if (auto r = argumentsAdmitted(p, f, L, d); !r.code.empty()) return r;
+            if (N.nullValues.empty()) return refused;
+            if (fault == "drop-null-values") return {};
+            for (const auto& v : N.nullValues) {
+                const unsigned to = d.test && v && !cmpInt(d.test->first, *v, d.test->second)
+                    ? b.successors[1] : b.successors[0];
+                State st = f;
+                if (fault == "fabricate-null") {  // a record identity manufactured at the null receiver
+                    st.bindings[er.root] = allocatorTag(er.instance);
+                    st.allocations[er.root] = AllocationRecord{er.instance, 0, std::nullopt, {}};
+                }
+                out.emplace_back(to, std::move(st));
+            }
+            return {};
+        }
+        summary = &N.live;
+#ifdef CRUST_FAULT_INJECTION
+        // keep-symbols: every class claims every scalar member unchanged but a replaced child's extent (the caller
+        // keeps its facts about them)
+        static thread_local DispatchSummary faulted;
+        if (fault == "keep-symbols") {
+            faulted = N.live;
+            for (auto& cl : faulted.classes) {
+                cl.unchanged.clear();
+                for (const auto& sc : faulted.entry.scalars)
+                    if (!faulted.entry.child || sc.member != faulted.entry.child->cap) cl.unchanged.push_back(sc.member);
+            }
+            summary = &faulted;
+        }
+#endif
+    } else {
+        const auto target = p.dispatchTargets.find(d.provider);
+        if (target == p.dispatchTargets.end() || !p.entryRecord || !p.integerRecord || !p.factsSlot)
+            return Result{"CR008", "dispatch not admitted (1)"};
+        summary = &target->second;
+    }
+    const auto& S = *summary;
     const auto& e = *p.entryRecord;
     // target resolution: a direct call by directTargets (M1); a dispatch by the receiver's interface (checks 2, 6)
     const auto I = receiverInterface(p, f);
@@ -4022,34 +4125,7 @@ Result dispatchStep(const Program& p, const State& f, const Block& b, std::vecto
     }
     if (d.test && S.voidResult) return Result{"CR008", "dispatch not admitted (13)"};
     // arguments
-    if (d.args.size() != S.inputs.size()) return Result{"CR008", "dispatch not admitted (14)"};
-    const auto ctx = pathContext(p, f);
-    for (size_t i = 0; i < S.inputs.size(); ++i) {
-        const auto [ord, kind] = S.inputs[i];
-        const unsigned a = d.args[i];
-        if (kind == "size") {
-            if (a >= p.slots.size() || p.slots[a].kind != Kind::Extent || f.extents[a] == unknownExtent) return Result{"CR008", "dispatch not admitted (15)"};
-        } else if (kind == "byte_source") {
-            if (std::find(p.providerInputs.begin(), p.providerInputs.end(), std::make_pair(a, std::string("byte_source"))) ==
-                p.providerInputs.end()) return Result{"CR008", "dispatch not admitted (16)"};
-            if (S.disjoint.count(ord) && !p.sourceDisjoint.count(a)) return Result{"CR008", "dispatch not admitted (17)"};
-            if (S.unshared.count(ord) && !p.sourceUnshared.count(a)) return Result{"CR008", "dispatch not admitted (18)"};
-            if (const auto region = S.regions.find(ord); region != S.regions.end()) {
-                if (region->second == 0 || region->second - 1 >= d.args.size()) return Result{"CR008", "dispatch not admitted (19)"};
-                const unsigned la = d.args[region->second - 1];
-                const auto lc = p.sourceRegions.find(a);
-                if (la >= p.slots.size() || f.extents[la] == unknownExtent || lc == p.sourceRegions.end()) return Result{"CR008", "dispatch not admitted (20)"};
-                const auto value = std::find_if(p.inputValues.begin(), p.inputValues.end(),
-                                                [&](const std::array<unsigned,3>& v) { return v[0] == lc->second; });
-                if (value == p.inputValues.end()) return Result{"CR008", "dispatch not admitted (21)"};
-                const unsigned k = static_cast<unsigned>(f.extents[la]);
-                const auto bytes = literalBytes(p, static_cast<int>(k));
-                const Row rk = bytes ? rowConst(p, static_cast<__int128>(*bytes)) : rowUnit(p, k);
-                const auto goal = rowSub(rk, rowUnit(p, (*value)[2]));
-                if (!ctx || !goal || !pathEntails(*ctx, *goal)) return Result{"CR008", "dispatch not admitted (22)"};
-            }
-        } else return Result{"CR008", "dispatch not admitted (23)"};
-    }
+    if (auto r = argumentsAdmitted(p, f, S, d); !r.code.empty()) return r;
     // outcomes
     const unsigned bits = p.sizeBits ? p.sizeBits : 64;
     const auto slotRow = [&](unsigned k) {
@@ -4061,7 +4137,7 @@ Result dispatchStep(const Program& p, const State& f, const Block& b, std::vecto
     const bool callerNull = e.child && f.bindings[e.child->slot] == knownNull;
     for (const auto& cl : S.classes) {
         // E1 (Lean withEntry): applicable from the caller's child state only (destruction: from any state)
-        if (!S.consumes && cl.entryNull != callerNull) continue;
+        if (!S.consumes && cl.entryNull != callerNull && fault != "skip-e1") continue;
         State st = f;
         if (S.consumes) {
             // destruction: the record's and its child's lifetimes end, with every permission
@@ -4256,6 +4332,27 @@ std::optional<DispatchSummary> summaryOf(const Program& P) {
         S.classes.push_back(OutcomeClass{std::get<0>(k), std::get<1>(k), *common, std::get<2>(k)});
     }
     return S;
+}
+
+// M1.2 (Lean nullableSummaryOf): a borrowed provider whose root is nullable, accepted from its live starts (its live
+// summary, exactly summaryOf) and from its null start (every return leaves nothing live), with the values of its
+// null-start normal returns (non-empty).
+std::optional<NullableSummary> nullableSummaryOf(const Program& P) {
+    if (!P.entryRootNullable || !P.receiver || !P.entryRecord) return {};
+    const auto live = summaryOf(P);
+    if (!live) return {};
+    const std::vector<State> null{nullRootState(P)};
+    std::vector<CapturedExit> exits;
+    if (!analyze(P, nullptr, {}, &null, &exits, true).code.empty()) return {};
+    NullableSummary N;
+    N.live = *live;
+    for (const auto& x : exits) {
+        if (x.op != Op::End) continue;
+        const std::optional<std::int64_t> v = P.voidResult ? std::nullopt : x.value;
+        if (std::find(N.nullValues.begin(), N.nullValues.end(), v) == N.nullValues.end()) N.nullValues.push_back(v);
+    }
+    if (N.nullValues.empty()) return {};
+    return N;
 }
 
 namespace {
@@ -4611,7 +4708,8 @@ std::string dump(const Program& p) {
                 for (size_t k = 0; k < d.args.size(); ++k)
                     args += (k ? "," : "") + std::string(1, k < d.argKinds.size() ? d.argKinds[k] : 'v') + ":" +
                             std::to_string(d.args[k]);
-                if (d.direct) out << "  call " << d.recv << ' ';
+                if (d.nullable) out << "  call_nullable " << d.recv << ' ';
+                else if (d.direct) out << "  call " << d.recv << ' ';
                 else out << "  dispatch " << d.slot << ' ' << d.recv << ' ';
                 out << d.provider << ' ' << (args.empty() ? "-" : args) << ' '
                     << list(d.current) << ' ' << list(d.fresh) << ' '

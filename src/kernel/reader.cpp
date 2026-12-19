@@ -118,7 +118,8 @@ Result parse(std::istream &input, Program &output) {
       // M1: `provider ID direct` marks a direct-call target (resolved by `call`, not by an interface slot).
       unsigned id;
       const bool direct = w.size() == 3 && w[2] == "direct";
-      if ((w.size() != 2 && !direct) || !number(w[1], id) || !parsed.blocks.empty() || parsed.dispatchTargets.count(id))
+      if ((w.size() != 2 && !direct) || !number(w[1], id) || !parsed.blocks.empty() || parsed.dispatchTargets.count(id) ||
+          parsed.nullableTargets.count(id))
         return bad();
       if (embeddingDepth + 1 > 3 || ++embeddedOccurrences > 16)
         return Result{"CR902", "embedded provider refused (dependency limit: depth 3, 16 embedded graphs)", line};
@@ -148,15 +149,24 @@ Result parse(std::istream &input, Program &output) {
       --embeddingDepth;
       if (inner.code == "CR902") return inner;  // a nested dependency's limit or refusal, as such
       if (!inner.code.empty()) return bad();
-      // L3d: a provider's receiver is premised live (Lean decodeCaller guards the same).
-      const auto summary = provider.entryRootNullable ? std::nullopt : summaryOf(provider);
-      if (!summary) return Result{"CR902", "embedded provider refused (not verified, or outside the summary model)", line};
-      parsed.dispatchTargets.emplace(id, *summary);
+      // L3d: a dispatch target's receiver is premised live (Lean decodeCallerAt). M1.2: a provider whose root is
+      // nullable is admitted only as a direct target, summarized by nullableSummaryOf into nullableTargets.
+      if (provider.entryRootNullable) {
+        const auto nullable = direct ? nullableSummaryOf(provider) : std::nullopt;
+        if (!nullable) return Result{"CR902", "embedded provider refused (not verified, or outside the summary model)", line};
+        parsed.nullableTargets.emplace(id, *nullable);
+      } else {
+        const auto summary = summaryOf(provider);
+        if (!summary) return Result{"CR902", "embedded provider refused (not verified, or outside the summary model)", line};
+        parsed.dispatchTargets.emplace(id, *summary);
+      }
       if (direct) parsed.directTargets.insert(id);
       parsed.providerGraphs.emplace_back(id, text);
       continue;
     }
     // M1: `call RECV PROVIDER ARGS CURRENT FRESH TEST @L YES NO` is the dispatch form without the slot.
+    const bool nullableCall = w[0] == "call_nullable";  // M1.2
+    if (nullableCall) w[0] = "call";
     const bool directCall = w[0] == "call";
     if (directCall) {
       if (w.size() != 10) return bad();
@@ -169,6 +179,7 @@ Result parse(std::istream &input, Program &output) {
       auto& block = parsed.blocks.back();
       DispatchCall d;
       d.direct = directCall;
+      d.nullable = nullableCall;
       auto list = [&](const std::string& word, std::vector<unsigned>& out) {
         if (word == "-") return true;
         std::istringstream items(word);
