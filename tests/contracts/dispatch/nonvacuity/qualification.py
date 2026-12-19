@@ -109,6 +109,26 @@ def main():
             print(("ok   " if ok else "FAIL ") + f"kernel witness {n}: {line.split(':', 1)[-1].strip()}")
             if not ok:
                 failures.append(n)
+        # (1c) M1.2 kernel-checked witnesses: a nullable direct provider applied from a null receiver (the caller's
+        # abstract state unchanged) and from a live one (the common application), nested, with adversarial terms
+        # (formal/lean/M12Witness.lean)
+        (w / "M12Witness.lean").write_text((root / "formal/lean/M12Witness.lean").read_text())
+        subprocess.run([opts.lean, "M12Witness.lean", "-o", "M12Witness.olean"], env=env, check=True, cwd=w)
+        m12names = ["wsum", "w_nullValues", "w_live_is_m1", "w_nonNullable_refused", "w_null_receiver", "w_null_step",
+                    "w_null_needs_direct", "w_null_plain_call_refused", "w_wrong_receiver_null",
+                    "w_null_dispatch_refused", "w_null_routed", "w_tampered_coverage", "w_composes",
+                    "w_composes_wrong_receiver", "w_null_returns", "w_null_sound", "w_live_receiver",
+                    "w_live_successors", "w_wrong_receiver_live", "w_live_returns", "w_live_sound",
+                    "w_nested_nullValues", "w_nested_null", "w_nested_live"]
+        (w / "AxM12.lean").write_text("import M12Witness\n" + "".join(
+            f"#print axioms CRust.ResourceCFG.M12Witness.{n}\n" for n in m12names))
+        ax = subprocess.run([opts.lean, "AxM12.lean"], env=env, capture_output=True, text=True, cwd=w).stdout
+        for n in m12names:
+            line = next((l for l in ax.splitlines() if f".{n}'" in l), "")
+            ok = line and not any(a in line for a in ("sorryAx", "Classical.choice", "ofReduceBool"))
+            print(("ok   " if ok else "FAIL ") + f"kernel witness {n}: {line.split(':', 1)[-1].strip()}")
+            if not ok:
+                failures.append(n)
         # (2) evaluated evidence
         (w / "NonVacuity.lean").write_text((here / "NonVacuity.lean").read_text())
         run = subprocess.run([opts.lean, "NonVacuity.lean"], env=env, capture_output=True, text=True,

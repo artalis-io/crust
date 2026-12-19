@@ -392,6 +392,20 @@ def inventory():
                   "uses of a null condition value, excluded-branch and missing selected-branch graph effects, and a "
                   "coordinated source and graph corruption, each refused for its intended reason with identical "
                   "checker traces; synthetic"),
+        dict(id="platform/nullable-calls", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/direct_calls/nullable.py --crust {crust} --driver {driver} --lean {lean} "
+                 "--system {system} --clang {clang} --audit {audit} --kernel {kernel} "
+                 "--kernel-fault {build}/src/kernel/crust-ir-fault --work {results}/nullable_calls/work "
+                 "--results {results}/nullable_calls",
+             note="M1.2 nullable direct provider application, both routes, the native kernel and the Lean reference: "
+                  "call_nullable from null receivers (the caller's abstract state unchanged) and live ones (the common "
+                  "application, E1 within it), a routed null result, a nested nullable chain; nullable-summary native "
+                  "= Lean; refusals (a non-nullable callee from a nullable caller, mismatched nullable pins, an "
+                  "undeclared callee write); kernel-graph mutants (dispatch target, keyword, receiver slot); injected "
+                  "kernel faults each observable against Lean (dropped null outcomes, live application at a null "
+                  "receiver, a manufactured record, no E1 filter, a fact kept after a relevant effect); "
+                  "correspondence corruptions with identical checker traces; synthetic"),
         dict(id="platform/direct-calls-nested", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/direct_calls/nested.py --crust {crust} --driver {driver} --kernel {kernel} "
