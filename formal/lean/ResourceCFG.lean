@@ -560,6 +560,11 @@ inductive Term
   -- summary exactly as a dispatch does (`applicationAdmitted`, `dispatchStores`, `dispatchHistory`).
   | call (recv provider : Nat) (args : List Nat) (current fresh : List Slot) (test : Option (Cmp × Int))
       (yes no : Nat)
+  -- M1.2: a direct call of a qualified nullable-entry provider (resolved by `directTargets` to `nullableTargets`):
+  -- from a null receiver its null-receiver outcomes (the caller's abstract state unchanged), from a live receiver
+  -- the common application of its live summary (`applicationAdmitted`, `dispatchStoresWith`, `dispatchHistoryWith?`).
+  | callNullable (recv provider : Nat) (args : List Nat) (current fresh : List Slot) (test : Option (Cmp × Int))
+      (yes no : Nat)
   deriving DecidableEq, Repr
 structure Block where
   ops : List Effect
@@ -721,6 +726,13 @@ structure DispatchSummary where
   owned : List (OwnedProjection × Slot) := []
   deriving DecidableEq, Repr
 
+-- M1.2: a qualified nullable-entry provider's contract: its live-receiver summary (exactly `summaryOf`) and the result
+-- values of its null-receiver normal returns (from `nullRootStarts`, where nothing is premised and nothing is live).
+structure NullableSummary where
+  live : DispatchSummary
+  nullValues : List (Option Int)
+  deriving DecidableEq, Repr
+
 structure Program where
   slots : List Kind
   shape : Option Shape
@@ -789,6 +801,9 @@ structure Program where
   dispatchTargets : List (Nat × DispatchSummary) := []
   -- M1: the ids of `dispatchTargets` a `call` may resolve to (qualified direct providers)
   directTargets : List Nat := []
+  -- M1.2: qualified nullable-entry direct targets by provider id (a `call_nullable` resolves to them; never a
+  -- dispatch target, never in `dispatchTargets`)
+  nullableTargets : List (Nat × NullableSummary) := []
   -- L3d: a borrowed caller's entry root is nullable: besides the premised live record, the null
   -- alternative (the root null, nothing else premised or established) is checked separately.
   entryRootNullable : Bool := false
@@ -801,7 +816,7 @@ def Program.scalarEvals (p : Program) : List (Nat × Nat) :=
 
 -- M3: the program resizes its receiver's child (L3b: or dispatches, which may replace it).
 def Program.resizesChild (p : Program) : Bool :=
-  p.blocks.any fun b => match b.term with | .resizeChild .. | .dispatch .. | .call .. => true | _ => false
+  p.blocks.any fun b => match b.term with | .resizeChild .. | .dispatch .. | .call .. | .callNullable .. => true | _ => false
 
 structure Fact where
   pc : Nat
@@ -1866,6 +1881,65 @@ theorem dispatchStores_pc {p s pr cur fr test yes no out x}
     exact dispatchFacts_pc ok mem
   · cases ok
 
+-- M1.2: the common store application with the summary given: `dispatchStores`' body after its lookup (equal to it
+-- through the lookup, `dispatchStores_with`); the live-receiver case of `call_nullable` applies it to the live summary.
+def dispatchStoresWith (p : Program) (s : Store) (S0 : DispatchSummary) (current fresh : List Slot)
+    (test : Option (Cmp × Int)) (yes no : Nat) : Option (List Fact) := do
+  let S := withEntry S0 (childNullIn p s)
+  let fs ← p.factsSlot
+  let some (.facts rows) := s[fs]? | none
+  guard (!S.classes.isEmpty && current.length == S.entry.scalars.length && fresh.length == S.entry.scalars.length)
+  dispatchFacts p s S fs rows current fresh test yes no
+
+theorem dispatchStores_with (p : Program) (s : Store) (pr : Nat) (cur fr : List Slot) (test : Option (Cmp × Int))
+    (yes no : Nat) :
+    dispatchStores p s pr cur fr test yes no =
+      (p.dispatchTargets.lookup pr).bind (fun S0 => dispatchStoresWith p s S0 cur fr test yes no) := by
+  unfold dispatchStores dispatchStoresWith
+  cases p.dispatchTargets.lookup pr <;> rfl
+
+-- M1.2: the null-receiver successors: one per null-receiver result value, routed by the test; the store unchanged.
+def nullCallStores (s : Store) (N : NullableSummary) (test : Option (Cmp × Int)) (yes no : Nat) : List Fact :=
+  N.nullValues.map fun v => ⟨dispatchTarget test v yes no, s⟩
+
+-- M1.2: the successors of a `call_nullable` (store-only: the null case is the root slot holding null, which
+-- `nullableCallAdmitted` confirms against the history).
+def nullableSuccessors (p : Program) (s : Store) (recv provider : Nat) (current fresh : List Slot)
+    (test : Option (Cmp × Int)) (yes no : Nat) : Option (List Fact) := do
+  let N ← p.nullableTargets.lookup provider
+  if (p.entryRecord.any (·.root == recv)) && s[recv]? == some .null then
+    if N.nullValues.isEmpty then none else some (nullCallStores s N test yes no)
+  else if fresh.all (fun k => (p.literals.lookup k).isNone) then dispatchStoresWith p s N.live current fresh test yes no
+  else none
+
+theorem dispatchStoresWith_pc {p s S0 cur fr test yes no out x}
+    (ok : dispatchStoresWith p s S0 cur fr test yes no = some out) (mem : x ∈ out) : x.pc = yes ∨ x.pc = no := by
+  unfold dispatchStoresWith at ok
+  simp only [bind, Option.bind_eq_some] at ok
+  obtain ⟨fs, _, ok⟩ := ok
+  split at ok
+  · simp only [guard, failure, Option.bind_eq_some] at ok
+    obtain ⟨_, _, ok⟩ := ok
+    exact dispatchFacts_pc ok mem
+  · cases ok
+
+theorem nullableSuccessors_pc {p s recv pr cur fr test yes no out x}
+    (ok : nullableSuccessors p s recv pr cur fr test yes no = some out) (mem : x ∈ out) : x.pc = yes ∨ x.pc = no := by
+  unfold nullableSuccessors at ok
+  simp only [bind, Option.bind_eq_some] at ok
+  obtain ⟨N, _, ok⟩ := ok
+  split at ok
+  · split at ok
+    · cases ok
+    · simp only [Option.some.injEq] at ok
+      subst ok
+      simp only [nullCallStores] at mem
+      obtain ⟨v, _, rfl⟩ := List.mem_map.mp mem
+      exact dispatchTarget_dest test v yes no
+  · split at ok
+    · exact dispatchStoresWith_pc ok mem
+    · cases ok
+
 def successors (p : Program) (s : Store) : Term → Option (List Fact)
   | .ret _ | .impossible => none
   | .branchValue _ yes no => some [⟨yes,s⟩,⟨no,s⟩]
@@ -1913,6 +1987,7 @@ def successors (p : Program) (s : Store) : Term → Option (List Fact)
   | .call _ provider _ current fresh test yes no =>
     if fresh.all (fun k => (p.literals.lookup k).isNone) then dispatchStores p s provider current fresh test yes no
     else none
+  | .callNullable recv provider _ current fresh test yes no => nullableSuccessors p s recv provider current fresh test yes no
   | .replace c t a x yes no => do
     let (fresh,failed) ← replacement p s c t a x
     return [⟨yes,fresh⟩,⟨no,failed⟩]
@@ -2832,6 +2907,30 @@ def dispatchHistory? (h : AllocationHistory) (p : Program) (outcome provider : N
 def dispatchHistory (h : AllocationHistory) (p : Program) (outcome provider : Nat) (current fresh : List Slot) :
     AllocationHistory := {(h.dispatchHistory? p outcome provider current fresh).getD h with pending := h.pending}
 
+-- M1.2: the common history application with the summary given (`dispatchHistory?`'s body after its lookup;
+-- `dispatchHistory?_with`).
+def dispatchHistoryWith? (h : AllocationHistory) (p : Program) (outcome : Nat) (S0 : DispatchSummary)
+    (current fresh : List Slot) : Option AllocationHistory := do
+  let S := withEntry S0 (childNullAt p h)
+  let cl ← S.classes[outcome / splitCount S]?
+  let e ← p.entryRecord
+  if S.consumes then h.consumedHistory e else h.keptHistory p S cl e current fresh
+
+theorem dispatchHistory?_with (h : AllocationHistory) (p : Program) (o pr : Nat) (cur fr : List Slot) :
+    h.dispatchHistory? p o pr cur fr = (p.dispatchTargets.lookup pr).bind (fun S0 => h.dispatchHistoryWith? p o S0 cur fr) := by
+  unfold dispatchHistory? dispatchHistoryWith?
+  cases p.dispatchTargets.lookup pr <;> rfl
+
+-- M1.2: the caller's history after a `call_nullable` outcome: from a null receiver (no root lifetime live)
+-- unchanged; from a live receiver the common history application of the live summary.
+def nullableCallHistory (h : AllocationHistory) (p : Program) (outcome provider : Nat) (current fresh : List Slot) :
+    AllocationHistory :=
+  match p.nullableTargets.lookup provider, p.entryRecord with
+  | some N, some e =>
+    if (h.live e.root).isNone then h
+    else {(h.dispatchHistoryWith? p outcome N.live current fresh).getD h with pending := h.pending}
+  | _, _ => h
+
 theorem withObject_bounded {slot object} (prior : h.Bounded) : (h.withObject slot object).Bounded := by
   intro i a n hl hid
   simp only [withObject] at hl
@@ -2881,6 +2980,37 @@ theorem dispatchHistory_bounded {p o pr cur fr} (prior : h.Bounded) : (h.dispatc
   | some h' => exact (dispatchHistory?_parts run).2 prior
 
 theorem dispatchHistory_pending {p o pr cur fr} : (h.dispatchHistory p o pr cur fr).pending = h.pending := rfl
+
+-- M1.2: the same parts for the common history application with the summary given, and for a `call_nullable`.
+theorem dispatchHistoryWith?_parts {p o S0 cur fr h'} (run : h.dispatchHistoryWith? p o S0 cur fr = some h') :
+    h'.pending = h.pending ∧ (h.Bounded → h'.Bounded) := by
+  unfold dispatchHistoryWith? at run
+  simp only [bind, Option.bind_eq_some] at run
+  obtain ⟨cl, _, e, _, run⟩ := run
+  split at run
+  · simp only [consumedHistory, Option.some.injEq] at run
+    subst run
+    split
+    · exact ⟨rfl, fun prior => retire_bounded (retire_bounded prior)⟩
+    · exact ⟨rfl, fun prior => retire_bounded prior⟩
+  · exact keptHistory_parts run
+
+theorem nullableCallHistory_bounded {p o pr cur fr} (prior : h.Bounded) :
+    (h.nullableCallHistory p o pr cur fr).Bounded := by
+  unfold nullableCallHistory
+  split
+  · split
+    · exact prior
+    · cases run : h.dispatchHistoryWith? p o _ cur fr with
+      | none => exact prior
+      | some h' => exact (dispatchHistoryWith?_parts run).2 prior
+  · exact prior
+
+theorem nullableCallHistory_pending {p o pr cur fr} : (h.nullableCallHistory p o pr cur fr).pending = h.pending := by
+  unfold nullableCallHistory
+  split
+  · split <;> rfl
+  · rfl
 
 -- L3 review (caller frame): the history primitives a dispatch uses change only the slot they name.
 theorem set_other {slot i a} (ne : i ≠ slot) :
@@ -2975,6 +3105,7 @@ def afterEdge (h : AllocationHistory) (p : Program) (outcome : Nat) : Term → A
     else h
   | .dispatch _ _ provider _ current fresh _ _ _ => h.dispatchHistory p outcome provider current fresh
   | .call _ provider _ current fresh _ _ _ => h.dispatchHistory p outcome provider current fresh
+  | .callNullable _ provider _ current fresh _ _ _ => h.nullableCallHistory p outcome provider current fresh
 
 theorem afterEffect_bounded (prior : h.Bounded) (op : Effect) : (h.afterEffect op).Bounded := by
   cases op
@@ -2991,7 +3122,7 @@ theorem withPrefix_bounded {b} (prior : h.Bounded) : (h.withPrefix b).Bounded :=
 
 theorem afterEdge_bounded (prior : h.Bounded) (t : Term) (i) : (h.afterEdge p i t).Bounded := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
-  all_goals first | exact prior | exact dispatchHistory_bounded prior |
+  all_goals first | exact prior | exact dispatchHistory_bounded prior | exact nullableCallHistory_bounded prior |
     exact withPrefix_bounded (withPending_bounded (fresh_bounded (retire_bounded prior))) |
     apply fresh_bounded prior | apply fresh_bounded (retire_bounded prior) |
     split <;> first | exact prior | apply retire_bounded prior
@@ -3028,6 +3159,7 @@ theorem afterEdge_pending_other (h : AllocationHistory) (p : Program) (i : Nat) 
   cases t
   case resizeChild => exact absurd rfl (other _ _ _ _ _ _ _)
   case dispatch => exact dispatchHistory_pending
+  case callNullable => exact nullableCallHistory_pending
   all_goals by_cases zero : i = 0 <;> simp only [afterEdge, zero, if_true, if_false]
   all_goals (try split) <;> rfl
 
@@ -3202,10 +3334,53 @@ theorem AllocationHistory.dispatchHistory_unique {p o pr cur fr} (u : h.Unique) 
         subst run
         exact withObject_unique u
 
+theorem AllocationHistory.dispatchHistoryWith?_unique {p o S0 cur fr h'} (u : h.Unique) (bound : h.Bounded)
+    (run : h.dispatchHistoryWith? p o S0 cur fr = some h') : h'.Unique := by
+  unfold AllocationHistory.dispatchHistoryWith? at run
+  simp only [bind, Option.bind_eq_some] at run
+  obtain ⟨cl, _, e, _, run⟩ := run
+  split at run
+  · simp only [AllocationHistory.consumedHistory, Option.some.injEq] at run
+    subst run
+    split
+    · exact unique_retire (unique_retire u)
+    · exact unique_retire u
+  · unfold AllocationHistory.keptHistory at run
+    simp only [bind, Option.bind_eq_some, pure] at run
+    obtain ⟨root, _, object, _, run⟩ := run
+    split at run
+    · simp only [Option.bind_eq_some, Option.some.injEq] at run
+      obtain ⟨⟨proj, _⟩, _, rfl⟩ := run
+      exact unique_fresh (destination := some (e.root, proj)) (unique_retire (withObject_unique u))
+        (retire_bounded (withObject_bounded bound))
+    · simp only [Option.bind_eq_some, Option.some.injEq] at run
+      obtain ⟨_, _, rfl⟩ := run
+      exact withObject_unique u
+    · simp only [Option.some.injEq] at run
+      subst run
+      exact unique_retire (withObject_unique u)
+    · simp only [Option.some.injEq] at run
+      subst run
+      exact withObject_unique u
+
+theorem AllocationHistory.nullableCallHistory_unique {p o pr cur fr} (u : h.Unique) (bound : h.Bounded) :
+    (h.nullableCallHistory p o pr cur fr).Unique := by
+  unfold AllocationHistory.nullableCallHistory
+  split
+  · split
+    · exact u
+    · cases run : h.dispatchHistoryWith? p o _ cur fr with
+      | none => exact u
+      | some h' =>
+        have hu := AllocationHistory.dispatchHistoryWith?_unique u bound run
+        exact hu
+  · exact u
+
 theorem AllocationHistory.unique_edge (u : h.Unique) (bound : h.Bounded) (t : Term) (i) :
     (h.afterEdge p i t).Unique := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
   all_goals first | exact u | exact unique_fresh u bound | exact dispatchHistory_unique u bound |
+    exact nullableCallHistory_unique u bound |
     exact unique_fresh (unique_retire u) (retire_bounded bound) |
     exact (unique_fresh (unique_retire u) (retire_bounded bound) : ((h.retire _).fresh _ none none).Unique) |
     split <;> first | exact u | exact unique_retire u
@@ -3309,10 +3484,52 @@ theorem AllocationHistory.dispatchHistory_retired {p o pr cur fr} (expired : h.R
         subst run
         exact withObject_retired expired
 
+theorem AllocationHistory.dispatchHistoryWith?_retired {p o S0 cur fr h'} (expired : h.Retired name)
+    (run : h.dispatchHistoryWith? p o S0 cur fr = some h') : h'.Retired name := by
+  unfold AllocationHistory.dispatchHistoryWith? at run
+  simp only [bind, Option.bind_eq_some] at run
+  obtain ⟨cl, _, e, _, run⟩ := run
+  split at run
+  · simp only [AllocationHistory.consumedHistory, Option.some.injEq] at run
+    subst run
+    split
+    · exact retired_drop (retired_drop expired)
+    · exact retired_drop expired
+  · unfold AllocationHistory.keptHistory at run
+    simp only [bind, Option.bind_eq_some, pure] at run
+    obtain ⟨root, _, object, _, run⟩ := run
+    split at run
+    · simp only [Option.bind_eq_some, Option.some.injEq] at run
+      obtain ⟨⟨proj, _⟩, _, rfl⟩ := run
+      exact retired_fresh (destination := some (e.root, proj)) (retired_drop (withObject_retired expired))
+    · simp only [Option.bind_eq_some, Option.some.injEq] at run
+      obtain ⟨_, _, rfl⟩ := run
+      exact withObject_retired expired
+    · simp only [Option.some.injEq] at run
+      subst run
+      exact retired_drop (withObject_retired expired)
+    · simp only [Option.some.injEq] at run
+      subst run
+      exact withObject_retired expired
+
+theorem AllocationHistory.nullableCallHistory_retired {p o pr cur fr} (expired : h.Retired name) :
+    (h.nullableCallHistory p o pr cur fr).Retired name := by
+  unfold AllocationHistory.nullableCallHistory
+  split
+  · split
+    · exact expired
+    · cases run : h.dispatchHistoryWith? p o _ cur fr with
+      | none => exact expired
+      | some h' =>
+        have hr := AllocationHistory.dispatchHistoryWith?_retired expired run
+        exact hr
+  · exact expired
+
 theorem AllocationHistory.retired_edge (expired : h.Retired name) (t : Term) (i) :
     (h.afterEdge p i t).Retired name := by
   by_cases zero : i = 0 <;> cases t <;> simp only [afterEdge, zero, if_true, if_false]
   all_goals first | exact expired | exact dispatchHistory_retired expired |
+    exact nullableCallHistory_retired expired |
     exact (retired_fresh (retired_drop expired) : ((h.retire _).fresh _ none none).Retired _) |
     apply retired_fresh expired | apply retired_fresh (retired_drop expired) |
     split <;> first | exact expired | apply retired_drop expired
@@ -4625,6 +4842,54 @@ def callAdmitted (p : Program) (f : BlockValues) (recv pr : Nat) (args : List Na
   | some S => directResolves p pr && applicationAdmitted p f S recv args current fresh test
   | none => false
 
+-- M1.2: the receiver is null here: the caller's root slot holds null and no lifetime of the root is live (the
+-- caller's null alternative: never a live record with a null child).
+def receiverNullAt (p : Program) (f : BlockValues) (recv : Nat) : Bool :=
+  match p.entryRecord with
+  | some e => e.root == recv && f.store[recv]? == some .null && (f.history.live e.root).isNone
+  | none => false
+
+-- M1.2: the null-receiver application: the existing permission, result-test, arity and argument checks; no claim on
+-- a record (there is none); the fresh symbols reserved but never bound.
+def nullApplicationAdmitted (p : Program) (f : BlockValues) (N : NullableSummary) (recv : Nat) (args : List Nat)
+    (fresh : List Slot) (test : Option (Cmp × Int)) : Bool :=
+  match p.factsSlot with
+  | some fs =>
+    match f.store[fs]? with
+    | some (.facts rows) =>
+      receiverNullAt p f recv && permissionOk p N.live && (test.isNone || !N.live.void) &&
+      fresh.length == N.live.entry.scalars.length && args.length == N.live.inputs.length &&
+      (N.live.inputs.zip args).all (fun (x : (Nat × String) × Nat) => argumentOk p f N.live args rows x.1.1 x.1.2 x.2)
+    | _ => false
+  | none => false
+
+-- M1.2: a nullable direct call is admitted exactly when its target resolves directly to a nullable target and either
+-- the null-receiver application or the common (live) application of its live summary is admitted.
+def nullableCallAdmitted (p : Program) (f : BlockValues) (recv pr : Nat) (args : List Nat) (current fresh : List Slot)
+    (test : Option (Cmp × Int)) : Bool :=
+  match p.nullableTargets.lookup pr with
+  | some N => directResolves p pr &&
+      (nullApplicationAdmitted p f N recv args fresh test || applicationAdmitted p f N.live recv args current fresh test)
+  | none => false
+
+theorem receiverNullAt_spec {p : Program} {f : BlockValues} {recv : Nat} (h : receiverNullAt p f recv = true) :
+    ∃ e, p.entryRecord = some e ∧ e.root = recv ∧ f.store[recv]? = some .null ∧ f.history.live e.root = none := by
+  unfold receiverNullAt at h
+  split at h
+  · rename_i e he
+    simp only [Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none] at h
+    exact ⟨e, he, h.1.1, h.1.2, h.2⟩
+  · cases h
+
+theorem nullApplication_receiverNull {p f N recv args fr test}
+    (h : nullApplicationAdmitted p f N recv args fr test = true) : receiverNullAt p f recv = true := by
+  unfold nullApplicationAdmitted at h
+  split at h
+  · split at h
+    · simp only [Bool.and_eq_true] at h; exact h.1.1.1.1.1
+    · cases h
+  · cases h
+
 def frameTargets (p : Program) (f : BlockValues) : Term → Option (List Fact)
   | .branchValue id yes no => do
     let sig ← p.scalarSignature
@@ -4639,6 +4904,9 @@ def frameTargets (p : Program) (f : BlockValues) : Term → Option (List Fact)
   | .call recv pr args cur fr test yes no =>
     if callAdmitted p f recv pr args cur fr test then
       successors p f.store (.call recv pr args cur fr test yes no) else none
+  | .callNullable recv pr args cur fr test yes no =>
+    if nullableCallAdmitted p f recv pr args cur fr test then
+      successors p f.store (.callNullable recv pr args cur fr test yes no) else none
   | t => successors p f.store t
 
 private theorem frameTargets_project {p f t ns n} (ok : frameTargets p f t = some ns)
@@ -4663,6 +4931,11 @@ private theorem frameTargets_project {p f t ns n} (ok : frameTargets p f t = som
     · simp [frameTargets, adm] at ok
   | call recv pr args cur fr test yes no =>
     by_cases adm : callAdmitted p f recv pr args cur fr test = true
+    · simp only [frameTargets, adm, if_true] at ok
+      exact ⟨_,ok,member⟩
+    · simp [frameTargets, adm] at ok
+  | callNullable recv pr args cur fr test yes no =>
+    by_cases adm : nullableCallAdmitted p f recv pr args cur fr test = true
     · simp only [frameTargets, adm, if_true] at ok
       exact ⟨_,ok,member⟩
     · simp [frameTargets, adm] at ok
@@ -5786,6 +6059,30 @@ private def factoryTerm (p : Program) (line : List String) : Option Term := do
     return .compare c a b (← natural yes) (← natural no)
   | _ => none
 
+-- M1 / M1.2: the fields of a direct call (`call` and `call_nullable` share them): receiver, provider, arguments,
+-- current and fresh symbols, result test, successors.
+private def parseCallFields (p : Program) (recv provider args current fresh test loc yes no : String) :
+    Option (Nat × Nat × List Nat × List Slot × List Slot × Option (Cmp × Int) × Nat × Nat) := do
+  let list := fun (w : String) => if w == "-" then some [] else (w.splitOn ",").mapM natural
+  let typed := fun (w : String) => if w == "-" then some [] else (w.splitOn ",").mapM fun x =>
+    match x.splitOn ":" with
+    | ["s", n] => natural n
+    | ["v", n] => natural n
+    | _ => none
+  let t : Option (Option (Cmp × Int)) := match test.splitOn ":" with
+    | ["none"] => some none
+    | [op, k] => do
+      let c ← match op with
+        | "gt" => some Cmp.gt | "ge" => some Cmp.ge | "lt" => some Cmp.lt | "le" => some Cmp.le
+        | "eq" => some Cmp.eq | "ne" => some Cmp.ne | _ => none
+      return some (c, ← k.toInt?)
+    | _ => none
+  let r ← natural recv
+  let cur ← list current
+  let fr ← list fresh
+  guard (location loc && hasKind p r .owner && (cur ++ fr).all (hasKind p · .symbol))
+  return (r, ← natural provider, ← typed args, cur, fr, ← t, ← natural yes, ← natural no)
+
 private def parseTerm (p : Program) : List String → Option Term
   | ["unreachable"] => some .impossible
   | ["return"] => some (.ret .plain)
@@ -5867,25 +6164,12 @@ private def parseTerm (p : Program) : List String → Option Term
   | ["call",recv,provider,args,current,fresh,test,loc,yes,no] => do
     -- M1: a direct call of a qualified provider (admitted per state by `callAdmitted`); the dispatch form's fields
     -- without the slot.
-    let list := fun (w : String) => if w == "-" then some [] else (w.splitOn ",").mapM natural
-    let typed := fun (w : String) => if w == "-" then some [] else (w.splitOn ",").mapM fun x =>
-      match x.splitOn ":" with
-      | ["s", n] => natural n
-      | ["v", n] => natural n
-      | _ => none
-    let t : Option (Option (Cmp × Int)) := match test.splitOn ":" with
-      | ["none"] => some none
-      | [op, k] => do
-        let c ← match op with
-          | "gt" => some Cmp.gt | "ge" => some Cmp.ge | "lt" => some Cmp.lt | "le" => some Cmp.le
-          | "eq" => some Cmp.eq | "ne" => some Cmp.ne | _ => none
-        return some (c, ← k.toInt?)
-      | _ => none
-    let r ← natural recv
-    let cur ← list current
-    let fr ← list fresh
-    guard (location loc && hasKind p r .owner && (cur ++ fr).all (hasKind p · .symbol))
-    return .call r (← natural provider) (← typed args) cur fr (← t) (← natural yes) (← natural no)
+    let (r, pr, a, cur, fr, t, y, n) ← parseCallFields p recv provider args current fresh test loc yes no
+    return .call r pr a cur fr t y n
+  | ["call_nullable",recv,provider,args,current,fresh,test,loc,yes,no] => do
+    -- M1.2: a direct call of a qualified nullable-entry provider (admitted per state by `nullableCallAdmitted`).
+    let (r, pr, a, cur, fr, t, y, n) ← parseCallFields p recv provider args current fresh test loc yes no
+    return .callNullable r pr a cur fr t y n
   | ["resize_child",ch,tmp,via,old,new,loc,yes,no] => do
     -- M3: a borrowed receiver's child resized through an allocator (validated by entryComposes).
     let [c,t,a,o,n] ← [ch,tmp,via,old,new].mapM natural | none
@@ -6021,7 +6305,11 @@ def entryComposes (p : Program) : Bool :=
          | .dispatch _ recv .. => recv == e.root && p.factsSlot.isSome
          -- M1: a direct call from the receiver (its premises checked per state by callAdmitted)
          | .call recv .. => recv == e.root && p.factsSlot.isSome
-         | _ => true) &&
+         -- M1.2: a nullable direct call from the receiver (its null/live application checked per state)
+         | .callNullable recv .. => recv == e.root && p.factsSlot.isSome
+         -- M1.2: every other constructor named (no catch-all): a future term cannot bypass the receiver check
+         | .impossible | .ret _ | .edges _ | .branchValue .. | .present .. | .create .. | .resize .. | .createSized ..
+         | .replace .. | .query .. | .createValue .. => true) &&
         b.ops.all fun op => match op with
           | .valueArith _ v a b d => p.factsSlot.isSome && p.slots[v]? == some .extent && symbolFree d &&
               operandOk a && operandOk b
@@ -6050,7 +6338,7 @@ def entryComposes (p : Program) : Bool :=
     (p.receiver != some .shared || p.blocks.all fun b =>
       (match b.term with | .present .. | .edges _ | .ret .plain | .ret (.scalar (.literal ..)) | .compare .. => true
                          -- L3b: a dispatch (a shared receiver can grant only a shared provider: dispatchAdmitted)
-                         | .dispatch .. | .call .. => true
+                         | .dispatch .. | .call .. | .callNullable .. => true
                          | _ => false) &&
       b.ops.all fun op => match op with
         | .borrow .shared .. | .finish _ | .loadMember .. | .testPointer .. | .loadDescriptor .. | .defineScalar _
@@ -6318,6 +6606,7 @@ private def dests : Term → List Nat
   | .resizeChild _ _ _ _ _ yes no => [yes,no]
   | .dispatch _ _ _ _ _ _ _ yes no => [yes,no]
   | .call _ _ _ _ _ _ yes no => [yes,no]
+  | .callNullable _ _ _ _ _ _ yes no => [yes,no]
   | .query _ yes no | .compare _ _ _ yes no | .createValue _ _ _ yes no _ => [yes,no]
   | .ret _ | .impossible => []
 
@@ -6372,6 +6661,9 @@ theorem resource_successor_target {p s t fs f} (ok : successors p s t = some fs)
     split at ok
     · rcases dispatchStores_pc ok member with h | h <;> simp [dests, h]
     · cases ok
+  | callNullable recv pr args cur fr test yes no =>
+    simp only [successors] at ok
+    rcases nullableSuccessors_pc ok member with h | h <;> simp [dests, h]
   | present src yes no =>
     cases h : s[src]? with
     | none => simp [successors,h,bind,Option.bind_eq_some] at ok
@@ -8729,7 +9021,7 @@ def NumericalTerm (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Ter
   | .create .. => CreationAt p g env pc
   | .replace child _ _ count .. => ReplacementAt p g env pc child count
   | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. | .call .. => False
+  | .resizeChild .. | .dispatch .. | .call .. | .callNullable .. => False
   | .edges _ | .ret _ | .present .. => True
 
 def NumericalAt (p : Program) (g : Graph) (env : Nat → Int) (pc : Nat) : Prop :=
@@ -8756,7 +9048,7 @@ private def termCertificate (p : Program) (g : Graph) (ctx : Context) (pc : Nat)
   | .create .. => creation p g ctx pc
   | .replace child _ _ count .. => request p g ctx pc child count
   | .branchValue .. | .resize .. | .createSized .. | .impossible | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. | .call .. => none
+  | .resizeChild .. | .dispatch .. | .call .. | .callNullable .. => none
   | .edges _ | .ret _ | .present .. => some ⟨fun _ _ => True.intro⟩
 
 private def checkNumbers (p : Program) (g : Graph) (ctx : Context) (pc : Nat) (b : Block) :
@@ -9032,7 +9324,7 @@ private def constructDests (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
     return (← successors p s.store term).map
       (fun f => (f.pc,ctx,prior,some {s with store := f.store}))
   | .branchValue .. | .impossible | .resize .. | .createSized .. | .replace .. | .edges _ | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. | .call .. => none
+  | .resizeChild .. | .dispatch .. | .call .. | .callNullable .. => none
 
 private def stepContinue (p : Program) (g : Graph) (pc : Nat) (ctx : Context)
     (prior : List Nat) (entry : Option Snapshot) (b : Block) : Option (List Pending) := do
@@ -10558,7 +10850,7 @@ theorem successor_known (arithmetic : NumericalTerm p g env pc term)
   | ret | impossible => simp [successors] at run
   | branchValue => exact False.elim arithmetic
   | createSized | resize => exact False.elim arithmetic
-  | query | compare | createValue | resizeChild | dispatch | call => exact False.elim arithmetic
+  | query | compare | createValue | resizeChild | dispatch | call | callNullable => exact False.elim arithmetic
   | edges _ =>
     cases run
     obtain ⟨_,_,rfl⟩ := List.mem_map.mp mem
@@ -11006,7 +11298,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
   guard (p.sharedFormal.all (fun f => hasKind p f.slot .loan) && p.scalarSignature.isSome)
   guard (p.sharedFormal.isSome || withinInvocationBudget p)
   let sized := p.blocks.any fun b =>
-    (match b.term with | .createSized .. | .createValue .. | .dispatch .. | .call .. => true | _ => false) ||
+    (match b.term with | .createSized .. | .createValue .. | .dispatch .. | .call .. | .callNullable .. => true | _ => false) ||
     b.ops.any (fun e => match e with | .destroySized .. | .releaseSized .. | .releaseMember .. => true | _ => false) ||
     p.receiver.isSome
   let instances := !p.allocatorInstances.isEmpty
@@ -11091,6 +11383,7 @@ private def decodeFunctionGraphForEntry (source : String) (parametric : Bool) : 
       | .resizeChild .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
       | .dispatch .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
       | .call .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
+      | .callNullable .. => instances && p.factsSlot.isSome && p.entryRecord.isSome
       | _ => false
     guard admitted
   return p
@@ -13083,7 +13376,7 @@ def recordWrites (p : Program) : Effect → Option (List (Nat × Nat))
 -- from the same table (the provider premises the receiver's interface, table included).
 def termWritesNoRecord : Term → Bool
   | .impossible | .ret _ | .edges _ | .branchValue .. | .present .. | .compare .. | .query .. | .resizeChild ..
-  | .dispatch .. | .call .. | .create .. | .createSized _ _ _ _ _ none | .createValue _ _ _ _ _ none => true
+  | .dispatch .. | .call .. | .callNullable .. | .create .. | .createSized _ _ _ _ _ none | .createValue _ _ _ _ _ none => true
   | _ => false
 
 -- The admission of a program carrying an entry interface (legacy programs: true).
@@ -13793,6 +14086,19 @@ def summaryOf (P : Program) : Option DispatchSummary :=
     else none
   | _, _ => none
 
+-- M1.2: a qualified nullable-entry provider's contract: a borrowed provider whose root is nullable, accepted from
+-- its live starts (its live summary, exactly `summaryOf`) and from its null start (`nullRootInvocation`: every
+-- return retains nothing), with the values of its null-start normal returns (non-empty).
+def nullableSummaryOf (P : Program) : Option NullableSummary :=
+  if P.entryRootNullable && P.receiver.isSome && (nullRootStarts P).all (nullRootInvocation P (P.blocks.length + 1))
+  then
+    match summaryOf P, (nullRootStarts P).mapM (returnOutcomes P (P.blocks.length + 1)) with
+    | some live, some outs =>
+      let vs := dedupKeys (outs.flatten.map (·.2))
+      if vs.isEmpty then none else some ⟨live, vs⟩
+    | _, _ => none
+  else none
+
 theorem summaryOf_spec {P S} (h : summaryOf P = some S) :
     ∃ e l, P.entryRecord = some e ∧ P.integerRecord = some l ∧
       ((P.receiver.isNone = true ∧ consumerAccepted P = true ∧ S = consumedSummary e l P) ∨
@@ -14145,12 +14451,18 @@ def decodeCallerAt : Nat → String → Option Program
   | d + 1, source => do
     let (callerLines, providers) ← splitEmbedded (source.splitOn "\n") 0 none [] [] []
     let p ← decodeFunctionGraph ("\n".intercalate callerLines)
-    let targets ← providers.mapM fun (id, _, ls) => do
+    -- M1.2: a provider whose root is nullable is admitted only as a direct target (`provider ID direct`), summarized
+    -- by `nullableSummaryOf` into `nullableTargets`, never into `dispatchTargets`.
+    let targets ← providers.mapM fun (id, direct, ls) => do
       let P ← decodeCallerAt d ("\n".intercalate ls)
-      guard !P.entryRootNullable
-      return (id, ← summaryOf P)
+      if P.entryRootNullable then
+        guard direct
+        return (id, Sum.inr (← nullableSummaryOf P))
+      else return (id, Sum.inl (← summaryOf P))
     guard ((targets.map (·.1)).eraseDups.length == targets.length)
-    return {p with dispatchTargets := targets, directTargets := (providers.filter (·.2.1)).map (·.1)}
+    return {p with dispatchTargets := targets.filterMap (fun x => x.2.getLeft?.map (x.1, ·)),
+                   directTargets := (providers.filter (·.2.1)).map (·.1),
+                   nullableTargets := targets.filterMap (fun x => x.2.getRight?.map (x.1, ·))}
 
 -- The number of embedded graph occurrences in a complete nested text (each `provider` header, at any depth).
 def embeddedCount (source : String) : Nat :=
@@ -14605,7 +14917,7 @@ private def symbolicTerm (p : Program) (pc : Nat) : Term → Bool
   | .replace .. => (p.scalarRequests.lookup pc).isSome
   | .edges _ => (p.scalarBranches.lookup pc).isSome
   | .branchValue .. | .resize .. | .createSized .. | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. | .call .. => false
+  | .resizeChild .. | .dispatch .. | .call .. | .callNullable .. => false
   | .ret _ | .present .. | .impossible => true
 
 private def compatibleElementUnits (p : Program) : Bool :=
@@ -14633,7 +14945,7 @@ private def literalEffect : Effect → Bool
 private def literalTerm : Term → Bool
   | .resize .. | .createSized .. | .present .. | .ret _ => true
   | .branchValue .. | .replace .. | .edges _ | .create .. | .impossible | .query .. | .compare .. | .createValue ..
-  | .resizeChild .. | .dispatch .. | .call .. => false
+  | .resizeChild .. | .dispatch .. | .call .. | .callNullable .. => false
 
 -- A manually assembled Program must carry the same final point check as
 -- the parser inserts for a resize_size header in a serialized CFG.
@@ -16201,6 +16513,53 @@ theorem dispatchStores_rangeOk {p : Program} {s : Store} {pr cur fr test yes no 
     · cases hcl
   · cases h
 
+theorem dispatchStoresWith_rangeOk {p : Program} {s : Store} {S0 cur fr test yes no out}
+    (fl : ∀ k ∈ fr, p.literals.lookup k = none) (ok : RangeOk p s)
+    (h : dispatchStoresWith p s S0 cur fr test yes no = some out) : ∀ n ∈ out, RangeOk p n.store := by
+  intro n hn
+  unfold dispatchStoresWith at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨fs, _, h⟩ := h
+  split at h
+  · simp only [Option.bind_eq_some] at h
+    obtain ⟨_, _, h⟩ := h
+    unfold dispatchFacts at h
+    simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+    obtain ⟨per, hper, rfl⟩ := h
+    obtain ⟨fs', hfs', hn'⟩ := List.mem_flatten.mp hn
+    obtain ⟨cl, _, hcl⟩ := mapM_option_mem hper fs' hfs'
+    simp only [Option.bind_eq_some] at hcl
+    obtain ⟨_, _, st, hst, hcl⟩ := hcl
+    split at hcl
+    · simp only [Option.some.injEq] at hcl; subst hcl
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp hn'
+      exact (classStore_rangeOk fl ok hst).set (fun _ _ h => by cases h)
+    · cases hcl
+  · cases h
+
+-- M1.2: a `call_nullable`'s successors keep the range invariant: the null case keeps the store; the live case is the
+-- common application.
+theorem nullableSuccessors_rangeOk {p : Program} {s : Store} {recv pr cur fr test yes no out} (ok : RangeOk p s)
+    (h : nullableSuccessors p s recv pr cur fr test yes no = some out) : ∀ n ∈ out, RangeOk p n.store := by
+  intro n hn
+  unfold nullableSuccessors at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨N, _, h⟩ := h
+  split at h
+  · split at h
+    · cases h
+    · simp only [Option.some.injEq] at h
+      subst h
+      simp only [nullCallStores] at hn
+      obtain ⟨v, _, rfl⟩ := List.mem_map.mp hn
+      exact ok
+  · split at h
+    · rename_i g
+      exact dispatchStoresWith_rangeOk (fun k hk => by
+        have := List.all_eq_true.mp g k hk
+        simpa [Option.isNone_iff_eq_none] using this) ok h n hn
+    · cases h
+
 theorem compareOutcomes_rangeOk {p : Program} {s : Store} {op l r outs} (noExit : p.exitRecord = none)
     (ok : RangeOk p s) (h : compareOutcomes p s op l r = some outs) : ∀ x ∈ outs, RangeOk p x.2 := by
   intro x hx
@@ -16297,6 +16656,9 @@ theorem successors_rangeOk {p : Program} {s : Store} {t out} (noExit : p.exitRec
         have := List.all_eq_true.mp g k hk
         simpa [Option.isNone_iff_eq_none] using this) ok h n hn
     · cases h
+  case callNullable recv pr args cur fr test yes no =>
+    simp only [successors] at h
+    exact nullableSuccessors_rangeOk ok h n hn
   case compare op l r yes no =>
     simp only [successors, compareTargets, bind, Option.bind_eq_some, pure, Option.some.injEq] at h
     obtain ⟨outs, ho, rfl⟩ := h
@@ -16464,6 +16826,11 @@ theorem frameTargets_rangeOk {p : Program} {f : BlockValues} {t out} (noExit : p
     · exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by cases eq) ok h n hn
     · cases h
   case call recv pr args cur fr test yes no =>
+    simp only [frameTargets] at h
+    split at h
+    · exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by cases eq) ok h n hn
+    · cases h
+  case callNullable recv pr args cur fr test yes no =>
     simp only [frameTargets] at h
     split at h
     · exact successors_rangeOk noExit (fun _ _ _ _ _ _ _ _ _ eq => by cases eq) ok h n hn
@@ -16884,6 +17251,40 @@ theorem decodeFunctionGraphForEntry_targets {source : String} {b : Bool} {P : Pr
        exact ⟨rfl, rfl⟩)
     | (simp only [guard_some_iff] at *; rw [‹P = _›]; exact ⟨rfl, rfl⟩)
     | contradiction)
+
+-- M1.2: a function graph (no embedded provider) has no nullable target.
+theorem decodeFunctionGraphForEntry_nullable {source : String} {b : Bool} {P : Program}
+    (h : decodeFunctionGraphForEntry source b = some P) : P.nullableTargets = [] := by
+  unfold decodeFunctionGraphForEntry at h
+  simp only [bind, Option.bind_eq_some] at h
+  obtain ⟨p, _, h⟩ := h
+  revert h
+  generalize List.lookup 0 p.localEntries = incoming
+  intro h
+  repeat' (first
+    | (obtain ⟨_, _, h⟩ := h)
+    | (simp only [Option.bind_eq_some] at h)
+    | (simp only [pure, Option.some_bind] at h)
+    | (simp only [bind, Option.bind_eq_some] at h)
+    | (split at h))
+  all_goals (first
+    | (have e1 : p = P := by
+         first
+         | rfl
+         | (simp only [pure, Option.some.injEq] at *; assumption)
+         | (exact bind_const_some _ _ _ ‹_›)
+         | (simp only [bind] at *; exact bind_const_some _ _ _ ‹_›)
+       simp only [guard_some_iff] at *
+       subst_vars
+       exact rfl)
+    | (simp only [guard_some_iff] at *; rw [‹P = _›]; exact rfl)
+    | (simp only [guard_some_iff, decide_eq_true_eq] at *
+       exact (congrArg Program.nullableTargets ‹P = _›).trans rfl)
+    | contradiction)
+
+theorem decodeFunctionGraph_nullable {source : String} {P : Program} (h : decodeFunctionGraph source = some P) :
+    P.nullableTargets = [] :=
+  decodeFunctionGraphForEntry_nullable h
 
 theorem decodeFunctionGraph_targets {source : String} {P : Program} (h : decodeFunctionGraph source = some P) :
     P.dispatchTargets = [] ∧ P.directTargets = [] :=
@@ -17754,6 +18155,43 @@ theorem afterEdge_cellsOk {p : Program} {f : BlockValues} {t choices} (i : Nat) 
             exact ok.kept hroot hobj claims' hd
       · cases adm
     · cases ft
+  case callNullable recv pr args cur fr test yes no =>
+    -- M1.2: from a null receiver the history is unchanged; from a live one, the common application's history
+    simp only [frameTargets] at ft
+    split at ft
+    · rename_i adm
+      unfold nullableCallAdmitted at adm
+      split at adm
+      · rename_i N hN
+        simp only [Bool.and_eq_true, Bool.or_eq_true] at adm
+        rcases adm.2 with hnull | hlive
+        · obtain ⟨e, he, _, _, hnone⟩ := receiverNullAt_spec (nullApplication_receiverNull hnull)
+          simp only [AllocationHistory.afterEdge, AllocationHistory.nullableCallHistory, hN, he, hnone,
+            Option.isNone_none, if_true]
+          exact ok
+        · obtain ⟨e, fs, rows, root, object, he, _, _, hroot, hobj, claims, _, _⟩ := applicationAdmitted_bridge hlive
+          simp only [AllocationHistory.afterEdge, AllocationHistory.nullableCallHistory, hN, he, hroot,
+            Option.isNone_some, Bool.false_eq_true, if_false]
+          cases hd : f.history.dispatchHistoryWith? p i N.live cur fr with
+          | none => exact CellsOk.live_eq rfl ok
+          | some h' =>
+            simp only [Option.getD_some]
+            apply CellsOk.live_eq (h := h') rfl
+            unfold AllocationHistory.dispatchHistoryWith? at hd
+            simp only [bind, Option.bind_eq_some, he] at hd
+            obtain ⟨cl, _, e', he', hd⟩ := hd
+            cases he'
+            split at hd
+            · unfold AllocationHistory.consumedHistory at hd
+              simp only [Option.some.injEq] at hd; subst hd
+              split
+              · exact ok.retire.retire
+              · exact ok.retire
+            · have claims' : claimsOk (withEntry N.live (childNullAt p f.history)) object cur fr = true := by
+                rw [claimsOk_withEntry]; exact claims
+              exact ok.kept hroot hobj claims' hd
+      · cases adm
+    · cases ft
   all_goals (by_cases z : i = 0 <;> simp only [AllocationHistory.afterEdge, z, if_true, if_false])
   all_goals first
     | exact ok
@@ -18035,27 +18473,44 @@ theorem dispatch_closed_sound
 
 
 -- Every program decodeCallerAt yields is a decoded function graph with targets attached.
+-- M1.2 (the one authorized historical statement change): a decoded caller differs from its flat base in its
+-- dispatch, direct and nullable targets only.
 theorem decodeCallerAt_base {d : Nat} {src : String} {p : Program} (h : decodeCallerAt d src = some p) :
     ∃ src0 p0, decodeFunctionGraph src0 = some p0 ∧
-      ∃ ts ds, p = {p0 with dispatchTargets := ts, directTargets := ds} := by
+      ∃ ts ds ns, p = {p0 with dispatchTargets := ts, directTargets := ds, nullableTargets := ns} := by
   cases d with
-  | zero => exact ⟨src, p, h, p.dispatchTargets, p.directTargets, by cases p; rfl⟩
+  | zero => exact ⟨src, p, h, p.dispatchTargets, p.directTargets, p.nullableTargets, by cases p; rfl⟩
   | succ d =>
     unfold decodeCallerAt at h
     simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
     obtain ⟨⟨callerLines, providers⟩, _, p0, hp0, targets, _, h⟩ := h
     obtain ⟨_, _, h⟩ := h
-    exact ⟨_, p0, hp0, targets, _, h.symm⟩
+    exact ⟨_, p0, hp0, _, _, _, h.symm⟩
+
+-- The historical statement, preserved as the non-nullable specialization.
+theorem decodeCallerAt_base_nonNullable {d : Nat} {src : String} {p : Program} (h : decodeCallerAt d src = some p)
+    (nn : p.nullableTargets = []) :
+    ∃ src0 p0, decodeFunctionGraph src0 = some p0 ∧
+      ∃ ts ds, p = {p0 with dispatchTargets := ts, directTargets := ds} := by
+  obtain ⟨src0, p0, hp0, ts, ds, ns, rfl⟩ := decodeCallerAt_base h
+  have h0 := decodeFunctionGraph_nullable hp0
+  simp only at nn
+  subst nn
+  refine ⟨src0, p0, hp0, ts, ds, ?_⟩
+  cases p0
+  simp only at h0
+  subst h0
+  rfl
 
 theorem decodeCallerAt_wf {d : Nat} {src : String} {p : Program} (h : decodeCallerAt d src = some p) :
     entryComposes p = true ∧ exportComposes p = true := by
-  obtain ⟨_, p0, hp0, ts, ds, rfl⟩ := decodeCallerAt_base h
+  obtain ⟨_, p0, hp0, ts, ds, ns, rfl⟩ := decodeCallerAt_base h
   have w := decodeFunctionGraph_wf hp0
   exact w
 
 theorem decodeCallerAt_layout {d : Nat} {src : String} {p : Program} (h : decodeCallerAt d src = some p) :
     LayoutOk p := by
-  obtain ⟨_, p0, hp0, ts, ds, rfl⟩ := decodeCallerAt_base h
+  obtain ⟨_, p0, hp0, ts, ds, ns, rfl⟩ := decodeCallerAt_base h
   have w := decodeFunctionGraph_layout hp0
   exact w
 
@@ -18069,17 +18524,27 @@ theorem decodeCallerAt_target {d : Nat} {src : String} {p : Program} {pr : Nat} 
   obtain ⟨_, _, h⟩ := h
   subst h
   have mem := lookup_mem t
-  obtain ⟨⟨id, flag, ls⟩, _, g⟩ := mapM_option_mem ht (pr, S) mem
-  simp only [Option.bind_eq_some, guard, pure, Option.some.injEq] at g
+  obtain ⟨⟨id, v⟩, hx, hv⟩ := List.mem_filterMap.mp mem
+  obtain ⟨⟨id', flag, ls⟩, _, g⟩ := mapM_option_mem ht (id, v) hx
+  simp only [Option.bind_eq_some] at g
   obtain ⟨P, hP, g⟩ := g
   split at g
+  · -- a nullable provider is recorded as `Sum.inr`, never in dispatchTargets
+    simp only [guard, pure, Option.bind_eq_some] at g
+    split at g
+    · obtain ⟨_, _, N, _, g⟩ := g
+      simp only [Option.some.injEq, Prod.mk.injEq] at g
+      obtain ⟨_, rfl⟩ := g
+      simp at hv
+    · simp at g
   · rename_i nn
-    simp only [Option.bind_eq_some, Option.some.injEq] at g
-    obtain ⟨_, _, S', hS', e⟩ := g
-    simp only [Prod.mk.injEq] at e
-    obtain ⟨_, rfl⟩ := e
+    simp only [Option.bind_eq_some, pure, Option.some.injEq] at g
+    obtain ⟨S', hS', g⟩ := g
+    simp only [Prod.mk.injEq] at g
+    obtain ⟨rfl, rfl⟩ := g
+    simp only [Sum.getLeft?_inl, Option.map_some', Option.some.injEq, Prod.mk.injEq] at hv
+    obtain ⟨rfl, rfl⟩ := hv
     exact ⟨_, P, hP, by simpa using nn, hS'⟩
-  · simp at g
 
 
 -- M1: the summary soundness of a direct call: the common application, reached through callAdmitted.
@@ -18482,6 +18947,7 @@ theorem decodeCallerAt_flatChild
   | none => rfl
   | some p =>
     obtain ⟨h1, h2⟩ := decodeFunctionGraph_targets hp
+    have h3 := decodeFunctionGraph_nullable hp
     simp only [List.mapM, List.mapM.loop, List.reverse_nil, List.map_nil, List.eraseDups, List.length_nil,
       if_true, guard, pure, failure]
     cases p
@@ -18508,6 +18974,36 @@ theorem mapM_flat
     simp only [List.all_cons, Bool.and_eq_true] at h
     simp only [List.map_cons, List.mapM_cons, tagFlat, decodeCallerAt_flatChild h.1]
     rw [mapM_flat ps h.2]
+
+-- M1.2: the same agreement for the decoder's step, which records a nullable provider as `Sum.inr` (refused for a
+-- flat child: no `direct` header) and every other as `Sum.inl` (the flat map, injected).
+theorem mapM_flat_nullable
+    {d : Nat} : ∀ (ps : List (Nat × List String)), ps.all (fun x => flatChild ("\n".intercalate x.2)) = true →
+    (ps.map tagFlat).mapM (fun (x : Nat × Bool × List String) => do
+        let P ← decodeCallerAt (d + 1) ("\n".intercalate x.2.2)
+        if P.entryRootNullable then
+          guard x.2.1
+          return (x.1, (Sum.inr (← nullableSummaryOf P) : DispatchSummary ⊕ NullableSummary))
+        else return (x.1, (Sum.inl (← summaryOf P) : DispatchSummary ⊕ NullableSummary))) =
+      (ps.mapM (fun (x : Nat × List String) => do
+        let P ← decodeFunctionGraph ("\n".intercalate x.2)
+        guard !P.entryRootNullable
+        return (x.1, ← summaryOf P))).map
+        (List.map fun (y : Nat × DispatchSummary) => (y.1, (Sum.inl y.2 : DispatchSummary ⊕ NullableSummary)))
+  | [], _ => rfl
+  | x :: ps, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    simp only [List.map_cons, List.mapM_cons, tagFlat, decodeCallerAt_flatChild h.1]
+    rw [mapM_flat_nullable ps h.2]
+    cases hp : decodeFunctionGraph ("\n".intercalate x.2) with
+    | none => simp [hp]
+    | some P =>
+      cases hn : P.entryRootNullable
+      · cases hs : summaryOf P <;> cases hm : ps.mapM (fun (x : Nat × List String) => do
+            let P ← decodeFunctionGraph ("\n".intercalate x.2)
+            guard !P.entryRootNullable
+            return (x.1, ← summaryOf P)) <;> simp [hp, hn, hs, hm, guard]
+      · simp [hp, hn, guard, failure]
 
 theorem filter_tagFlat : ∀ (ps : List (Nat × List String)),
     (ps.map tagFlat).filter (fun x => x.snd.fst) = []
@@ -18538,20 +19034,359 @@ theorem decodeCallerNested_flat
     | none => simp
     | some p =>
       simp only [Option.some_bind]
-      have e := mapM_flat (d := 1) ps hc
+      have e := mapM_flat_nullable (d := 1) ps hc
       simp only [Bind.bind, pure, guard] at e
       rw [e]
-      obtain ⟨_, h2⟩ := decodeFunctionGraph_targets hp
-      congr 1
-      funext targets
-      congr 1
-      funext u
+      obtain ⟨h1, h2⟩ := decodeFunctionGraph_targets hp
+      have h3 := decodeFunctionGraph_nullable hp
       have hf : List.map (fun x => x.fst) (List.filter (fun x => x.snd.fst) (List.map tagFlat ps)) = [] := by
         rw [filter_tagFlat]; rfl
-      rw [hf]
+      rw [Option.bind_map]
+      congr 1
+      funext targets
+      simp only [hf, Function.comp_def, List.map_map, List.filterMap_map, Sum.getLeft?_inl, Sum.getRight?_inl,
+        Option.map_some', Option.map_none', List.filterMap_some, List.length_map]
       cases p
-      subst h2
-      rfl
+      simp only [List.filterMap_eq_nil_iff.mpr (fun _ _ => rfl)]
+      simp_all
+
+/-! ### M1.2: nullable direct application — soundness (integrated from N0) -/
+
+theorem nullableSummaryOf_spec {P : Program} {N : NullableSummary} (h : nullableSummaryOf P = some N) :
+    P.entryRootNullable = true ∧ P.receiver.isSome = true ∧ summaryOf P = some N.live ∧
+    (nullRootStarts P).all (nullRootInvocation P (P.blocks.length + 1)) = true ∧ N.nullValues ≠ [] ∧
+    ∃ outs, (nullRootStarts P).mapM (returnOutcomes P (P.blocks.length + 1)) = some outs ∧
+      N.nullValues = dedupKeys (outs.flatten.map (·.2)) := by
+  unfold nullableSummaryOf at h
+  split at h
+  case isFalse => cases h
+  rename_i g
+  simp only [Bool.and_eq_true] at g
+  split at h
+  · rename_i live outs hl ho
+    dsimp only at h
+    split at h
+    · cases h
+    · rename_i ne
+      simp only [Option.some.injEq] at h
+      subst h
+      refine ⟨g.1.1, g.1.2, hl, g.2, ?_, outs, ho, rfl⟩
+      intro hn; apply ne; simpa [List.map_flatten] using hn
+  · cases h
+
+-- Null-return outcome coverage (independently of the frame): every normal return of the provider's null alternative
+-- has its value among the summarized null values.
+theorem nullable_null_coverage {P : Program} {N : NullableSummary} {q : ExecutionPoint} {f : BlockValues}
+    {r : (providerKind P).Evidence} (sum : nullableSummaryOf P = some N) (start : q ∈ nullRootStarts P)
+    (ret : Returns (providerKind P) P q f r) : outcomeInt _ r ∈ N.nullValues := by
+  obtain ⟨_, _, _, _, _, outs, houts, hvals⟩ := nullableSummaryOf_spec sum
+  obtain ⟨o, ho, mo⟩ := mapM_option_some_of_mem houts q start
+  have hm := returnOutcomes_complete ho ret
+  rw [hvals]
+  exact mem_dedupKeys (List.mem_map.mpr ⟨_, List.mem_flatten.mpr ⟨o, mo, hm⟩, rfl⟩)
+
+-- The provider's null alternative premises nothing (no live allocation, no pending operation) and every
+-- null-receiver normal return retains nothing (`vacant`).
+theorem nullable_null_return_vacant {P : Program} {N : NullableSummary} {q : ExecutionPoint} {f : BlockValues}
+    {r : (providerKind P).Evidence} (sum : nullableSummaryOf P = some N) (start : q ∈ nullRootStarts P)
+    (ret : Returns (providerKind P) P q f r) :
+    f.store.all vacant = true ∧ (∀ i, q.history.live i = none) ∧ q.history.pending = none := by
+  obtain ⟨_, _, _, all, _⟩ := nullableSummaryOf_spec sum
+  refine ⟨?_, nullRootStarts_premise_nothing start⟩
+  have ok := List.all_eq_true.mp all q start
+  rcases nullRootInvocation_sound ok with ⟨hv, path⟩ | ⟨hv, path⟩
+  · have hk : providerKind P = .void := by simp [providerKind, hv]
+    revert r; rw [hk]; intro r ret; exact path.returns ret
+  · have hk : providerKind P = .scalar := by simp [providerKind, hv]
+    revert r; rw [hk]; intro r ret; exact path.returns ret
+
+theorem applicationAdmitted_live {p f S recv args cur fr test}
+    (h : applicationAdmitted p f S recv args cur fr test = true) :
+    ∃ e root, p.entryRecord = some e ∧ f.history.live e.root = some root := by
+  obtain ⟨e, _, _, root, _, he, _, _, hroot, _⟩ := applicationAdmitted_bridge h
+  exact ⟨e, root, he, hroot⟩
+
+-- Exclusivity: the null-receiver and the live-receiver applications never both hold.
+theorem null_excludes_live {p f N S recv args cur fr test}
+    (h : nullApplicationAdmitted p f N recv args fr test = true) :
+    applicationAdmitted p f S recv args cur fr test = false := by
+  obtain ⟨e, he, _, _, hnone⟩ := receiverNullAt_spec (nullApplication_receiverNull h)
+  cases ha : applicationAdmitted p f S recv args cur fr test
+  · rfl
+  · obtain ⟨e', root, he', hroot⟩ := applicationAdmitted_live ha
+    rw [he] at he'; cases he'
+    rw [hnone] at hroot; cases hroot
+
+theorem dispatchAdmitted_live {p f slot recv pr args cur fr test}
+    (h : dispatchAdmitted p f slot recv pr args cur fr test = true) :
+    ∃ e root, p.entryRecord = some e ∧ f.history.live e.root = some root := by
+  obtain ⟨_, e, _, _, root, _, _, he, _, _, hroot, _⟩ := dispatchAdmitted_bridge h
+  exact ⟨e, root, he, hroot⟩
+
+-- Indirect dispatch through a null receiver stays refused.
+theorem null_receiver_no_dispatch {p f slot recv pr args cur fr test} (h : receiverNullAt p f recv = true) :
+    dispatchAdmitted p f slot recv pr args cur fr test = false := by
+  obtain ⟨e, he, _, _, hnone⟩ := receiverNullAt_spec h
+  cases hd : dispatchAdmitted p f slot recv pr args cur fr test
+  · rfl
+  · obtain ⟨e', root, he', hroot⟩ := dispatchAdmitted_live hd
+    rw [he] at he'; cases he'
+    rw [hnone] at hroot; cases hroot
+
+theorem applicationAdmitted_ready {p f S recv args cur fr test}
+    (h : applicationAdmitted p f S recv args cur fr test = true) : receiverReady p f = true := by
+  unfold applicationAdmitted at h
+  split at h
+  · split at h
+    · split at h
+      · simp only [Bool.and_eq_true] at h
+        exact h.1.1.1.1.1.1.1.1.1.1.1.1.2
+      · cases h
+    · cases h
+  · cases h
+
+theorem receiverReady_bytes {p f e} (h : receiverReady p f = true) (he : p.entryRecord = some e) :
+    ∃ a k n, f.store[e.root]? = some (.bytes (some a) k n) := by
+  unfold receiverReady at h
+  rw [he] at h
+  cases hl : p.integerRecord with
+  | none => simp [hl] at h
+  | some layout =>
+    simp only [hl] at h
+    cases hs : f.store[e.root]? with
+    | none => simp [hs] at h
+    | some b =>
+      cases b with
+      | bytes a k n =>
+        cases a with
+        | none => simp [hs] at h
+        | some a => exact ⟨a, k, n, rfl⟩
+      | _ => simp [hs] at h
+
+-- Null-receiver frame (independent of coverage): every successor carries the caller's store unchanged (bindings,
+-- resources, path facts), one per summarized null value.
+theorem callNullable_null_frame {p : Program} {N : NullableSummary} {F : BlockValues} {recv pr : Nat}
+    {args : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
+    (step : frameTargets p F (.callNullable recv pr args cur fr test yes no) = some out)
+    (target : p.nullableTargets.lookup pr = some N) (isNull : receiverNullAt p F recv = true) :
+    out = nullCallStores F.store N test yes no ∧ ∀ x ∈ out, x.store = F.store := by
+  obtain ⟨e, he, hroot, hnull, _⟩ := receiverNullAt_spec isNull
+  simp only [frameTargets] at step
+  split at step
+  case isFalse => cases step
+  simp only [successors] at step
+  unfold nullableSuccessors at step
+  simp only [target, bind, Option.bind, he, Option.any_some, hroot, beq_self_eq_true, hnull, Bool.and_self,
+    if_true] at step
+  split at step
+  · cases step
+  · simp only [Option.some.injEq] at step
+    subst step
+    refine ⟨rfl, ?_⟩
+    intro x hx
+    simp only [nullCallStores] at hx
+    obtain ⟨v, _, rfl⟩ := List.mem_map.mp hx
+    rfl
+
+-- The caller's history after a null-receiver outcome is unchanged.
+theorem callNullable_null_history {p : Program} {N : NullableSummary} {F : BlockValues} {recv pr o : Nat}
+    {args : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat}
+    (target : p.nullableTargets.lookup pr = some N) (isNull : receiverNullAt p F recv = true) :
+    F.history.afterEdge p o (.callNullable recv pr args cur fr test yes no) = F.history := by
+  obtain ⟨e, he, _, _, hnone⟩ := receiverNullAt_spec isNull
+  simp [AllocationHistory.afterEdge, AllocationHistory.nullableCallHistory, target, he, hnone]
+
+-- Null-receiver soundness: every normal return of the provider's null alternative is applied (its routed successor
+-- is a successor), the caller's abstract state (store, path facts, history) is unchanged, and the provider premised
+-- nothing and retains nothing.
+theorem callNullable_null_sound {p P : Program} {N : NullableSummary} {F : BlockValues} {recv pr o : Nat}
+    {args : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
+    {q : ExecutionPoint} {f : BlockValues} {r : (providerKind P).Evidence}
+    (step : frameTargets p F (.callNullable recv pr args cur fr test yes no) = some out)
+    (target : p.nullableTargets.lookup pr = some N) (sum : nullableSummaryOf P = some N)
+    (isNull : receiverNullAt p F recv = true)
+    (start : q ∈ nullRootStarts P) (ret : Returns (providerKind P) P q f r) :
+    (⟨dispatchTarget test (outcomeInt _ r) yes no, F.store⟩ : Fact) ∈ out ∧ (∀ x ∈ out, x.store = F.store) ∧
+    F.history.afterEdge p o (.callNullable recv pr args cur fr test yes no) = F.history ∧
+    f.store.all vacant = true ∧ (∀ i, q.history.live i = none) ∧ q.history.pending = none := by
+  obtain ⟨hout, hframe⟩ := callNullable_null_frame step target isNull
+  refine ⟨?_, hframe, callNullable_null_history target isNull, nullable_null_return_vacant sum start ret⟩
+  rw [hout]
+  exact List.mem_map.mpr ⟨_, nullable_null_coverage sum start ret, rfl⟩
+
+-- The live case's admission: the common application of the live summary (the null application is excluded).
+theorem callNullable_live_admitted {p : Program} {N : NullableSummary} {F : BlockValues} {recv pr : Nat}
+    {args : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
+    (step : frameTargets p F (.callNullable recv pr args cur fr test yes no) = some out)
+    (target : p.nullableTargets.lookup pr = some N) (isLive : receiverNullAt p F recv = false) :
+    applicationAdmitted p F N.live recv args cur fr test = true ∧
+      nullableSuccessors p F.store recv pr cur fr test yes no = some out := by
+  simp only [frameTargets] at step
+  split at step
+  case isFalse => cases step
+  rename_i adm
+  unfold nullableCallAdmitted at adm
+  rw [target] at adm
+  simp only [Bool.and_eq_true, Bool.or_eq_true] at adm
+  refine ⟨?_, by simpa only [successors] using step⟩
+  rcases adm.2 with h | h
+  · rw [nullApplication_receiverNull h] at isLive; cases isLive
+  · exact h
+
+-- Live-receiver soundness: exactly call_summary_sound's conclusion for the live summary, through the existing
+-- common application (`dispatch_summary_core`).
+theorem callNullable_live_sound
+    {p P : Program} {N : NullableSummary} {F : BlockValues} {recv pr : Nat} {argList : List Nat}
+    {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat} {out : List Fact}
+    {q : ExecutionPoint} {f : BlockValues} {r : (providerKind P).Evidence} {envc envp : Nat → Int}
+    {rowsF rows : List GraphArithmetic.Row} {fs : Slot}
+    (step : frameTargets p F (.callNullable recv pr argList cur fr test yes no) = some out)
+    (target : p.nullableTargets.lookup pr = some N) (sum : nullableSummaryOf P = some N)
+    (isLive : receiverNullAt p F recv = false) (wfP : entryComposes P = true)
+    (start : q ∈ entryStarts P) (entryState : childNullIn P q.store = childNullIn p F.store)
+    (ret : Returns (providerKind P) P q f r)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc)
+    (hf : closureFacts P f = rowsF) (hp : ExitPremises P f.store rowsF envp)
+    (inst : ∀ (j : Nat) (x : Nat × Slot) (c : Slot), N.live.entry.scalars[j]? = some x → cur[j]? = some c →
+      envp x.2 = GraphArithmetic.value (slotRow p c) envc) :
+    ∃ cl ∈ N.live.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+      ∃ st plain combo, classStore p F.store N.live cl fr = some st ∧
+        (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+        GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P N.live f envp)) ∧
+        ∀ i, i ∉ fr → postEnv envc fr (postVals P N.live f envp) i = envc i := by
+  obtain ⟨_, borrowed, hsum, _⟩ := nullableSummaryOf_spec sum
+  obtain ⟨adm, step⟩ := callNullable_live_admitted step target isLive
+  obtain ⟨e, fs', rows', root, object, he, hfs', hrows', hroot, hobj, claims, fresh, _⟩ :=
+    applicationAdmitted_bridge adm
+  rw [hfs] at hfs'; cases hfs'
+  rw [hrows] at hrows'; cases hrows'
+  obtain ⟨nd, disj, freshWF, free⟩ := freshOk_spec fresh hrows
+  have pslots : ∀ x ∈ N.live.entry.scalars, x.2 < P.slots.length ∧ P.literals.lookup x.2 = none :=
+    entryComposes_scalars wfP (summary_declarations hsum).1
+  have notNull : ((p.entryRecord.any (·.root == recv)) && F.store[recv]? == some .null) = false := by
+    obtain ⟨a, k, n, hb⟩ := receiverReady_bytes (applicationAdmitted_ready adm) he
+    rw [he]
+    simp only [Option.any_some]
+    cases hr : (e.root == recv)
+    · simp
+    · simp only [beq_iff_eq] at hr
+      subst hr
+      simp [hb]
+  unfold nullableSuccessors at step
+  simp only [target, bind, Option.bind, notNull, Bool.false_eq_true, if_false] at step
+  split at step
+  · unfold dispatchStoresWith at step
+    simp only [hfs, bind, Option.bind, hrows] at step
+    split at step
+    · cases step
+    · exact dispatch_summary_core hsum borrowed start ret entryState step nd disj free freshWF
+        (claims_sameCur claims) pslots hc hf hp inst
+  · cases step
+
+-- One level down, for nullable targets (the companion of decodeCallerAt_target): every nullable target of a program
+-- decoded at depth d+1 is the nullable summary of a program decoded at depth d, and a direct target.
+theorem decodeCallerAt_nullableTarget {d : Nat} {src : String} {p : Program} {pr : Nat} {N : NullableSummary}
+    (h : decodeCallerAt (d + 1) src = some p) (t : p.nullableTargets.lookup pr = some N) :
+    ∃ src' P, decodeCallerAt d src' = some P ∧ P.entryRootNullable = true ∧ nullableSummaryOf P = some N ∧
+      pr ∈ p.directTargets := by
+  unfold decodeCallerAt at h
+  simp only [bind, Option.bind_eq_some, pure, Option.some.injEq] at h
+  obtain ⟨⟨callerLines, providers⟩, _, p0, _, targets, ht, h⟩ := h
+  obtain ⟨_, _, h⟩ := h
+  subst h
+  have mem := lookup_mem t
+  obtain ⟨⟨id, v⟩, hx, hv⟩ := List.mem_filterMap.mp mem
+  obtain ⟨⟨id', flag, ls⟩, hprov, g⟩ := mapM_option_mem ht (id, v) hx
+  simp only [Option.bind_eq_some] at g
+  obtain ⟨P, hP, g⟩ := g
+  split at g
+  · rename_i nn
+    simp only [guard, pure, Option.bind_eq_some] at g
+    split at g
+    · rename_i hd
+      obtain ⟨_, _, N', hN', g⟩ := g
+      simp only [Option.some.injEq, Prod.mk.injEq] at g
+      obtain ⟨rfl, rfl⟩ := g
+      simp only [Sum.getRight?_inr, Option.map_some', Option.some.injEq, Prod.mk.injEq] at hv
+      obtain ⟨rfl, rfl⟩ := hv
+      refine ⟨_, P, hP, nn, hN', ?_⟩
+      exact List.mem_map.mpr ⟨(id', flag, ls), List.mem_filter.mpr ⟨hprov, by simpa using hd⟩, rfl⟩
+    · simp at g
+  · simp only [Option.bind_eq_some, pure, Option.some.injEq] at g
+    obtain ⟨S', _, g⟩ := g
+    simp only [Prod.mk.injEq] at g
+    obtain ⟨_, rfl⟩ := g
+    simp at hv
+
+-- The decoded and closed form (as call_decoded_sound / call_closed_sound): the call's nullable target is the
+-- nullable summary of a program decoded one level down; from a null receiver every null-start return is applied
+-- with the caller's abstract state unchanged; from a live receiver the live summary's classes apply, the range
+-- facts holding after the call.
+theorem callNullable_closed_sound
+    {d : Nat} {source : String} {p : Program} {q : ExecutionPoint} {b : Block} {F : BlockValues}
+    {recv pr o : Nat} {argList : List Nat} {cur fr : List Slot} {test : Option (Cmp × Int)} {yes no : Nat}
+    {out : List Fact} {N : NullableSummary} {fs : Slot} {rows : List GraphArithmetic.Row} {envc : Nat → Int}
+    (dec : decodeCallerAt (d + 1) source = some p) (reach : Reached p q) (hb : p.blocks[q.pc]? = some b)
+    (hF : evaluateEffects p q b.ops = some F)
+    (step : frameTargets p F (.callNullable recv pr argList cur fr test yes no) = some out)
+    (target : p.nullableTargets.lookup pr = some N)
+    (hfs : p.factsSlot = some fs) (hrows : F.store[fs]? = some (.facts rows))
+    (hc : GraphArithmetic.Holds rows envc) (rangesC : GraphArithmetic.Holds (rangeRows p F.store) envc) :
+    ∃ src P, decodeCallerAt d src = some P ∧ nullableSummaryOf P = some N ∧ pr ∈ p.directTargets ∧
+      (receiverNullAt p F recv = true →
+        ∀ (q' : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence),
+          q' ∈ nullRootStarts P → Returns (providerKind P) P q' f r →
+          (⟨dispatchTarget test (outcomeInt _ r) yes no, F.store⟩ : Fact) ∈ out ∧ (∀ x ∈ out, x.store = F.store) ∧
+          F.history.afterEdge p o (.callNullable recv pr argList cur fr test yes no) = F.history ∧
+          f.store.all vacant = true) ∧
+      (receiverNullAt p F recv = false →
+        ∀ (q' : ExecutionPoint) (f : BlockValues) (r : (providerKind P).Evidence) (envp : Nat → Int)
+          (rowsF : List GraphArithmetic.Row),
+          q' ∈ entryStarts P → childNullIn P q'.store = childNullIn p F.store →
+          Returns (providerKind P) P q' f r →
+          closureFacts P f = rowsF → ExitPremises P f.store rowsF envp →
+          (∀ (j : Nat) (x : Nat × Slot) (c : Slot), N.live.entry.scalars[j]? = some x → cur[j]? = some c →
+            envp x.2 = GraphArithmetic.value (slotRow p c) envc) →
+          ∃ cl ∈ N.live.classes, cl.value = outcomeInt _ r ∧ childOutcomeAt P f = some cl.child ∧
+            ∃ st plain combo, classStore p F.store N.live cl fr = some st ∧
+              (⟨dispatchTarget test cl.value yes no, st.set fs (.facts (rows ++ plain ++ combo))⟩ : Fact) ∈ out ∧
+              GraphArithmetic.Holds (rows ++ plain ++ combo) (postEnv envc fr (postVals P N.live f envp)) ∧
+              (∀ i, i ∉ fr → postEnv envc fr (postVals P N.live f envp) i = envc i) ∧
+              GraphArithmetic.Holds (rangeRows p st) (postEnv envc fr (postVals P N.live f envp))) := by
+  obtain ⟨src, P, hP, _, hN, hdir⟩ := decodeCallerAt_nullableTarget dec target
+  refine ⟨src, P, hP, hN, hdir, ?_, ?_⟩
+  · intro isNull q' f r start ret
+    obtain ⟨h1, h2, h3, h4, _⟩ := callNullable_null_sound (o := o) step target hN isNull start ret
+    exact ⟨h1, h2, h3, h4⟩
+  intro isLive q' f r envp rowsF start entryState ret hf hp inst
+  have wfP := decodeCallerAt_wf hP
+  obtain ⟨_, borrowed, hS, _⟩ := nullableSummaryOf_spec hN
+  obtain ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe⟩ :=
+    callNullable_live_sound step target hN isLive wfP.1 start entryState ret hfs hrows hc hf hp inst
+  refine ⟨cl, hcl, hval, hchild, st, plain, combo, hst, hmem, hholds, hframe, ?_⟩
+  obtain ⟨adm, _⟩ := callNullable_live_admitted step target isLive
+  obtain ⟨e, fs1, rows1, root, object, he, hfs1, hrows1, _, _, _, fok, _⟩ := applicationAdmitted_bridge adm
+  have spec := freshOk_spec fok hrows1
+  obtain ⟨e', l, he', hl, alt⟩ := summaryOf_spec hS
+  rcases alt with ⟨hn, _, _⟩ | ⟨_, _, ks, _, hSe⟩
+  · rw [Option.isNone_iff_eq_none] at hn; rw [hn] at borrowed; cases borrowed
+  have hdecl : P.entryRecord = some N.live.entry := by rw [hSe]; exact he'
+  have hint : P.integerRecord = some l := hl
+  have keep : N.live.consumes = false := by rw [hSe]; rfl
+  have noExit : P.exitRecord = none := exportComposes_noExit wfP.2 he'
+  have hlay : ∀ y ∈ N.live.entry.scalars, layoutMember l l y.1 = some y.1 := by
+    intro y hy
+    rw [hSe] at hy
+    obtain ⟨mm, _, hm, _⟩ := entryComposes_sizeMembers wfP.1 he' hl y hy
+    exact layoutMember_self (decodeCallerAt_layout hP l hl) (List.getElem?_eq_some_iff.mp hm).1
+  have cells : CellsOk p F.history := evaluateEffects_cellsOk (reach.cellsOk ((decodeCallerAt_wf dec).1)) hF
+  have bitsEq : N.live.entry.scalars ≠ [] → p.sizeBits = P.sizeBits :=
+    application_sizeBits cells adm hS borrowed wfP.1
+  have rangeOk : RangeOk P f.store := provider_returns_rangeOk wfP.1 he' hl noExit start ret
+  have adm' := (summary_covers hS borrowed start ret).1
+  exact dispatch_ranges_sound hst he keep spec.1 (freshOk_empty fok) spec.2.2.1 rangesC hdecl noExit hint hlay adm'
+    hchild hf hp bitsEq rangeOk
 
 end ModularSoundness
 
@@ -18686,6 +19521,27 @@ def main (args : List String) : IO UInt32 := do
     | none => IO.println "{\"summary\":\"refused\"}"; return 1
     | some S =>
       for cl in S.classes do
+        let v := match cl.value with | some z => toString z | none => "void"
+        let c := match cl.child with | .preserve => "preserve" | .replace => "replace" | .null => "null"
+        let en := if cl.entryNull then "null" else "live"
+        IO.println ("{\"value\":\"" ++ v ++ "\",\"child\":\"" ++ c ++ "\",\"entry\":\"" ++ en ++ "\",\"unchanged\":[" ++
+          ",".intercalate ((cl.unchanged.mergeSort (· ≤ ·)).map toString) ++ "]}")
+      IO.println "{\"summary\":\"accepted\"}"
+      return 0
+  | ["nullable-summary",path] => do
+    -- M1.2: a nullable-entry provider's summary (native crust-ir --nullable-summary), by `nullableSummaryOf` itself:
+    -- its null-receiver result values, then its live summary's outcome classes (as dispatch-summary prints them).
+    let text ← IO.FS.readFile path
+    let decoded := if !inputContract text then none
+      else if (text.splitOn "\n").any (·.startsWith "provider ") then decodeCallerCLI text
+      else decodeFunctionGraph text
+    let some P := decoded | IO.println "{\"summary\":\"unsupported\"}"; return 2
+    match nullableSummaryOf P with
+    | none => IO.println "{\"summary\":\"refused\"}"; return 1
+    | some N =>
+      for v in N.nullValues do
+        IO.println ("{\"null_value\":\"" ++ (match v with | some z => toString z | none => "void") ++ "\"}")
+      for cl in N.live.classes do
         let v := match cl.value with | some z => toString z | none => "void"
         let c := match cl.child with | .preserve => "preserve" | .replace => "replace" | .null => "null"
         let en := if cl.entryNull then "null" else "live"
