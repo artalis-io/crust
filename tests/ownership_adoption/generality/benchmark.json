@@ -1,0 +1,920 @@
+{
+ "schema": "crust.generality.benchmark.v1",
+ "benchmark": "keel-http-response-52",
+ "registration": "2219098",
+ "population": "tests/ownership_adoption/generality/registration.json (frozen)",
+ "levels": [
+  "form_admission",
+  "receiver_admission",
+  "signature_admission",
+  "lowering",
+  "resource_verification",
+  "registered_property"
+ ],
+ "history": [
+  {
+   "verifier": "e573b58",
+   "date": "2026-12-20",
+   "results": "tests/ownership_adoption/generality/results.json",
+   "totals": {
+    "form_admission": 0,
+    "receiver_admission": 0,
+    "signature_admission": 0,
+    "lowering": 0,
+    "resource_verification": 0,
+    "registered_property": 0,
+    "verified_registered_property": 0,
+    "V-R": 0,
+    "V-T": 0,
+    "V-C": 0,
+    "X-cap": 52
+   },
+   "rows": [
+    {
+     "attempt": 3,
+     "function": "status_line_for",
+     "category": "P",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 7,
+     "function": "format_uint",
+     "category": "P",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 11,
+     "function": "res_file_size_ok",
+     "category": "P",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 15,
+     "function": "format_content_length",
+     "category": "P",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 19,
+     "function": "format_chunk_hdr",
+     "category": "P",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 1,
+     "function": "hdr_append",
+     "category": "R",
+     "first_gate": "B1",
+     "revision_gate": "M",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 5,
+     "function": "kl_http_response_init",
+     "category": "R",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 9,
+     "function": "kl_http_response_reset",
+     "category": "R",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 13,
+     "function": "kl_http_response_free",
+     "category": "R",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 2,
+     "function": "kl_http_response_status",
+     "category": "S",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 23,
+     "function": "contains_crlf",
+     "category": "P",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 6,
+     "function": "kl_http_response_header",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B4",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 10,
+     "function": "kl_http_response_stream_begun",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B2",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 14,
+     "function": "kl_http_response_body_borrow",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B4",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 17,
+     "function": "kl_http_response_body_copy",
+     "category": "R",
+     "first_gate": "B1",
+     "revision_gate": "B4",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 18,
+     "function": "kl_http_response_file",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 22,
+     "function": "kl_http_response_json",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 25,
+     "function": "kl_http_response_error",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 28,
+     "function": "res_provider",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 31,
+     "function": "res_has_wire",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B2",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 4,
+     "function": "seam_writev",
+     "category": "I",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 8,
+     "function": "try_writev",
+     "category": "I",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 12,
+     "function": "stream_writev_sent",
+     "category": "I",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 16,
+     "function": "stream_writev_all",
+     "category": "I",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 33,
+     "function": "res_connection_header",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B2",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 35,
+     "function": "res_close_notice",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B2",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 37,
+     "function": "res_head_app_close",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 20,
+     "function": "kl_http_response_build_iovec",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 24,
+     "function": "kl_http_response_send",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 27,
+     "function": "kl_http_response_send_driven",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 30,
+     "function": "response_drain_writer",
+     "category": "I",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 21,
+     "function": "kl_http_response_enable_drain",
+     "category": "R",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 39,
+     "function": "kl_http_response_stream_open",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B2",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 41,
+     "function": "kl_http_response_stream_capacity",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 43,
+     "function": "kl_http_response_stream_pending",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 26,
+     "function": "chunk_framed_len",
+     "category": "P",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 29,
+     "function": "stream_room_for",
+     "category": "P",
+     "first_gate": "B1",
+     "revision_gate": "B2",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 45,
+     "function": "kl_http_response_stream_on_writable",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 47,
+     "function": "kl_http_response_stream_on_close",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 48,
+     "function": "kl_http_response_stream_closed",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 49,
+     "function": "kl_http_response_stream_abort",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 50,
+     "function": "kl_http_response_stream_fail",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 51,
+     "function": "kl_http_response_stream_progress",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 32,
+     "function": "drain_writev_coalesced",
+     "category": "I",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 34,
+     "function": "kl_http_response_stream_writev",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B6",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 36,
+     "function": "kl_http_response_stream_write",
+     "category": "I",
+     "first_gate": "B5",
+     "revision_gate": null,
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 38,
+     "function": "kl_http_response_stream_try_writev",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B6",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 40,
+     "function": "kl_http_response_stream_try_write",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 42,
+     "function": "kl_http_response_stream_admit",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B6",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 52,
+     "function": "kl_http_response_stream_can_begin",
+     "category": "S",
+     "first_gate": "B1",
+     "revision_gate": "B2",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 44,
+     "function": "kl_http_response_begin_stream",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B3",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    },
+    {
+     "attempt": 46,
+     "function": "kl_http_response_end_stream",
+     "category": "I",
+     "first_gate": "B1",
+     "revision_gate": "B1",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "trusted_premises": 0,
+     "outcome": "X-cap"
+    }
+   ]
+  }
+ ]
+}
