@@ -540,6 +540,17 @@ def inventory():
                   "the request's reader; B (a connection, P1) applies S2's existing qualified contract by "
                   "call_nullable (M1.2), S2 pinned to its committed receipt's identity, its nullable summary native = "
                   "Lean; controls; the alternatives' combination (increment D) is not claimed"),
+        dict(id="platform/production-keel-s1-alternatives", tier="platform", group="production",
+             evidence="production-function-alternatives", needs=["lean", "build", "llvm", "keel-alignment"],
+             platforms=["Darwin"],
+             run="python3 tests/ownership_adoption/keel_s1_combined.py --root {keel_alignment} --driver {driver} "
+                 "--crust {crust} --lean {lean} --system {system} --results {results}/keel_s1_alternatives",
+             note="Increment D: S1's combined conditional contract. The two qualified alternatives composed by two "
+                  "independent validators (native `crust combine`, reference src/contracts/combine.py), each "
+                  "re-verifying through its own route, byte-identical canonical receipts; premises and guarantees "
+                  "under their conditions, S2's provenance kept, premises_discharged false; Alternatives.lean compiled "
+                  "and audited with non-vacuity for both alternatives; component and combined-receipt controls; "
+                  "S1 not promoted"),
         dict(id="platform/production-keel-body-complete", tier="platform", group="production",
              evidence="production-dispatch-site", needs=["lean", "build", "llvm", "keel-alignment"], platforms=["Darwin"],
              run="python3 tests/ownership_adoption/keel_body_complete.py --root {keel_alignment} --driver {driver} "
