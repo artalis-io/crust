@@ -1,0 +1,12 @@
+[
+ {
+  "function": "format_content_length",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

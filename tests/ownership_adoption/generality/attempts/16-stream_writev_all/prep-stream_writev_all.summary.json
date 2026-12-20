@@ -1,0 +1,31 @@
+{
+ "function": "stream_writev_all",
+ "attempt": 16,
+ "category": "I",
+ "tag": "prep",
+ "contract_sha256": "a0574d656cb6e89375716ee4626695a4ce23ca8c7e0fbac7c3c22aba323c6b20",
+ "contract_bytes": 134,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for stream_writev_all (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.19,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for stream_writev_all\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.09,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

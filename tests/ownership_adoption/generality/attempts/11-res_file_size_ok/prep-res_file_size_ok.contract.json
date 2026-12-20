@@ -1,0 +1,12 @@
+[
+ {
+  "function": "res_file_size_ok",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

@@ -1,0 +1,12 @@
+[
+ {
+  "function": "stream_writev_all",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

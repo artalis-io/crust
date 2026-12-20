@@ -1,0 +1,21 @@
+[
+ {
+  "function": "kl_http_response_status",
+  "linkage": "external",
+  "evidence": "definition",
+  "permissions": [
+   {
+    "parameter": 0,
+    "permission": "exclusive"
+   }
+  ],
+  "effects": [
+   {
+    "write": 0
+   }
+  ],
+  "result": {
+   "void": true
+  }
+ }
+]

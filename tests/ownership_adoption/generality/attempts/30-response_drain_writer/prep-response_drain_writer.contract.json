@@ -1,0 +1,12 @@
+[
+ {
+  "function": "response_drain_writer",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

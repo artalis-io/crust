@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_free",
+ "attempt": 13,
+ "category": "R",
+ "tag": "revision",
+ "contract_sha256": "cffcf2059531158f27b36412f0cdd02f3666185ddafb67cd61eaae303382a2ff",
+ "contract_bytes": 931,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:244:6: error: CR851: consumed receiver is not the container's first member on kl_http_response_free\n  244 | void kl_http_response_free(KlHttpResponse *res) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_free\n",
+  "rc": 2,
+  "seconds": 0.84,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:244:6: error: CR851: consumed receiver is not the container's first member on kl_http_response_free\n  244 | void kl_http_response_free(KlHttpResponse *res) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_free\n2 errors generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

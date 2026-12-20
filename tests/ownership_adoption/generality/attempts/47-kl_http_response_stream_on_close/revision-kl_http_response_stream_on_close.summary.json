@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_stream_on_close",
+ "attempt": 47,
+ "category": "S",
+ "tag": "revision",
+ "contract_sha256": "cdc366001c97fe24186e01694cd8650971a6cec89d10b9ddbe940bc51c7cca87",
+ "contract_bytes": 944,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:933:5: error: CR851: provider signature differs from its contract on kl_http_response_stream_on_close\n  933 | int kl_http_response_stream_on_close(KlHttpResponse *res, KlHttpStreamCloseFn fn, void *ctx) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_on_close\n",
+  "rc": 2,
+  "seconds": 0.84,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:933:5: error: CR851: provider signature differs from its contract on kl_http_response_stream_on_close\n  933 | int kl_http_response_stream_on_close(KlHttpResponse *res, KlHttpStreamCloseFn fn, void *ctx) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_on_close\n2 errors generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.24,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

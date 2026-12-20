@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_error",
+ "attempt": 25,
+ "category": "S",
+ "tag": "revision",
+ "contract_sha256": "2e240fc93251862c3c5439ccaacb06516b8106729f338589b54ca4eb9cd25abe",
+ "contract_bytes": 934,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:367:5: error: CR851: provider signature differs from its contract on kl_http_response_error\n  367 | int kl_http_response_error(KlHttpResponse *res, int code, const char *message) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_error\n",
+  "rc": 2,
+  "seconds": 0.84,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:367:5: error: CR851: provider signature differs from its contract on kl_http_response_error\n  367 | int kl_http_response_error(KlHttpResponse *res, int code, const char *message) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_error\n2 errors generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.1,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

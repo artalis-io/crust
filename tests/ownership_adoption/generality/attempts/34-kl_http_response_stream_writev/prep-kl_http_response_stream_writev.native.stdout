@@ -1,0 +1,19 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "function": "kl_http_response_stream_writev",
+  "phases": {},
+  "reason": "unsupported borrowed-receiver entry contract",
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "end_to_end": 1.1645000000000001
+  }
+}

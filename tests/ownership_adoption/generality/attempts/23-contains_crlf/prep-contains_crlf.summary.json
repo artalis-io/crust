@@ -1,0 +1,31 @@
+{
+ "function": "contains_crlf",
+ "attempt": 23,
+ "category": "P",
+ "tag": "prep",
+ "contract_sha256": "090b1bd6dd72e3659eb3ef099e31adf16f0fabb4985520233f0a72582e821bec",
+ "contract_bytes": 130,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for contains_crlf (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for contains_crlf\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.06,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

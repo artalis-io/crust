@@ -1,0 +1,31 @@
+{
+ "function": "res_close_notice",
+ "attempt": 35,
+ "category": "S",
+ "tag": "revision",
+ "contract_sha256": "ad8c90f8f8e5f12285081f5452b397e8e0233c3fa411405a95f142b6736c34cf",
+ "contract_bytes": 877,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:546:51: error: CR851: consumed receiver is not an unqualified record pointer on res\n  546 | static int res_close_notice(const KlHttpResponse *res) {\n      |                                                   ^\nerror: CR851: contract declaration binding failed for res_close_notice\n",
+  "rc": 2,
+  "seconds": 0.85,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:546:51: error: CR851: consumed receiver is not an unqualified record pointer on res\n  546 | static int res_close_notice(const KlHttpResponse *res) {\n      |                                                   ^\nerror: CR851: contract declaration binding failed for res_close_notice\n2 errors generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.24,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

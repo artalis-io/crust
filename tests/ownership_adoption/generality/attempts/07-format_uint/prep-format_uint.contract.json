@@ -1,0 +1,12 @@
+[
+ {
+  "function": "format_uint",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

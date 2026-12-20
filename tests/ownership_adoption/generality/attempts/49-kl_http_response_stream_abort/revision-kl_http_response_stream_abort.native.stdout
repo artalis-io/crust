@@ -1,0 +1,148 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "compiler": {
+    "build_provenance": "Clang 22.1.8, LLVM_DIR=/opt/homebrew/Cellar/llvm/22.1.8/lib/cmake/llvm",
+    "builtin_headers_sha256": "7b3c53a97c3e5e8d77e7e0f438a827f7a2f72d966c135b6ac4d25fd321ef1729",
+    "clang_version": "Homebrew clang version 22.1.8",
+    "compiler": "in-process Clang (libclang-cpp), no external compiler process",
+    "effective_target": "arm64-apple-darwin25.6.0",
+    "libclang_cpp": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libclang-cpp.dylib",
+      "sha256": "4d96f4796e4e901d0d99929705982499889c1426316972243a244469b50e0f24"
+    },
+    "libllvm": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libLLVM.dylib",
+      "sha256": "b502b2e9e95c1f32c54c4fa3a977b339bb14855747eae27859f588739d205a0b"
+    },
+    "linkage": "identity bound to the libraries and headers recorded when this executable was built",
+    "llvm_version": "22.1.8",
+    "resource_dir": "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22"
+  },
+  "contracts_sha256": "40225058597031b2481893fe1750d78556deffe6059f10f8d997353ef2b4a8ad",
+  "effective_contracts_sha256": "bf592d099208d100bbc26fb74b8174c6913926e561b305a43f6782d344fb1bfd",
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "function": "kl_http_response_stream_abort",
+  "normalized_contracts": [
+    {
+      "effect": "allocator_acquire",
+      "evidence": "assumed",
+      "function": "kl_malloc",
+      "linkage": "external",
+      "parameter": {
+        "copy": "same_instance",
+        "descriptor": 0,
+        "size": 1
+      }
+    },
+    {
+      "effect": "allocator_release",
+      "evidence": "assumed",
+      "function": "kl_free",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "size": 2
+      }
+    },
+    {
+      "effect": "allocator_resize",
+      "evidence": "assumed",
+      "function": "kl_realloc",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "new_size": 3,
+        "old_size": 2,
+        "preserves": "prefix"
+      }
+    },
+    {
+      "effect": "borrowed_record",
+      "evidence": "definition",
+      "function": "kl_http_response_stream_abort",
+      "linkage": "external",
+      "parameter": {
+        "alignment": 8,
+        "container": "KlHttpResponse",
+        "descriptor": "alloc",
+        "exit_relations": [
+          {
+            "le": [
+              "hdr_len",
+              "hdr_cap"
+            ]
+          }
+        ],
+        "extent": "hdr_cap",
+        "first_member": "conn_fd",
+        "mode": "exclusive",
+        "nullable": false,
+        "owned": "hdr_buf",
+        "receiver": 0,
+        "relations": [
+          {
+            "le": [
+              "hdr_len",
+              "hdr_cap"
+            ]
+          }
+        ],
+        "result": "scalar",
+        "scalars": [
+          "hdr_len",
+          "hdr_cap"
+        ]
+      }
+    }
+  ],
+  "phases": {
+    "compiler_identity": "completed",
+    "configuration": "completed",
+    "source_snapshot": "completed"
+  },
+  "production_analysis_tokens_sha256": "87a9e2104139d110a678c3a3e0b47f95b581b89b3576ba20529351c0b0e8242c",
+  "profile": {
+    "absent_include_dirs": [],
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/build/alloc_config/8",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/include",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http2",
+      "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/vendor/llhttp"
+    ],
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:952:5: error: CR851: consumed receiver is not the container's first member on kl_http_response_stream_abort\n  952 | int kl_http_response_stream_abort(KlHttpResponse *res) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_abort\n",
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "compiler_identity": 481.33024999999998,
+    "configuration_and_contracts": 1.004291,
+    "end_to_end": 661.20279200000004,
+    "token_digest": 144.48204200000001
+  }
+}

@@ -1,0 +1,429 @@
+1797749881 2026-12-20 07:58:01 -- setup schema-study-done (setup overhead, not per-function)
+1797749886 2026-12-20 07:58:06 01 hdr_append prep-start
+1797749923 2026-12-20 07:58:43 01 hdr_append prep-end
+1797749923 2026-12-20 07:58:43 01 hdr_append run-prep-start
+1797749928 2026-12-20 07:58:48 01 hdr_append run-prep-end
+1797749936 2026-12-20 07:58:56 01 hdr_append diag-start
+1797749955 2026-12-20 07:59:15 01 hdr_append diag-end
+1797749955 2026-12-20 07:59:15 01 hdr_append rev-start
+1797749955 2026-12-20 07:59:15 01 hdr_append rev-end
+1797749955 2026-12-20 07:59:15 01 hdr_append run-revision-start
+1797749959 2026-12-20 07:59:19 01 hdr_append run-revision-end
+1797749973 2026-12-20 07:59:33 01 hdr_append classified X-cap
+1797749979 2026-12-20 07:59:39 02 kl_http_response_status prep-start
+1797749979 2026-12-20 07:59:39 02 kl_http_response_status prep-end
+1797749979 2026-12-20 07:59:39 02 kl_http_response_status run-prep-start
+1797749981 2026-12-20 07:59:41 02 kl_http_response_status run-prep-end
+1797749986 2026-12-20 07:59:46 02 kl_http_response_status diag-start
+1797750016 2026-12-20 08:00:16 02 kl_http_response_status diag-end
+1797750016 2026-12-20 08:00:16 02 kl_http_response_status classified X-cap
+1797750022 2026-12-20 08:00:22 03 status_line_for prep-start
+1797750022 2026-12-20 08:00:22 03 status_line_for prep-end
+1797750022 2026-12-20 08:00:22 03 status_line_for run-prep-start
+1797750025 2026-12-20 08:00:25 03 status_line_for run-prep-end
+1797750034 2026-12-20 08:00:34 03 status_line_for diag-start
+1797750034 2026-12-20 08:00:34 03 status_line_for diag-end
+1797750053 2026-12-20 08:00:53 03 status_line_for classified X-cap
+1797750063 2026-12-20 08:01:03 04 seam_writev prep-start
+1797750063 2026-12-20 08:01:03 04 seam_writev prep-end
+1797750063 2026-12-20 08:01:03 04 seam_writev run-prep-start
+1797750066 2026-12-20 08:01:06 04 seam_writev run-prep-end
+1797750066 2026-12-20 08:01:06 05 kl_http_response_init prep-start
+1797750066 2026-12-20 08:01:06 05 kl_http_response_init prep-end
+1797750066 2026-12-20 08:01:06 05 kl_http_response_init run-prep-start
+1797750070 2026-12-20 08:01:10 05 kl_http_response_init run-prep-end
+1797750081 2026-12-20 08:01:21 04 seam_writev diag-start
+1797750081 2026-12-20 08:01:21 04 seam_writev diag-end
+1797750081 2026-12-20 08:01:21 04 seam_writev classified X-cap
+1797750081 2026-12-20 08:01:21 05 kl_http_response_init diag-start
+1797750081 2026-12-20 08:01:21 05 kl_http_response_init diag-end
+1797750081 2026-12-20 08:01:21 05 kl_http_response_init classified X-cap
+1797750101 2026-12-20 08:01:41 06 kl_http_response_header prep-start
+1797750101 2026-12-20 08:01:41 06 kl_http_response_header prep-end
+1797750101 2026-12-20 08:01:41 06 kl_http_response_header run-prep-start
+1797750104 2026-12-20 08:01:44 06 kl_http_response_header run-prep-end
+1797750104 2026-12-20 08:01:44 07 format_uint prep-start
+1797750104 2026-12-20 08:01:44 07 format_uint prep-end
+1797750104 2026-12-20 08:01:44 07 format_uint run-prep-start
+1797750107 2026-12-20 08:01:47 07 format_uint run-prep-end
+1797750107 2026-12-20 08:01:47 08 try_writev prep-start
+1797750107 2026-12-20 08:01:47 08 try_writev prep-end
+1797750107 2026-12-20 08:01:47 08 try_writev run-prep-start
+1797750110 2026-12-20 08:01:50 08 try_writev run-prep-end
+1797750110 2026-12-20 08:01:50 09 kl_http_response_reset prep-start
+1797750110 2026-12-20 08:01:50 09 kl_http_response_reset prep-end
+1797750110 2026-12-20 08:01:50 09 kl_http_response_reset run-prep-start
+1797750112 2026-12-20 08:01:52 09 kl_http_response_reset run-prep-end
+1797750112 2026-12-20 08:01:52 10 kl_http_response_stream_begun prep-start
+1797750113 2026-12-20 08:01:53 10 kl_http_response_stream_begun prep-end
+1797750113 2026-12-20 08:01:53 10 kl_http_response_stream_begun run-prep-start
+1797750115 2026-12-20 08:01:55 10 kl_http_response_stream_begun run-prep-end
+1797750115 2026-12-20 08:01:55 11 res_file_size_ok prep-start
+1797750115 2026-12-20 08:01:55 11 res_file_size_ok prep-end
+1797750115 2026-12-20 08:01:55 11 res_file_size_ok run-prep-start
+1797750118 2026-12-20 08:01:58 11 res_file_size_ok run-prep-end
+1797750118 2026-12-20 08:01:58 12 stream_writev_sent prep-start
+1797750118 2026-12-20 08:01:58 12 stream_writev_sent prep-end
+1797750118 2026-12-20 08:01:58 12 stream_writev_sent run-prep-start
+1797750121 2026-12-20 08:02:01 12 stream_writev_sent run-prep-end
+1797750131 2026-12-20 08:02:11 06 kl_http_response_header diag-start
+1797750131 2026-12-20 08:02:11 06 kl_http_response_header diag-end
+1797750131 2026-12-20 08:02:11 06 kl_http_response_header rev-start
+1797750131 2026-12-20 08:02:11 06 kl_http_response_header rev-end
+1797750131 2026-12-20 08:02:11 06 kl_http_response_header run-revision-start
+1797750135 2026-12-20 08:02:15 06 kl_http_response_header run-revision-end
+1797750149 2026-12-20 08:02:29 06 kl_http_response_header classified X-cap
+1797750149 2026-12-20 08:02:29 07 format_uint classified X-cap
+1797750149 2026-12-20 08:02:29 08 try_writev classified X-cap
+1797750149 2026-12-20 08:02:29 09 kl_http_response_reset classified X-cap
+1797750149 2026-12-20 08:02:29 10 kl_http_response_stream_begun classified X-cap
+1797750150 2026-12-20 08:02:30 11 res_file_size_ok classified X-cap
+1797750150 2026-12-20 08:02:30 12 stream_writev_sent classified X-cap
+1797750150 2026-12-20 08:02:30 07 format_uint  diag-start
+1797750150 2026-12-20 08:02:30 07 format_uint  diag-end
+1797750150 2026-12-20 08:02:30 08 try_writev  diag-start
+1797750150 2026-12-20 08:02:30 08 try_writev  diag-end
+1797750150 2026-12-20 08:02:30 09 kl_http_response_reset  diag-start
+1797750150 2026-12-20 08:02:30 09 kl_http_response_reset  diag-end
+1797750150 2026-12-20 08:02:30 10 kl_http_response_stream_begun  diag-start
+1797750150 2026-12-20 08:02:30 10 kl_http_response_stream_begun  diag-end
+1797750150 2026-12-20 08:02:30 11 res_file_size_ok  diag-start
+1797750150 2026-12-20 08:02:30 11 res_file_size_ok  diag-end
+1797750150 2026-12-20 08:02:30 12 stream_writev_sent  diag-start
+1797750150 2026-12-20 08:02:30 12 stream_writev_sent  diag-end
+1797750174 2026-12-20 08:02:54 13 kl_http_response_free prep-start
+1797750174 2026-12-20 08:02:54 13 kl_http_response_free prep-end
+1797750174 2026-12-20 08:02:54 13 kl_http_response_free run-prep-start
+1797750177 2026-12-20 08:02:57 13 kl_http_response_free run-prep-end
+1797750177 2026-12-20 08:02:57 14 kl_http_response_body_borrow prep-start
+1797750177 2026-12-20 08:02:57 14 kl_http_response_body_borrow prep-end
+1797750177 2026-12-20 08:02:57 14 kl_http_response_body_borrow run-prep-start
+1797750180 2026-12-20 08:03:00 14 kl_http_response_body_borrow run-prep-end
+1797750180 2026-12-20 08:03:00 15 format_content_length prep-start
+1797750180 2026-12-20 08:03:00 15 format_content_length prep-end
+1797750180 2026-12-20 08:03:00 15 format_content_length run-prep-start
+1797750183 2026-12-20 08:03:03 15 format_content_length run-prep-end
+1797750183 2026-12-20 08:03:03 16 stream_writev_all prep-start
+1797750183 2026-12-20 08:03:03 16 stream_writev_all prep-end
+1797750183 2026-12-20 08:03:03 16 stream_writev_all run-prep-start
+1797750186 2026-12-20 08:03:06 16 stream_writev_all run-prep-end
+1797750186 2026-12-20 08:03:06 17 kl_http_response_body_copy prep-start
+1797750186 2026-12-20 08:03:06 17 kl_http_response_body_copy prep-end
+1797750186 2026-12-20 08:03:06 17 kl_http_response_body_copy run-prep-start
+1797750189 2026-12-20 08:03:09 17 kl_http_response_body_copy run-prep-end
+1797750189 2026-12-20 08:03:09 18 kl_http_response_file prep-start
+1797750189 2026-12-20 08:03:09 18 kl_http_response_file prep-end
+1797750189 2026-12-20 08:03:09 18 kl_http_response_file run-prep-start
+1797750192 2026-12-20 08:03:12 18 kl_http_response_file run-prep-end
+1797750192 2026-12-20 08:03:12 19 format_chunk_hdr prep-start
+1797750192 2026-12-20 08:03:12 19 format_chunk_hdr prep-end
+1797750192 2026-12-20 08:03:12 19 format_chunk_hdr run-prep-start
+1797750195 2026-12-20 08:03:15 19 format_chunk_hdr run-prep-end
+1797750195 2026-12-20 08:03:15 20 kl_http_response_build_iovec prep-start
+1797750195 2026-12-20 08:03:15 20 kl_http_response_build_iovec prep-end
+1797750195 2026-12-20 08:03:15 20 kl_http_response_build_iovec run-prep-start
+1797750198 2026-12-20 08:03:18 20 kl_http_response_build_iovec run-prep-end
+1797750198 2026-12-20 08:03:18 21 kl_http_response_enable_drain prep-start
+1797750198 2026-12-20 08:03:18 21 kl_http_response_enable_drain prep-end
+1797750198 2026-12-20 08:03:18 21 kl_http_response_enable_drain run-prep-start
+1797750200 2026-12-20 08:03:20 21 kl_http_response_enable_drain run-prep-end
+1797750200 2026-12-20 08:03:20 22 kl_http_response_json prep-start
+1797750201 2026-12-20 08:03:21 22 kl_http_response_json prep-end
+1797750201 2026-12-20 08:03:21 22 kl_http_response_json run-prep-start
+1797750203 2026-12-20 08:03:23 22 kl_http_response_json run-prep-end
+1797750204 2026-12-20 08:03:24 23 contains_crlf prep-start
+1797750204 2026-12-20 08:03:24 23 contains_crlf prep-end
+1797750204 2026-12-20 08:03:24 23 contains_crlf run-prep-start
+1797750206 2026-12-20 08:03:26 23 contains_crlf run-prep-end
+1797750207 2026-12-20 08:03:27 24 kl_http_response_send prep-start
+1797750207 2026-12-20 08:03:27 24 kl_http_response_send prep-end
+1797750207 2026-12-20 08:03:27 24 kl_http_response_send run-prep-start
+1797750209 2026-12-20 08:03:29 24 kl_http_response_send run-prep-end
+1797750210 2026-12-20 08:03:30 25 kl_http_response_error prep-start
+1797750210 2026-12-20 08:03:30 25 kl_http_response_error prep-end
+1797750210 2026-12-20 08:03:30 25 kl_http_response_error run-prep-start
+1797750212 2026-12-20 08:03:32 25 kl_http_response_error run-prep-end
+1797750212 2026-12-20 08:03:32 26 chunk_framed_len prep-start
+1797750212 2026-12-20 08:03:32 26 chunk_framed_len prep-end
+1797750212 2026-12-20 08:03:32 26 chunk_framed_len run-prep-start
+1797750215 2026-12-20 08:03:35 26 chunk_framed_len run-prep-end
+1797750215 2026-12-20 08:03:35 27 kl_http_response_send_driven prep-start
+1797750215 2026-12-20 08:03:35 27 kl_http_response_send_driven prep-end
+1797750215 2026-12-20 08:03:35 27 kl_http_response_send_driven run-prep-start
+1797750218 2026-12-20 08:03:38 27 kl_http_response_send_driven run-prep-end
+1797750218 2026-12-20 08:03:38 28 res_provider prep-start
+1797750218 2026-12-20 08:03:38 28 res_provider prep-end
+1797750218 2026-12-20 08:03:38 28 res_provider run-prep-start
+1797750220 2026-12-20 08:03:40 28 res_provider run-prep-end
+1797750221 2026-12-20 08:03:41 29 stream_room_for prep-start
+1797750221 2026-12-20 08:03:41 29 stream_room_for prep-end
+1797750221 2026-12-20 08:03:41 29 stream_room_for run-prep-start
+1797750223 2026-12-20 08:03:43 29 stream_room_for run-prep-end
+1797750223 2026-12-20 08:03:43 30 response_drain_writer prep-start
+1797750223 2026-12-20 08:03:43 30 response_drain_writer prep-end
+1797750223 2026-12-20 08:03:43 30 response_drain_writer run-prep-start
+1797750226 2026-12-20 08:03:46 30 response_drain_writer run-prep-end
+1797750226 2026-12-20 08:03:46 31 res_has_wire prep-start
+1797750226 2026-12-20 08:03:46 31 res_has_wire prep-end
+1797750226 2026-12-20 08:03:46 31 res_has_wire run-prep-start
+1797750229 2026-12-20 08:03:49 31 res_has_wire run-prep-end
+1797750229 2026-12-20 08:03:49 32 drain_writev_coalesced prep-start
+1797750229 2026-12-20 08:03:49 32 drain_writev_coalesced prep-end
+1797750229 2026-12-20 08:03:49 32 drain_writev_coalesced run-prep-start
+1797750232 2026-12-20 08:03:52 32 drain_writev_coalesced run-prep-end
+1797750232 2026-12-20 08:03:52 33 res_connection_header prep-start
+1797750232 2026-12-20 08:03:52 33 res_connection_header prep-end
+1797750232 2026-12-20 08:03:52 33 res_connection_header run-prep-start
+1797750234 2026-12-20 08:03:54 33 res_connection_header run-prep-end
+1797750234 2026-12-20 08:03:54 34 kl_http_response_stream_writev prep-start
+1797750234 2026-12-20 08:03:54 34 kl_http_response_stream_writev prep-end
+1797750235 2026-12-20 08:03:55 34 kl_http_response_stream_writev run-prep-start
+1797750237 2026-12-20 08:03:57 34 kl_http_response_stream_writev run-prep-end
+1797750237 2026-12-20 08:03:57 35 res_close_notice prep-start
+1797750237 2026-12-20 08:03:57 35 res_close_notice prep-end
+1797750237 2026-12-20 08:03:57 35 res_close_notice run-prep-start
+1797750240 2026-12-20 08:04:00 35 res_close_notice run-prep-end
+1797750240 2026-12-20 08:04:00 36 kl_http_response_stream_write prep-start
+1797750240 2026-12-20 08:04:00 36 kl_http_response_stream_write prep-end
+1797750240 2026-12-20 08:04:00 36 kl_http_response_stream_write run-prep-start
+1797750243 2026-12-20 08:04:03 36 kl_http_response_stream_write run-prep-end
+1797750243 2026-12-20 08:04:03 37 res_head_app_close prep-start
+1797750243 2026-12-20 08:04:03 37 res_head_app_close prep-end
+1797750243 2026-12-20 08:04:03 37 res_head_app_close run-prep-start
+1797750246 2026-12-20 08:04:06 37 res_head_app_close run-prep-end
+1797750246 2026-12-20 08:04:06 38 kl_http_response_stream_try_writev prep-start
+1797750246 2026-12-20 08:04:06 38 kl_http_response_stream_try_writev prep-end
+1797750246 2026-12-20 08:04:06 38 kl_http_response_stream_try_writev run-prep-start
+1797750248 2026-12-20 08:04:08 38 kl_http_response_stream_try_writev run-prep-end
+1797750248 2026-12-20 08:04:08 39 kl_http_response_stream_open prep-start
+1797750248 2026-12-20 08:04:08 39 kl_http_response_stream_open prep-end
+1797750248 2026-12-20 08:04:08 39 kl_http_response_stream_open run-prep-start
+1797750252 2026-12-20 08:04:12 39 kl_http_response_stream_open run-prep-end
+1797750252 2026-12-20 08:04:12 40 kl_http_response_stream_try_write prep-start
+1797750252 2026-12-20 08:04:12 40 kl_http_response_stream_try_write prep-end
+1797750252 2026-12-20 08:04:12 40 kl_http_response_stream_try_write run-prep-start
+1797750255 2026-12-20 08:04:15 40 kl_http_response_stream_try_write run-prep-end
+1797750255 2026-12-20 08:04:15 41 kl_http_response_stream_capacity prep-start
+1797750255 2026-12-20 08:04:15 41 kl_http_response_stream_capacity prep-end
+1797750255 2026-12-20 08:04:15 41 kl_http_response_stream_capacity run-prep-start
+1797750258 2026-12-20 08:04:18 41 kl_http_response_stream_capacity run-prep-end
+1797750258 2026-12-20 08:04:18 42 kl_http_response_stream_admit prep-start
+1797750258 2026-12-20 08:04:18 42 kl_http_response_stream_admit prep-end
+1797750258 2026-12-20 08:04:18 42 kl_http_response_stream_admit run-prep-start
+1797750261 2026-12-20 08:04:21 42 kl_http_response_stream_admit run-prep-end
+1797750261 2026-12-20 08:04:21 43 kl_http_response_stream_pending prep-start
+1797750261 2026-12-20 08:04:21 43 kl_http_response_stream_pending prep-end
+1797750261 2026-12-20 08:04:21 43 kl_http_response_stream_pending run-prep-start
+1797750264 2026-12-20 08:04:24 43 kl_http_response_stream_pending run-prep-end
+1797750264 2026-12-20 08:04:24 44 kl_http_response_begin_stream prep-start
+1797750264 2026-12-20 08:04:24 44 kl_http_response_begin_stream prep-end
+1797750264 2026-12-20 08:04:24 44 kl_http_response_begin_stream run-prep-start
+1797750267 2026-12-20 08:04:27 44 kl_http_response_begin_stream run-prep-end
+1797750267 2026-12-20 08:04:27 45 kl_http_response_stream_on_writable prep-start
+1797750267 2026-12-20 08:04:27 45 kl_http_response_stream_on_writable prep-end
+1797750267 2026-12-20 08:04:27 45 kl_http_response_stream_on_writable run-prep-start
+1797750270 2026-12-20 08:04:30 45 kl_http_response_stream_on_writable run-prep-end
+1797750270 2026-12-20 08:04:30 46 kl_http_response_end_stream prep-start
+1797750270 2026-12-20 08:04:30 46 kl_http_response_end_stream prep-end
+1797750270 2026-12-20 08:04:30 46 kl_http_response_end_stream run-prep-start
+1797750273 2026-12-20 08:04:33 46 kl_http_response_end_stream run-prep-end
+1797750273 2026-12-20 08:04:33 47 kl_http_response_stream_on_close prep-start
+1797750273 2026-12-20 08:04:33 47 kl_http_response_stream_on_close prep-end
+1797750273 2026-12-20 08:04:33 47 kl_http_response_stream_on_close run-prep-start
+1797750275 2026-12-20 08:04:35 47 kl_http_response_stream_on_close run-prep-end
+1797750276 2026-12-20 08:04:36 48 kl_http_response_stream_closed prep-start
+1797750276 2026-12-20 08:04:36 48 kl_http_response_stream_closed prep-end
+1797750276 2026-12-20 08:04:36 48 kl_http_response_stream_closed run-prep-start
+1797750279 2026-12-20 08:04:39 48 kl_http_response_stream_closed run-prep-end
+1797750279 2026-12-20 08:04:39 49 kl_http_response_stream_abort prep-start
+1797750279 2026-12-20 08:04:39 49 kl_http_response_stream_abort prep-end
+1797750279 2026-12-20 08:04:39 49 kl_http_response_stream_abort run-prep-start
+1797750281 2026-12-20 08:04:41 49 kl_http_response_stream_abort run-prep-end
+1797750282 2026-12-20 08:04:42 50 kl_http_response_stream_fail prep-start
+1797750282 2026-12-20 08:04:42 50 kl_http_response_stream_fail prep-end
+1797750282 2026-12-20 08:04:42 50 kl_http_response_stream_fail run-prep-start
+1797750285 2026-12-20 08:04:45 50 kl_http_response_stream_fail run-prep-end
+1797750285 2026-12-20 08:04:45 51 kl_http_response_stream_progress prep-start
+1797750285 2026-12-20 08:04:45 51 kl_http_response_stream_progress prep-end
+1797750285 2026-12-20 08:04:45 51 kl_http_response_stream_progress run-prep-start
+1797750288 2026-12-20 08:04:48 51 kl_http_response_stream_progress run-prep-end
+1797750288 2026-12-20 08:04:48 52 kl_http_response_stream_can_begin prep-start
+1797750288 2026-12-20 08:04:48 52 kl_http_response_stream_can_begin prep-end
+1797750288 2026-12-20 08:04:48 52 kl_http_response_stream_can_begin run-prep-start
+1797750291 2026-12-20 08:04:51 52 kl_http_response_stream_can_begin run-prep-end
+1797750307 2026-12-20 08:05:07 13 kl_http_response_free rev-start
+1797750307 2026-12-20 08:05:07 13 kl_http_response_free rev-end
+1797750308 2026-12-20 08:05:08 13 kl_http_response_free run-revision-start
+1797750311 2026-12-20 08:05:11 13 kl_http_response_free run-revision-end
+1797750311 2026-12-20 08:05:11 14 kl_http_response_body_borrow rev-start
+1797750311 2026-12-20 08:05:11 14 kl_http_response_body_borrow rev-end
+1797750311 2026-12-20 08:05:11 14 kl_http_response_body_borrow run-revision-start
+1797750315 2026-12-20 08:05:15 14 kl_http_response_body_borrow run-revision-end
+1797750315 2026-12-20 08:05:15 17 kl_http_response_body_copy rev-start
+1797750315 2026-12-20 08:05:15 17 kl_http_response_body_copy rev-end
+1797750315 2026-12-20 08:05:15 17 kl_http_response_body_copy run-revision-start
+1797750319 2026-12-20 08:05:19 17 kl_http_response_body_copy run-revision-end
+1797750319 2026-12-20 08:05:19 18 kl_http_response_file rev-start
+1797750319 2026-12-20 08:05:19 18 kl_http_response_file rev-end
+1797750319 2026-12-20 08:05:19 18 kl_http_response_file run-revision-start
+1797750323 2026-12-20 08:05:23 18 kl_http_response_file run-revision-end
+1797750323 2026-12-20 08:05:23 20 kl_http_response_build_iovec rev-start
+1797750323 2026-12-20 08:05:23 20 kl_http_response_build_iovec rev-end
+1797750323 2026-12-20 08:05:23 20 kl_http_response_build_iovec run-revision-start
+1797750327 2026-12-20 08:05:27 20 kl_http_response_build_iovec run-revision-end
+1797750327 2026-12-20 08:05:27 21 kl_http_response_enable_drain rev-start
+1797750327 2026-12-20 08:05:27 21 kl_http_response_enable_drain rev-end
+1797750327 2026-12-20 08:05:27 21 kl_http_response_enable_drain run-revision-start
+1797750331 2026-12-20 08:05:31 21 kl_http_response_enable_drain run-revision-end
+1797750331 2026-12-20 08:05:31 22 kl_http_response_json rev-start
+1797750331 2026-12-20 08:05:31 22 kl_http_response_json rev-end
+1797750331 2026-12-20 08:05:31 22 kl_http_response_json run-revision-start
+1797750334 2026-12-20 08:05:34 22 kl_http_response_json run-revision-end
+1797750335 2026-12-20 08:05:35 24 kl_http_response_send rev-start
+1797750335 2026-12-20 08:05:35 24 kl_http_response_send rev-end
+1797750335 2026-12-20 08:05:35 24 kl_http_response_send run-revision-start
+1797750338 2026-12-20 08:05:38 24 kl_http_response_send run-revision-end
+1797750338 2026-12-20 08:05:38 25 kl_http_response_error rev-start
+1797750338 2026-12-20 08:05:38 25 kl_http_response_error rev-end
+1797750338 2026-12-20 08:05:38 25 kl_http_response_error run-revision-start
+1797750342 2026-12-20 08:05:42 25 kl_http_response_error run-revision-end
+1797750342 2026-12-20 08:05:42 27 kl_http_response_send_driven rev-start
+1797750342 2026-12-20 08:05:42 27 kl_http_response_send_driven rev-end
+1797750342 2026-12-20 08:05:42 27 kl_http_response_send_driven run-revision-start
+1797750346 2026-12-20 08:05:46 27 kl_http_response_send_driven run-revision-end
+1797750346 2026-12-20 08:05:46 28 res_provider rev-start
+1797750346 2026-12-20 08:05:46 28 res_provider rev-end
+1797750346 2026-12-20 08:05:46 28 res_provider run-revision-start
+1797750350 2026-12-20 08:05:50 28 res_provider run-revision-end
+1797750350 2026-12-20 08:05:50 29 stream_room_for rev-start
+1797750350 2026-12-20 08:05:50 29 stream_room_for rev-end
+1797750350 2026-12-20 08:05:50 29 stream_room_for run-revision-start
+1797750354 2026-12-20 08:05:54 29 stream_room_for run-revision-end
+1797750354 2026-12-20 08:05:54 31 res_has_wire rev-start
+1797750354 2026-12-20 08:05:54 31 res_has_wire rev-end
+1797750354 2026-12-20 08:05:54 31 res_has_wire run-revision-start
+1797750358 2026-12-20 08:05:58 31 res_has_wire run-revision-end
+1797750358 2026-12-20 08:05:58 33 res_connection_header rev-start
+1797750358 2026-12-20 08:05:58 33 res_connection_header rev-end
+1797750358 2026-12-20 08:05:58 33 res_connection_header run-revision-start
+1797750362 2026-12-20 08:06:02 33 res_connection_header run-revision-end
+1797750362 2026-12-20 08:06:02 34 kl_http_response_stream_writev rev-start
+1797750362 2026-12-20 08:06:02 34 kl_http_response_stream_writev rev-end
+1797750362 2026-12-20 08:06:02 34 kl_http_response_stream_writev run-revision-start
+1797750365 2026-12-20 08:06:05 34 kl_http_response_stream_writev run-revision-end
+1797750365 2026-12-20 08:06:05 35 res_close_notice rev-start
+1797750365 2026-12-20 08:06:05 35 res_close_notice rev-end
+1797750366 2026-12-20 08:06:06 35 res_close_notice run-revision-start
+1797750369 2026-12-20 08:06:09 35 res_close_notice run-revision-end
+1797750369 2026-12-20 08:06:09 37 res_head_app_close rev-start
+1797750369 2026-12-20 08:06:09 37 res_head_app_close rev-end
+1797750369 2026-12-20 08:06:09 37 res_head_app_close run-revision-start
+1797750373 2026-12-20 08:06:13 37 res_head_app_close run-revision-end
+1797750373 2026-12-20 08:06:13 38 kl_http_response_stream_try_writev rev-start
+1797750373 2026-12-20 08:06:13 38 kl_http_response_stream_try_writev rev-end
+1797750373 2026-12-20 08:06:13 38 kl_http_response_stream_try_writev run-revision-start
+1797750377 2026-12-20 08:06:17 38 kl_http_response_stream_try_writev run-revision-end
+1797750377 2026-12-20 08:06:17 39 kl_http_response_stream_open rev-start
+1797750377 2026-12-20 08:06:17 39 kl_http_response_stream_open rev-end
+1797750377 2026-12-20 08:06:17 39 kl_http_response_stream_open run-revision-start
+1797750381 2026-12-20 08:06:21 39 kl_http_response_stream_open run-revision-end
+1797750381 2026-12-20 08:06:21 40 kl_http_response_stream_try_write rev-start
+1797750381 2026-12-20 08:06:21 40 kl_http_response_stream_try_write rev-end
+1797750381 2026-12-20 08:06:21 40 kl_http_response_stream_try_write run-revision-start
+1797750385 2026-12-20 08:06:25 40 kl_http_response_stream_try_write run-revision-end
+1797750385 2026-12-20 08:06:25 41 kl_http_response_stream_capacity rev-start
+1797750385 2026-12-20 08:06:25 41 kl_http_response_stream_capacity rev-end
+1797750385 2026-12-20 08:06:25 41 kl_http_response_stream_capacity run-revision-start
+1797750389 2026-12-20 08:06:29 41 kl_http_response_stream_capacity run-revision-end
+1797750389 2026-12-20 08:06:29 42 kl_http_response_stream_admit rev-start
+1797750389 2026-12-20 08:06:29 42 kl_http_response_stream_admit rev-end
+1797750389 2026-12-20 08:06:29 42 kl_http_response_stream_admit run-revision-start
+1797750393 2026-12-20 08:06:33 42 kl_http_response_stream_admit run-revision-end
+1797750393 2026-12-20 08:06:33 43 kl_http_response_stream_pending rev-start
+1797750393 2026-12-20 08:06:33 43 kl_http_response_stream_pending rev-end
+1797750393 2026-12-20 08:06:33 43 kl_http_response_stream_pending run-revision-start
+1797750397 2026-12-20 08:06:37 43 kl_http_response_stream_pending run-revision-end
+1797750397 2026-12-20 08:06:37 44 kl_http_response_begin_stream rev-start
+1797750397 2026-12-20 08:06:37 44 kl_http_response_begin_stream rev-end
+1797750397 2026-12-20 08:06:37 44 kl_http_response_begin_stream run-revision-start
+1797750401 2026-12-20 08:06:41 44 kl_http_response_begin_stream run-revision-end
+1797750401 2026-12-20 08:06:41 45 kl_http_response_stream_on_writable rev-start
+1797750401 2026-12-20 08:06:41 45 kl_http_response_stream_on_writable rev-end
+1797750401 2026-12-20 08:06:41 45 kl_http_response_stream_on_writable run-revision-start
+1797750405 2026-12-20 08:06:45 45 kl_http_response_stream_on_writable run-revision-end
+1797750405 2026-12-20 08:06:45 46 kl_http_response_end_stream rev-start
+1797750405 2026-12-20 08:06:45 46 kl_http_response_end_stream rev-end
+1797750405 2026-12-20 08:06:45 46 kl_http_response_end_stream run-revision-start
+1797750409 2026-12-20 08:06:49 46 kl_http_response_end_stream run-revision-end
+1797750409 2026-12-20 08:06:49 47 kl_http_response_stream_on_close rev-start
+1797750409 2026-12-20 08:06:49 47 kl_http_response_stream_on_close rev-end
+1797750409 2026-12-20 08:06:49 47 kl_http_response_stream_on_close run-revision-start
+1797750413 2026-12-20 08:06:53 47 kl_http_response_stream_on_close run-revision-end
+1797750413 2026-12-20 08:06:53 48 kl_http_response_stream_closed rev-start
+1797750413 2026-12-20 08:06:53 48 kl_http_response_stream_closed rev-end
+1797750413 2026-12-20 08:06:53 48 kl_http_response_stream_closed run-revision-start
+1797750417 2026-12-20 08:06:57 48 kl_http_response_stream_closed run-revision-end
+1797750417 2026-12-20 08:06:57 49 kl_http_response_stream_abort rev-start
+1797750417 2026-12-20 08:06:57 49 kl_http_response_stream_abort rev-end
+1797750417 2026-12-20 08:06:57 49 kl_http_response_stream_abort run-revision-start
+1797750422 2026-12-20 08:07:02 49 kl_http_response_stream_abort run-revision-end
+1797750422 2026-12-20 08:07:02 50 kl_http_response_stream_fail rev-start
+1797750422 2026-12-20 08:07:02 50 kl_http_response_stream_fail rev-end
+1797750422 2026-12-20 08:07:02 50 kl_http_response_stream_fail run-revision-start
+1797750426 2026-12-20 08:07:06 50 kl_http_response_stream_fail run-revision-end
+1797750426 2026-12-20 08:07:06 51 kl_http_response_stream_progress rev-start
+1797750426 2026-12-20 08:07:06 51 kl_http_response_stream_progress rev-end
+1797750426 2026-12-20 08:07:06 51 kl_http_response_stream_progress run-revision-start
+1797750429 2026-12-20 08:07:09 51 kl_http_response_stream_progress run-revision-end
+1797750429 2026-12-20 08:07:10 52 kl_http_response_stream_can_begin rev-start
+1797750430 2026-12-20 08:07:10 52 kl_http_response_stream_can_begin rev-end
+1797750430 2026-12-20 08:07:10 52 kl_http_response_stream_can_begin run-revision-start
+1797750433 2026-12-20 08:07:13 52 kl_http_response_stream_can_begin run-revision-end
+1797750433 2026-12-20 08:07:13 09 kl_http_response_reset rev-start
+1797750433 2026-12-20 08:07:13 09 kl_http_response_reset rev-end
+1797750433 2026-12-20 08:07:13 09 kl_http_response_reset run-revision-start
+1797750437 2026-12-20 08:07:17 09 kl_http_response_reset run-revision-end
+1797750437 2026-12-20 08:07:17 10 kl_http_response_stream_begun rev-start
+1797750437 2026-12-20 08:07:17 10 kl_http_response_stream_begun rev-end
+1797750437 2026-12-20 08:07:17 10 kl_http_response_stream_begun run-revision-start
+1797750441 2026-12-20 08:07:21 10 kl_http_response_stream_begun run-revision-end
+1797750472 2026-12-20 08:07:52 13 kl_http_response_free classified X-cap
+1797750472 2026-12-20 08:07:52 14 kl_http_response_body_borrow classified X-cap
+1797750472 2026-12-20 08:07:52 15 format_content_length classified X-cap
+1797750472 2026-12-20 08:07:52 16 stream_writev_all classified X-cap
+1797750472 2026-12-20 08:07:52 17 kl_http_response_body_copy classified X-cap
+1797750472 2026-12-20 08:07:52 18 kl_http_response_file classified X-cap
+1797750472 2026-12-20 08:07:52 19 format_chunk_hdr classified X-cap
+1797750472 2026-12-20 08:07:52 20 kl_http_response_build_iovec classified X-cap
+1797750472 2026-12-20 08:07:52 21 kl_http_response_enable_drain classified X-cap
+1797750472 2026-12-20 08:07:52 22 kl_http_response_json classified X-cap
+1797750472 2026-12-20 08:07:52 23 contains_crlf classified X-cap
+1797750472 2026-12-20 08:07:52 24 kl_http_response_send classified X-cap
+1797750472 2026-12-20 08:07:52 25 kl_http_response_error classified X-cap
+1797750472 2026-12-20 08:07:52 26 chunk_framed_len classified X-cap
+1797750472 2026-12-20 08:07:52 27 kl_http_response_send_driven classified X-cap
+1797750472 2026-12-20 08:07:52 28 res_provider classified X-cap
+1797750472 2026-12-20 08:07:52 29 stream_room_for classified X-cap
+1797750472 2026-12-20 08:07:52 30 response_drain_writer classified X-cap
+1797750472 2026-12-20 08:07:52 31 res_has_wire classified X-cap
+1797750472 2026-12-20 08:07:52 32 drain_writev_coalesced classified X-cap
+1797750472 2026-12-20 08:07:52 33 res_connection_header classified X-cap
+1797750472 2026-12-20 08:07:52 34 kl_http_response_stream_writev classified X-cap
+1797750472 2026-12-20 08:07:52 35 res_close_notice classified X-cap
+1797750472 2026-12-20 08:07:52 36 kl_http_response_stream_write classified X-cap
+1797750472 2026-12-20 08:07:52 37 res_head_app_close classified X-cap
+1797750472 2026-12-20 08:07:52 38 kl_http_response_stream_try_writev classified X-cap
+1797750472 2026-12-20 08:07:52 39 kl_http_response_stream_open classified X-cap
+1797750472 2026-12-20 08:07:52 40 kl_http_response_stream_try_write classified X-cap
+1797750472 2026-12-20 08:07:52 41 kl_http_response_stream_capacity classified X-cap
+1797750472 2026-12-20 08:07:52 42 kl_http_response_stream_admit classified X-cap
+1797750472 2026-12-20 08:07:52 43 kl_http_response_stream_pending classified X-cap
+1797750472 2026-12-20 08:07:52 44 kl_http_response_begin_stream classified X-cap
+1797750472 2026-12-20 08:07:52 45 kl_http_response_stream_on_writable classified X-cap
+1797750472 2026-12-20 08:07:52 46 kl_http_response_end_stream classified X-cap
+1797750472 2026-12-20 08:07:52 47 kl_http_response_stream_on_close classified X-cap
+1797750472 2026-12-20 08:07:52 48 kl_http_response_stream_closed classified X-cap
+1797750472 2026-12-20 08:07:52 49 kl_http_response_stream_abort classified X-cap
+1797750472 2026-12-20 08:07:52 50 kl_http_response_stream_fail classified X-cap
+1797750472 2026-12-20 08:07:52 51 kl_http_response_stream_progress classified X-cap
+1797750472 2026-12-20 08:07:52 52 kl_http_response_stream_can_begin classified X-cap

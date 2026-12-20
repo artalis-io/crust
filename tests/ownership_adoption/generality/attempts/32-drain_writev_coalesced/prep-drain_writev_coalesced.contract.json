@@ -1,0 +1,12 @@
+[
+ {
+  "function": "drain_writev_coalesced",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

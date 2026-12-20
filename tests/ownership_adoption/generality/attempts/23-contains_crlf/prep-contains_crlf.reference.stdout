@@ -1,0 +1,1 @@
+{"status": "unsupported", "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for contains_crlf\n1 error generated.\n"}

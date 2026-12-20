@@ -1,0 +1,31 @@
+{
+ "function": "format_chunk_hdr",
+ "attempt": 19,
+ "category": "P",
+ "tag": "prep",
+ "contract_sha256": "bae73bc52650577b6bfab8d44250431b28c08b0f16408f0cc4fb31f2a8fe335a",
+ "contract_bytes": 133,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for format_chunk_hdr (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for format_chunk_hdr\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.08,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

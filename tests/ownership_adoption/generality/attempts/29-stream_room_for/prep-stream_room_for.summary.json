@@ -1,0 +1,31 @@
+{
+ "function": "stream_room_for",
+ "attempt": 29,
+ "category": "P",
+ "tag": "prep",
+ "contract_sha256": "b35c4db0d320f4fa07281f9154c45616cd41c2300095da930d688a449c6ca77c",
+ "contract_bytes": 915,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "unsupported borrowed-receiver entry contract",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "unsupported borrowed-receiver entry contract",
+  "lean": null,
+  "rc": 2,
+  "seconds": 1.71,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

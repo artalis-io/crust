@@ -1,0 +1,31 @@
+{
+ "function": "response_drain_writer",
+ "attempt": 30,
+ "category": "I",
+ "tag": "prep",
+ "contract_sha256": "8602db26f55145e29075157e0fded4aafef4008dcbc87e84e9256ce2d4566428",
+ "contract_bytes": 138,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for response_drain_writer (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for response_drain_writer\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 1.99,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

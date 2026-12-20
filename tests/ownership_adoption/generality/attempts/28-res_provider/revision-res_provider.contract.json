@@ -1,0 +1,73 @@
+[
+ {
+  "function": "kl_malloc",
+  "linkage": "external",
+  "effect": "allocator_acquire",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "size": 1,
+   "copy": "same_instance"
+  }
+ },
+ {
+  "function": "kl_free",
+  "linkage": "external",
+  "effect": "allocator_release",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "base": 1,
+   "size": 2
+  }
+ },
+ {
+  "function": "kl_realloc",
+  "linkage": "external",
+  "effect": "allocator_resize",
+  "evidence": "assumed",
+  "parameter": {
+   "descriptor": 0,
+   "base": 1,
+   "old_size": 2,
+   "new_size": 3,
+   "preserves": "prefix"
+  }
+ },
+ {
+  "function": "res_provider",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [
+   {
+    "parameter": 0,
+    "permission": "shared"
+   }
+  ],
+  "effects": [],
+  "result": {
+   "scalar": true
+  },
+  "entry": {
+   "container": "KlHttpResponse",
+   "first_member": "conn_fd",
+   "alignment": 8,
+   "descriptor": "alloc",
+   "owned": "hdr_buf",
+   "nullable": false,
+   "extent": "hdr_cap",
+   "scalars": [
+    "hdr_len",
+    "hdr_cap"
+   ],
+   "relations": [
+    {
+     "le": [
+      "hdr_len",
+      "hdr_cap"
+     ]
+    }
+   ]
+  }
+ }
+]

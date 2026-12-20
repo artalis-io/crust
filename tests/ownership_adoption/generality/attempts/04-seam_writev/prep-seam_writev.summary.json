@@ -1,0 +1,31 @@
+{
+ "function": "seam_writev",
+ "attempt": 4,
+ "category": "I",
+ "tag": "prep",
+ "contract_sha256": "b9e3089de188446ea59102580471bb968502d9f19bf0054eee0f7f72919bb444",
+ "contract_bytes": 128,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for seam_writev (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for seam_writev\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.0,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

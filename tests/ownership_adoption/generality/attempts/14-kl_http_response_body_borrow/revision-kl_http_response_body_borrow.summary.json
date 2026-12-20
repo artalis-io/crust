@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_body_borrow",
+ "attempt": 14,
+ "category": "S",
+ "tag": "revision",
+ "contract_sha256": "52e3f6bddb21af07195cf15ed732a93bade6bf550eb83847a60afbcb6991f559",
+ "contract_bytes": 1016,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:313:6: error: CR851: provider formal data outside its admitted use (line 314) on kl_http_response_body_borrow\n  313 | void kl_http_response_body_borrow(KlHttpResponse *res, const char *data, size_t len) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_body_borrow\n",
+  "rc": 2,
+  "seconds": 0.85,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:313:6: error: CR851: provider formal data outside its admitted use (line 314) on kl_http_response_body_borrow\n  313 | void kl_http_response_body_borrow(KlHttpResponse *res, const char *data, size_t len) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_body_borrow\n2 errors generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.08,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

@@ -1,0 +1,3 @@
+# Generality exercise evidence (2026-12-20)
+
+The durable archive `~/.local/share/crust/evidence/generality-http-response-2026-12-20/` holds the registration, results, runner, every attempt (contracts and both routes' outputs), the timeline, the ledger and the frozen verifier build log. `durable-archive.sha256` is its manifest (623 files; verified at commit time). `verifier-binaries.sha256` holds the digests of the `crust` and `crust-contracts` binaries built from `git archive e573b58` and used for every attempt. The in-repository copy of the attempts is `tests/ownership_adoption/generality/attempts/`.

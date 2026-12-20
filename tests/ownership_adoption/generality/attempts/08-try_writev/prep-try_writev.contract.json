@@ -1,0 +1,12 @@
+[
+ {
+  "function": "try_writev",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

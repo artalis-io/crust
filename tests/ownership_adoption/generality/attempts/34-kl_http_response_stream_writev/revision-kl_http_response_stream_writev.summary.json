@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_stream_writev",
+ "attempt": 34,
+ "category": "I",
+ "tag": "revision",
+ "contract_sha256": "7b7bf44f09a0d1422ef3aa784b90acabe3c8675a509509af558ec15958b41cd1",
+ "contract_bytes": 942,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:1050:9: error: CR851: array declarator without an admitted explicit literal bound while auditing kl_http_response_stream_writev\n 1050 |         KlIoVec wire_iov[KL_HTTP_STREAM_IOV_MAX + 2];\n      |         ^\n",
+  "rc": 2,
+  "seconds": 0.84,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:1050:9: error: CR851: array declarator without an admitted explicit literal bound while auditing kl_http_response_stream_writev\n 1050 |         KlIoVec wire_iov[KL_HTTP_STREAM_IOV_MAX + 2];\n      |         ^\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

@@ -1,0 +1,31 @@
+{
+ "function": "format_content_length",
+ "attempt": 15,
+ "category": "P",
+ "tag": "prep",
+ "contract_sha256": "e577ac6dce0ab3fb5a4a397316da310a25669ea15e743a0a42c7da1a88a16426",
+ "contract_bytes": 138,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for format_content_length (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for format_content_length\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

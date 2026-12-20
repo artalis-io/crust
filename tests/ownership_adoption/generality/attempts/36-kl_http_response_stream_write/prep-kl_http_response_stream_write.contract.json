@@ -1,0 +1,12 @@
+[
+ {
+  "function": "kl_http_response_stream_write",
+  "linkage": "external",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

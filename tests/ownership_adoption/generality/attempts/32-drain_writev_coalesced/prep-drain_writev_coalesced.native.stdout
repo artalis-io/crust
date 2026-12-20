@@ -1,0 +1,30 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "contracts_sha256": "e27a93752499144231cc7b8c6f9c07f04cffd13c5309ce13dbd45edacae3daed",
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "failure": "configuration",
+  "function": "drain_writev_coalesced",
+  "normalized_contracts": [
+    {
+      "effect": "scalar_function",
+      "evidence": "definition",
+      "function": "drain_writev_coalesced",
+      "linkage": "internal",
+      "parameter": []
+    }
+  ],
+  "phases": {},
+  "reason": "no allocator-instance, factory or consumed-record provider contract for drain_writev_coalesced (outside the native configured route)",
+  "source": "/Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "end_to_end": 1.07525
+  }
+}

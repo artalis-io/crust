@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_reset",
+ "attempt": 9,
+ "category": "R",
+ "tag": "prep",
+ "contract_sha256": "78b76c4b8cd8c3b1ed71d52f535edb541c53c3bb39abc5d477edc5035325911e",
+ "contract_bytes": 930,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "unsupported borrowed-receiver entry contract",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "unsupported borrowed-receiver entry contract",
+  "lean": null,
+  "rc": 2,
+  "seconds": 1.73,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

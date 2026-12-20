@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_status",
+ "attempt": 2,
+ "category": "S",
+ "tag": "prep",
+ "contract_sha256": "22a72d629d7c00c4634b52392eabd259f572d385a45e3b2e500c6b7381c22681",
+ "contract_bytes": 189,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_response_status (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_response_status\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.03,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

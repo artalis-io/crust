@@ -1,0 +1,12 @@
+[
+ {
+  "function": "chunk_framed_len",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

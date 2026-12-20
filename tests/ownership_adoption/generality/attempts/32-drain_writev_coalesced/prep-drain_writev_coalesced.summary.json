@@ -1,0 +1,31 @@
+{
+ "function": "drain_writev_coalesced",
+ "attempt": 32,
+ "category": "I",
+ "tag": "prep",
+ "contract_sha256": "e27a93752499144231cc7b8c6f9c07f04cffd13c5309ce13dbd45edacae3daed",
+ "contract_bytes": 139,
+ "contract_rows": 1,
+ "native": {
+  "status": "unsupported",
+  "reason": "no allocator-instance, factory or consumed-record provider contract for drain_writev_coalesced (outside the native configured route)",
+  "rc": 2,
+  "seconds": 0.18,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for drain_writev_coalesced\n1 error generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.02,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}

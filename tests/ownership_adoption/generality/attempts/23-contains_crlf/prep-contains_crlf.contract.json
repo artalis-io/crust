@@ -1,0 +1,12 @@
+[
+ {
+  "function": "contains_crlf",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

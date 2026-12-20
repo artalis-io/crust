@@ -1,0 +1,12 @@
+[
+ {
+  "function": "format_chunk_hdr",
+  "linkage": "internal",
+  "evidence": "definition",
+  "permissions": [],
+  "effects": [],
+  "result": {
+   "scalar": true
+  }
+ }
+]

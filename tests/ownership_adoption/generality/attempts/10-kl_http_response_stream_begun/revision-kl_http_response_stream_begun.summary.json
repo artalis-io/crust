@@ -1,0 +1,31 @@
+{
+ "function": "kl_http_response_stream_begun",
+ "attempt": 10,
+ "category": "S",
+ "tag": "revision",
+ "contract_sha256": "d5b35ceefbc0c0f54d2a747d0357787e0b897e644bed1d44c3c6c1ae1c20649b",
+ "contract_bytes": 890,
+ "contract_rows": 4,
+ "native": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:309:57: error: CR851: consumed receiver is not an unqualified record pointer on res\n  309 | int kl_http_response_stream_begun(const KlHttpResponse *res) {\n      |                                                         ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_begun\n",
+  "rc": 2,
+  "seconds": 0.84,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "trusted_premises": null,
+  "stderr_tail": ""
+ },
+ "reference": {
+  "status": "unsupported",
+  "reason": "Clang rejected production TU: /Users/mark/.claude/jobs/f96eef8d/tmp/keel-ee63966/src/protocols/http/http_response.c:309:57: error: CR851: consumed receiver is not an unqualified record pointer on res\n  309 | int kl_http_response_stream_begun(const KlHttpResponse *res) {\n      |                                                         ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_begun\n2 errors generated.\n",
+  "lean": null,
+  "rc": 2,
+  "seconds": 2.2,
+  "graph_sha256": null,
+  "kernel_graph_sha256": null,
+  "requires": null,
+  "stderr_tail": ""
+ },
+ "agree": false
+}
