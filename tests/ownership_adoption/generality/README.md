@@ -26,3 +26,25 @@ Re-run every one of the 52 functions against its **registered** property, unchan
 - A weaker verified contract is a **partial** result and is reported separately.
 - The trusted-premise burden is reported for every function that reaches `resource_verification`: premise count by class, and whether each premise is new or reused.
 - Historical entries are preserved unchanged. A Keel re-pin would start a different benchmark, not a new entry in this one.
+
+## Errata and corrected properties (the registration is unchanged)
+
+- **`hdr_append` (attempt 1).** The registered failure clause ("on failure (-1) the original allocation, `hdr_len` and `hdr_cap` are preserved") is **false against the pinned source**. A failure in the second or a later iteration of the growth loop returns -1 after an earlier iteration has already replaced `hdr_buf` and doubled `hdr_cap`.
+  - The original property and its historical outcome (X-cap) are preserved unchanged.
+  - A **corrected, source-supported property** is registered separately in `corrections.json`. It distinguishes four things:
+    - logical-content preservation: preserved;
+    - allocation preservation: not preserved on failure;
+    - capacity change: on failure `hdr_cap` is at least its entry value;
+    - transactional rollback: not provided.
+  - `hdr_append` is a static, unit-internal function with no published contract, so this is **not** classified as a production defect.
+  - Found during the direct-container analysis (`docs/production/direct-container-proposal.md` §6). The other five R properties were rechecked against the source and hold.
+
+## Measurement tracks
+
+Every future run reports these tracks separately, always over the same denominator (52):
+1. **Original-property verification:** V-R, V-T and V-C against `registration.json`.
+2. **Corrected-property verification:** only for functions listed in `corrections.json`.
+3. **Partial results:** a weaker verified contract.
+4. **Admission progress:** the gate levels above.
+
+A corrected-property success never counts toward track 1.

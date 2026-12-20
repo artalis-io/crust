@@ -1,0 +1,24 @@
+{
+ "schema": "crust.generality.corrections.v1",
+ "benchmark": "keel-http-response-52",
+ "rule": "Corrected properties are registered separately and measured as a distinct track. They never replace the original registered property, its outcome or the benchmark denominator (52).",
+ "corrections": [
+  {
+   "function": "hdr_append",
+   "attempt": 1,
+   "line": 175,
+   "body_sha256": "83a6d9c41f6979ed75a9b4ccdf1c31ee13053e93bde20488d80a300f910a4852",
+   "registered_on": "2026-12-20",
+   "original_property": "On every return, `res->hdr_buf` is the unique live allocation of `res->alloc` with extent `res->hdr_cap` (the old allocation released by `kl_realloc` exactly when replaced, never leaked, never freed twice); `res->hdr_len <= res->hdr_cap`; on success `len` bytes copied within the extent; on failure (-1) the original allocation, `hdr_len` and `hdr_cap` are preserved.",
+   "finding": "The original failure clause ('on failure (-1) the original allocation, hdr_len and hdr_cap are preserved') is false against the pinned source: when a second or later iteration of the growth loop fails (hdr_cap > SIZE_MAX/2, or kl_realloc returns NULL), the function returns -1 after an earlier iteration has already replaced hdr_buf by a larger allocation and doubled hdr_cap. hdr_append is a static, unit-internal function with no published contract; this is not classified as a production defect. Its caller kl_http_response_header restores only hdr_len on failure, consistent with the behaviour.",
+   "distinctions": {
+    "logical_content_preservation": "preserved: on every return the first hdr_len bytes hold their entry contents (resizes preserve the prefix under the allocator's published content-preservation obligation R5); on failure hdr_len equals its entry value",
+    "allocation_preservation": "not preserved on failure: the allocation may have been replaced (each replaced allocation is released by kl_realloc exactly when replaced)",
+    "capacity_change": "on failure hdr_cap >= its entry value (it may have doubled one or more times); on success hdr_cap >= entry hdr_len + len",
+    "transactional_rollback": "not provided: neither the allocation nor the capacity is rolled back on failure; only the logical length is unchanged"
+   },
+   "corrected_property": "On every return, `res->hdr_buf` is the unique live allocation of `res->alloc` with extent `res->hdr_cap` (every replaced allocation released by `kl_realloc` exactly when replaced; none leaked, none freed twice); `res->hdr_len <= res->hdr_cap`; the first `res->hdr_len` bytes are initialized and hold their entry contents. On success (0): `res->hdr_len` is its entry value plus `len`, and the `len` appended bytes are those of `data[0..len)`. On failure (-1): `res->hdr_len` equals its entry value and `res->hdr_cap` is at least its entry value; the allocation may have been replaced by a larger one.",
+   "category": "R"
+  }
+ ]
+}
