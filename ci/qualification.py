@@ -105,6 +105,11 @@ def inventory():
                     needs=["lean", "kernel", "build"], run="python3 tests/differential/" + cmd) for cmd in DIFFERENTIAL]
     checks.append(dict(id="formal/kernel-conditional", tier="self-contained", group="formal", needs=["lean", "kernel"],
                        run="python3 tests/kernel/conditional.py --lean {lean} --kernel {kernel}"))
+    checks.append(dict(id="formal/direct-record", tier="self-contained", group="formal", needs=["lean"],
+                       run="python3 tests/formal/direct_record.py --lean {lean} --modules {modules}",
+                       note="DC1/DC2 formal gate: formal/lean/DirectRecord.lean against the unchanged model; every "
+                            "theorem audited (propext and Quot.sound only); the covered operation subset pinned; "
+                            "kernel-checked shared and exclusive non-vacuity witnesses"))
     checks += [
         dict(id="contracts/typed-memory", tier="self-contained", group="contracts", needs=["lean", "build", "llvm"],
              run="python3 tests/contracts/typed_memory/qualification.py --clang {clang} --audit {audit} --kernel {kernel} "
