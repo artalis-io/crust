@@ -31,7 +31,7 @@ include(${PROJECT_SOURCE_DIR}/cmake/LLVMRuntime.cmake)
 # for qualification only: a hook can omit recording one verification phase, for the
 # controls showing that native_verified then cannot be issued.
 function(crust_native_route_executable name)
-  add_executable(${name} frontend.cpp database.cpp headers.cpp native_route.cpp)
+  add_executable(${name} frontend.cpp database.cpp headers.cpp native_route.cpp combine.cpp)
   target_compile_definitions(${name} PRIVATE
     CRUST_CLANG_RESOURCE_DIR="${_crust_resource_dir}"
     CRUST_EXPECTED_CLANG_CPP_SHA256="${_crust_clang_cpp_sha256}"

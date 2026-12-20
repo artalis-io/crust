@@ -3,6 +3,7 @@
 using namespace crust::frontend;
 int main(int argc, char **argv) {
   if (argc > 1 && std::string(argv[1]) == "classify-premises") return classifyPremisesCommand(argc, argv);
+  if (argc > 1 && std::string(argv[1]) == "combine") return combineCommand(argc, argv);  // increment D
   if (argc > 1 && (std::string(argv[1]) == "verify" || std::string(argv[1]) == "compose" ||
                    std::string(argv[1]) == "closure" ||
                    std::string(argv[1]) == "correspond")) {
