@@ -1,0 +1,535 @@
+{
+ "schema": "crust.generality.registration.v1",
+ "keel_revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+ "unit": "src/protocols/http/http_response.c",
+ "unit_sha256": "d021ac2bdabe47b551ca20745ca0cae61fb04fcb9a6b886422a8064f55b1dad7",
+ "headers": {
+  "include/keel/http_response.h": "913a0c6d61a300554d36ada6cca61846256e3fbb917eb4f8cc72b0a2a5ca718d",
+  "include/keel/drain.h": "89f76bb85e9aa3677223a97a81b1aa2ace80f4b789f7749390bfd6cef6817617"
+ },
+ "configured_header_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+ "target": "arm64-apple-macosx (Apple SDK; Keel include set of the production harnesses)",
+ "verifier": "CRust e573b58 (frozen); native crust verify and reference crust-contracts with Lean 4.19 replay (60 s limit, compiled reference)",
+ "functions": [
+  {
+   "function": "status_line_for",
+   "line": 46,
+   "end_line": 115,
+   "linkage": "internal",
+   "body_sha256": "6a7634f80b77960d523a4786822bcbca48aecc6350d2e8a02ff5c5caaf809dec",
+   "category": "P",
+   "property": "Total and memory-safe for every `int code`: the returned pointer designates a static string whose length is the returned `len` (the table index `code - 100` is in bounds when `200 <= code <= 599`).",
+   "attempt": 3
+  },
+  {
+   "function": "format_uint",
+   "line": 119,
+   "end_line": 133,
+   "linkage": "internal",
+   "body_sha256": "113a26bbc1a951897eaa7a01efe09005e938b04721f40d8f190b20b393ac5de5",
+   "category": "P",
+   "property": "For every `size_t n`, writes exactly the returned count (1..20) of bytes to `p[0..count)`, given `p` has at least 20 writable bytes; no access to `tmp` outside `[0,21)`.",
+   "attempt": 7
+  },
+  {
+   "function": "res_file_size_ok",
+   "line": 142,
+   "end_line": 144,
+   "linkage": "internal",
+   "body_sha256": "8d59cf742aac9127ae38015892506d5206bcb1c6e9dd5b1fbf03b4f06fc6527d",
+   "category": "P",
+   "property": "Reads `res->file_size` and the global bound only; no write; result in {0,1}.",
+   "attempt": 11
+  },
+  {
+   "function": "format_content_length",
+   "line": 147,
+   "end_line": 153,
+   "linkage": "internal",
+   "body_sha256": "5cfaac3c3518a6dd7b95f06c12a62ac528d97418fcc3a2e7c75f013eb2aa403f",
+   "category": "P",
+   "property": "Given `buf` with at least 38 writable bytes, writes exactly the returned count (18..38) of bytes to `buf[0..count)`, for every `size_t n`.",
+   "attempt": 15
+  },
+  {
+   "function": "format_chunk_hdr",
+   "line": 156,
+   "end_line": 171,
+   "linkage": "internal",
+   "body_sha256": "15248305792e570d0bb77296295666a2bcd31ba9b7200f2afe645df86d25575b",
+   "category": "P",
+   "property": "Given `buf` with at least 18 writable bytes, writes exactly the returned count (3..18) of bytes, for every `size_t n`; no access to `tmp` outside `[0,16)`.",
+   "attempt": 19
+  },
+  {
+   "function": "hdr_append",
+   "line": 175,
+   "end_line": 191,
+   "linkage": "internal",
+   "body_sha256": "83a6d9c41f6979ed75a9b4ccdf1c31ee13053e93bde20488d80a300f910a4852",
+   "category": "R",
+   "property": "On every return, `res->hdr_buf` is the unique live allocation of `res->alloc` with extent `res->hdr_cap` (the old allocation released by `kl_realloc` exactly when replaced, never leaked, never freed twice); `res->hdr_len <= res->hdr_cap`; on success `len` bytes copied within the extent; on failure (-1) the original allocation, `hdr_len` and `hdr_cap` are preserved.",
+   "attempt": 1
+  },
+  {
+   "function": "kl_http_response_init",
+   "line": 195,
+   "end_line": 207,
+   "linkage": "external",
+   "body_sha256": "3872f82cdd107c9dcd11e46a88de4814671c9f9d5341201f82c111cbb4961e56",
+   "category": "R",
+   "property": "On success (0), `res->hdr_buf` is a fresh live allocation of `alloc` with extent `res->hdr_cap = KL_HDR_INIT_CAP`, `hdr_len = 0`, no owned body, no drain, `file_fd = -1`; on failure (-1) `res` owns no allocation; no allocation is acquired before the allocator check.",
+   "attempt": 5
+  },
+  {
+   "function": "kl_http_response_reset",
+   "line": 209,
+   "end_line": 242,
+   "linkage": "external",
+   "body_sha256": "04b298dd4ceeab129c791d6527f4d46da3ffb58becabd76913086a2452776bef",
+   "category": "R",
+   "property": "Given a response owning `hdr_buf` (extent `hdr_cap`), optionally `body_owned` (extent `body_owned_size`), an enabled drain and a file descriptor: on return the body copy is released with its exact size, the drain released, the file closed, `hdr_buf` and `hdr_cap` retained (same allocation, still owned), `hdr_len = 0`, no other allocation owned; no leak, no double release.",
+   "attempt": 9
+  },
+  {
+   "function": "kl_http_response_free",
+   "line": 244,
+   "end_line": 274,
+   "linkage": "external",
+   "body_sha256": "ec62ef625dd3b85b4436f7fbbf81937c7a0eb4991f841ac808f3bcfdd71bd548",
+   "category": "R",
+   "property": "Given the same entry ownership as reset: on return every allocation the response owned (`hdr_buf`, `body_owned`, the drain) is released exactly once with its recorded size, the file closed, and the record owns nothing (`hdr_buf == NULL`, `body_owned == NULL`, `drain_enabled == 0`).",
+   "attempt": 13
+  },
+  {
+   "function": "kl_http_response_status",
+   "line": 278,
+   "end_line": 280,
+   "linkage": "external",
+   "body_sha256": "65871c2336b1162b3cf2aa4fd0e083281f03caa4d1e375eda66a54f46297b6ab",
+   "category": "S",
+   "property": "Writes only `res->status`; no ownership change.",
+   "attempt": 2
+  },
+  {
+   "function": "contains_crlf",
+   "line": 283,
+   "end_line": 287,
+   "linkage": "internal",
+   "body_sha256": "c61e130d1e35bd7b4b602d771a3cfc7403ed9ad6023b73d6b0f4fe900d950949",
+   "category": "P",
+   "property": "Given `s` readable on `[0,len)`, reads only `s[0..len)`; result in {0,1}; no write.",
+   "attempt": 23
+  },
+  {
+   "function": "kl_http_response_header",
+   "line": 289,
+   "end_line": 304,
+   "linkage": "external",
+   "body_sha256": "28df5d5e0c5b74a492f9afe47109fd6a659afdfbe36c9ebca984cfd650497b59",
+   "category": "S",
+   "property": "On success the header bytes are appended through `hdr_append`'s contract (ownership as hdr_append's); on any failure `res->hdr_len` is restored to its entry value; `name`/`value` read within their `strlen` bounds; no other field written.",
+   "attempt": 6
+  },
+  {
+   "function": "kl_http_response_stream_begun",
+   "line": 309,
+   "end_line": 311,
+   "linkage": "external",
+   "body_sha256": "0d97dbad2383b28e4fff718a04971e3fb2fa3f67f9b5ce14dc61013092302942",
+   "category": "S",
+   "property": "Reads `body_mode` and `headers_sent` only; no write.",
+   "attempt": 10
+  },
+  {
+   "function": "kl_http_response_body_borrow",
+   "line": 313,
+   "end_line": 319,
+   "linkage": "external",
+   "body_sha256": "371b955cf1177d5c0c45e8c112708da59ada16d59303c707e83fb5734c107159",
+   "category": "S",
+   "property": "Writes only `body_mode`, `body`, `body_len`; `body` borrows the caller's bytes (no ownership acquired; any owned body copy is not released or leaked by this call).",
+   "attempt": 14
+  },
+  {
+   "function": "kl_http_response_body_copy",
+   "line": 321,
+   "end_line": 348,
+   "linkage": "external",
+   "body_sha256": "d13f875184839eb473612578a5de9705cecafc61b0612bf3a6ffaf76535ed037",
+   "category": "R",
+   "property": "On every return `res` owns at most one body allocation, recorded as (`body_owned`, `body_owned_size`); a previous body copy is released exactly once with its size before replacement; on success with `len > 0` the new allocation has extent `len` with `len` initialized bytes and `body == body_owned`; on allocation failure no body allocation is owned; no leak, no double free.",
+   "attempt": 17
+  },
+  {
+   "function": "kl_http_response_file",
+   "line": 350,
+   "end_line": 356,
+   "linkage": "external",
+   "body_sha256": "05a35d5f1ac359bd12115688ab3c9e39c073fb5eb7353ffcb855fd739426aa1f",
+   "category": "S",
+   "property": "Writes only `body_mode`, `file_fd`, `file_size`, `file_offset`; the previous `file_fd` is overwritten (registered as part of the property: this call does not close it).",
+   "attempt": 18
+  },
+  {
+   "function": "kl_http_response_json",
+   "line": 358,
+   "end_line": 365,
+   "linkage": "external",
+   "body_sha256": "dd8b62f5b74cb869d345b132cc14de2c49ec459171a921d45d9f25b2dcd3767e",
+   "category": "S",
+   "property": "Composition of status, header and body_borrow by their contracts: on the stream-begun path nothing changes; ownership of `hdr_buf` as `kl_http_response_header`'s.",
+   "attempt": 22
+  },
+  {
+   "function": "kl_http_response_error",
+   "line": 367,
+   "end_line": 375,
+   "linkage": "external",
+   "body_sha256": "0017bc78367458c9dc49972f0d02273bcd947e2c5db3786d2ce02e331f00f7b0",
+   "category": "S",
+   "property": "As json, with `message` read within `strlen` and borrowed.",
+   "attempt": 25
+  },
+  {
+   "function": "res_provider",
+   "line": 378,
+   "end_line": 380,
+   "linkage": "internal",
+   "body_sha256": "3562c1c2d15ee9fdbf4d8c4d64b21759ad6d744d18a4d3d1627cc445b27bcb6c",
+   "category": "S",
+   "property": "Reads `res->ctx` and, when non-null, `ctx->sockets` only; no write.",
+   "attempt": 28
+  },
+  {
+   "function": "res_has_wire",
+   "line": 392,
+   "end_line": 394,
+   "linkage": "internal",
+   "body_sha256": "90cc36e60ea83a24754eebbb0ba9d62a35c8145a92cefaa22dd13c6ada50d4e3",
+   "category": "S",
+   "property": "Reads `tls` and `conn_fd` only; no write.",
+   "attempt": 31
+  },
+  {
+   "function": "seam_writev",
+   "line": 399,
+   "end_line": 416,
+   "linkage": "internal",
+   "body_sha256": "f3a6cc6e8976325aee8b803081fe5fbd66456ef35782e18648139566ec64e5cd",
+   "category": "I",
+   "property": "The iovec array is read within `[0,iovcnt)` and each segment within `[0,len)`; transport by the socket provider calls as declared contracts; no ownership change.",
+   "attempt": 4
+  },
+  {
+   "function": "try_writev",
+   "line": 420,
+   "end_line": 438,
+   "linkage": "internal",
+   "body_sha256": "58df45e8618300c81c4cc8477d5c35e5dbf9a0d2a69aa16913b5ef79561d3968",
+   "category": "I",
+   "property": "As seam_writev; the TLS `write` callback invoked on at most one segment; no ownership change.",
+   "attempt": 8
+  },
+  {
+   "function": "stream_writev_sent",
+   "line": 444,
+   "end_line": 498,
+   "linkage": "internal",
+   "body_sha256": "7f82977664ec7b65b12cc29ff1654a384a8f9ff46c8b2de8364ac2f749248d12",
+   "category": "I",
+   "property": "The iovec array is advanced only within `[0,iovcnt)` (each adjusted segment within its original extent); `*sent` (if non-null) equals the bytes reported written; bounded retry by `KL_WRITE_SPIN_MAX`; no ownership change.",
+   "attempt": 12
+  },
+  {
+   "function": "stream_writev_all",
+   "line": 500,
+   "end_line": 503,
+   "linkage": "internal",
+   "body_sha256": "0d608a61cbc59812ae077d2a4cdabbdc232682daed3e26d3e317ab9da3827475",
+   "category": "I",
+   "property": "As stream_writev_sent with `sent == NULL`.",
+   "attempt": 16
+  },
+  {
+   "function": "res_connection_header",
+   "line": 515,
+   "end_line": 539,
+   "linkage": "internal",
+   "body_sha256": "b6808d4fe7378dea6071861c24f7123d1b3ef1c343e5ae1d1787580176832f5c",
+   "category": "S",
+   "property": "Reads `hdr_buf[0..hdr_len)` only, given `hdr_len <= hdr_cap` and `hdr_buf` live with extent `hdr_cap`; no write.",
+   "attempt": 33
+  },
+  {
+   "function": "res_close_notice",
+   "line": 546,
+   "end_line": 548,
+   "linkage": "internal",
+   "body_sha256": "2c3945b2f89642494062652d74b7ca45bb76c25df014dc3f69a9ad439db4eb58",
+   "category": "S",
+   "property": "Reads the record only (through res_connection_header's contract); no write.",
+   "attempt": 35
+  },
+  {
+   "function": "res_head_app_close",
+   "line": 563,
+   "end_line": 569,
+   "linkage": "internal",
+   "body_sha256": "e82a9a57a5dc3b54360739dd8635687076e6fabcce7d9aef8d08dee74b76f13f",
+   "category": "S",
+   "property": "Writes at most `keep_alive` and `close_notice`; reads `hdr_buf` within `hdr_len` (as res_connection_header).",
+   "attempt": 37
+  },
+  {
+   "function": "kl_http_response_build_iovec",
+   "line": 574,
+   "end_line": 623,
+   "linkage": "external",
+   "body_sha256": "e89add447049734071fe7b7b3874cc84f94cceb4c6da9160ab999b2e19c219cc",
+   "category": "I",
+   "property": "Given `cap >= 7` and `cl_buf` with 48 bytes: writes at most 7 iovec entries; every entry designates either a static string, `hdr_buf[0..hdr_len)`, `cl_buf[0..cl_len)` or the body `[0..body_len)` (borrowed, not transferred); ownership unchanged.",
+   "attempt": 20
+  },
+  {
+   "function": "kl_http_response_send",
+   "line": 635,
+   "end_line": 640,
+   "linkage": "external",
+   "body_sha256": "78f2d605abeee12fed26f4ddfd3e009f60e912e267997375476d3579fe2a93cb",
+   "category": "I",
+   "property": "Ownership of the response's buffers unchanged across the send (delegated to send_driven's contract).",
+   "attempt": 24
+  },
+  {
+   "function": "kl_http_response_send_driven",
+   "line": 642,
+   "end_line": 840,
+   "linkage": "external",
+   "body_sha256": "1f21ef10b83d1e2cca1ae226178adf799899105be549b13608481b1c38d1848b",
+   "category": "I",
+   "property": "Ownership of `hdr_buf`, `body_owned` and the file descriptor unchanged by any send outcome; `send_offset` and `file_offset` advance by at most the bytes reported written; on completion the record's transport state as Keel documents.",
+   "attempt": 27
+  },
+  {
+   "function": "response_drain_writer",
+   "line": 844,
+   "end_line": 869,
+   "linkage": "internal",
+   "body_sha256": "989a4dc70cee7e74813216d52972992550e02ecf958af034aa837a0c1998b8d2",
+   "category": "I",
+   "property": "`ctx` is the response; writes `data[0..len)` through TLS, the completion seam or the socket provider (declared contracts); ownership unchanged.",
+   "attempt": 30
+  },
+  {
+   "function": "kl_http_response_enable_drain",
+   "line": 871,
+   "end_line": 881,
+   "linkage": "external",
+   "body_sha256": "895c7eb19f0c556ecc54465ddd02fd8fa3002a001d268d4e713fa4e79de93125",
+   "category": "R",
+   "property": "On success (0) the drain is initialized with `alloc` (validated), owning no buffer yet, with `drain_enabled = 1`; on failure (-1) no field is changed and nothing is acquired.",
+   "attempt": 21
+  },
+  {
+   "function": "kl_http_response_stream_open",
+   "line": 885,
+   "end_line": 887,
+   "linkage": "external",
+   "body_sha256": "7b0b4bc7cc5cdce7135081571d3c66d1ed6428ccf204f5b825e5ac5613a27342",
+   "category": "S",
+   "property": "Reads `body_mode`, `headers_sent`, `stream_ended` only (null-safe); no write.",
+   "attempt": 39
+  },
+  {
+   "function": "kl_http_response_stream_capacity",
+   "line": 891,
+   "end_line": 899,
+   "linkage": "external",
+   "body_sha256": "11bda6083675c209772896bfd83c717dd8d085e2c5622a20f13dd49d05567005",
+   "category": "S",
+   "property": "Reads the record only (null-safe); no write.",
+   "attempt": 41
+  },
+  {
+   "function": "kl_http_response_stream_pending",
+   "line": 901,
+   "end_line": 907,
+   "linkage": "external",
+   "body_sha256": "372cb369c30642d1f054aa94397885873ae58441229463ea01d5d81a5223f6de",
+   "category": "S",
+   "property": "Reads the record; the sink's `pending` callback, `kl_drain_buffered` and `kl_http_comp_stream_queued` as their contracts; saturating addition; no write.",
+   "attempt": 43
+  },
+  {
+   "function": "chunk_framed_len",
+   "line": 910,
+   "end_line": 916,
+   "linkage": "internal",
+   "body_sha256": "00a2b001755031345d3c2675c2c8d9a8f1fda41729b7371c44610c23aeed8378",
+   "category": "P",
+   "property": "Given `hdr` with 24 writable bytes: writes only `hdr[0..18)`; the result is 0 or `hl + len + 2` without overflow.",
+   "attempt": 26
+  },
+  {
+   "function": "stream_room_for",
+   "line": 919,
+   "end_line": 923,
+   "linkage": "internal",
+   "body_sha256": "2f84c8ec6ebb9122a9470285d93cc7680afe6193002e4d0fd73773f6d9422628",
+   "category": "P",
+   "property": "Reads the response record only (through its two callees' contracts); no write; result in {0,1}; `cap - framed` evaluated only when `framed <= cap`.",
+   "attempt": 29
+  },
+  {
+   "function": "kl_http_response_stream_on_writable",
+   "line": 925,
+   "end_line": 931,
+   "linkage": "external",
+   "body_sha256": "0f504112caff9090d8342ae98f757ab3e09681434140a51eb30669909cd937a2",
+   "category": "S",
+   "property": "Writes only `stream_writable_fn`, `stream_writable_ctx`, `stream_writable_armed` (null-safe).",
+   "attempt": 45
+  },
+  {
+   "function": "kl_http_response_stream_on_close",
+   "line": 933,
+   "end_line": 939,
+   "linkage": "external",
+   "body_sha256": "8c734f59f5bd0ad3f28f915a970e566e80ab26cd5259b3aae5b4b9357f4b726b",
+   "category": "S",
+   "property": "Writes only `stream_close_fn`, `stream_close_ctx`, and only when the stream is open on a sink.",
+   "attempt": 47
+  },
+  {
+   "function": "kl_http_response_stream_closed",
+   "line": 941,
+   "end_line": 950,
+   "linkage": "external",
+   "body_sha256": "fac6714deb72150644ffa4252eae976dffa4496791fb7d31127dcee9af653f7e",
+   "category": "S",
+   "property": "Clears `stream_close_fn`/`ctx`, `stream_writable_armed`/`fn` before invoking the saved close callback at most once.",
+   "attempt": 48
+  },
+  {
+   "function": "kl_http_response_stream_abort",
+   "line": 952,
+   "end_line": 961,
+   "linkage": "external",
+   "body_sha256": "4b5dedf14a080bc02716e7bafd7b00914c90929be4f641316694bc470ed5e949",
+   "category": "S",
+   "property": "Invokes the sink's `abort` at most once; on its success sets `stream_error`, `stream_ended`, clears `stream_writable_armed`; on refusal changes nothing.",
+   "attempt": 49
+  },
+  {
+   "function": "kl_http_response_stream_fail",
+   "line": 963,
+   "end_line": 973,
+   "linkage": "external",
+   "body_sha256": "ee05ea6a8d1d6379319f4c969beb487f2162c08c2a2ded00f7b77f7899c347fa",
+   "category": "S",
+   "property": "Idempotent on `stream_error`; invokes the sink's `fail` at most once; sets `stream_error` and clears `stream_writable_armed` only on the admitted path.",
+   "attempt": 50
+  },
+  {
+   "function": "kl_http_response_stream_progress",
+   "line": 975,
+   "end_line": 984,
+   "linkage": "external",
+   "body_sha256": "83172512e84c5a6c708d20df3214364f001d2aab7fab4f1d9209d8937bdc80e3",
+   "category": "S",
+   "property": "Invokes the writable callback at most once and only after disarming `stream_writable_armed`; no other write.",
+   "attempt": 51
+  },
+  {
+   "function": "drain_writev_coalesced",
+   "line": 986,
+   "end_line": 1012,
+   "linkage": "internal",
+   "body_sha256": "8bed12d07869da0571bbf75ce65b2f764da3dd6fc1dc577648ded8e7d885f3c2",
+   "category": "I",
+   "property": "The stack buffer is written within `[0,KL_STREAM_WRITE_BUF_SIZE)`; each segment read within its extent; `kl_drain_write` as its contract.",
+   "attempt": 32
+  },
+  {
+   "function": "kl_http_response_stream_writev",
+   "line": 1014,
+   "end_line": 1079,
+   "linkage": "external",
+   "body_sha256": "98a4f0a373c9fc0f2b255af27c077e64f01b2ec14e0cd8697d956e9a5f91c85c",
+   "category": "I",
+   "property": "The response's drain or sink receives exactly the framed bytes of the admitted segments; ownership of the response's buffers unchanged; stream-state fields as Keel documents.",
+   "attempt": 34
+  },
+  {
+   "function": "kl_http_response_stream_write",
+   "line": 1081,
+   "end_line": 1084,
+   "linkage": "external",
+   "body_sha256": "97564dd81943450cdaf35e70f212a299261eaef53338408a601c59448e99ebf1",
+   "category": "I",
+   "property": "As stream_writev for one segment.",
+   "attempt": 36
+  },
+  {
+   "function": "kl_http_response_stream_try_writev",
+   "line": 1086,
+   "end_line": 1149,
+   "linkage": "external",
+   "body_sha256": "31c15e18e33d4b1337d03db5914cb740d702bb9c9e73b2557d13b02ecefac0e1",
+   "category": "I",
+   "property": "As stream_writev, non-blocking: on WOULD_BLOCK nothing is written and `stream_writable_armed` is set.",
+   "attempt": 38
+  },
+  {
+   "function": "kl_http_response_stream_try_write",
+   "line": 1151,
+   "end_line": 1155,
+   "linkage": "external",
+   "body_sha256": "34d1ce39448083e7f0fdf9824e7ef2ab672acd46fc3eaf21d1be5b652d9c74fd",
+   "category": "I",
+   "property": "As try_writev for one segment.",
+   "attempt": 40
+  },
+  {
+   "function": "kl_http_response_stream_admit",
+   "line": 1157,
+   "end_line": 1184,
+   "linkage": "external",
+   "body_sha256": "fe943b70100baa6c63ff0c7b57c21fb6faf153e5af45ada0130fc41428adcad4",
+   "category": "I",
+   "property": "Decides admission from the record and its two callees' contracts; writes at most `stream_writable_armed` and `stream_error`.",
+   "attempt": 42
+  },
+  {
+   "function": "kl_http_response_stream_can_begin",
+   "line": 1186,
+   "end_line": 1188,
+   "linkage": "external",
+   "body_sha256": "793a88fee5a85756107d6e8196434e958462f0939c65c1aeeb5328131e03c9c3",
+   "category": "S",
+   "property": "Reads `headers_sent`, `stream_ended`, `body_mode` only (null-safe); no write.",
+   "attempt": 52
+  },
+  {
+   "function": "kl_http_response_begin_stream",
+   "line": 1190,
+   "end_line": 1269,
+   "linkage": "external",
+   "body_sha256": "9f64ec41758b745bc78bc6cdb9df7b7af9f4314897187629a5934c4903251a87",
+   "category": "I",
+   "property": "Begins the stream only when `kl_http_response_stream_can_begin`; the head is sent with ownership of `hdr_buf` unchanged; `out_write`/`out_ctx` written only on success.",
+   "attempt": 44
+  },
+  {
+   "function": "kl_http_response_end_stream",
+   "line": 1271,
+   "end_line": 1341,
+   "linkage": "external",
+   "body_sha256": "6ede6503526cd543319b9b84d5cfb031cbb49b0e712f52632a1c7d8fe3448948",
+   "category": "I",
+   "property": "Ends the stream at most once (`stream_ended`); the terminal chunk written through the drain or sink; ownership of the response's buffers unchanged.",
+   "attempt": 46
+  }
+ ]
+}
