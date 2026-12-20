@@ -614,6 +614,35 @@ unchanged after qualification (`ci/evidence/l3-completion-2026-12-15/`). The new
     **119/119**, with the 60 s replay limit unchanged.
 - **Records:** `ci/evidence/m1.1-2026-12-17/`. See `docs/production/m1.1-closure.md` and `docs/lean-reference.md`.
 
+### Increment D: S1's combined conditional contract (2026-12-20, accepted)
+
+- **New check.** `platform/production-keel-s1-alternatives` is registered, with 31 checks, so the release inventory is now **123**.
+- **Qualification.**
+  - One complete immutable release-tier run passed **123/123** in 18,749 s.
+  - The focused gate passed 22/22.
+- **What was added.** Increment D adds no resource-transition semantics: the kernel and `ResourceCFG.lean` are unchanged. It adds:
+  - `formal/lean/Alternatives.lean`: 21 theorems, none depending on any axiom;
+  - two independent validators, native `crust combine` and reference `src/contracts/combine.py`, which produce byte-identical receipts.
+- **Results:** `docs/production/increment-d-results.md`.
+
+**Production inventory after S1 acceptance (2026-12-20).**
+
+| Kind | Record |
+|---|---|
+| Combined conditional function contracts | **1**: `kl_http_request_body_complete` (Keel `ee63966`, http_connection.c:613–620), a verified production API under explicit conditional premises: `verified_under_conditional_premises`, `premises_discharged: false`. Not unconditional C correctness; no trusted premise is discharged |
+| Conditional entry alternatives | **2**: S1 A (no connection, Q1) and S1 B (a connection, P1), each verified by both routes |
+| Individually verified providers | the 5 verified buffer-reader providers (unchanged), and S2 `conn_body_complete` verified in its own unit (its committed receipt) |
+| Direct modular call sites (production) | **1**: S1 B → S2 by `call_nullable` (M1.2), S2's contract consumed without flattening |
+| Conditionally verified indirect dispatch sites | **3** (unchanged): on_body, `conn_body_error` (S4), `conn_body_complete` (S2) |
+| Buffer-reader obligations discharged | **14 of 19** (unchanged); F1 and F7 partial; C1–C3 open |
+| Complete production lifecycles | **0** |
+
+**Freezes.** Increment D and all existing executable resource semantics are frozen after hosted qualification. The deferred capabilities stay deferred: destroy dispatch, general container-of reasoning, connection-level lifecycle semantics.
+
+**Keel pin.** The qualified pin stays at `ee63966`. Keel 4.0 will rename private cross-unit `kl_*` symbols to `kl_internal_*`, a mechanical rename (for example `kl_http_conn_resumed_this_iteration` becomes `kl_internal_http_conn_resumed_this_iteration`). CRust's harnesses cite such names by string.
+- A future re-pin will update the references from Keel's published mapping.
+- It will re-qualify against the actual correspondence, and will not be combined with the generality assessment.
+
 ### S1 increments A–C and M1.2 nullable direct application (2026-12-19)
 
 - **New checks.** Three checks are registered, so the release inventory is now **122**:

@@ -1,0 +1,17 @@
+Mutation control for the native validator's moved-pointer correction (2026-12-20): the original move-based construction reinstated in a scratch copy, its own build, platform/production-keel-s1-alternatives run against it:
+
+reverted
+build rc=0
+FAIL both validators accept S1's two alternatives and emit byte-identical canonical combined receipts: ["{\"refused\":\"the alternatives are not the same configured function\"}\n", "{\"alternatives\":[{\"condition\":\"null\",\"effective_contracts_sha
+FAIL the combined receipt: one function (name, unit, compiler, profile), one source-bound condition at one program point (the entry read through kl_http_request_conn, tested by the next statement), the null/non-null partition
+FAIL every premise and guarantee is stated under its alternative's condition (none unconditionally); each alternative's premises are exactly its own receipt's
+FAIL B carries S2's transitive premises with their provenance (W1 body_complete_owed, C1 the import); A has none
+FAIL premises_discharged is false; the verdict is verification under conditional premises (S1 not promoted)
+FAIL the combined receipt binds the exact component receipts (their digests)
+FAIL control, duplicate polarity (A twice): refused by both validators (not complementary): ["the alternatives are not the same configured function", "the alternatives' conditions are not complementary"]
+FAIL control, a different condition identity (another member in B's condition): refused by both validators (not the same source-bound value): ["the alternatives are not the same configured function", "the alternatives' conditions are not the same sou
+FAIL control, a different condition program point (the source's test changed; both receipts rebound to it): refused by both validators (program point): ["the alternatives are not the same configured function", "the condition's program point is not te
+FAIL control, lost S2 provenance (the inherited premises dropped from both of B's receipts): refused by both validators (transitive provenance is incomplete): ["the alternatives are not the same configured function", "a component receipt's transitive
+FAIL control, a coordinated receipt corruption (a non-inherited premise dropped consistently from both of B's receipts): refused by both validators (does not reproduce): ["the alternatives are not the same configured function", "an alternative does n
+
+With the correction (the qualified tree): 31/31. The second correction (the coordinated-corruption control) is itself the permanent control: both validators refuse it at reproduction ('does not reproduce').
