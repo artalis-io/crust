@@ -308,6 +308,10 @@ struct ConsumedRecord {
   struct Condition { const FieldDecl *member; QualType target; std::string designation; const FunctionDecl *accessor;
                      bool null; };
   std::optional<Condition> condition = {};
+  // DC1/DC2: a direct record: the receiver formal is the record itself (`T *`, or `const T *` for a shared loan),
+  // with no embedded first member and no downcast.
+  bool direct = false;
+  bool constReceiver = false;
 };
 // A factory that exports one record from a declared allocator instance through its
 // first member (the exported-record route). The exit premises mirror a consumed-
@@ -595,6 +599,10 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       const auto nullable = clause ? clause->getBoolean("nullable") : std::nullopt;
       const auto container = clause ? clause->getString("container") : std::nullopt;
       const auto first = clause ? clause->getString("first_member") : std::nullopt;
+      // DC1/DC2: a direct record (function_effects.normalize): borrowed only, no first member.
+      const bool directRecord = clause && clause->getString("designation") == llvm::StringRef("direct");
+      if (clause && clause->get("designation") && (!directRecord || !borrowing || first))
+        return refuseDecl(fn, "unsupported direct-record contract");
       const auto descriptor = clause ? clause->getString("descriptor") : std::nullopt;
       const auto owned = clause ? clause->getString("owned") : std::nullopt;
       const auto extent = clause ? clause->getString("extent") : std::nullopt;
@@ -666,8 +674,14 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
                                 (clause && clause->get("condition") ? 1u : 0u);  // S1-C
       if (!checked || selected.empty() || *name != selected || !clause || !signatureOk || clause->size() != clauseKeys ||
           !receiver || *receiver != 0 || !alignment || *alignment <= 0 || *alignment > 4096 ||
-          (*alignment & (*alignment - 1)) || !nullable || !container || !first || !descriptor || !owned || !extent)
+          (*alignment & (*alignment - 1)) || !nullable || !container || (!first && !directRecord) || !descriptor ||
+          !owned || !extent)
         return refuseDecl(fn, "malformed consumed-record contract");
+      // DC1/DC2: only the formally covered subset (DirectRecord.lean): no interface, path, accesses, values,
+      // imports, calls or entry condition.
+      if (directRecord)
+        for (const char *k : {"interface", "path", "accesses", "values", "imports", "calls", "condition"})
+          if (clause->get(k)) return refuseDecl(fn, "unsupported direct-record clause");
       // The declaration's signature: the receiver, then exactly the declared formals in order,
       // and a void or int result as declared.
       std::set<unsigned> values;
@@ -686,7 +700,16 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         return refuseDecl(fn, "provider signature differs from its contract");
       const auto *formal = fn->getParamDecl(0);
       const RecordDecl *base = handle(formal->getOriginalType()) ? formal->getType()->getPointeeType()->getAsRecordDecl() : nullptr;
-      if (!base || formal->getType()->getPointeeType().hasQualifiers())
+      // DC2: a direct receiver may be `const T *` only for a shared loan; `const` grants nothing and premises nothing.
+      const auto receiverQuals = formal->getType()->isPointerType() ? formal->getType()->getPointeeType().getQualifiers()
+                                                                     : Qualifiers();
+      const bool constReceiver = directRecord && receiverQuals == Qualifiers::fromCVRMask(Qualifiers::Const);
+      if (constReceiver && !formal->getOriginalType().hasQualifiers() && !formal->getType()->isVariablyModifiedType() &&
+          formal->getType()->getPointeeType()->isStructureType())
+        base = formal->getType()->getPointeeType()->getAsRecordDecl();
+      if (constReceiver && *mode != "shared")
+        return refuseDecl(formal, "a const direct receiver admits only a shared loan");
+      if (!base || (receiverQuals.hasQualifiers() && !constReceiver) || formal->getType().hasQualifiers())
         return refuseDecl(formal, "consumed receiver is not an unqualified record pointer");
       // L3d: the access path from formal 0 to the receiver. Each step reads a pointer member (never volatile)
       // of the object the previous step designates; a `void *` member's object type is designated explicitly
@@ -1003,13 +1026,20 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
         return refuseDecl(fn, "unresolved consumed container");
       ConsumedRecord entry{static_cast<unsigned>(*receiver),record,object,nullptr,nullptr,nullptr,nullptr,*nullable,
                            static_cast<unsigned>(*alignment),container->str()};
+      entry.direct = directRecord;
+      entry.constReceiver = constReceiver;
       for (auto *field : record->fields()) {
-        if (field->getName() == *first) entry.firstMember = field;
+        if (first && field->getName() == *first) entry.firstMember = field;
         if (field->getName() == *descriptor) entry.descriptor = field;
         if (field->getName() == *owned) entry.owned = field;
         if (field->getName() == *extent) entry.extent = field;
       }
+      // DC1 (E2d): the receiver formal designates the container record itself: its pointee is exactly the container's
+      // record (canonical identity, not spelling); no first member is named or used.
+      if (entry.direct && (entry.firstMember || base->getDefinition() != record->getDefinition()))
+        return refuseDecl(fn, "direct receiver is not a pointer to the container record");
       // E2: the receiver's record is exactly the container's first member, at offset 0.
+      if (!entry.direct)
       if (!entry.firstMember || *record->field_begin() != entry.firstMember || ctx.getFieldOffset(entry.firstMember) != 0 ||
           entry.firstMember->getType().hasQualifiers() ||
           !entry.firstMember->getType()->getAsRecordDecl() ||
@@ -2352,6 +2382,13 @@ struct Lower {
     declaredInstances.push_back(storage);
     consumedRoot = static_cast<unsigned>(program.slots.size());
     program.slots.push_back({formal->getNameAsString(),Kind::Owner});
+    if (e.direct) {
+      // DC1: the receiver formal is the premised record itself (as the embedded route's downcast local is).
+      slots.emplace(formal,consumedRoot);
+      instanceRecords[formal].push_back({e.container,storage,std::nullopt,""});
+      fieldReferences[{formal,e.descriptor}] = formal;
+      consumedRecordVar = formal;
+    }
     const auto bytes = static_cast<uint64_t>(ctx.getTypeSizeInChars(e.containerType).getQuantity());
     const auto key = static_cast<unsigned>(program.slots.size());
     program.slots.push_back({"extent",Kind::Symbol});
@@ -2469,11 +2506,21 @@ struct Lower {
     const auto prefix = fn->getNameAsString() + "." + formal->getNameAsString() + "=crust.entry.";
     // Structured premise keys only: the receipt text is derived from the contract's
     // entry object (src/contracts/entry_premises.py), which requires exactly these keys.
+    if (e.direct) {
+      // DC1/DC2: the direct premises (E1d, E2d, E4d): storage of one complete record, not an allocation; the receiver
+      // is the record; only the owned child is premised from the descriptor's instance (DirectRecord.lean).
+      trust.insert(prefix + "E1d record=" + type + " extent=" + std::to_string(bytes) +
+                   " alignment=" + std::to_string(e.alignment));
+      trust.insert(prefix + std::string("E2d receiver=direct") + (e.constReceiver ? " const" : ""));
+      trust.insert(prefix + (e.borrow ? "E3 loan mode=" + *e.borrow : std::string("E3 transfer")));
+      trust.insert(prefix + "E4d descriptor=" + e.descriptor->getNameAsString());
+    } else {
     trust.insert(prefix + "E1 record=" + type + " extent=" + std::to_string(bytes) +
                  " alignment=" + std::to_string(e.alignment));
     trust.insert(prefix + "E2 first_member=" + e.firstMember->getNameAsString());
     trust.insert(prefix + (e.borrow ? "E3 loan mode=" + *e.borrow : std::string("E3 transfer")));
     trust.insert(prefix + "E4 descriptor=" + e.descriptor->getNameAsString());
+    }
     trust.insert(prefix + "E5 owned=" + e.owned->getNameAsString() + " nullable=" + (e.nullable ? "1" : "0"));
     trust.insert(prefix + "E6 owned=" + e.owned->getNameAsString() + " extent=" + e.extent->getNameAsString());
     trust.insert(prefix + "E7 loans=none");
@@ -2673,6 +2720,10 @@ struct Lower {
     const unsigned displacement = program.blocks[current].instructions.size();
     emit(Op::DefineInt,0,0,loc);
     program.blocks[current].instructions.back().literal = static_cast<std::int64_t>(offset);
+    // DC1: a direct record admits no release (child release by member is outside DirectRecord.lean's subset, and
+    // the lent record is never released).
+    if (consumedEntry && consumedEntry->direct)
+      return fail(loc,"release is outside the direct-record subset");
     emit(Op::ReleaseSized,released,descriptorSlots.at(d),loc);
     auto& op = program.blocks[current].instructions.back();
     if (sizeMember) op.projection = *sizeMember;

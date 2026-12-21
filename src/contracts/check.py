@@ -687,6 +687,8 @@ def main():
                              "consumed-record provider needs exactly one named formal")
                         record_bytes = (correspondence.get("consumed_record") or correspondence["borrowed_record"])["record_bytes"]
                         entry = {k: v for k, v in provider_row["parameter"].items() if k != "receiver"}
+                        if entry.get("designation") == "direct":  # DC2: the source-checked const qualification
+                            entry["const_receiver"] = correspondence["borrowed_record"]["const_receiver"]
                         try:
                             trust_lines = entry_premises.validate(trust_lines, args.admit_function, formals[0], entry,
                                                                   record_bytes)
@@ -715,10 +717,16 @@ def main():
                                             "no member of the record is read after the record is released",
                                             "the entry premises are not established here; callers must establish them"]
                                            if provider_row["effect"] == "consumed_record" else
-                                           ["at every normal return the lent record is given back in its entry "
-                                            "lifetime, with its entry evidence, its descriptor member designating "
-                                            "the instance and its owned child installed and related (or, where the "
-                                            "entry admits it, null): checked on the actual exit state",
+                                           [("at every normal return the lent record is given back with its "
+                                             "entry identity (no allocation of the record is claimed: its storage "
+                                             "provenance is not modeled), its descriptor member designating the "
+                                             "child's instance and its owned child installed and related (or, where "
+                                             "the entry admits it, null): checked on the actual exit state"
+                                             if provider_row["parameter"].get("designation") == "direct" else
+                                             "at every normal return the lent record is given back in its entry "
+                                             "lifetime, with its entry evidence, its descriptor member designating "
+                                             "the instance and its owned child installed and related (or, where the "
+                                             "entry admits it, null): checked on the actual exit state"),
                                             "nothing else is live and no loan is outstanding at return",
                                             *(["every cell of the record is unchanged (shared receiver)"]
                                               if provider_row["parameter"].get("mode") == "shared" else []),

@@ -474,8 +474,27 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
   llvm::json::Object base{{"function", *o->get("function")}, {"linkage", *o->get("linkage")}, {"evidence", *o->get("evidence")}};
   const auto evidenceDefinition = o->getString("evidence") && *o->getString("evidence") == "definition";
   if (const auto *entryValue = o->get("entry")) {
-    const auto *entry = entryValue->getAsObject();
-    const char *names[] = {"container", "first_member", "descriptor", "owned", "extent"};
+    const auto *suppliedEntry = entryValue->getAsObject();
+    // DC1/DC2 (function_effects.normalize): a direct record, the receiver the record itself; a borrowed receiver
+    // only; no clause outside the formally covered subset (DirectRecord.lean).
+    const bool direct = suppliedEntry && suppliedEntry->get("designation");
+    llvm::json::Object strippedEntry;
+    if (direct) {
+      if (suppliedEntry->getString("designation") != llvm::StringRef("direct")) return fail("unsupported record designation");
+      for (const char *k : {"first_member", "interface", "path", "accesses", "values", "imports", "calls", "condition"})
+        if (suppliedEntry->get(k)) return fail("unsupported direct-record clause");
+      const auto *P0 = premises ? premises->getAsArray() : nullptr;
+      const auto *q0 = P0 && P0->size() == 1 ? (*P0)[0].getAsObject() : nullptr;
+      const auto m0 = q0 ? q0->getString("permission") : std::nullopt;
+      if (!m0 || (*m0 != "shared" && *m0 != "exclusive")) return fail("a direct record is a borrowed receiver only");
+      for (const auto &kv : *suppliedEntry)
+        if (kv.first != "designation") strippedEntry[kv.first] = kv.second;
+    }
+    const auto *entry = direct ? &strippedEntry : suppliedEntry;
+    const char *allNames[] = {"container", "first_member", "descriptor", "owned", "extent"};
+    const char *directNames[] = {"container", "descriptor", "owned", "extent"};
+    const char **names = direct ? directNames : allNames;
+    const unsigned nameCount = direct ? 4u : 5u;
     auto entryKeys = entry ? keysOf(*entry) : std::set<std::string>{};
     entryKeys.erase("scalars");
     entryKeys.erase("relations");
@@ -488,19 +507,20 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     entryKeys.erase("imports");  // S2
     entryKeys.erase("calls");  // M1
     entryKeys.erase("condition");  // S1-C
-    bool ok = entry && entryKeys == std::set<std::string>{"container", "first_member", "descriptor", "owned", "extent",
-                                                          "alignment", "nullable"} &&
+    std::set<std::string> required{"alignment", "nullable"};
+    for (unsigned k = 0; k < nameCount; ++k) required.insert(names[k]);
+    bool ok = entry && entryKeys == required &&
               (entry->get("scalars") || (!entry->get("relations") && !entry->get("exit_relations") &&
                                          !entry->get("initialized"))) &&
               entryScalarsValid(*entry);
     std::set<std::string> distinct;
-    for (unsigned k = 0; ok && k < 5; ++k) {
+    for (unsigned k = 0; ok && k < nameCount; ++k) {
       auto s = entry->getString(names[k]);
       ok = s && !s->empty();
       if (ok && k) distinct.insert(s->str());
     }
     const auto alignment = ok ? entry->getInteger("alignment") : std::nullopt;
-    ok = ok && distinct.size() == 4 && isInt(entry->get("alignment")) && alignment && *alignment > 0 &&
+    ok = ok && distinct.size() == nameCount - 1 && isInt(entry->get("alignment")) && alignment && *alignment > 0 &&
          *alignment <= 4096 && (*alignment & (*alignment - 1)) == 0 && entry->getBoolean("nullable").has_value();
     const llvm::json::Value voidResult = llvm::json::Object{{"void", true}};
     const llvm::json::Value scalarResult = llvm::json::Object{{"scalar", true}};
@@ -564,9 +584,11 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
            !entry->get("exit_relations") && !entry->get("initialized");
       if (!ok) return fail("unsupported consumed-record entry contract");
     }
+    if (direct && !lent) return fail("a direct record is a borrowed receiver only");
     llvm::json::Object parameter{{"receiver", 0}};
     if (lent) parameter["mode"] = *lent;
     for (const auto &kv : *entry) parameter[kv.first] = kv.second;
+    if (direct) parameter["designation"] = "direct";
     if (!inputs.empty()) parameter["inputs"] = std::move(inputs);
     if (*result == scalarResult) parameter["result"] = "scalar";
     base["effect"] = lent ? "borrowed_record" : "consumed_record";
@@ -1277,7 +1299,7 @@ struct Lowered {
   crust::Result kernel;
 };
 
-const char *ensuresFor(const std::string &effect, unsigned line, bool shared = false) {
+const char *ensuresFor(const std::string &effect, unsigned line, bool shared = false, bool direct = false) {
   static const char *factory[] = {
       "every path returns NULL with nothing live, or the address of the constructed record's first member, "
       "carrying the ownership of the record and its owned child",
@@ -1305,6 +1327,12 @@ const char *ensuresFor(const std::string &effect, unsigned line, bool shared = f
       "nothing else is live and no loan is outstanding at return",
       "every cell of the record is unchanged (shared receiver)",
       "the entry premises are not established here; callers must establish them"};
+  // DC1/DC2 (check.py): a direct record is given back with its entry identity; no allocation of it is claimed.
+  static const char *directGiven =
+      "at every normal return the lent record is given back with its entry identity (no allocation of the record is "
+      "claimed: its storage provenance is not modeled), its descriptor member designating the child's instance and its "
+      "owned child installed and related (or, where the entry admits it, null): checked on the actual exit state";
+  if (effect == "borrowed_record" && direct && line == 0) return directGiven;
   if (effect == "borrowed_record") {
     if (!shared && line >= 2) ++line;  // the unchanged-cells line belongs to a shared receiver only
     return line < 4 ? borrowed[line] : nullptr;
@@ -2358,7 +2386,12 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     if (n == 0)
       for (const auto &p : inheritedPremises) premises.push_back(p);  // M1: never discharged here; never promoted
     const bool sharedReceiver = l.program.receiver == crust::ReceiverMode::Shared;
-    for (unsigned k = 0; ensuresFor(l.effect, k, sharedReceiver); ++k) ensures.push_back(ensuresFor(l.effect, k, sharedReceiver));
+    bool directRecord = false;  // DC1/DC2
+    if (l.effect == "borrowed_record")
+      if (const auto *pm = rowOf(o.functions[n]).getObject("parameter"))
+        directRecord = pm->getString("designation") == llvm::StringRef("direct");
+    for (unsigned k = 0; ensuresFor(l.effect, k, sharedReceiver, directRecord); ++k)
+      ensures.push_back(ensuresFor(l.effect, k, sharedReceiver, directRecord));
     if (l.effect == "borrowed_record") {
       const auto contractRow = rowOf(o.functions[n]);  // M4: the declared exit obligations
       if (const auto *entry = contractRow.getObject("parameter"))

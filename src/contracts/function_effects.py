@@ -173,7 +173,20 @@ def normalize(row):
         # A consumed-record provider: the standalone consume clause for one owned
         # receiver, plus the entry premises E1-E7 that describe the record it owns.
         entry = row["entry"]
-        names = ("container", "first_member", "descriptor", "owned", "extent")
+        # DC1/DC2: a direct record. The receiver is the record itself (no embedded first member); only a
+        # borrowed (shared or exclusive) receiver; none of the clauses outside the formally covered subset
+        # (DirectRecord.lean: no interface or dispatch, no calls, no access path or entry condition).
+        direct = isinstance(entry, dict) and entry.get("designation") == "direct"
+        if isinstance(entry, dict) and "designation" in entry:
+            need(direct, "unsupported record designation")
+            need(not {"first_member", "interface", "path", "accesses", "values", "imports", "calls", "condition"} &
+                 set(entry), "unsupported direct-record clause")
+            need(isinstance(premises, list) and len(premises) == 1 and isinstance(premises[0], dict) and
+                 premises[0].get("permission") in ("shared", "exclusive"),
+                 "a direct record is a borrowed receiver only")
+            entry = {k: v for k, v in entry.items() if k != "designation"}
+        names = ("container", "first_member", "descriptor", "owned", "extent") if not direct else \
+            ("container", "descriptor", "owned", "extent")
         valid_entry = (isinstance(entry, dict) and
                        set(entry) - {"scalars", "relations", "exit_relations", "initialized", "interface", "path",
                                      "accesses", "values", "imports", "calls", "condition"} ==
@@ -181,7 +194,7 @@ def normalize(row):
                        ("scalars" in entry or not {"relations", "exit_relations", "initialized"} & set(entry)) and
                        entry_scalars_valid(entry) and
                        all(isinstance(entry[k], str) and entry[k] for k in names) and
-                       len({entry[k] for k in names[1:]}) == 4 and
+                       len({entry[k] for k in names[1:]}) == len(names) - 1 and
                        type(entry["alignment"]) is int and 0 < entry["alignment"] <= 4096 and
                        entry["alignment"] & (entry["alignment"] - 1) == 0 and type(entry["nullable"]) is bool and
                        result in ({"void": True}, {"scalar": True}) and next(iter(result.values())) is True and
@@ -206,8 +219,9 @@ def normalize(row):
                 premises[0].get("permission") in ("shared", "exclusive"):
             need(valid_entry and premises == [{"parameter": 0, "permission": premises[0]["permission"]}] and
                  effects == [], "unsupported borrowed-receiver entry contract")
+            designated = entry | {"designation": "direct"} if direct else entry
             return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
-                effect="borrowed_record", parameter={"receiver": 0, "mode": premises[0]["permission"], **entry,
+                effect="borrowed_record", parameter={"receiver": 0, "mode": premises[0]["permission"], **designated,
                                                      **signature})
         # M4: exit obligations are checked at a borrowed provider's returns only.
         need(valid_entry and premises == [{"parameter": 0, "permission": "owned"}] and effects == [{"consume": 0}] and
