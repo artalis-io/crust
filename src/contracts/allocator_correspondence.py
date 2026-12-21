@@ -103,6 +103,18 @@ def canonical(value, names):
     return value
 
 
+# DC1: the header lines and instructions a direct-record graph may contain (DirectRecord.lean: DC1Op, DC1Term).
+DIRECT_GRAPH_TOKENS = frozenset((
+    "crust-ir", "scalar_function", "typed_record", "aggregate_borrow", "owned_field", "entry_record", "entry_descriptor",
+    "entry_child", "receiver", "entry_scalar", "entry_relation", "exit_relation", "entry_initialized",
+    "resize_preserves_prefix", "provider_input", "source_region", "source_disjoint", "source_unshared", "path_facts",
+    "input_value", "allocator_instance", "size_bits", "extent_literal", "slot", "block",
+    "shared", "exclusive", "end", "load_member", "test_pointer", "load_descriptor", "define_int", "store_member",
+    "store_value", "load_value", "value_add", "value_sub", "value_mul", "value_div", "value_set", "copy_bytes", "move",
+    "set_null",
+    "edges", "return", "return_int", "present", "compare_branch", "resize_child", "branch_value", "unreachable"))
+
+
 def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, records=None, containers=None,
           trace=None, binding=None, macros=None, dependencies=None, offsets=None):
     """`trace`, when a dict, receives a reporting-only record of the decision procedure:
@@ -425,10 +437,18 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     entry = None
     if provider:
         spec = caller["parameter"]
+        # DC1/DC2: a direct record designates the receiver formal itself (no first member). Only a borrowed
+        # receiver and only the formally covered subset (DirectRecord.lean): no interface, path, accesses,
+        # values, imports, calls or entry condition.
+        direct = spec.get("designation") == "direct"
+        need("designation" not in spec or (direct and borrowing and "first_member" not in spec and
+                                           not {"interface", "path", "accesses", "values", "imports", "calls",
+                                                "condition"} & set(spec)),
+             "unsupported direct-record contract")
         need(containers is not None and sizes is not None and
              set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized", "interface",
-                         "path", "accesses", "values", "imports", "calls", "condition"} ==
-             {"receiver", "container", "first_member",
+                         "path", "accesses", "values", "imports", "calls", "condition", "designation"} ==
+             {"receiver", "container", *(() if direct else ("first_member",)),
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
              spec["receiver"] == 0 and (not borrowing or spec["mode"] in ("shared", "exclusive")) and
@@ -459,7 +479,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         record, = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("id") == record_id and
                    d.get("completeDefinition") and d.get("tagUsed") == "struct"]
         by_name = {f["name"]: f for f in record.get("inner", []) if f.get("kind") == "FieldDecl"}
-        need(all(spec[k] in by_name for k in ("first_member", "descriptor", "owned", "extent")),
+        need(all(spec[k] in by_name for k in (() if direct else ("first_member",)) + ("descriptor", "owned", "extent")),
              "consumed-record member is not declared")
         row, members, modeled, every = containers(record, type_name, (descriptor_pointer,),
                                                   {by_name[spec["owned"]]["id"]})
@@ -658,6 +678,13 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             need(first[1] == spec["first_member"] and first[2] == 0 and
                  path_steps[-1][1] == by_name[spec["first_member"]]["type"]["qualType"],
                  "formal is not the container's first member at offset 0")
+        elif direct:
+            # E2d: the formal designates the container record itself: `T *`, or `const T *` for a shared loan only;
+            # const premises nothing (no ownership, deep immutability or non-interference is inferred from it).
+            need(qual(params[0]) in (type_name + " *", "const " + type_name + " *"),
+                 "direct receiver is not a pointer to the container record")
+            need(not qual(params[0]).startswith("const ") or spec["mode"] == "shared",
+                 "a const direct receiver admits only a shared loan")
         else:
             need(first[1] == spec["first_member"] and first[2] == 0 and
                  qual(params[0]) == by_name[spec["first_member"]]["type"]["qualType"] + " *",
@@ -926,6 +953,19 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                  unmodelled_uses(body) + directs(body),
                  "access path used other than by its admitted reads")
             dispatch_uses = receiver_uses(body)
+        elif direct:
+            # DC1: every use of a direct receiver is the base of an arrow member access (a read, or a store into a
+            # member the operation list admits): no cast, address, store, return, comparison or argument use.
+            def arrow_uses(n):
+                here = 0
+                if n.get("kind") == "MemberExpr" and n.get("isArrow"):
+                    b = n["inner"][0]
+                    if b.get("kind") == "ImplicitCastExpr" and b.get("castKind") == "LValueToRValue":
+                        b = b["inner"][0]
+                    here = int(b.get("kind") == "DeclRefExpr" and b.get("referencedDecl", {}).get("id") == receiver)
+                return here + sum(arrow_uses(c) for c in n.get("inner", []))
+            need(receiver_uses(body) == arrow_uses(body), "direct receiver used other than by member access")
+            dispatch_uses = 0
         else:
             dispatch_uses = 2 * dispatches(body)
             # A borrowed receiver may also be left unused, or only discarded by a void cast; each dispatch
@@ -942,7 +982,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             return sum(discarded_uses(c) for c in n.get("inner", []))
         # An unnamed borrowed receiver: the body never downcasts it, so the premised child
         # state is chosen at entry (as the graph side does), not at the downcast.
-        unnamed = borrowing and receiver_uses(body) == discarded_uses(body) + dispatch_uses
+        unnamed = borrowing and not direct and receiver_uses(body) == discarded_uses(body) + dispatch_uses
         if provider_inputs:
             # A declared formal may only be discarded by a void cast.
             def uses_of(n, decl):
@@ -995,7 +1035,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
                      extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name),
-                     unnamed=unnamed, inputs=provider_inputs, scalar=spec.get("result") == "scalar",
+                     unnamed=unnamed, direct=direct, const_receiver=direct and qual(params[0]).startswith("const "),
+                     inputs=provider_inputs, scalar=spec.get("result") == "scalar",
                      interface=interface, path=bool(path_steps), path_level=path_level, path_locals=path_locals,
                      declared_write=declared_write if path_steps else None, write_value_ok=write_value_ok
                      if path_steps else None, footprints=footprints, unmodelled=unmodelled if path_steps else None,
@@ -1200,6 +1241,24 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             live[("receiver",)] = True
         if provider and entry["unnamed"] and entry["spec"]["nullable"] and next(choices, None) is None:
             raise MoreChoices()  # the premised child state of an unnamed borrowed receiver
+        if provider and entry.get("direct"):
+            # DC1: the receiver formal is the premised entry record itself (the embedded route's downcast local):
+            # it creates no resource; the premised child state is chosen at entry.
+            r_ = entry["receiver"]
+            owners.add(r_)
+            tags[r_] = entry["type_name"]
+            live[r_] = True
+            token_ = ("child", r_, entry["owned"])
+            owners.add(token_)
+            if entry["spec"]["nullable"]:
+                ok_ = next(choices, None)
+                if ok_ is None:
+                    raise MoreChoices()
+            else:
+                ok_ = True
+            live[token_] = ok_
+            entry_child.append(r_)
+            downcasts.add(r_)
 
         def descriptor_ref(n):
             # A descriptor operand: a formal or &local, a local alias of one, or a
@@ -1975,6 +2034,11 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             blocks[-1].append(words)
         else:
             headers.append(words)
+    if provider and entry.get("direct"):
+        # DC1: the graph of a direct record contains only the operations and terminators of DirectRecord.lean's
+        # covered subset (DC1Op, DC1Term): no dispatch, call, release, export, creation, interface or path.
+        bad = sorted({w[0] for w in headers + [x for b in blocks for x in b] if w} - DIRECT_GRAPH_TOKENS)
+        need(not bad, "operation outside the direct-record subset: " + ",".join(bad))
     kinds = {h[1]: h[2] for h in headers if h[:1] == ["slot"]}
     extents = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
     instances = [h[1] for h in headers if h[:1] == ["allocator_instance"]]
@@ -2536,7 +2600,9 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
             **({"consumed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
                                     "nullable_child": entry["spec"]["nullable"]}} if provider and not borrowing else {}),
-            **({"borrowed_record": {"container": entry["type_name"], "first_member": entry["spec"]["first_member"],
+            **({"borrowed_record": {"container": entry["type_name"],
+                                    **({"designation": "direct", "const_receiver": entry["const_receiver"]}
+                                       if entry.get("direct") else {"first_member": entry["spec"]["first_member"]}),
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
                                     "nullable_child": entry["spec"]["nullable"],
                                     "mode": entry["spec"]["mode"],

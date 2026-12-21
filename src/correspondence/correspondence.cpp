@@ -1139,6 +1139,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       int64_t descriptor = 0, owned = 0, extent = 0, size = 0;
       std::string receiver, first;
       bool unnamed = false;  // a borrowed receiver the body never downcasts
+      bool direct = false;   // DC1/DC2: the receiver formal is the record itself
+      bool constReceiver = false;
       bool scalar = false;   // an int-result provider (M2a)
       std::set<std::string> inputs;  // declared provider formals (M2a), by declaration id
       std::map<std::string, std::string> inputKind;  // declaration id -> size | byte_source
@@ -1257,8 +1259,19 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     };
     if (provider) {
       const auto &spec = K(caller, "parameter");
-      auto wantedKeys = std::set<std::string>{"receiver", "container", "first_member", "alignment", "descriptor",
+      // DC1/DC2 (allocator_correspondence): a direct record, borrowed only, within the formally covered subset.
+      const bool direct = is(spec, "designation", "direct");
+      {
+        bool outside = false;
+        for (const char *k : {"interface", "path", "accesses", "values", "imports", "calls", "condition"})
+          outside = outside || G(spec, k) != nullptr;
+        need(!G(spec, "designation") || (direct && borrowing && !G(spec, "first_member") && !outside),
+             "unsupported direct-record contract");
+      }
+      entry.direct = direct;
+      auto wantedKeys = std::set<std::string>{"receiver", "container", "alignment", "descriptor",
                                               "owned", "nullable", "extent"};
+      if (!direct) wantedKeys.insert("first_member");
       if (borrowing) wantedKeys.insert("mode");
       auto presentKeys = specKeys(spec);
       presentKeys.erase("inputs");
@@ -1274,6 +1287,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("imports");  // S2
       presentKeys.erase("calls");  // M1
       presentKeys.erase("condition");  // S1-C
+      presentKeys.erase("designation");  // DC1/DC2
       const auto *inputList = O(spec).getArray("inputs");
       const auto *valueList = O(spec).getArray("values");
       const bool scalarResult = is(spec, "result", "scalar");
@@ -1319,7 +1333,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       entry.scalar = scalarResult;
       auto [record, typeName] = resolveContainer(spec, "consumed");
       auto byName = fieldsByName(*record);
-      need(byName.count(KS(spec, "first_member")) && byName.count(KS(spec, "descriptor")) &&
+      need((direct || byName.count(KS(spec, "first_member"))) && byName.count(KS(spec, "descriptor")) &&
                byName.count(KS(spec, "owned")) && byName.count(KS(spec, "extent")),
            "consumed-record member is not declared");
       VSet owned;
@@ -1569,6 +1583,14 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
                  std::get<1>(entry.path.back()) == KS(K(*byName[KS(spec, "first_member")], "type"), "qualType"),
              "formal is not the container's first member at offset 0");
+      } else if (direct) {
+        // E2d: the formal designates the container record itself: `T *`, or `const T *` for a shared loan only.
+        const auto rq = qual(*params[0]);
+        need(rq == typeName + " *" || rq == "const " + typeName + " *",
+             "direct receiver is not a pointer to the container record");
+        need(!llvm::StringRef(rq).starts_with("const ") || is(spec, "mode", "shared"),
+             "a const direct receiver admits only a shared loan");
+        entry.constReceiver = llvm::StringRef(rq).starts_with("const ");
       } else
       need(first[1] == V(KS(spec, "first_member")) && first[2] == V(0) &&
                qual(*params[0]) == KS(K(*byName[KS(spec, "first_member")], "type"), "qualType") + " *",
@@ -1856,6 +1878,22 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
                  unmodelledUses(body) + directUses,
              "access path used other than by its admitted reads");
         dispatchUses = countUses(body, receiver);
+      } else if (entry.direct) {
+        // DC1: every use of a direct receiver is the base of an arrow member access.
+        std::function<int64_t(const Value &)> arrowUses = [&](const Value &x) -> int64_t {
+          int64_t here = 0;
+          if (is(x, "kind", "MemberExpr") && truthyKey(x, "isArrow") && !innerOr(x).empty()) {
+            const Value *b = &innerOr(x)[0];
+            if (is(*b, "kind", "ImplicitCastExpr") && is(*b, "castKind", "LValueToRValue") && !innerOr(*b).empty())
+              b = &innerOr(*b)[0];
+            here = is(*b, "kind", "DeclRefExpr") && G(*b, "referencedDecl") &&
+                   GS(K(*b, "referencedDecl"), "id") == receiver;
+          }
+          for (const auto &c : innerOr(x)) here += arrowUses(c);
+          return here;
+        };
+        need(countUses(body, receiver) == arrowUses(body), "direct receiver used other than by member access");
+        dispatchUses = 0;
       } else {
         dispatchUses = 2 * dispatches(body);
         // A borrowed receiver may also be left unused, or only discarded by a void cast; each dispatch
@@ -1874,7 +1912,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         for (const auto &c : innerOr(x)) n += discardedUses(c);
         return n;
       };
-      entry.unnamed = borrowing && countUses(body, receiver) == discardedUses(body) + dispatchUses;
+      entry.unnamed = borrowing && !entry.direct && countUses(body, receiver) == discardedUses(body) + dispatchUses;
       if (!entry.inputs.empty()) {
         // A declared formal may only be discarded by a void cast.
         bool discardedOnly = true;
@@ -2250,6 +2288,24 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         live.set(V{V("receiver")}, V(true));
       if (provider && entry.unnamed && truthyKey(*entry.spec, "nullable") && !next())
         throw MoreChoices{};  // the premised child state of an unnamed borrowed receiver
+      if (provider && entry.direct) {
+        // DC1: the receiver formal is the premised entry record itself; the child state is chosen at entry.
+        const V rid(entry.receiver);
+        owners.add(rid);
+        tags.set(rid, V(entry.typeName));
+        live.set(rid, V(true));
+        V token{V("child"), rid, V(entry.owned)};
+        owners.add(token);
+        bool ok = true;
+        if (truthyKey(*entry.spec, "nullable")) {
+          auto choice = next();
+          if (!choice) throw MoreChoices{};
+          ok = *choice;
+        }
+        live.set(token, V(ok));
+        entryChild.push_back(entry.receiver);
+        downcasts.add(rid);
+      }
 
       std::function<std::tuple<V, int64_t, V>(const Value &)> memberOf;
       std::function<V(const Value &)> descriptorRef;
@@ -3196,6 +3252,24 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       if (k >= h.size()) structural();
       return h[k];
     };
+    if (provider && entry.direct) {
+      // DC1 (allocator_correspondence DIRECT_GRAPH_TOKENS): only DirectRecord.lean's covered subset.
+      static const std::set<std::string> allowed{
+          "crust-ir", "scalar_function", "typed_record", "aggregate_borrow", "owned_field", "entry_record",
+          "entry_descriptor", "entry_child", "receiver", "entry_scalar", "entry_relation", "exit_relation",
+          "entry_initialized", "resize_preserves_prefix", "provider_input", "source_region", "source_disjoint",
+          "source_unshared", "path_facts", "input_value", "allocator_instance", "size_bits", "extent_literal", "slot",
+          "block", "shared", "exclusive", "end", "load_member", "test_pointer", "load_descriptor", "define_int",
+          "store_member", "store_value", "load_value", "value_add", "value_sub", "value_mul", "value_div", "value_set",
+          "copy_bytes", "move", "set_null", "edges", "return", "return_int", "present", "compare_branch",
+          "resize_child", "branch_value", "unreachable"};
+      std::set<std::string> bad;
+      for (const auto &h : headers) if (!h.empty() && !allowed.count(h[0])) bad.insert(h[0]);
+      for (const auto &b : blocks) for (const auto &x : b) if (!x.empty() && !allowed.count(x[0])) bad.insert(x[0]);
+      std::string list;
+      for (const auto &x : bad) list += (list.empty() ? "" : ",") + x;
+      need(bad.empty(), "operation outside the direct-record subset: " + list);
+    }
     VMap kinds, extents, alignments, ownedRows;
     std::vector<std::string> instances;
     std::vector<std::vector<std::string>> recordRows, storage;
@@ -4092,11 +4166,18 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       result["consumed_record"] = Object{{"container", entry.typeName}, {"first_member", KS(*entry.spec, "first_member")},
                                          {"record_bytes", entry.size}, {"alignment", *K(*entry.spec, "alignment").getAsInteger()},
                                          {"nullable_child", truthyKey(*entry.spec, "nullable")}};
-    if (borrowing)
-      result["borrowed_record"] = Object{{"container", entry.typeName}, {"first_member", KS(*entry.spec, "first_member")},
+    if (borrowing) {
+      result["borrowed_record"] = Object{{"container", entry.typeName},
                                          {"record_bytes", entry.size}, {"alignment", *K(*entry.spec, "alignment").getAsInteger()},
                                          {"nullable_child", truthyKey(*entry.spec, "nullable")},
                                          {"mode", KS(*entry.spec, "mode")}};
+      auto &br = *result["borrowed_record"].getAsObject();
+      if (entry.direct) {
+        br["designation"] = "direct";
+        br["const_receiver"] = entry.constReceiver;
+      } else
+        br["first_member"] = KS(*entry.spec, "first_member");
+    }
     if (borrowing && !entry.footprints.empty())  // E2: the checked member-write footprints
       (*result.getObject("borrowed_record"))["member_writes"] = llvm::json::Array(entry.footprints);
     if (factory) {
@@ -4530,6 +4611,22 @@ Premises Session::premises(const std::string &function, const std::vector<std::s
     return Premises{{}, std::string("consumed-record provider needs exactly one named formal")};
   Object e = entry;
   e.erase("receiver");
+  if (e.getString("designation") == llvm::StringRef("direct")) {
+    // DC2: the source-checked const qualification of the direct receiver (the correspondence record's).
+    bool isConst = false;
+    try {
+      for (const auto &d : inner(impl->ast))
+        if (is(d, "kind", "FunctionDecl") && GS(d, "name") == function)
+          for (const auto &c : innerOr(d))
+            if (kindOf(c) == "ParmVarDecl") {
+              isConst = llvm::StringRef(qual(c)).starts_with("const ");
+              break;
+            }
+    } catch (const Structural &) {
+      return Premises{{}, std::string("structural")};
+    }
+    e["const_receiver"] = isConst;
+  }
   return entryPremises(trust, function, formals[0], e, recordBytes);
 }
 
@@ -4561,11 +4658,15 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
   const bool nullable = e.getBoolean("nullable").value_or(false);
   const std::string prefix = "crust.entry.";
   const std::string head = function + "." + formal + "=" + prefix;
+  const bool direct = s("designation") == "direct";  // DC1/DC2: E1d, E2d, E4d
+  const bool constReceiver = e.getBoolean("const_receiver").value_or(false);
   std::set<std::string> expected{
-      head + "E1 record=" + s("container") + " extent=" + std::to_string(recordBytes) + " alignment=" + alignment,
-      head + "E2 first_member=" + s("first_member"),
+      head + (direct ? "E1d" : "E1") + " record=" + s("container") + " extent=" + std::to_string(recordBytes) +
+          " alignment=" + alignment,
+      head + (direct ? std::string("E2d receiver=direct") + (constReceiver ? " const" : "") :
+                       "E2 first_member=" + s("first_member")),
       head + (s("mode").empty() ? std::string("E3 transfer") : "E3 loan mode=" + s("mode")),
-      head + "E4 descriptor=" + s("descriptor"),
+      head + (direct ? "E4d" : "E4") + " descriptor=" + s("descriptor"),
       head + "E5 owned=" + s("owned") + " nullable=" + (nullable ? "1" : "0"),
       head + "E6 owned=" + s("owned") + " extent=" + s("extent"), head + "E7 loans=none"};
   // E8 and E9 (M2b): symbolic scalar entry values and declared relations.
@@ -4624,7 +4725,45 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
   const std::string e5 = nullable
       ? child + " is either null, owning nothing, or a live allocation C owned by R through that member, captured from I with captured extent K > 0 (both states verified)"
       : child + " is a live allocation C owned by R through that member, captured from I with captured extent K > 0";
-  std::vector<std::string> lines{
+  const std::string loanGiven = direct
+      ? "; at every normal return R is given back in its entry lifetime (its identity; no allocation of R is claimed) with "
+        "E1d and E4d-E6 re-established, checked at every return on the actual exit state; no other place owns R or its "
+        "child, and none holds an outstanding loan of either"
+      : "; at every normal return R is given back in its entry lifetime with E1 and E4-E6 re-established, checked at every "
+        "return on the actual exit state; no other place owns R or its child, and none holds an outstanding loan of either";
+  const std::string loanPermission = s("mode") == "shared"
+      ? std::string("the call may read R and its child, and writes, releases, moves or replaces none of them (every cell "
+                    "of R is unchanged at every return)")
+      : std::string("the call may write R's members and its child within the admitted record operations");
+  std::vector<std::string> lines;
+  if (direct) {
+    const std::string constText = constReceiver
+        ? "; " + f + " is declared const " + t + " *: a shared loan only, and const premises no ownership, deep "
+          "immutability or absence of interference"
+        : std::string();
+    lines = {
+        head + "E1d record " + t + ": R designates storage holding exactly one complete " + t + " object, live for the "
+            "whole call, of " + std::to_string(recordBytes) + " bytes (sizeof(" + t + ")); its layout is the configured, "
+            "source-checked one; it is aligned to at least " + alignment + " bytes; R is not premised to be an "
+            "allocation: no allocation identity, allocator instance or whole-allocation claim is made for R, which may "
+            "reside in stack, static, embedded or heap storage (the model's root allocation evidence is unobservable: "
+            "DirectRecord.lean) (an entry precondition, not established by any cast and not an allocator guarantee)",
+        head + "E2d receiver: " + f + " is non-null and is R itself (direct designation: its declared type is a pointer to " +
+            t + ", checked against the source); no projection, cast or other use than member access; " + f +
+            " designates one resource R with one owner" + constText,
+        head + "E3 loan (" + s("mode") + "): the caller lends R and every child R owns for the call and keeps their "
+            "ownership; " + loanPermission + loanGiven,
+        head + "E4d descriptor: " + r + s("descriptor") + " is initialized and references descriptor storage D that stays "
+            "valid, live and unmodified by other agents during the call and designates allocator instance I; R's child "
+            "was captured from I, and R's own storage provenance is not premised; the child's captured provenance is "
+            "fixed by this premise, independently of later contents of " + r + s("descriptor"),
+        head + "E5 owned child: " + e5,
+        head + "E6 extent: when C exists, " + r + s("extent") + " holds K; the relation names this member of this "
+            "record lifetime and this child's identity; any write to " + r + s("extent") + ", and any move, release "
+            "or replacement of C or R, ends it; " + r + s("extent") + " keeps one authoritative representation, its typed cell",
+        head + "E7 permissions: no outstanding loan or view of R or its child at entry"};
+  } else
+  lines = {
       head + "E1 record " + t + ": R is a live allocation holding exactly one complete " + t + " object; the record is the "
           "whole allocation, with captured extent " + std::to_string(recordBytes) + " bytes (sizeof(" + t + ")); its layout is the "
           "configured, source-checked one; its base is aligned to at least " + alignment + " bytes "
@@ -4721,6 +4860,23 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
     }
     std::vector<std::string> gaps;
     auto requiredAll = required;
+    if (direct) {  // entry_premises.DIRECT_REQUIRED
+      requiredAll.erase(std::remove_if(requiredAll.begin(), requiredAll.end(), [](const auto &x) {
+        return x.first == "E1" || x.first == "E2" || x.first == "E4"; }), requiredAll.end());
+      requiredAll.push_back({"E1d", {"complete {container} object", "{bytes} bytes", "configured, source-checked",
+                                     "aligned to at least {alignment} bytes", "not premised to be an allocation",
+                                     "no allocation identity, allocator instance or whole-allocation claim",
+                                     "stack, static, embedded or heap", "not established by any cast",
+                                     "not an allocator guarantee"}});
+      std::vector<std::string> e2d{"non-null", "is R itself", "pointer to {container}", "checked against the source",
+                                   "one resource R with one owner"};
+      if (constReceiver)
+        e2d.insert(e2d.end(), {"shared loan only", "premises no ownership, deep immutability or absence of interference"});
+      requiredAll.push_back({"E2d", e2d});
+      requiredAll.push_back({"E4d", {"R->{descriptor}", "unmodified by other agents", "designates allocator instance I",
+                                     "child was captured from I", "own storage provenance is not premised",
+                                     "independently of later contents of R->{descriptor}"}});
+    }
     if (!scalars.empty()) {
       std::vector<std::string> e8{"initialized at entry", "type size_t", "an entry symbol of its own",
                                   "unless a relation (E9) states otherwise"};
@@ -4740,6 +4896,7 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
                   "re-established", "checked at every return", "no other place owns", "outstanding loan"};
         if (s("mode") == "shared")
           wanted.insert(wanted.end(), {"writes, releases, moves or replaces none", "every cell of R is unchanged"});
+        if (direct) wanted.insert(wanted.end(), {"no allocation of R is claimed", "E1d and E4d-E6"});
       }
       if (premise == "E5" && nullable) wanted.insert(wanted.end(), {"either null, owning nothing", "both states verified"});
       for (const auto &w : wanted)
