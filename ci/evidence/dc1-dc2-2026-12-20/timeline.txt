@@ -1,0 +1,5 @@
+2026-12-20 11:30:08 formal gate start (one working day)
+2026-12-20 12:19:00 formal gate complete: 128 theorems, axioms {propext, Quot.sound}, no sorry
+2026-12-20 15:12:53 dc gate start
+2026-12-20 18:18:35 dc release start
+2026-12-21 02:11:18 dc release passed 125/125

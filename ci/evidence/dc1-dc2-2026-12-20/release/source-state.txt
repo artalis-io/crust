@@ -1,0 +1,12 @@
+b94d7875a2fe2c7ea1c0d7df1deb4299ef197369
+ M ci/qualification.py
+ M src/contracts/allocator_correspondence.py
+ M src/contracts/check.py
+ M src/contracts/entry_premises.py
+ M src/contracts/function_effects.py
+ M src/correspondence/correspondence.cpp
+ M src/frontend/lowering.hpp
+ M src/frontend/native_route.cpp
+ M src/kernel/kernel.cpp
+?? tests/contracts/direct_records/
+?? tests/ownership_adoption/generality/rerun.py
