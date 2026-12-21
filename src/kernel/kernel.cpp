@@ -702,6 +702,15 @@ State entryState(const Program& p) {
                     if (sc.member == *e.initialized) child.prefixBounds = std::vector<unsigned>{sc.symbol};
             initial.allocations.emplace(c.slot,std::move(child));
         }
+#ifdef CRUST_FAULT_INJECTION
+        // DC1 qualification only (crust-ir-fault): CRUST_REBASE_ROOT=k starts the borrowed receiver's root with
+        // allocator k in its binding and its evidence (DirectRecord.lean `rebasePoint`); nothing else changes.
+        if (const char* rebase = std::getenv("CRUST_REBASE_ROOT")) {
+            const unsigned k = static_cast<unsigned>(std::strtoul(rebase, nullptr, 10));
+            record.allocator = k;
+            initial.bindings[e.root] = allocatorTag(k);
+        }
+#endif
         initial.allocations.emplace(e.root,std::move(record));
     }
     return initial;
@@ -2922,8 +2931,28 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
                             d != current.definitions.end()) value = d->second;
                     exits->push_back({current, Op::End, value});
                 }
+#ifdef CRUST_FAULT_INJECTION
+                // DC1 qualification only: CRUST_REBASE_NORMALIZE reads the exit check through `rebaseFrame root inst`
+                // (the normalized exit of DirectRecord.lean's dc1_root_allocation_unobservable).
+                if (std::getenv("CRUST_REBASE_NORMALIZE")) {
+                    auto normal = current;
+                    auto normalBindings = state;
+                    const auto& e = *p.entryRecord;
+                    const auto isAllocatorTag = [](int t) { return t >= firstAllocatorTag && t < firstParkedTag; };
+                    if (auto a = normal.allocations.find(e.root); a != normal.allocations.end()) a->second.allocator = e.instance;
+                    if (e.root < normalBindings.size() && isAllocatorTag(normalBindings[e.root]))
+                        normalBindings[e.root] = allocatorTag(e.instance);
+                    if (e.root < normal.bindings.size() && isAllocatorTag(normal.bindings[e.root]))
+                        normal.bindings[e.root] = allocatorTag(e.instance);
+                    auto returnedN = borrowedReturn(p, normal, normalBindings);
+                    if (!returnedN.code.empty()) { returnedN.line = block.line; return explain(std::move(returnedN), witness); }
+                } else {
+#endif
                 auto returned = borrowedReturn(p, current, state);
                 if (!returned.code.empty()) { returned.line = block.line; return explain(std::move(returned), witness); }
+#ifdef CRUST_FAULT_INJECTION
+                }
+#endif
                 auto rest = state;
                 rest[p.entryRecord->root] = empty;
                 if (p.entryRecord->child) rest[p.entryRecord->child->slot] = empty;

@@ -352,6 +352,18 @@ def inventory():
                   "and without R5, the checked compound addition; concrete runs with the reallocation succeeding "
                   "and failing (injected); corruptions refused by both correspondence checkers with identical "
                   "traces; not production evidence"),
+        dict(id="platform/direct-records", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/direct_records/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} "
+                 "--kernel-fault {build}/src/kernel/crust-ir-fault --modules {modules} --system {system} "
+                 "--results {results}/direct_records",
+             note="DC1/DC2 direct-container records, both routes: exclusive, shared and const-shared direct receivers "
+                  "verified with identical receipts claiming no allocation of the root; concrete runs in stack, "
+                  "static, embedded and heap storage under ASan/UBSan; the native normal-versus-rebased entry "
+                  "comparison; designation, scope, const, release, child-identity and bypass controls refused by "
+                  "both routes; out-of-subset graph and contract corruptions refused by both checkers with identical "
+                  "traces; synthetic, not production evidence"),
         dict(id="platform/byte-copy", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/byte_copy/qualification.py --driver {driver} --lean {lean} "
