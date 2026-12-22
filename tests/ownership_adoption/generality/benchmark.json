@@ -2511,6 +2511,804 @@
      "routes_agree": true
     }
    ]
+  },
+  {
+   "verifier": "c9-uncommitted",
+   "date": "2026-12-21",
+   "label": "DC1+DC2+C9",
+   "totals": {
+    "form_admission": 36,
+    "receiver_admission": 36,
+    "signature_admission": 17,
+    "lowering": 0,
+    "resource_verification": 0,
+    "registered_property": 0,
+    "verified_registered_property": 0,
+    "verified_corrected_property": 0,
+    "partial": 0
+   },
+   "rows": [
+    {
+     "attempt": 1,
+     "function": "hdr_append",
+     "category": "R",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported executable statement in closed invocation",
+     "routes_agree": true
+    },
+    {
+     "attempt": 2,
+     "function": "kl_http_response_status",
+     "category": "S",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_response_status (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 3,
+     "function": "status_line_for",
+     "category": "P",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for status_line_for (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 4,
+     "function": "seam_writev",
+     "category": "I",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for seam_writev (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 5,
+     "function": "kl_http_response_init",
+     "category": "R",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "contract declaration binding failed for kl_http_response_init",
+     "routes_agree": true
+    },
+    {
+     "attempt": 6,
+     "function": "kl_http_response_header",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider formal name outside its admitted use (line 290) on kl_http_response_header",
+     "routes_agree": true
+    },
+    {
+     "attempt": 7,
+     "function": "format_uint",
+     "category": "P",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for format_uint (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 8,
+     "function": "try_writev",
+     "category": "I",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for try_writev (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 9,
+     "function": "kl_http_response_reset",
+     "category": "R",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 10,
+     "function": "kl_http_response_stream_begun",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "record provider returns only integer literals",
+     "routes_agree": true
+    },
+    {
+     "attempt": 11,
+     "function": "res_file_size_ok",
+     "category": "P",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for res_file_size_ok (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 12,
+     "function": "stream_writev_sent",
+     "category": "I",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for stream_writev_sent (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 13,
+     "function": "kl_http_response_free",
+     "category": "R",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 14,
+     "function": "kl_http_response_body_borrow",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider formal data outside its admitted use (line 314) on kl_http_response_body_borrow",
+     "routes_agree": true
+    },
+    {
+     "attempt": 15,
+     "function": "format_content_length",
+     "category": "P",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for format_content_length (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 16,
+     "function": "stream_writev_all",
+     "category": "I",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for stream_writev_all (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 17,
+     "function": "kl_http_response_body_copy",
+     "category": "R",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider formal data outside its admitted use (line 322) on kl_http_response_body_copy",
+     "routes_agree": true
+    },
+    {
+     "attempt": 18,
+     "function": "kl_http_response_file",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_file",
+     "routes_agree": true
+    },
+    {
+     "attempt": 19,
+     "function": "format_chunk_hdr",
+     "category": "P",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for format_chunk_hdr (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 20,
+     "function": "kl_http_response_build_iovec",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_build_iovec",
+     "routes_agree": true
+    },
+    {
+     "attempt": 21,
+     "function": "kl_http_response_enable_drain",
+     "category": "R",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_enable_drain",
+     "routes_agree": true
+    },
+    {
+     "attempt": 22,
+     "function": "kl_http_response_json",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_json",
+     "routes_agree": true
+    },
+    {
+     "attempt": 23,
+     "function": "contains_crlf",
+     "category": "P",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for contains_crlf (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 24,
+     "function": "kl_http_response_send",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 25,
+     "function": "kl_http_response_error",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_error",
+     "routes_agree": true
+    },
+    {
+     "attempt": 26,
+     "function": "chunk_framed_len",
+     "category": "P",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for chunk_framed_len (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 27,
+     "function": "kl_http_response_send_driven",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 28,
+     "function": "res_provider",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on res_provider",
+     "routes_agree": true
+    },
+    {
+     "attempt": 29,
+     "function": "stream_room_for",
+     "category": "P",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported size_t local initializer",
+     "routes_agree": true
+    },
+    {
+     "attempt": 30,
+     "function": "response_drain_writer",
+     "category": "I",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for response_drain_writer (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 31,
+     "function": "res_has_wire",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "record provider returns only integer literals",
+     "routes_agree": true
+    },
+    {
+     "attempt": 32,
+     "function": "drain_writev_coalesced",
+     "category": "I",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for drain_writev_coalesced (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 33,
+     "function": "res_connection_header",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "expected plain initialized automatic declaration",
+     "routes_agree": true
+    },
+    {
+     "attempt": 34,
+     "function": "kl_http_response_stream_writev",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "array declarator without an admitted explicit literal bound while auditing kl_http_response_stream_writev",
+     "routes_agree": true
+    },
+    {
+     "attempt": 35,
+     "function": "res_close_notice",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "record provider returns only integer literals",
+     "routes_agree": true
+    },
+    {
+     "attempt": 36,
+     "function": "kl_http_response_stream_write",
+     "category": "I",
+     "levels": {
+      "form_admission": false,
+      "receiver_admission": false,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_response_stream_write (outside the native configured route)",
+     "routes_agree": false
+    },
+    {
+     "attempt": 37,
+     "function": "res_head_app_close",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 38,
+     "function": "kl_http_response_stream_try_writev",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "adjusted or variably modified parameter while auditing kl_http_response_stream_try_writev",
+     "routes_agree": true
+    },
+    {
+     "attempt": 39,
+     "function": "kl_http_response_stream_open",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "record provider returns only integer literals",
+     "routes_agree": true
+    },
+    {
+     "attempt": 40,
+     "function": "kl_http_response_stream_try_write",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_stream_try_write",
+     "routes_agree": true
+    },
+    {
+     "attempt": 41,
+     "function": "kl_http_response_stream_capacity",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_stream_capacity",
+     "routes_agree": true
+    },
+    {
+     "attempt": 42,
+     "function": "kl_http_response_stream_admit",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "adjusted or variably modified parameter while auditing kl_http_response_stream_admit",
+     "routes_agree": true
+    },
+    {
+     "attempt": 43,
+     "function": "kl_http_response_stream_pending",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_stream_pending",
+     "routes_agree": true
+    },
+    {
+     "attempt": 44,
+     "function": "kl_http_response_begin_stream",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_begin_stream",
+     "routes_agree": true
+    },
+    {
+     "attempt": 45,
+     "function": "kl_http_response_stream_on_writable",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_stream_on_writable",
+     "routes_agree": true
+    },
+    {
+     "attempt": 46,
+     "function": "kl_http_response_end_stream",
+     "category": "I",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 47,
+     "function": "kl_http_response_stream_on_close",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_stream_on_close",
+     "routes_agree": true
+    },
+    {
+     "attempt": 48,
+     "function": "kl_http_response_stream_closed",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": false,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "provider signature differs from its contract on kl_http_response_stream_closed",
+     "routes_agree": true
+    },
+    {
+     "attempt": 49,
+     "function": "kl_http_response_stream_abort",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 50,
+     "function": "kl_http_response_stream_fail",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 51,
+     "function": "kl_http_response_stream_progress",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "unsupported scalar condition operands",
+     "routes_agree": true
+    },
+    {
+     "attempt": 52,
+     "function": "kl_http_response_stream_can_begin",
+     "category": "S",
+     "levels": {
+      "form_admission": true,
+      "receiver_admission": true,
+      "signature_admission": true,
+      "lowering": false,
+      "resource_verification": false,
+      "registered_property": false
+     },
+     "first_reason": "record provider returns only integer literals",
+     "routes_agree": true
+    }
+   ]
   }
  ]
 }
