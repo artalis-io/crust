@@ -1,0 +1,178 @@
+{
+  "a const shared reader of tracked fields only": {
+    "identical": true,
+    "layout_row": "typed_record 0 64 8 64 desc:64:0:8 own:64:16:8 ulong:64:24:8 ulong:64:32:8 ulong:64:40:8",
+    "native": "native_verified",
+    "native_reason": "",
+    "no_root_allocation_claimed": true,
+    "no_unmodeled_guarantee": true,
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": "",
+    "rebased": {
+      "canonical": "accepted",
+      "rebased_normalized": "accepted",
+      "rebased_raw": "CR006"
+    }
+  },
+  "a direct append beside unused enum and function-pointer members": {
+    "identical": true,
+    "layout_row": "typed_record 0 64 8 64 desc:64:0:8 own:64:16:8 ulong:64:24:8 ulong:64:32:8 ulong:64:40:8",
+    "native": "native_verified",
+    "native_reason": "",
+    "no_root_allocation_claimed": true,
+    "no_unmodeled_guarantee": true,
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": "",
+    "rebased": {
+      "canonical": "accepted",
+      "rebased_normalized": "accepted",
+      "rebased_raw": "CR006"
+    },
+    "storage": {
+      "embedded": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      },
+      "heap": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      },
+      "stack": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      },
+      "static": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      }
+    }
+  },
+  "a read of an unmodeled enum member": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported scalar condition operands",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported scalar condition operands"
+  },
+  "a whole-record copy": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported scalar initializer",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported scalar initializer"
+  },
+  "a whole-record memset": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported call effect",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported call effect"
+  },
+  "a write of an unmodeled enum member": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported destination place",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported destination place"
+  },
+  "an invocation through an unmodeled function-pointer member": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported call effect",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported call effect"
+  },
+  "an unmodeled member named as an entry scalar (an unjustified premise)": {
+    "native": "unsupported",
+    "native_reason": "CR851: entry scalar member differs from its contract on pr_check",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: entry scalar member differs from its contract on pr_check"
+  },
+  "an unmodeled member named as the extent": {
+    "native": "unsupported",
+    "native_reason": "CR851: consumed-record members differ from contract on pr_check",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: consumed-record members differ from contract on pr_check"
+  },
+  "an unmodeled member named as the owned child": {
+    "native": "unsupported",
+    "native_reason": "CR851: consumed-record members differ from contract on pr_check",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: consumed-record members differ from contract on pr_check"
+  },
+  "failures": [],
+  "mutations": {
+    "a tracked member's offset moved into an unmodeled member's bytes (overlapping footprints)": {
+      "identical_traces": true,
+      "native": "configured record layout differs from the source declaration",
+      "python": "configured record layout differs from the source declaration"
+    },
+    "the configured record size changed (incorrect layout)": {
+      "identical_traces": true,
+      "native": "configured record layout differs from the source declaration",
+      "python": "configured record layout differs from the source declaration"
+    },
+    "the enum declared a modeled member in the graph's layout row (coordinated graph and layout corruption)": {
+      "identical_traces": true,
+      "native": "configured record layout differs from the source declaration",
+      "python": "configured record layout differs from the source declaration"
+    },
+    "the source reads another tracked member, the genuine graph kept (coordinated source and graph corruption)": {
+      "identical_traces": true,
+      "native": "value member load differs",
+      "python": "value member load differs"
+    }
+  },
+  "the address of an unmodeled member escapes": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported destination place",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported destination place"
+  },
+  "the same on the embedded designation (P5 route)": {
+    "identical": true,
+    "layout_row": "typed_record 0 72 8 64 desc:64:16:8 own:64:32:8 ulong:64:40:8 ulong:64:48:8 ulong:64:56:8",
+    "native": "native_verified",
+    "native_reason": "",
+    "no_root_allocation_claimed": true,
+    "no_unmodeled_guarantee": true,
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": "",
+    "rebased": {
+      "canonical": "accepted",
+      "rebased_normalized": "accepted",
+      "rebased_raw": "CR006"
+    }
+  }
+}

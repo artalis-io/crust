@@ -1,0 +1,6 @@
+3ef26efee018041c57adea381af686fede6289e1
+ M ci/qualification.py
+ M src/contracts/record_members.py
+ M src/correspondence/correspondence.cpp
+ M src/frontend/lowering.hpp
+?? tests/contracts/partial_records/
