@@ -107,7 +107,10 @@ def container_layout(tx, source, record, type_name, descriptor_types, owned_ids,
 
     def unmodeled(f):
         plain = f["type"].get("desugaredQualType", f["type"]["qualType"])
-        return plain.startswith(("struct ", "union ")) and not plain.endswith("*") or "[" in plain
+        # P5: nested records and arrays; C9: enums and function pointers (unmodeled storage: no cell, evidence or
+        # authority; no access admitted).
+        return (plain.startswith(("struct ", "union ", "enum ")) and not plain.endswith("*") or "[" in plain or
+                re.search(r"\(\*(const|volatile| )*\)\(", plain) is not None)
 
     # Exported-record construction (`ast` given): a nested struct of function pointers is
     # flattened into write-only designator members, at offsets from a separate probe.

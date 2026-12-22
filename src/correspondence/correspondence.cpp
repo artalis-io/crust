@@ -694,8 +694,11 @@ struct Session::Impl {
     auto plainOf = [](const Value &f) { return GS(K(f, "type"), "desugaredQualType").value_or(qual(f)); };
     auto unmodeled = [&](const Value &f) {
       const auto plain = plainOf(f);
-      return ((plain.rfind("struct ", 0) == 0 || plain.rfind("union ", 0) == 0) && plain.back() != '*') ||
-             plain.find('[') != std::string::npos;
+      // record_members.unmodeled: P5 nested records and arrays; C9 enums and function pointers.
+      static const std::regex functionPointer("\\(\\*(const|volatile| )*\\)\\(");
+      return ((plain.rfind("struct ", 0) == 0 || plain.rfind("union ", 0) == 0 || plain.rfind("enum ", 0) == 0) &&
+              plain.back() != '*') ||
+             plain.find('[') != std::string::npos || std::regex_search(plain, functionPointer);
     };
     std::map<std::string, std::vector<const Value *>> flat;
     if (exported)

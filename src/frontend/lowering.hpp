@@ -1362,7 +1362,10 @@ struct Lower {
       // P5: in a consumed-record provider, nested record and array members stay outside
       // the modeled inventory. They carry no cell, evidence or authority, and no
       // access to them is admitted; only the record's extent and alignment cover them.
-      if (allowUnmodeled && f->getIdentifier() && !f->isBitField() && (type->isRecordType() || type->isArrayType())) {
+      // C9: enum and function-pointer members are unmodeled storage in the same way (no enum arithmetic, no
+      // function-pointer semantics, no premise about their contents).
+      if (allowUnmodeled && f->getIdentifier() && !f->isBitField() &&
+          (type->isRecordType() || type->isArrayType() || type->isEnumeralType() || type->isFunctionPointerType())) {
         unmodeledMembers.insert(f);
         continue;
       }
