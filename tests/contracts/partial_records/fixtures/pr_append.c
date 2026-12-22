@@ -1,0 +1,32 @@
+#include <stdint.h>
+#include "partial.h"
+#include "pool_resize.h"
+#include <string.h>
+
+/* The buf_on_data body on a direct record with unused enum and function-pointer members. Synthetic. */
+int pr_append(PartBuf *br, const char *data, size_t len)
+{
+    if (len > SIZE_MAX - br->len)
+        return -1;
+    if (br->max_size > 0 && len > br->max_size - br->len)
+        return -1;
+    if (len > br->cap - br->len) {
+        size_t need = br->len + len;
+        size_t new_cap;
+        if (br->cap > SIZE_MAX / 2)
+            new_cap = need;
+        else
+            new_cap = br->cap * 2;
+        if (new_cap < need)
+            new_cap = need;
+        if (br->max_size > 0 && new_cap > br->max_size)
+            new_cap = br->max_size;
+        char *new_data = pool_realloc(br->alloc, br->data, br->cap, new_cap);
+        if (!new_data) return -1;
+        br->data = new_data;
+        br->cap = new_cap;
+    }
+    memcpy(br->data + br->len, data, len);
+    br->len += len;
+    return 0;
+}

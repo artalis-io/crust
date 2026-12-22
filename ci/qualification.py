@@ -364,6 +364,18 @@ def inventory():
                   "comparison; designation, scope, const, release, child-identity and bypass controls refused by "
                   "both routes; out-of-subset graph and contract corruptions refused by both checkers with identical "
                   "traces; synthetic, not production evidence"),
+        dict(id="platform/partial-records", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/partial_records/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --kernel {kernel} "
+                 "--kernel-fault {build}/src/kernel/crust-ir-fault --modules {modules} --system {system} "
+                 "--results {results}/partial_records",
+             note="C9 unmodeled enum and function-pointer members (P5's abstraction extended), both routes: direct "
+                  "and embedded records with unused enum and function-pointer members beside tracked fields "
+                  "verified with identical receipts naming no unmodeled member; concrete runs in four storage "
+                  "kinds; reads, writes, indirect calls, address escapes and whole-record operations refused; "
+                  "unmodeled members refused as scalar, extent or owned child; overlapping-footprint, layout and "
+                  "coordinated corruptions refused by both checkers with identical traces; synthetic"),
         dict(id="platform/byte-copy", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/byte_copy/qualification.py --driver {driver} --lean {lean} "
