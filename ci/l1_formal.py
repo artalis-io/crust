@@ -25,16 +25,20 @@ def check(lean):
         print(result)
         env = dict(PATH="/usr/bin:/bin", LC_ALL="C", TMPDIR=str(work),
                    LEAN_PATH=os.pathsep.join([str(model.path), str(work)]))
-        for module in ("L1", "History", "Review", "Audit"):
+        linkage = folder.parent / "l1a-linkage-2026-12-23"
+        baseline = ("L1", "History", "Review", "Audit")
+        extension = ("Segment", "Reduce", "Contexts", "Valuation", "Link", "Witness", "Closure", "Statements")
+        for module in baseline + extension:
+            evidence = folder if module in baseline else linkage
             src = module + ".lean"
-            (work / src).write_bytes((folder / src).read_bytes())
+            (work / src).write_bytes((evidence / src).read_bytes())
             cmd = [lean, "-o", module + ".olean", src]
             out = subprocess.check_output(cmd, cwd=work, env=env)
-            expected = (folder / "statements.txt").read_bytes() if module == "Audit" else b""
+            expected = (evidence / "statements.txt").read_bytes() if module in ("Audit", "Statements") else b""
             if out != expected:
                 sys.stderr.buffer.write(out)
                 raise SystemExit(f"{module} diagnostics or statement drift")
-        print("129 prior and 58 L1 theorem statements and dependencies matched")
+        print("129 prior, 58 L1 and 73 L1a theorem statements and dependencies matched")
 
 
 if __name__ == "__main__":
