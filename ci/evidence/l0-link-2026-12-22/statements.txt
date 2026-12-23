@@ -1,0 +1,404 @@
+CRust.ResourceCFG.L0Link.rangeReduction {β : Type} (r : Std.Range) (b : β) (f : Nat → β → Id (ForInStep β)) :
+  forIn r b f = CRust.ResourceCFG.L0Link.unroll r f r.stop r.start b
+'CRust.ResourceCFG.L0Link.rangeReduction' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.search :
+  CRust.ResourceCFG.pathEntails CRust.ResourceCFG.L0Link.rows CRust.ResourceCFG.L0Link.goal = true
+'CRust.ResourceCFG.L0Link.search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.init_search :
+  CRust.ResourceCFG.pathEntails CRust.ResourceCFG.L0Link.entry CRust.ResourceCFG.L0Link.nonneg = true
+'CRust.ResourceCFG.L0Link.init_search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.lo_search :
+  CRust.ResourceCFG.pathEntails
+      [CRust.ResourceCFG.L0Loop.Double.guardRow, CRust.ResourceCFG.L0Loop.Double.limit, CRust.ResourceCFG.L0Link.nonneg]
+      CRust.ResourceCFG.L0Link.low =
+    true
+'CRust.ResourceCFG.L0Link.lo_search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.hi_search :
+  CRust.ResourceCFG.pathEntails
+      [CRust.ResourceCFG.L0Loop.Double.guardRow, CRust.ResourceCFG.L0Loop.Double.limit, CRust.ResourceCFG.L0Link.nonneg]
+      CRust.ResourceCFG.L0Link.high =
+    true
+'CRust.ResourceCFG.L0Link.hi_search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.back_search :
+  CRust.ResourceCFG.pathEntails [CRust.ResourceCFG.L0Link.nonneg] CRust.ResourceCFG.L0Link.nonneg = true
+'CRust.ResourceCFG.L0Link.back_search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.exit_search :
+  CRust.ResourceCFG.pathEntails
+      [CRust.ResourceCFG.negatedGoal CRust.ResourceCFG.L0Loop.Double.guardRow, CRust.ResourceCFG.L0Loop.Double.limit,
+        CRust.ResourceCFG.L0Link.nonneg]
+      (CRust.ResourceCFG.negatedGoal CRust.ResourceCFG.L0Loop.Double.guardRow) =
+    true
+'CRust.ResourceCFG.L0Link.exit_search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.early_search :
+  CRust.ResourceCFG.pathEntails
+      [CRust.ResourceCFG.L0Loop.Double.guardRow, CRust.ResourceCFG.L0Loop.Double.limit, CRust.ResourceCFG.L0Link.nonneg]
+      CRust.ResourceCFG.L0Loop.Double.guardRow =
+    true
+'CRust.ResourceCFG.L0Link.early_search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.init :
+  CRust.ResourceCFG.L0Loop.establish CRust.ResourceCFG.pathEntails CRust.ResourceCFG.L0Link.spec
+      CRust.ResourceCFG.L0Link.entry =
+    true
+'CRust.ResourceCFG.L0Link.init' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.production :
+  CRust.ResourceCFG.L0Loop.Derives CRust.ResourceCFG.pathEntails CRust.ResourceCFG.L0Link.spec
+    CRust.ResourceCFG.L0Loop.Double.post
+    (CRust.ResourceCFG.L0Loop.havoc CRust.ResourceCFG.L0Link.spec CRust.ResourceCFG.L0Link.entry)
+    CRust.ResourceCFG.L0Loop.Double.loop
+'CRust.ResourceCFG.L0Link.production' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.early :
+  CRust.ResourceCFG.L0Loop.Derives CRust.ResourceCFG.pathEntails CRust.ResourceCFG.L0Link.spec
+    CRust.ResourceCFG.L0Loop.Double.shortPost
+    (CRust.ResourceCFG.L0Loop.havoc CRust.ResourceCFG.L0Link.spec CRust.ResourceCFG.L0Link.entry)
+    CRust.ResourceCFG.L0Loop.Double.short
+'CRust.ResourceCFG.L0Link.early' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.branches (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.L0Link.cfg
+      (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+    some
+      [CRust.ResourceCFG.L0Link.atPC h i (v + 1) 1 CRust.ResourceCFG.L0Link.body,
+        CRust.ResourceCFG.L0Link.atPC h i (v + 1) 2 CRust.ResourceCFG.L0Link.out]
+'CRust.ResourceCFG.L0Link.branches' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.apply_ok :
+  CRust.ResourceCFG.apply CRust.ResourceCFG.L0Link.cfg CRust.ResourceCFG.L0Link.body CRust.ResourceCFG.L0Link.op =
+    some CRust.ResourceCFG.L0Link.back
+'CRust.ResourceCFG.L0Link.apply_ok' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.instruction (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.executeInstruction CRust.ResourceCFG.L0Link.cfg
+      { store := CRust.ResourceCFG.L0Link.body, history := h, definitions := [], cursor := 0, visit := v, pc := 1,
+        invocation := i }
+      CRust.ResourceCFG.L0Link.op =
+    some
+      { store := CRust.ResourceCFG.L0Link.back, history := h, definitions := [], cursor := 1, visit := v, pc := 1,
+        invocation := i }
+'CRust.ResourceCFG.L0Link.instruction' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.multiply (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.L0Link.cfg
+      (CRust.ResourceCFG.L0Link.atPC h i v 1 CRust.ResourceCFG.L0Link.body) =
+    some [CRust.ResourceCFG.L0Link.atPC h i (v + 1) 0 CRust.ResourceCFG.L0Link.back]
+'CRust.ResourceCFG.L0Link.multiply' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.terminal (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.L0Link.cfg
+        (CRust.ResourceCFG.L0Link.atPC h i v 2 CRust.ResourceCFG.L0Link.out) =
+      none ∧
+    CRust.ResourceCFG.evaluateOutcomeAt CRust.ResourceCFG.ReturnKind.scalar CRust.ResourceCFG.L0Link.cfg
+        (CRust.ResourceCFG.L0Link.atPC h i v 2 CRust.ResourceCFG.L0Link.out) [] =
+      some
+        ({ store := CRust.ResourceCFG.L0Link.out, history := h, definitions := [], cursor := 1, visit := v, pc := 2,
+            invocation := i },
+          { expression := CRust.ResourceCFG.CInt.Expr.literal CRust.ResourceCFG.L0Link.ty 0, origins := [],
+            value := { ty := CRust.ResourceCFG.L0Link.ty, z := 0 } })
+'CRust.ResourceCFG.L0Link.terminal' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.context {rs : CRust.ResourceCFG.GraphArithmetic.Context} {e : CRust.ResourceCFG.L0Loop.Env}
+  (ok : CRust.ResourceCFG.L0Link.Valid e) (h : CRust.ResourceCFG.GraphArithmetic.Holds rs e) :
+  CRust.ResourceCFG.L0Link.Realizes (CRust.ResourceCFG.L0Link.store rs) e
+'CRust.ResourceCFG.L0Link.context' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.entry_ok {e : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e) :
+  CRust.ResourceCFG.GraphArithmetic.Holds CRust.ResourceCFG.L0Link.entry e ∧
+    CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.head e
+'CRust.ResourceCFG.L0Link.entry_ok' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.refine_branches {e : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  (e 0 < e 1 →
+      CRust.ResourceCFG.L0Link.edge CRust.ResourceCFG.L0Link.cfg
+          (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head)
+          (CRust.ResourceCFG.L0Link.atPC h i (v + 1) 1 CRust.ResourceCFG.L0Link.body) ∧
+        CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.body e) ∧
+    (e 1 ≤ e 0 →
+      CRust.ResourceCFG.L0Link.edge CRust.ResourceCFG.L0Link.cfg
+          (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head)
+          (CRust.ResourceCFG.L0Link.atPC h i (v + 1) 2 CRust.ResourceCFG.L0Link.out) ∧
+        CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.out e)
+'CRust.ResourceCFG.L0Link.refine_branches' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.fresh_ok {e : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (lt : e 0 < e 1) :
+  CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.back (CRust.ResourceCFG.L0Link.fresh e) ∧
+    CRust.ResourceCFG.L0Link.Valid (CRust.ResourceCFG.L0Link.update e) ∧
+      CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.L0Link.ty (2 * e 0) = some (2 * e 0)
+'CRust.ResourceCFG.L0Link.fresh_ok' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.project {e : CRust.ResourceCFG.L0Loop.Env}
+  (good : CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.back e) :
+  CRust.ResourceCFG.L0Link.Valid (CRust.ResourceCFG.L0Loop.put e 0 (e 5)) ∧
+    CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.head (CRust.ResourceCFG.L0Loop.put e 0 (e 5)) ∧
+      CRust.ResourceCFG.L0Loop.keep [0, 5]
+          ([CRust.ResourceCFG.L0Link.bound, CRust.ResourceCFG.L0Link.taken] ++ CRust.ResourceCFG.L0Link.productRows) =
+        [CRust.ResourceCFG.L0Link.bound]
+'CRust.ResourceCFG.L0Link.project' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.evaluate_literal (p : CRust.ResourceCFG.Program) (s : CRust.ResourceCFG.Store) {x y bits : Nat}
+  (a : ↑x < 2 ^ bits) (b : ↑y < 2 ^ bits)
+  (lhs : CRust.ResourceCFG.operandRow p s (CRust.ResourceCFG.Operand.const x) = some [↑x, 0, 0, 0, 0, 0, 0])
+  (rhs : CRust.ResourceCFG.operandRow p s (CRust.ResourceCFG.Operand.const y) = some [↑y, 0, 0, 0, 0, 0, 0])
+  (fs : p.factsSlot = some 4) (facts : s[4]? = some (CRust.ResourceCFG.Binding.facts [CRust.ResourceCFG.L0Link.bound]))
+  (size : p.sizeBits = some bits) :
+  CRust.ResourceCFG.providerCompare p s CRust.ResourceCFG.Cmp.lt (CRust.ResourceCFG.Operand.const x)
+      (CRust.ResourceCFG.Operand.const y) =
+    some [(decide (x < y), s)]
+'CRust.ResourceCFG.L0Link.evaluate_literal' depends on axioms: [Quot.sound]
+CRust.ResourceCFG.L0Link.evaluate_block (p : CRust.ResourceCFG.Program) (q : CRust.ResourceCFG.ExecutionPoint)
+  (f : CRust.ResourceCFG.BlockValues) (x y dest : Nat)
+  (block :
+    p.blocks[q.pc]? =
+      some
+        { ops := [],
+          term :=
+            CRust.ResourceCFG.Term.compare CRust.ResourceCFG.Cmp.lt (CRust.ResourceCFG.Operand.const x)
+              (CRust.ResourceCFG.Operand.const y) 1 2 })
+  (eff : CRust.ResourceCFG.evaluateEffects p q [] = some f)
+  (target :
+    CRust.ResourceCFG.successors p f.store
+        (CRust.ResourceCFG.Term.compare CRust.ResourceCFG.Cmp.lt (CRust.ResourceCFG.Operand.const x)
+          (CRust.ResourceCFG.Operand.const y) 1 2) =
+      some [{ pc := dest, store := f.store }]) :
+  CRust.ResourceCFG.allNextPoints p q =
+    some
+      [{ pc := dest, visit := q.visit + 1, store := f.store, history := f.history, definitions := f.definitions,
+          invocation := q.invocation }]
+'CRust.ResourceCFG.L0Link.evaluate_block' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.cmp_literal {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
+  CRust.ResourceCFG.providerCompare (CRust.ResourceCFG.L0Link.specialized x y) CRust.ResourceCFG.L0Link.head
+      CRust.ResourceCFG.Cmp.lt (CRust.ResourceCFG.Operand.const x) (CRust.ResourceCFG.Operand.const y) =
+    some [(decide (x < y), CRust.ResourceCFG.L0Link.head)]
+'CRust.ResourceCFG.L0Link.cmp_literal' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.literal_target {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
+  CRust.ResourceCFG.successors (CRust.ResourceCFG.L0Link.specialized x y) CRust.ResourceCFG.L0Link.head
+      (CRust.ResourceCFG.Term.compare CRust.ResourceCFG.Cmp.lt (CRust.ResourceCFG.Operand.const x)
+        (CRust.ResourceCFG.Operand.const y) 1 2) =
+    some [{ pc := if x < y then 1 else 2, store := CRust.ResourceCFG.L0Link.head }]
+'CRust.ResourceCFG.L0Link.literal_target' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.literal {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.L0Link.specialized x y)
+      (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+    some [CRust.ResourceCFG.L0Link.atPC h i (v + 1) (if x < y then 1 else 2) CRust.ResourceCFG.L0Link.head]
+'CRust.ResourceCFG.L0Link.literal' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.concrete_covered {e : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) (ns : List CRust.ResourceCFG.ExecutionPoint)
+  (xs :
+    CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.L0Link.specialized (e 0).toNat (e 1).toNat)
+        (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+      some ns)
+  (q : CRust.ResourceCFG.ExecutionPoint) (mem : q ∈ ns) :
+  ∃ s,
+    CRust.ResourceCFG.L0Link.edge CRust.ResourceCFG.L0Link.cfg
+        (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head)
+        { pc := q.pc, visit := q.visit, store := s, history := q.history, definitions := q.definitions,
+          invocation := q.invocation } ∧
+      CRust.ResourceCFG.L0Link.Realizes s e
+'CRust.ResourceCFG.L0Link.concrete_covered' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.finite_coverage {n : Nat} {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool}
+  {u : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e b u)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.L0Link.Covered h i v n e u ∧ b = false ∧ u 1 ≤ u 0 ∧ u 1 = e 1
+'CRust.ResourceCFG.L0Link.finite_coverage' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.compact_refusal :
+  CRust.ResourceCFG.pathEntails
+      [CRust.ResourceCFG.L0Loop.Double.guardRow, CRust.ResourceCFG.L0Loop.Double.limit,
+        CRust.ResourceCFG.L0Loop.Double.nonneg]
+      CRust.ResourceCFG.L0Loop.Double.high =
+    false
+'CRust.ResourceCFG.L0Link.compact_refusal' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.same_meaning (e : CRust.ResourceCFG.L0Loop.Env) :
+  CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Loop.Double.nonneg e =
+      CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Link.nonneg e ∧
+    CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Loop.Double.high e =
+        CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Link.high e ∧
+      CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Loop.Double.low e =
+        CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Link.low e
+'CRust.ResourceCFG.L0Link.same_meaning' depends on axioms: [propext]
+CRust.ResourceCFG.L0Link.early_accept (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.checkOutcomes CRust.ResourceCFG.ReturnKind.scalar CRust.ResourceCFG.L0Link.shortCfg []
+      (fun f r => f.pc == 1 && r.value.z == 1 || f.pc == 2 && r.value.z == 0) 2
+      (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+    true
+'CRust.ResourceCFG.L0Link.early_accept' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.early_reject (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.checkOutcomes CRust.ResourceCFG.ReturnKind.scalar CRust.ResourceCFG.L0Link.shortCfg []
+      (fun x r => r.value.z == 0) 2 (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+    false
+'CRust.ResourceCFG.L0Link.early_reject' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.early_link {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool} {u : CRust.ResourceCFG.L0Loop.Env}
+  (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.short 0 e b u)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.Double.shortPost b) u ∧
+    ∃ pc s f r,
+      CRust.ResourceCFG.L0Link.edge CRust.ResourceCFG.L0Link.shortCfg
+          (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head)
+          (CRust.ResourceCFG.L0Link.atPC h i (v + 1) pc s) ∧
+        CRust.ResourceCFG.L0Link.Realizes s u ∧
+          CRust.ResourceCFG.evaluateOutcomeAt CRust.ResourceCFG.ReturnKind.scalar CRust.ResourceCFG.L0Link.shortCfg
+                (CRust.ResourceCFG.L0Link.atPC h i (v + 1) pc s) [] =
+              some (f, r) ∧
+            (r.value.z = if b = true then 1 else 0) ∧ f.history = h ∧ f.invocation = i
+'CRust.ResourceCFG.L0Link.early_link' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.model_link {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool} {u : CRust.ResourceCFG.L0Loop.Env}
+  {n : Nat} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e b u)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.L0Link.Covered h i v n e u ∧
+    u 1 = e 1 ∧
+      e 1 ≤ u 0 ∧
+        CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.Double.post b) u ∧
+          ∀ (q : CRust.ResourceCFG.L0Loop.Env),
+            CRust.ResourceCFG.L0Loop.Head CRust.ResourceCFG.L0Loop.Double.loop e q →
+              CRust.ResourceCFG.GraphArithmetic.Holds
+                  (CRust.ResourceCFG.L0Loop.havoc CRust.ResourceCFG.L0Link.spec CRust.ResourceCFG.L0Link.entry) q ∧
+                CRust.ResourceCFG.L0Loop.Safe CRust.ResourceCFG.L0Loop.Double.loop q
+'CRust.ResourceCFG.L0Link.model_link' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.witnesses (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.L0Link.Covered h i v 0 (CRust.ResourceCFG.L0Loop.Double.start 8)
+      (CRust.ResourceCFG.L0Loop.Double.start 8) ∧
+    CRust.ResourceCFG.L0Link.Covered h i v 1 (CRust.ResourceCFG.L0Loop.Double.start 4)
+        (CRust.ResourceCFG.L0Loop.Double.start 8) ∧
+      CRust.ResourceCFG.L0Link.Covered h i v 3 (CRust.ResourceCFG.L0Loop.Double.start 1)
+        (CRust.ResourceCFG.L0Loop.Double.start 8)
+'CRust.ResourceCFG.L0Link.witnesses' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.stale_branch (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.L0Link.edge CRust.ResourceCFG.L0Link.cfg
+    (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.back)
+    (CRust.ResourceCFG.L0Link.atPC h i (v + 1) 1 CRust.ResourceCFG.L0Link.stale)
+'CRust.ResourceCFG.L0Link.stale_branch' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.stale_refusal :
+  CRust.ResourceCFG.apply CRust.ResourceCFG.L0Link.cfg CRust.ResourceCFG.L0Link.stale CRust.ResourceCFG.L0Link.op = none
+'CRust.ResourceCFG.L0Link.stale_refusal' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.follow {kind : CRust.ResourceCFG.ReturnKind} {p : CRust.ResourceCFG.Program}
+  {args : List CRust.ResourceCFG.CInt.Val} {allowed : CRust.ResourceCFG.ExecutionPoint → Prop}
+  {post : CRust.ResourceCFG.BlockValues → kind.Evidence → Prop} {q u : CRust.ResourceCFG.ExecutionPoint}
+  (proof : CRust.ResourceCFG.OutcomePath kind p args allowed post q) (e : CRust.ResourceCFG.L0Link.edge p q u) :
+  CRust.ResourceCFG.OutcomePath kind p args allowed post u
+'CRust.ResourceCFG.L0Link.follow' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.stale_stuck (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.L0Link.cfg
+      (CRust.ResourceCFG.L0Link.atPC h i v 1 CRust.ResourceCFG.L0Link.stale) =
+    none
+'CRust.ResourceCFG.L0Link.stale_stuck' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.uncut_refuses (h : CRust.ResourceCFG.AllocationHistory) (i v fuel : Nat)
+  (resume : CRust.ResourceCFG.BlockValues → CRust.ResourceCFG.ReturnKind.scalar.Evidence → Bool) :
+  CRust.ResourceCFG.checkOutcomes CRust.ResourceCFG.ReturnKind.scalar CRust.ResourceCFG.L0Link.cfg [] resume fuel
+      (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+    false
+'CRust.ResourceCFG.L0Link.uncut_refuses' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.typed (x : Nat) (hx : x < 2 ^ 64) :
+  CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.L0Link.ty ↑x = some ↑x
+'CRust.ResourceCFG.L0Link.typed' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.eval_mul (x : Nat) (hx : x < 2 ^ 64)
+  (boundOK : CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.L0Link.ty (2 * ↑x) = some (2 * ↑x))
+  (env : Nat → Option CRust.ResourceCFG.CInt.Val) :
+  CRust.ResourceCFG.CInt.eval env (CRust.ResourceCFG.L0Link.expr x) =
+    some { ty := CRust.ResourceCFG.L0Link.ty, z := 2 * ↑x }
+'CRust.ResourceCFG.L0Link.eval_mul' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.concrete_product (x y : Nat) (hx : x < 2 ^ 64)
+  (boundOK : CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.L0Link.ty (2 * ↑x) = some (2 * ↑x))
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.L0Link.specialized x y)
+      (CRust.ResourceCFG.L0Link.atPC h i v 1 CRust.ResourceCFG.L0Link.head) =
+    some
+      [{ pc := 0, visit := v + 1, store := CRust.ResourceCFG.L0Link.head, history := h,
+          definitions := CRust.ResourceCFG.L0Link.definition x i v, invocation := i }]
+'CRust.ResourceCFG.L0Link.concrete_product' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.concrete_exit (x y : Nat) (hx : x < 2 ^ 64) (h : CRust.ResourceCFG.AllocationHistory)
+  (i v : Nat) :
+  CRust.ResourceCFG.evaluateOutcomeAt CRust.ResourceCFG.ReturnKind.scalar (CRust.ResourceCFG.L0Link.specialized x y)
+      (CRust.ResourceCFG.L0Link.atPC h i v 2 CRust.ResourceCFG.L0Link.head) [] =
+    some
+      ({ store := CRust.ResourceCFG.L0Link.head, history := h, definitions := [], cursor := 1, visit := v, pc := 2,
+          invocation := i },
+        { expression := CRust.ResourceCFG.CInt.Expr.literal CRust.ResourceCFG.L0Link.ty ↑x, origins := [],
+          value := { ty := CRust.ResourceCFG.L0Link.ty, z := ↑x } })
+'CRust.ResourceCFG.L0Link.concrete_exit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.heads_valid {e q : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Head CRust.ResourceCFG.L0Loop.Double.loop e q) :
+  CRust.ResourceCFG.L0Link.Valid q ∧ q 1 = e 1
+'CRust.ResourceCFG.L0Link.heads_valid' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.linked_head {e q : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Head CRust.ResourceCFG.L0Loop.Double.loop e q)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  let x := (q 0).toNat;
+  let y := (q 1).toNat;
+  let p := CRust.ResourceCFG.L0Link.specialized x y;
+  CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.head q ∧
+    (∀ (ns : List CRust.ResourceCFG.ExecutionPoint),
+        CRust.ResourceCFG.allNextPoints p (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+            some ns →
+          ∀ (u : CRust.ResourceCFG.ExecutionPoint),
+            u ∈ ns →
+              ∃ s,
+                CRust.ResourceCFG.L0Link.edge CRust.ResourceCFG.L0Link.cfg
+                    (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head)
+                    { pc := u.pc, visit := u.visit, store := s, history := u.history, definitions := u.definitions,
+                      invocation := u.invocation } ∧
+                  CRust.ResourceCFG.L0Link.Realizes s q) ∧
+      (x < y →
+          CRust.ResourceCFG.allNextPoints p
+                (CRust.ResourceCFG.L0Link.atPC h i (v + 1) 1 CRust.ResourceCFG.L0Link.head) =
+              some
+                [{ pc := 0, visit := v + 2, store := CRust.ResourceCFG.L0Link.head, history := h,
+                    definitions := CRust.ResourceCFG.L0Link.definition x i (v + 1), invocation := i }] ∧
+            CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.L0Link.cfg
+                  (CRust.ResourceCFG.L0Link.atPC h i (v + 1) 1 CRust.ResourceCFG.L0Link.body) =
+                some [CRust.ResourceCFG.L0Link.atPC h i (v + 2) 0 CRust.ResourceCFG.L0Link.back] ∧
+              CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.back (CRust.ResourceCFG.L0Link.fresh q) ∧
+                CRust.ResourceCFG.L0Link.Realizes CRust.ResourceCFG.L0Link.head (CRust.ResourceCFG.L0Link.update q) ∧
+                  2 * ↑x = CRust.ResourceCFG.L0Link.fresh q 5 ∧
+                    CRust.ResourceCFG.L0Link.fresh q 5 = CRust.ResourceCFG.L0Link.update q 0) ∧
+        (y ≤ x →
+          ∃ f r,
+            CRust.ResourceCFG.evaluateOutcomeAt CRust.ResourceCFG.ReturnKind.scalar p
+                  (CRust.ResourceCFG.L0Link.atPC h i (v + 1) 2 CRust.ResourceCFG.L0Link.head) [] =
+                some (f, r) ∧
+              f.history = h ∧ f.invocation = i ∧ r.value.z = q 0 ∧ e 1 ≤ r.value.z)
+'CRust.ResourceCFG.L0Link.linked_head' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.final_head {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool} {u : CRust.ResourceCFG.L0Loop.Env}
+  {n : Nat} (path : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e b u) :
+  CRust.ResourceCFG.L0Loop.Head CRust.ResourceCFG.L0Loop.Double.loop e u
+'CRust.ResourceCFG.L0Link.final_head' depends on axioms: [propext]
+CRust.ResourceCFG.L0Link.linked_return {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool} {u : CRust.ResourceCFG.L0Loop.Env}
+  {n : Nat} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e b u)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.L0Link.Covered h i v n e u ∧
+    CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.Double.post b) u ∧
+      ∃ f r,
+        CRust.ResourceCFG.evaluateOutcomeAt CRust.ResourceCFG.ReturnKind.scalar
+              (CRust.ResourceCFG.L0Link.specialized (u 0).toNat (u 1).toNat)
+              (CRust.ResourceCFG.L0Link.atPC h i (v + 2 * n + 1) 2 CRust.ResourceCFG.L0Link.head) [] =
+            some (f, r) ∧
+          f.history = h ∧ f.invocation = i ∧ r.value.z = u 0 ∧ e 1 ≤ r.value.z
+'CRust.ResourceCFG.L0Link.linked_return' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.full_init :
+  CRust.ResourceCFG.pathEntails
+      (CRust.ResourceCFG.pathContext CRust.ResourceCFG.L0Link.cfg CRust.ResourceCFG.L0Link.head
+        [CRust.ResourceCFG.L0Link.bound])
+      (CRust.ResourceCFG.rowScale (-1) (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Link.cfg 0)) =
+    true
+'CRust.ResourceCFG.L0Link.full_init' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.full_preserve :
+  CRust.ResourceCFG.pathEntails
+      (CRust.ResourceCFG.pathContext CRust.ResourceCFG.L0Link.cfg CRust.ResourceCFG.L0Link.back
+        ([CRust.ResourceCFG.L0Link.bound, CRust.ResourceCFG.L0Link.taken] ++ CRust.ResourceCFG.L0Link.productRows))
+      (CRust.ResourceCFG.rowScale (-1) (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Link.cfg 5)) =
+    true
+'CRust.ResourceCFG.L0Link.full_preserve' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.full_exit :
+  CRust.ResourceCFG.pathEntails
+      (CRust.ResourceCFG.pathContext CRust.ResourceCFG.L0Link.cfg CRust.ResourceCFG.L0Link.out
+        [CRust.ResourceCFG.L0Link.bound, CRust.ResourceCFG.L0Link.leave])
+      (CRust.ResourceCFG.rowSub (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Link.cfg 1)
+        (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Link.cfg 0)) =
+    true
+'CRust.ResourceCFG.L0Link.full_exit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.full_frame :
+  CRust.ResourceCFG.pathEntails
+      (CRust.ResourceCFG.pathContext CRust.ResourceCFG.L0Link.cfg CRust.ResourceCFG.L0Link.back
+        ([CRust.ResourceCFG.L0Link.bound, CRust.ResourceCFG.L0Link.taken] ++ CRust.ResourceCFG.L0Link.productRows))
+      CRust.ResourceCFG.L0Link.bound =
+    true
+'CRust.ResourceCFG.L0Link.full_frame' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Link.missing_bound :
+  CRust.ResourceCFG.pathEntails
+      (CRust.ResourceCFG.pathContext CRust.ResourceCFG.L0Link.cfg
+        (CRust.ResourceCFG.L0Link.store [CRust.ResourceCFG.L0Link.taken]) [CRust.ResourceCFG.L0Link.taken])
+      CRust.ResourceCFG.L0Link.goal =
+    false
+'CRust.ResourceCFG.L0Link.missing_bound' depends on axioms: [propext, Quot.sound]

@@ -1,0 +1,56 @@
+formal/lean/Ownership.lean: OK
+formal/lean/ResourceCFG.lean: OK
+formal/lean/L0Loop.lean: OK
+ci/evidence/l0-link-2026-12-22/Boundary.lean: OK
+ci/evidence/l0-link-2026-12-22/Concrete.lean: OK
+ci/evidence/l0-link-2026-12-22/Coverage.lean: OK
+ci/evidence/l0-link-2026-12-22/Endpoints.lean: OK
+ci/evidence/l0-link-2026-12-22/FullRows.lean: OK
+ci/evidence/l0-link-2026-12-22/Generic.lean: OK
+ci/evidence/l0-link-2026-12-22/L0Link.lean: OK
+ci/evidence/l0-link-2026-12-22/LinkAudit.lean: OK
+ci/evidence/l0-link-2026-12-22/LinkProof.lean: OK
+ci/evidence/l0-link-2026-12-22/Linked.lean: OK
+ci/evidence/l0-link-2026-12-22/Production.lean: OK
+ci/evidence/l0-link-2026-12-22/RangeProof.lean: OK
+ci/evidence/l0-link-2026-12-22/Simulation.lean: OK
+ci/evidence/l0-link-2026-12-22/replay.sh: OK
+ci/evidence/l0-link-2026-12-22/statements.txt: OK
+ci/evidence/l0-link-2026-12-22/toolchain.txt: OK
+formal/lean/Ownership.lean: OK
+formal/lean/ResourceCFG.lean: OK
+formal/lean/L0Loop.lean: OK
+ci/evidence/l0-review-2026-12-21/Audit.lean: OK
+ci/evidence/l0-review-2026-12-21/statements.txt: OK
+ci/evidence/l0-review-2026-12-21/axioms.txt: OK
+Replay directory /var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T//crust-link.26leHRxk
+Ownership
+ResourceCFG
+ResourceCFG.lean:16961:30: warning: unused variable `b`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:16961:35: warning: unused variable `op`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:17800:62: warning: unused variable `ok`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:18415:64: warning: unused variable `hb`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:18673:74: warning: unused variable `hb`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:18769:74: warning: unused variable `hb`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+ResourceCFG.lean:19330:74: warning: unused variable `hb`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+L0Loop
+RangeProof
+L0Link
+Production
+LinkProof
+Simulation
+Generic
+Coverage
+Endpoints
+Boundary
+Concrete
+Linked
+FullRows
+42 historical statements and dependencies unchanged. 53 linkage theorems checked.

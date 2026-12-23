@@ -1,0 +1,6 @@
+2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc  formal/lean/Ownership.lean
+8677ad48c553852f8babdca98148b001a21bc9ffa383b61448e0953d719b1b9b  formal/lean/ResourceCFG.lean
+886881c66cdfad16bae7474542043fca9540ab7341387aa9166553d9dcbfd5e4  formal/lean/L0Loop.lean
+3993053bad8fb3e4fe5baee796f8b199067e7ae30386e49edf80dc59876c81ab  ci/evidence/l0-review-2026-12-21/Audit.lean
+23785aebbb4f19c63bdde69f0405321e96e9578d87077a0b7583831ef8e8bb1c  ci/evidence/l0-review-2026-12-21/statements.txt
+a9644900a389a2f64a07f9fbcdf6db3e492916c11b39f746c6ef0c189eb72bf9  ci/evidence/l0-review-2026-12-21/axioms.txt

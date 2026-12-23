@@ -1,0 +1,10 @@
+9b54c036f1d8df652963311ae3944380758e9b6ed6220edea23db23e78b31d2b  ci/evidence/l0-general-2026-12-22/Bridge.lean
+58be13e8f2d2ce73513dd1e39ba103b948578bfacca7c69222f43dc38c51c11f  ci/evidence/l0-general-2026-12-22/Cut.lean
+a460c63a0d90108530ce19734a1e1e0244117f5c5ef7c0552f7aa00f094c947b  ci/evidence/l0-general-2026-12-22/Frame.lean
+0c43c36c7bdd946963b5d8c8593f92c70e04b07a62bd58de6095e1dea8c1c9ba  ci/evidence/l0-general-2026-12-22/Grow.lean
+29f063b9edc979be90818a1bef27315717c51fe44d60c0e83e6ca68ef5d19ca5  ci/evidence/l0-general-2026-12-22/Review.lean
+a4efc6ae06163fec8d57aae8fd77fdb17657d2ce577586099487cecc719b4864  ci/evidence/l0-general-2026-12-22/Sound.lean
+652165ec1e0d47d7ef0c0774efc1d1f0dfdaa1ac2fe65520159d23f36c14049e  ci/evidence/l0-general-2026-12-22/statements.txt
+41e9f9a35ae572f5dc4f6b0c42660f174a4ba799deb81e4c0ae0bf421f8b39d3  ci/evidence/l0-general-2026-12-22/replay.sh
+2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc  formal/lean/Ownership.lean
+8677ad48c553852f8babdca98148b001a21bc9ffa383b61448e0953d719b1b9b  formal/lean/ResourceCFG.lean

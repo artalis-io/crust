@@ -1,0 +1,42 @@
+'CRust.ResourceCFG.L0Loop.cut_sound' depends on axioms: [propext]
+'CRust.ResourceCFG.L0Loop.invariant_at_heads' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.early_return_sound' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.pathEntails_soundChecker' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.dot_congr' depends on axioms: [propext]
+'CRust.ResourceCFG.L0Loop.keep_preserved' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.establish_refuses' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.establish_sound' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.havoc_sound' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.keep_no_stale' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.exit_sound' depends on axioms: [propext]
+'CRust.ResourceCFG.L0Loop.model_establish_sound' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.grow_accepted' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.grow_zero' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.grow_one' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.grow_three' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.grow_witnesses' depends on axioms: [propext]
+'CRust.ResourceCFG.L0Loop.guarded_early' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.false_invariant_refused' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.failed_preservation' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.stale_fact_dropped' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.unmodified_fact_kept' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.dotOpposite' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.step_substitution' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.cut_covers' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.scalar_cut_sound' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.model_scalar_cut' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.witness_sound' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.certificate' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.no_wrap' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.result' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.double_step' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.steps' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.input_ok' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.witnessed' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.refused' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.false_entry' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.bad_back' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.early_cert' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.early_checked' depends on axioms: [propext, Quot.sound]
+'CRust.ResourceCFG.L0Loop.Double.branch_specialization' does not depend on any axioms
+'CRust.ResourceCFG.L0Loop.Double.fragment_rows' depends on axioms: [propext, Quot.sound]

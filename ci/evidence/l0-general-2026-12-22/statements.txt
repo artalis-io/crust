@@ -1,0 +1,168 @@
+CRust.ResourceCFG.Cut.checked_sound {p : CRust.ResourceCFG.Cut.Plan} {s : CRust.ResourceCFG.Store}
+  {rs : CRust.ResourceCFG.GraphArithmetic.Context} {e : CRust.ResourceCFG.L0Loop.Env}
+  {goals : CRust.ResourceCFG.GraphArithmetic.Context} (cert : CRust.ResourceCFG.Cut.Checked p s rs e goals) :
+  CRust.ResourceCFG.GraphArithmetic.Holds goals e
+'CRust.ResourceCFG.Cut.checked_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.result_unique {p : CRust.ResourceCFG.Cut.Plan} {q : CRust.ResourceCFG.ExecutionPoint} {a b : Int}
+  (ha : CRust.ResourceCFG.Cut.Result p q a) (hb : CRust.ResourceCFG.Cut.Result p q b) : a = b
+'CRust.ResourceCFG.Cut.result_unique' depends on axioms: [propext]
+CRust.ResourceCFG.Cut.unchanged {p : CRust.ResourceCFG.Cut.Plan} {s : CRust.ResourceCFG.Store}
+  {rs : CRust.ResourceCFG.GraphArithmetic.Context} (h : CRust.ResourceCFG.Cut.Rebind p s rs) (j : Nat)
+  (a : j ≠ p.localSlot) (b : j ≠ p.scratch) (c : j ≠ p.facts) : s[j]? = p.head[j]?
+'CRust.ResourceCFG.Cut.unchanged' depends on axioms: [propext]
+CRust.ResourceCFG.Cut.retained {p : CRust.ResourceCFG.Cut.Plan} {s : CRust.ResourceCFG.Store}
+  {rs : CRust.ResourceCFG.GraphArithmetic.Context} {e : Nat → Int} {z : Int} (h : CRust.ResourceCFG.Cut.Rebind p s rs)
+  (ctx : CRust.ResourceCFG.GraphArithmetic.Holds rs e) :
+  CRust.ResourceCFG.GraphArithmetic.Holds p.frame (CRust.ResourceCFG.L0Loop.put e p.column z)
+'CRust.ResourceCFG.Cut.retained' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.restore {p : CRust.ResourceCFG.Cut.Plan} {s : CRust.ResourceCFG.Store}
+  {e : CRust.ResourceCFG.L0Loop.Env} {z : Int} {rs : CRust.ResourceCFG.GraphArithmetic.Context}
+  (shape : CRust.ResourceCFG.Cut.Shape p)
+  (test :
+    CRust.ResourceCFG.Cut.Checked p s rs (CRust.ResourceCFG.L0Loop.put e p.scratch z)
+      (List.map (CRust.ResourceCFG.Cut.liftRow p) (CRust.ResourceCFG.Cut.obligations p))) :
+  CRust.ResourceCFG.Cut.Active p (CRust.ResourceCFG.L0Loop.put e p.column z)
+'CRust.ResourceCFG.Cut.restore' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.covers {p : CRust.ResourceCFG.Cut.Plan} {h : CRust.ResourceCFG.AllocationHistory} {i : Nat}
+  {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool} {q a u : CRust.ResourceCFG.ExecutionPoint}
+  (proof : CRust.ResourceCFG.Cut.Cert p h i e b q a) (run : CRust.ResourceCFG.Cut.Segment p e b q u) :
+  ∃ t,
+    CRust.ResourceCFG.Cut.Walk p.graph a t ∧
+      ∃ flag, CRust.ResourceCFG.Cut.Cert p h i e flag u t ∧ (flag = true → b = true ∧ u.visit = q.visit)
+'CRust.ResourceCFG.Cut.covers' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.cut_sound {p : CRust.ResourceCFG.Cut.Plan} {h : CRust.ResourceCFG.AllocationHistory} {i v n : Nat}
+  {e : Nat → Int} {f : CRust.ResourceCFG.BlockValues} {r : CRust.ResourceCFG.ReturnEvidence}
+  (gate : CRust.ResourceCFG.Cut.Admitted p)
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.pathContext p.graph p.head p.frame) e)
+  (run : CRust.ResourceCFG.Cut.Runs p h i v n e f r) :
+  CRust.ResourceCFG.Cut.Matched p h i v n e f r ∧ CRust.ResourceCFG.Cut.Guarantees p h i e f r
+'CRust.ResourceCFG.Cut.cut_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.six :
+  CRust.ResourceCFG.Cut.obligations CRust.ResourceCFG.Cut.Grow.grow = CRust.ResourceCFG.Cut.Grow.rows6
+'CRust.ResourceCFG.Cut.Grow.six' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.shape : CRust.ResourceCFG.Cut.Shape CRust.ResourceCFG.Cut.Grow.grow
+'CRust.ResourceCFG.Cut.Grow.shape' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.valid {e : CRust.ResourceCFG.L0Loop.Env}
+  (a : CRust.ResourceCFG.Cut.Active CRust.ResourceCFG.Cut.Grow.grow e) : CRust.ResourceCFG.L0Link.Valid e
+'CRust.ResourceCFG.Cut.Grow.valid' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.reset_search (r : List Int) :
+  r ∈
+      List.map (CRust.ResourceCFG.Cut.liftRow CRust.ResourceCFG.Cut.Grow.grow)
+        (CRust.ResourceCFG.Cut.obligations CRust.ResourceCFG.Cut.Grow.grow) →
+    CRust.ResourceCFG.pathEntails
+        (CRust.ResourceCFG.pathContext CRust.ResourceCFG.L0Link.cfg CRust.ResourceCFG.L0Link.back
+          ([CRust.ResourceCFG.L0Link.bound, CRust.ResourceCFG.L0Link.taken] ++ CRust.ResourceCFG.L0Link.productRows))
+        r =
+      true
+'CRust.ResourceCFG.Cut.Grow.reset_search' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.branches (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Cut.Grow.graph
+      (CRust.ResourceCFG.L0Link.atPC h i v 0 CRust.ResourceCFG.L0Link.head) =
+    some
+      [CRust.ResourceCFG.L0Link.atPC h i (v + 1) 1 CRust.ResourceCFG.L0Link.body,
+        CRust.ResourceCFG.L0Link.atPC h i (v + 1) 2 CRust.ResourceCFG.L0Link.out]
+'CRust.ResourceCFG.Cut.Grow.branches' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.apply_ok :
+  CRust.ResourceCFG.apply CRust.ResourceCFG.Cut.Grow.graph CRust.ResourceCFG.L0Link.body CRust.ResourceCFG.L0Link.op =
+    some CRust.ResourceCFG.L0Link.back
+'CRust.ResourceCFG.Cut.Grow.apply_ok' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.instruction (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.executeInstruction CRust.ResourceCFG.Cut.Grow.graph
+      { store := CRust.ResourceCFG.L0Link.body, history := h, definitions := [], cursor := 0, visit := v, pc := 1,
+        invocation := i }
+      CRust.ResourceCFG.L0Link.op =
+    some
+      { store := CRust.ResourceCFG.L0Link.back, history := h, definitions := [], cursor := 1, visit := v, pc := 1,
+        invocation := i }
+'CRust.ResourceCFG.Cut.Grow.instruction' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.multiply (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Cut.Grow.graph
+      (CRust.ResourceCFG.L0Link.atPC h i v 1 CRust.ResourceCFG.L0Link.body) =
+    some [CRust.ResourceCFG.L0Link.atPC h i (v + 1) 0 CRust.ResourceCFG.L0Link.back]
+'CRust.ResourceCFG.Cut.Grow.multiply' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.exit_value (x : Int) (hx : CRust.ResourceCFG.CInt.fits CRust.ResourceCFG.L0Link.ty x = true)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.evaluateOutcomeAt CRust.ResourceCFG.ReturnKind.scalar CRust.ResourceCFG.Cut.Grow.graph
+      (CRust.ResourceCFG.L0Link.atPC h i v 2 CRust.ResourceCFG.L0Link.out)
+      [{ ty := CRust.ResourceCFG.L0Link.ty, z := x }] =
+    some
+      ({ store := CRust.ResourceCFG.L0Link.out, history := h, definitions := [], cursor := 1, visit := v, pc := 2,
+          invocation := i },
+        { expression := CRust.ResourceCFG.CInt.Expr.input CRust.ResourceCFG.L0Link.ty 0,
+          origins := [CRust.ResourceCFG.ScalarOrigin.parameter 0],
+          value := { ty := CRust.ResourceCFG.L0Link.ty, z := x } })
+'CRust.ResourceCFG.Cut.Grow.exit_value' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.admitted : CRust.ResourceCFG.Cut.Admitted CRust.ResourceCFG.Cut.Grow.grow
+'CRust.ResourceCFG.Cut.Grow.admitted' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.linked {h : CRust.ResourceCFG.AllocationHistory} {i v n : Nat}
+  {e : CRust.ResourceCFG.L0Loop.Env} {f : CRust.ResourceCFG.BlockValues} {r : CRust.ResourceCFG.ReturnEvidence}
+  (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (run : CRust.ResourceCFG.Cut.Runs CRust.ResourceCFG.Cut.Grow.grow h i v n e f r) :
+  CRust.ResourceCFG.Cut.Matched CRust.ResourceCFG.Cut.Grow.grow h i v n e f r ∧
+    CRust.ResourceCFG.Cut.Guarantees CRust.ResourceCFG.Cut.Grow.grow h i e f r ∧ e 1 ≤ r.value.z
+'CRust.ResourceCFG.Cut.Grow.linked' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.realize {n : Nat} {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool}
+  {u : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e b u)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  ∃ f r, CRust.ResourceCFG.Cut.Runs CRust.ResourceCFG.Cut.Grow.grow h i v n e f r ∧ r.value.z = u 0
+'CRust.ResourceCFG.Cut.Grow.realize' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.Grow.witnesses (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  CRust.ResourceCFG.Cut.Grow.Witness h i v 0 8 ∧
+    CRust.ResourceCFG.Cut.Grow.Witness h i v 1 4 ∧ CRust.ResourceCFG.Cut.Grow.Witness h i v 3 1
+'CRust.ResourceCFG.Cut.Grow.witnesses' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.readAt {p : CRust.ResourceCFG.Cut.Plan} {s : CRust.ResourceCFG.Store} {k : CRust.Slot}
+  {e : CRust.ResourceCFG.L0Loop.Env} {x : CRust.ResourceCFG.CInt.Val} (shape : CRust.ResourceCFG.Cut.Shape p)
+  (slot : s[p.localSlot]? = some (CRust.ResourceCFG.Binding.value k)) (val : x = { ty := p.ty, z := e k }) :
+  CRust.ResourceCFG.Cut.Read p s e x
+'CRust.ResourceCFG.Cut.readAt' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.deterministic {p : CRust.ResourceCFG.Cut.Plan} {s : CRust.ResourceCFG.Store}
+  {e : CRust.ResourceCFG.L0Loop.Env} {x y : CRust.ResourceCFG.CInt.Val} (a : CRust.ResourceCFG.Cut.Read p s e x)
+  (b : CRust.ResourceCFG.Cut.Read p s e y) : x = y
+'CRust.ResourceCFG.Cut.deterministic' does not depend on any axioms
+CRust.ResourceCFG.Cut.bind {p : CRust.ResourceCFG.Cut.Plan} {h : CRust.ResourceCFG.AllocationHistory} {i v n : Nat}
+  {e : CRust.ResourceCFG.L0Loop.Env} {f : CRust.ResourceCFG.BlockValues} {r : CRust.ResourceCFG.ReturnEvidence}
+  (shape : CRust.ResourceCFG.Cut.Shape p) (m : CRust.ResourceCFG.Cut.Matched p h i v n e f r) :
+  CRust.ResourceCFG.Cut.Linked p h i v n e f r
+'CRust.ResourceCFG.Cut.bind' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.linkage {p : CRust.ResourceCFG.Cut.Plan} {h : CRust.ResourceCFG.AllocationHistory} {i v n : Nat}
+  {e : Nat → Int} {f : CRust.ResourceCFG.BlockValues} {r : CRust.ResourceCFG.ReturnEvidence}
+  (gate : CRust.ResourceCFG.Cut.Admitted p)
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.pathContext p.graph p.head p.frame) e)
+  (run : CRust.ResourceCFG.Cut.Runs p h i v n e f r) :
+  CRust.ResourceCFG.Cut.Linked p h i v n e f r ∧ CRust.ResourceCFG.Cut.Guarantees p h i e f r
+'CRust.ResourceCFG.Cut.linkage' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.closed {n : Nat} {e : CRust.ResourceCFG.L0Loop.Env} {b : Bool} {u : CRust.ResourceCFG.L0Loop.Env}
+  (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e b u)
+  (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat) :
+  ∃ f r,
+    CRust.ResourceCFG.Cut.Runs CRust.ResourceCFG.Cut.Grow.grow h i v n e f r ∧
+      CRust.ResourceCFG.Cut.Linked CRust.ResourceCFG.Cut.Grow.grow h i v n e f r ∧
+        CRust.ResourceCFG.Cut.Guarantees CRust.ResourceCFG.Cut.Grow.grow h i e f r ∧ r.value.z = u 0 ∧ e 1 ≤ r.value.z
+'CRust.ResourceCFG.Cut.closed' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.grow_isolated : CRust.ResourceCFG.Cut.Isolated CRust.ResourceCFG.Cut.Grow.grow
+'CRust.ResourceCFG.Cut.grow_isolated' depends on axioms: [propext]
+CRust.ResourceCFG.Cut.framed {p : CRust.ResourceCFG.Cut.Plan} {h : CRust.ResourceCFG.AllocationHistory} {i v n : Nat}
+  {e : Nat → Int} {f : CRust.ResourceCFG.BlockValues} {r : CRust.ResourceCFG.ReturnEvidence}
+  (gate : CRust.ResourceCFG.Cut.Admitted p) (isolate : CRust.ResourceCFG.Cut.Isolated p)
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.pathContext p.graph p.head p.frame) e)
+  (run : CRust.ResourceCFG.Cut.Runs p h i v n e f r) :
+  CRust.ResourceCFG.Cut.Linked p h i v n e f r ∧
+    f.store = p.head ∧
+      ∃ final,
+        CRust.ResourceCFG.Cut.Active p final ∧
+          CRust.ResourceCFG.GraphArithmetic.Holds (p.goals f.pc) final ∧
+            r.value = { ty := p.ty, z := final p.column } ∧
+              ∀ (j k : CRust.Slot),
+                j ≠ p.localSlot →
+                  p.graph.slots[j]? = some CRust.ResourceCFG.Kind.extent →
+                    p.head[j]? = some (CRust.ResourceCFG.Binding.value k) →
+                      CRust.ResourceCFG.localSymbol p.graph f.store j = some k ∧ final k = e k
+'CRust.ResourceCFG.Cut.framed' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Cut.need_unchanged {h : CRust.ResourceCFG.AllocationHistory} {i v n : Nat}
+  {e : CRust.ResourceCFG.L0Loop.Env} {f : CRust.ResourceCFG.BlockValues} {r : CRust.ResourceCFG.ReturnEvidence}
+  (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (run : CRust.ResourceCFG.Cut.Runs CRust.ResourceCFG.Cut.Grow.grow h i v n e f r) :
+  CRust.ResourceCFG.localSymbol CRust.ResourceCFG.Cut.Grow.graph f.store 3 = some 1 ∧ e 1 ≤ r.value.z
+'CRust.ResourceCFG.Cut.need_unchanged' depends on axioms: [propext, Quot.sound]

@@ -1,0 +1,252 @@
+CRust.ResourceCFG.L0Loop.cut_sound {S : Type} {sys : CRust.ResourceCFG.L0Loop.System S} {entry : S}
+  {Inv Post : S → Prop} (acc : CRust.ResourceCFG.L0Loop.Accepted sys entry Inv Post) (n : Nat) (u : S) :
+  CRust.ResourceCFG.L0Loop.Runs sys n entry u → sys.ret u → Post u
+'CRust.ResourceCFG.L0Loop.cut_sound' depends on axioms: [propext]
+CRust.ResourceCFG.L0Loop.invariant_at_heads {S : Type} {sys : CRust.ResourceCFG.L0Loop.System S} {entry : S}
+  {Inv Post : S → Prop} (acc : CRust.ResourceCFG.L0Loop.Accepted sys entry Inv Post) (s t h : S) :
+  Inv s → CRust.ResourceCFG.L0Loop.Within sys s t → sys.back t h → Inv h
+'CRust.ResourceCFG.L0Loop.invariant_at_heads' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.early_return_sound {S : Type} {sys : CRust.ResourceCFG.L0Loop.System S} {entry : S}
+  {Inv Post : S → Prop} (acc : CRust.ResourceCFG.L0Loop.Accepted sys entry Inv Post) {s u : S} (hi : Inv s)
+  (hw : CRust.ResourceCFG.L0Loop.Within sys s u) (hu : sys.ret u) : Post u
+'CRust.ResourceCFG.L0Loop.early_return_sound' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.pathEntails_soundChecker : CRust.ResourceCFG.L0Loop.SoundChecker CRust.ResourceCFG.pathEntails
+'CRust.ResourceCFG.L0Loop.pathEntails_soundChecker' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.dot_congr (r : List Int) (e e' : Nat → Int) (h : ∀ (i : Nat), r.getD i 0 ≠ 0 → e i = e' i) :
+  CRust.ResourceCFG.CInt.Affine.dot r e = CRust.ResourceCFG.CInt.Affine.dot r e'
+'CRust.ResourceCFG.L0Loop.dot_congr' depends on axioms: [propext]
+CRust.ResourceCFG.L0Loop.keep_preserved {carried fresh : List Nat} {rows : CRust.ResourceCFG.GraphArithmetic.Context}
+  {env env' : Nat → Int} (valid : CRust.ResourceCFG.GraphArithmetic.Holds rows env)
+  (agree : ∀ (k : Nat), ¬k ∈ carried → ¬k ∈ fresh → env' k = env k)
+  (freshUnused :
+    ∀ (r : CRust.ResourceCFG.GraphArithmetic.Row),
+      r ∈ rows → ∀ (k : Nat), k ∈ fresh → CRust.ResourceCFG.L0Loop.mentions r k = false) :
+  CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.keep carried rows) env'
+'CRust.ResourceCFG.L0Loop.keep_preserved' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.establish_refuses
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {sp : CRust.ResourceCFG.L0Loop.Spec} {ctx : CRust.ResourceCFG.GraphArithmetic.Context}
+  (h : CRust.ResourceCFG.L0Loop.establish ent sp ctx = true) (r : CRust.ResourceCFG.GraphArithmetic.Row) :
+  r ∈ sp.inv → ent ctx r = true
+'CRust.ResourceCFG.L0Loop.establish_refuses' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.establish_sound
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {sp : CRust.ResourceCFG.L0Loop.Spec} {ctx : CRust.ResourceCFG.GraphArithmetic.Context} {env : Nat → Int}
+  (sound : CRust.ResourceCFG.L0Loop.SoundChecker ent) (h : CRust.ResourceCFG.L0Loop.establish ent sp ctx = true)
+  (valid : CRust.ResourceCFG.GraphArithmetic.Holds ctx env) : CRust.ResourceCFG.GraphArithmetic.Holds sp.inv env
+'CRust.ResourceCFG.L0Loop.establish_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.havoc_sound
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {sp : CRust.ResourceCFG.L0Loop.Spec} {rows ctx : CRust.ResourceCFG.GraphArithmetic.Context} {env env' : Nat → Int}
+  (sound : CRust.ResourceCFG.L0Loop.SoundChecker ent)
+  (sub : ∀ (r : CRust.ResourceCFG.GraphArithmetic.Row), r ∈ rows → r ∈ ctx)
+  (h : CRust.ResourceCFG.L0Loop.establish ent sp ctx = true) (valid : CRust.ResourceCFG.GraphArithmetic.Holds ctx env)
+  (agree : CRust.ResourceCFG.L0Loop.AgreeOff sp.carried env env')
+  (inv' : CRust.ResourceCFG.GraphArithmetic.Holds sp.inv env') :
+  CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.havoc sp rows) env ∧
+    CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.havoc sp rows) env'
+'CRust.ResourceCFG.L0Loop.havoc_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.keep_no_stale (carried : List Nat) (rows : CRust.ResourceCFG.GraphArithmetic.Context)
+  (r : CRust.ResourceCFG.GraphArithmetic.Row) :
+  r ∈ CRust.ResourceCFG.L0Loop.keep carried rows →
+    ∀ (k : Nat), k ∈ carried → CRust.ResourceCFG.L0Loop.mentions r k = false
+'CRust.ResourceCFG.L0Loop.keep_no_stale' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.exit_sound
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {sp : CRust.ResourceCFG.L0Loop.Spec} {rows : CRust.ResourceCFG.GraphArithmetic.Context}
+  {negCond goal : CRust.ResourceCFG.GraphArithmetic.Row} {env : Nat → Int}
+  (sound : CRust.ResourceCFG.L0Loop.SoundChecker ent)
+  (h : ent (CRust.ResourceCFG.L0Loop.havoc sp rows ++ [negCond]) goal = true)
+  (head : CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.havoc sp rows) env)
+  (exited : CRust.ResourceCFG.GraphArithmetic.value negCond env ≤ 0) :
+  CRust.ResourceCFG.GraphArithmetic.value goal env ≤ 0
+'CRust.ResourceCFG.L0Loop.exit_sound' depends on axioms: [propext]
+CRust.ResourceCFG.L0Loop.model_establish_sound {sp : CRust.ResourceCFG.L0Loop.Spec}
+  {ctx : CRust.ResourceCFG.GraphArithmetic.Context} {env : Nat → Int}
+  (h : CRust.ResourceCFG.L0Loop.establish CRust.ResourceCFG.pathEntails sp ctx = true)
+  (valid : CRust.ResourceCFG.GraphArithmetic.Holds ctx env) : CRust.ResourceCFG.GraphArithmetic.Holds sp.inv env
+'CRust.ResourceCFG.L0Loop.model_establish_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.grow_accepted (entry : Nat × Nat × Nat) (h0 : entry.fst = 0) :
+  CRust.ResourceCFG.L0Loop.Accepted CRust.ResourceCFG.L0Loop.grow entry CRust.ResourceCFG.L0Loop.growInv
+    CRust.ResourceCFG.L0Loop.growPost
+'CRust.ResourceCFG.L0Loop.grow_accepted' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.grow_zero : CRust.ResourceCFG.L0Loop.Runs CRust.ResourceCFG.L0Loop.grow 0 (0, 8, 5) (2, 8, 5)
+'CRust.ResourceCFG.L0Loop.grow_zero' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.grow_one : CRust.ResourceCFG.L0Loop.Runs CRust.ResourceCFG.L0Loop.grow 1 (0, 3, 5) (2, 6, 5)
+'CRust.ResourceCFG.L0Loop.grow_one' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.grow_three : CRust.ResourceCFG.L0Loop.Runs CRust.ResourceCFG.L0Loop.grow 3 (0, 1, 5) (2, 8, 5)
+'CRust.ResourceCFG.L0Loop.grow_three' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.grow_witnesses :
+  CRust.ResourceCFG.L0Loop.growPost (2, 8, 5) ∧ CRust.ResourceCFG.L0Loop.growPost (2, 6, 5)
+'CRust.ResourceCFG.L0Loop.grow_witnesses' depends on axioms: [propext]
+CRust.ResourceCFG.L0Loop.guarded_early :
+  CRust.ResourceCFG.L0Loop.Runs CRust.ResourceCFG.L0Loop.guarded 1 (0, 60, 500) (3, 120, 500)
+'CRust.ResourceCFG.L0Loop.guarded_early' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.false_invariant_refused : ¬(fun s => 5 ≤ s.snd.fst) (0, 1, 8)
+'CRust.ResourceCFG.L0Loop.false_invariant_refused' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.failed_preservation :
+  ¬∀ (s t h : Nat × Nat × Nat),
+      (fun s => s.snd.fst ≤ s.snd.snd) s →
+        CRust.ResourceCFG.L0Loop.Within CRust.ResourceCFG.L0Loop.grow s t →
+          CRust.ResourceCFG.L0Loop.grow.back t h → (fun s => s.snd.fst ≤ s.snd.snd) h
+'CRust.ResourceCFG.L0Loop.failed_preservation' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.stale_fact_dropped :
+  CRust.ResourceCFG.L0Loop.keep [0] [[-1, 1]] = [] ∧
+    (CRust.ResourceCFG.GraphArithmetic.value [-1, 1] fun x => 1) ≤ 0 ∧
+      ¬(CRust.ResourceCFG.GraphArithmetic.value [-1, 1] fun x => 2) ≤ 0
+'CRust.ResourceCFG.L0Loop.stale_fact_dropped' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.unmodified_fact_kept : CRust.ResourceCFG.L0Loop.keep [0] [[-8, 0, 1]] = [[-8, 0, 1]]
+'CRust.ResourceCFG.L0Loop.unmodified_fact_kept' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.dotOpposite (r : CRust.ResourceCFG.GraphArithmetic.Row) (e : CRust.ResourceCFG.L0Loop.Env) :
+  CRust.ResourceCFG.CInt.Affine.dot (List.map Neg.neg r) e = -CRust.ResourceCFG.CInt.Affine.dot r e
+'CRust.ResourceCFG.L0Loop.dotOpposite' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.step_substitution
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {sp : CRust.ResourceCFG.L0Loop.Spec} {post : Bool → CRust.ResourceCFG.GraphArithmetic.Context}
+  {c : CRust.ResourceCFG.GraphArithmetic.Context} {t : CRust.ResourceCFG.L0Loop.Tree}
+  (sound : CRust.ResourceCFG.L0Loop.SoundChecker ent) (cert : CRust.ResourceCFG.L0Loop.Derives ent sp post c t)
+  (e : Nat → Int) :
+  CRust.ResourceCFG.GraphArithmetic.Holds c e →
+    CRust.ResourceCFG.L0Loop.Safe t e ∧
+      ∀ (b : Option Bool) (u : CRust.ResourceCFG.L0Loop.Env),
+        CRust.ResourceCFG.L0Loop.Path t e b u →
+          CRust.ResourceCFG.L0Loop.AgreeOff sp.carried e u ∧
+            CRust.ResourceCFG.GraphArithmetic.Holds (b.elim sp.inv post) u
+'CRust.ResourceCFG.L0Loop.step_substitution' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.cut_covers
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {sp : CRust.ResourceCFG.L0Loop.Spec} {post : Bool → CRust.ResourceCFG.GraphArithmetic.Context}
+  {c : CRust.ResourceCFG.GraphArithmetic.Context} {t : CRust.ResourceCFG.L0Loop.Tree} {e : Nat → Int}
+  (sound : CRust.ResourceCFG.L0Loop.SoundChecker ent) (init : CRust.ResourceCFG.L0Loop.establish ent sp c = true)
+  (cert : CRust.ResourceCFG.L0Loop.Derives ent sp post (CRust.ResourceCFG.L0Loop.havoc sp c) t)
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds c e) (h : CRust.ResourceCFG.L0Loop.Env) :
+  CRust.ResourceCFG.L0Loop.Head t e h →
+    CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.havoc sp c) h ∧ CRust.ResourceCFG.L0Loop.Safe t h
+'CRust.ResourceCFG.L0Loop.cut_covers' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.scalar_cut_sound
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {sp : CRust.ResourceCFG.L0Loop.Spec} {post : Bool → CRust.ResourceCFG.GraphArithmetic.Context}
+  {c : CRust.ResourceCFG.GraphArithmetic.Context} {t : CRust.ResourceCFG.L0Loop.Tree} {e : Nat → Int}
+  (sound : CRust.ResourceCFG.L0Loop.SoundChecker ent) (init : CRust.ResourceCFG.L0Loop.establish ent sp c = true)
+  (cert : CRust.ResourceCFG.L0Loop.Derives ent sp post (CRust.ResourceCFG.L0Loop.havoc sp c) t)
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds c e) {n : Nat} {b : Bool} {u : CRust.ResourceCFG.L0Loop.Env}
+  (run : CRust.ResourceCFG.L0Loop.Finite t n e b u) : CRust.ResourceCFG.GraphArithmetic.Holds (post b) u
+'CRust.ResourceCFG.L0Loop.scalar_cut_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.model_scalar_cut {sp : CRust.ResourceCFG.L0Loop.Spec}
+  {post : Bool → CRust.ResourceCFG.GraphArithmetic.Context} {c : CRust.ResourceCFG.GraphArithmetic.Context}
+  {t : CRust.ResourceCFG.L0Loop.Tree} {e : Nat → Int}
+  (init : CRust.ResourceCFG.L0Loop.establish CRust.ResourceCFG.pathEntails sp c = true)
+  (cert :
+    CRust.ResourceCFG.L0Loop.Derives CRust.ResourceCFG.pathEntails sp post (CRust.ResourceCFG.L0Loop.havoc sp c) t)
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds c e) :
+  (∀ (h : CRust.ResourceCFG.L0Loop.Env),
+      CRust.ResourceCFG.L0Loop.Head t e h →
+        CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.havoc sp c) h ∧
+          CRust.ResourceCFG.L0Loop.Safe t h) ∧
+    ∀ (n : Nat) (b : Bool) (u : CRust.ResourceCFG.L0Loop.Env),
+      CRust.ResourceCFG.L0Loop.Finite t n e b u → CRust.ResourceCFG.GraphArithmetic.Holds (post b) u
+'CRust.ResourceCFG.L0Loop.model_scalar_cut' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.witness_sound :
+  CRust.ResourceCFG.L0Loop.SoundChecker CRust.ResourceCFG.L0Loop.Double.witness
+'CRust.ResourceCFG.L0Loop.Double.witness_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.certificate :
+  CRust.ResourceCFG.L0Loop.Derives CRust.ResourceCFG.L0Loop.Double.witness CRust.ResourceCFG.L0Loop.Double.spec
+    CRust.ResourceCFG.L0Loop.Double.post
+    (CRust.ResourceCFG.L0Loop.havoc CRust.ResourceCFG.L0Loop.Double.spec CRust.ResourceCFG.L0Loop.Double.entry)
+    CRust.ResourceCFG.L0Loop.Double.loop
+'CRust.ResourceCFG.L0Loop.Double.certificate' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.no_wrap {e : Nat → Int} {h : CRust.ResourceCFG.L0Loop.Env}
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds CRust.ResourceCFG.L0Loop.Double.entry e)
+  (head : CRust.ResourceCFG.L0Loop.Head CRust.ResourceCFG.L0Loop.Double.loop e h) (guard : h 0 < h 1) :
+  CRust.ResourceCFG.CInt.checked { signed := false, bits := 64, rank := 5 } (2 * h 0) = some (2 * h 0)
+'CRust.ResourceCFG.L0Loop.Double.no_wrap' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.result {e : Nat → Int} {n : Nat} {b : Bool} {u : CRust.ResourceCFG.L0Loop.Env}
+  (input : CRust.ResourceCFG.GraphArithmetic.Holds CRust.ResourceCFG.L0Loop.Double.entry e)
+  (run : CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e b u) : u 1 ≤ u 0
+'CRust.ResourceCFG.L0Loop.Double.result' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.double_step (x : Int) (small : x < 5) :
+  CRust.ResourceCFG.L0Loop.Path CRust.ResourceCFG.L0Loop.Double.loop (CRust.ResourceCFG.L0Loop.Double.start x) none
+    (CRust.ResourceCFG.L0Loop.Double.start (2 * x))
+'CRust.ResourceCFG.L0Loop.Double.double_step' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.steps :
+  CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop 0 (CRust.ResourceCFG.L0Loop.Double.start 8) false
+      (CRust.ResourceCFG.L0Loop.Double.start 8) ∧
+    CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop 1 (CRust.ResourceCFG.L0Loop.Double.start 4)
+        false (CRust.ResourceCFG.L0Loop.Double.start 8) ∧
+      CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop 3 (CRust.ResourceCFG.L0Loop.Double.start 1)
+        false (CRust.ResourceCFG.L0Loop.Double.start 8)
+'CRust.ResourceCFG.L0Loop.Double.steps' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.input_ok (x : Int) (hx : 0 ≤ x) :
+  CRust.ResourceCFG.GraphArithmetic.Holds CRust.ResourceCFG.L0Loop.Double.entry
+    (CRust.ResourceCFG.L0Loop.Double.start x)
+'CRust.ResourceCFG.L0Loop.Double.input_ok' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.witnessed :
+  CRust.ResourceCFG.L0Loop.Double.start 8 1 ≤ CRust.ResourceCFG.L0Loop.Double.start 8 0 ∧
+    CRust.ResourceCFG.L0Loop.Safe CRust.ResourceCFG.L0Loop.Double.loop (CRust.ResourceCFG.L0Loop.Double.start 1) ∧
+      CRust.ResourceCFG.L0Loop.Safe CRust.ResourceCFG.L0Loop.Double.loop (CRust.ResourceCFG.L0Loop.Double.start 2)
+'CRust.ResourceCFG.L0Loop.Double.witnessed' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.refused
+  {ent : CRust.ResourceCFG.GraphArithmetic.Context → CRust.ResourceCFG.GraphArithmetic.Row → Bool}
+  {c : CRust.ResourceCFG.GraphArithmetic.Context} {e : Nat → Int} {sp : CRust.ResourceCFG.L0Loop.Spec}
+  {r : CRust.ResourceCFG.GraphArithmetic.Row} (sound : CRust.ResourceCFG.L0Loop.SoundChecker ent)
+  (valid : CRust.ResourceCFG.GraphArithmetic.Holds c e) (member : r ∈ sp.inv)
+  (bad : 0 < CRust.ResourceCFG.GraphArithmetic.value r e) : CRust.ResourceCFG.L0Loop.establish ent sp c = false
+'CRust.ResourceCFG.L0Loop.Double.refused' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.false_entry :
+  CRust.ResourceCFG.L0Loop.establish CRust.ResourceCFG.pathEntails { carried := [0], inv := [[5, -1]] }
+      CRust.ResourceCFG.L0Loop.Double.entry =
+    false
+'CRust.ResourceCFG.L0Loop.Double.false_entry' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.bad_back :
+  CRust.ResourceCFG.L0Loop.preserve CRust.ResourceCFG.pathEntails { carried := [0], inv := [[0, 1, -1]] }
+        CRust.ResourceCFG.L0Loop.Double.entry =
+      false ∧
+    CRust.ResourceCFG.GraphArithmetic.value [0, 1, -1] (CRust.ResourceCFG.L0Loop.Double.start 4) ≤ 0 ∧
+      CRust.ResourceCFG.L0Loop.Path CRust.ResourceCFG.L0Loop.Double.loop (CRust.ResourceCFG.L0Loop.Double.start 4) none
+        (CRust.ResourceCFG.L0Loop.Double.start 8)
+'CRust.ResourceCFG.L0Loop.Double.bad_back' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.early_cert :
+  CRust.ResourceCFG.L0Loop.Derives CRust.ResourceCFG.L0Loop.Double.witness CRust.ResourceCFG.L0Loop.Double.spec
+    CRust.ResourceCFG.L0Loop.Double.shortPost
+    (CRust.ResourceCFG.L0Loop.havoc CRust.ResourceCFG.L0Loop.Double.spec CRust.ResourceCFG.L0Loop.Double.entry)
+    CRust.ResourceCFG.L0Loop.Double.short
+'CRust.ResourceCFG.L0Loop.Double.early_cert' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.early_checked :
+  CRust.ResourceCFG.GraphArithmetic.Holds (CRust.ResourceCFG.L0Loop.Double.shortPost true)
+    (CRust.ResourceCFG.L0Loop.Double.start 1)
+'CRust.ResourceCFG.L0Loop.Double.early_checked' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0Loop.Double.branch_specialization :
+  Option.map (List.map Prod.fst)
+        (CRust.ResourceCFG.providerCompare CRust.ResourceCFG.L0Loop.Double.fragment
+          CRust.ResourceCFG.L0Loop.Double.frame CRust.ResourceCFG.Cmp.lt (CRust.ResourceCFG.Operand.value 2)
+          (CRust.ResourceCFG.Operand.value 3)) =
+      some [true, false] ∧
+    Option.map (List.map Prod.fst)
+        (CRust.ResourceCFG.providerCompare CRust.ResourceCFG.L0Loop.Double.fragment
+          CRust.ResourceCFG.L0Loop.Double.frame CRust.ResourceCFG.Cmp.lt (CRust.ResourceCFG.Operand.const 1)
+          (CRust.ResourceCFG.Operand.const 5)) =
+      some [true]
+'CRust.ResourceCFG.L0Loop.Double.branch_specialization' does not depend on any axioms
+CRust.ResourceCFG.L0Loop.Double.fragment_rows (e : CRust.ResourceCFG.L0Loop.Env) :
+  List.map (fun r => CRust.ResourceCFG.GraphArithmetic.value r e)
+        (CRust.ResourceCFG.compareRows CRust.ResourceCFG.L0Loop.Double.fragment CRust.ResourceCFG.Cmp.lt
+          (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Loop.Double.fragment 0)
+          (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Loop.Double.fragment 1)) =
+      [CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Loop.Double.guardRow e] ∧
+    List.map (fun r => CRust.ResourceCFG.GraphArithmetic.value r e)
+          (CRust.ResourceCFG.compareRows CRust.ResourceCFG.L0Loop.Double.fragment CRust.ResourceCFG.Cmp.ge
+            (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Loop.Double.fragment 0)
+            (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Loop.Double.fragment 1)) =
+        [CRust.ResourceCFG.GraphArithmetic.value
+            (CRust.ResourceCFG.negatedGoal CRust.ResourceCFG.L0Loop.Double.guardRow) e] ∧
+      CRust.ResourceCFG.GraphArithmetic.value
+            (CRust.ResourceCFG.scaleGoal CRust.ResourceCFG.L0Loop.Double.fragment 64 2
+              (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Loop.Double.fragment 0))
+            e =
+          CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.L0Loop.Double.high e ∧
+        (CRust.ResourceCFG.GraphArithmetic.Holds
+            (CRust.ResourceCFG.scaleRows CRust.ResourceCFG.L0Loop.Double.fragment true 2
+              (CRust.ResourceCFG.rowUnit CRust.ResourceCFG.L0Loop.Double.fragment 0) 5)
+            e ↔
+          e 5 = 2 * e 0)
+'CRust.ResourceCFG.L0Loop.Double.fragment_rows' depends on axioms: [propext, Quot.sound]
