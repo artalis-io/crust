@@ -1,0 +1,274 @@
+{
+  "construction_and_reset_sites": [
+    {
+      "line": 353,
+      "path": "src/protocols/http/http_connection.c",
+      "text": "kl_http_response_free(&c->res);"
+    },
+    {
+      "line": 428,
+      "path": "src/protocols/http/http_connection.c",
+      "text": "kl_http_response_free(&pool->conns[i].res);"
+    },
+    {
+      "line": 521,
+      "path": "src/protocols/http/http_connection.c",
+      "text": "kl_http_response_reset(&c->res);"
+    },
+    {
+      "line": 523,
+      "path": "src/protocols/http/http_connection.c",
+      "text": "if (kl_http_response_init(&c->res, c->res.alloc) < 0)"
+    },
+    {
+      "line": 1668,
+      "path": "src/protocols/http/http_connection.c",
+      "text": "kl_http_response_reset(&c->res);"
+    },
+    {
+      "line": 195,
+      "path": "src/protocols/http/http_response.c",
+      "text": "int kl_http_response_init(KlHttpResponse *res, KlAllocator *alloc) {"
+    },
+    {
+      "line": 196,
+      "path": "src/protocols/http/http_response.c",
+      "text": "memset(res, 0, sizeof(*res));"
+    },
+    {
+      "line": 209,
+      "path": "src/protocols/http/http_response.c",
+      "text": "void kl_http_response_reset(KlHttpResponse *res) {"
+    },
+    {
+      "line": 232,
+      "path": "src/protocols/http/http_response.c",
+      "text": "memset(res, 0, sizeof(*res));"
+    },
+    {
+      "line": 244,
+      "path": "src/protocols/http/http_response.c",
+      "text": "void kl_http_response_free(KlHttpResponse *res) {"
+    },
+    {
+      "line": 268,
+      "path": "src/protocols/http/http_response.c",
+      "text": "memset(res, 0, sizeof(*res));"
+    },
+    {
+      "line": 80,
+      "path": "src/protocols/http2/http2_server.c",
+      "text": "kl_http_response_free(&stream->res);"
+    },
+    {
+      "line": 743,
+      "path": "src/protocols/http2/http2_server.c",
+      "text": "if (kl_http_response_init(&stream->res, h2c->alloc) < 0) {"
+    }
+  ],
+  "direct_call_counts": {
+    "begun": 6,
+    "can_begin": 3,
+    "open": 5
+  },
+  "direct_calls": [
+    {
+      "line": 33,
+      "path": "src/protocols/http/http_compress.c",
+      "text": "if (kl_http_response_stream_begun(res)) return -1;"
+    },
+    {
+      "line": 237,
+      "path": "src/protocols/http/http_compress.c",
+      "text": "if (!kl_http_response_stream_can_begin(res)) return -1;"
+    },
+    {
+      "line": 281,
+      "path": "src/protocols/http/http_compress.c",
+      "text": "if (!kl_http_response_stream_open(cs->res)) return -1;"
+    },
+    {
+      "line": 300,
+      "path": "src/protocols/http/http_compress.c",
+      "text": "if (!kl_http_response_stream_open(cs->res)) {"
+    },
+    {
+      "line": 315,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (kl_http_response_stream_begun(res)) return;"
+    },
+    {
+      "line": 323,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (kl_http_response_stream_begun(res)) return -1;"
+    },
+    {
+      "line": 351,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (kl_http_response_stream_begun(res)) return;"
+    },
+    {
+      "line": 359,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (kl_http_response_stream_begun(res)) return -1;    /* refused before anything changes */"
+    },
+    {
+      "line": 368,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (kl_http_response_stream_begun(res)) return -1;    /* refused before anything changes */"
+    },
+    {
+      "line": 1021,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (!kl_http_response_stream_open(res)) return -1;"
+    },
+    {
+      "line": 1090,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (!kl_http_response_stream_open(res)) return KL_HTTP_STREAM_CLOSED;"
+    },
+    {
+      "line": 1160,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (!kl_http_response_stream_open(res)) return KL_HTTP_STREAM_CLOSED;"
+    },
+    {
+      "line": 1197,
+      "path": "src/protocols/http/http_response.c",
+      "text": "if (!kl_http_response_stream_can_begin(res)) return -1;"
+    },
+    {
+      "line": 7,
+      "path": "src/protocols/http/http_sse.c",
+      "text": "if (!kl_http_response_stream_can_begin(res)) return -1;   /* before any header is added */"
+    }
+  ],
+  "direct_field_assignments": [
+    {
+      "line": 39,
+      "path": "src/protocols/http/http_compress.c",
+      "text": "res->body_mode = KL_HTTP_BODY_BUFFER;"
+    },
+    {
+      "line": 84,
+      "path": "src/protocols/http/http_compress.c",
+      "text": "res->body_mode = KL_HTTP_BODY_BUFFER;"
+    },
+    {
+      "line": 1672,
+      "path": "src/protocols/http/http_connection.c",
+      "text": "c->res.stream_ended = 1;"
+    },
+    {
+      "line": 2391,
+      "path": "src/protocols/http/http_connection.c",
+      "text": "c->res.stream_ended = 1;              /* kl_http_response_begin_stream refuses */"
+    },
+    {
+      "line": 273,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->stream_ended = 1;   /* sealed: a stale begin_stream is refused before it changes anything */"
+    },
+    {
+      "line": 316,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->body_mode = KL_HTTP_BODY_BUFFER;"
+    },
+    {
+      "line": 333,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->body_mode = KL_HTTP_BODY_BUFFER;"
+    },
+    {
+      "line": 344,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->body_mode = KL_HTTP_BODY_BUFFER;"
+    },
+    {
+      "line": 352,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->body_mode = KL_HTTP_BODY_FILE;"
+    },
+    {
+      "line": 673,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->headers_sent = 1;"
+    },
+    {
+      "line": 736,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->headers_sent = 1;"
+    },
+    {
+      "line": 741,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->headers_sent = 1;"
+    },
+    {
+      "line": 958,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->stream_ended = 1;"
+    },
+    {
+      "line": 1198,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->body_mode = KL_HTTP_BODY_STREAM;"
+    },
+    {
+      "line": 1209,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->headers_sent = 1;"
+    },
+    {
+      "line": 1265,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->headers_sent = 1;"
+    },
+    {
+      "line": 1281,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->stream_ended = 1;"
+    },
+    {
+      "line": 1291,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->stream_ended = 1;"
+    },
+    {
+      "line": 1329,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->stream_ended = 1;"
+    },
+    {
+      "line": 1339,
+      "path": "src/protocols/http/http_response.c",
+      "text": "res->stream_ended = 1;"
+    },
+    {
+      "line": 93,
+      "path": "src/protocols/http2/http2_server.c",
+      "text": "stream->res.stream_ended = 1;"
+    },
+    {
+      "line": 103,
+      "path": "src/protocols/http2/http2_server.c",
+      "text": "h2c->streams[i].res.stream_ended = 1;"
+    },
+    {
+      "line": 1385,
+      "path": "src/protocols/http2/http2_server.c",
+      "text": "s->res.stream_ended = 1;"
+    }
+  ],
+  "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+  "sha256": {
+    "docs/contracts/streaming.md": "9fdacd30a6fd3ce81f587abaf5134fe9ecd3f7e3d1ad81a71258d999c308fbe6",
+    "include/keel/http_response.h": "913a0c6d61a300554d36ada6cca61846256e3fbb917eb4f8cc72b0a2a5ca718d",
+    "src/protocols/http/http_compress.c": "1ee27d9588fe980d1399254fe4b2e64043601522ad781ce04e6abc1c5c9ae30a",
+    "src/protocols/http/http_connection.c": "b1aabc1aa109b1d1a183c4a82f0d1b1dbc37869272b62248bc39fca439eea8e2",
+    "src/protocols/http/http_response.c": "d021ac2bdabe47b551ca20745ca0cae61fb04fcb9a6b886422a8064f55b1dad7",
+    "src/protocols/http/http_response_internal.h": "a569b30ab13bbe4edc36989108c9b4f41b149cd82beda8ff95043db89512194e",
+    "src/protocols/http/http_sse.c": "7b4d52331272f36bf46e01ed20ac52e7c8cad761a4e15172d301bd0889952a69",
+    "src/protocols/http2/http2_server.c": "d441edb939ac9e03d1875582d4e67c0be9a219f00410ce25fbaba492e6aa142b"
+  }
+}
