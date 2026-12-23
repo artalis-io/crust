@@ -301,6 +301,7 @@ struct ConsumedRecord {
   struct DirectCallee { const FunctionDecl *function; unsigned id; unsigned level; bool nullable = false; };  // M1.2
   std::vector<DirectCallee> directCalls = {};
   std::set<unsigned> valueFormals = {};
+  std::string predicate = "";
   bool rootNullable = false;
   std::string factory = {};  // the exporting factory named by the interface clause (imported provenance)
   // S1-C: an entry condition: the null state of a `void *` member of formal 0's object, read through its bound
@@ -666,7 +667,7 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       if (clause && ((clause->get("scalars") && !scalarNames) || (clause->get("relations") && !relationList) ||
                      (clause->get("exit_relations") && !exitList) || (clause->get("initialized") && !initializedName)))
         signatureOk = false;
-      const size_t clauseKeys = (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u) +
+      const size_t clauseKeys = (clause && clause->get("predicate") ? 1u : 0u) + (borrowing ? 9u : 8u) + (inputs.empty() ? 0u : 1u) + (scalarResult ? 1u : 0u) +
                                 (scalarNames ? 1u : 0u) + (relationList ? 1u : 0u) + (exitList ? 1u : 0u) +
                                 (initializedName ? 1u : 0u) + (interfaceClause ? 1u : 0u) + (pathClause ? 1u : 0u) +
                                 (clause && clause->get("accesses") ? 1u : 0u) + (clause && clause->get("values") ? 1u : 0u) +
@@ -1027,6 +1028,16 @@ inline bool bindContracts(ASTContext &ctx, const char *path, BoundEffects &effec
       ConsumedRecord entry{static_cast<unsigned>(*receiver),record,object,nullptr,nullptr,nullptr,nullptr,*nullable,
                            static_cast<unsigned>(*alignment),container->str()};
       entry.direct = directRecord;
+      if (clause->get("predicate")) {
+        const auto text = clause->getString("predicate");
+        const auto *body = dyn_cast_or_null<CompoundStmt>(fn->getBody());
+        if (!text || text->empty() || text->size() > 512 || !directRecord || !constReceiver ||
+            clause->getString("mode") != llvm::StringRef("shared") || !scalarResult || fn->getNumParams() != 1 ||
+            !body || body->size() != 1 || !isa<ReturnStmt>(*body->body_begin()))
+          return refuseDecl(fn, "unsupported field predicate profile");
+        entry.predicate = text->str();
+        rootNullable = text->starts_with("all,live,");
+      }
       entry.constReceiver = constReceiver;
       for (auto *field : record->fields()) {
         if (first && field->getName() == *first) entry.firstMember = field;
@@ -2510,6 +2521,7 @@ struct Lower {
     // Structured premise keys only: the receipt text is derived from the contract's
     // entry object (src/contracts/entry_premises.py), which requires exactly these keys.
     if (e.direct) {
+      if (!e.predicate.empty()) trust.insert(prefix + "E13 predicate=" + e.predicate);
       // DC1/DC2: the direct premises (E1d, E2d, E4d): storage of one complete record, not an allocation; the receiver
       // is the record; only the owned child is premised from the descriptor's instance (DirectRecord.lean).
       trust.insert(prefix + "E1d record=" + type + " extent=" + std::to_string(bytes) +
@@ -3293,9 +3305,101 @@ struct Lower {
     }
     return true;
   }
+  // A homogeneous, left-associated chain. Field values are read only in
+  // the source view. Both possible outcomes must pass the resource checker.
+  bool fieldPredicate(const Expr *value, SourceLocation loc) {
+    const auto *top = dyn_cast<BinaryOperator>(value);
+    if (!top || !top->isLogicalOp() || ctx.getCharWidth() != 8 || ctx.getTypeSize(ctx.IntTy) != 32)
+      return fail(loc,"unsupported field predicate");
+    const bool all = top->getOpcode() == BO_LAnd;
+    std::vector<const Expr *> atoms;
+    for (;;) {
+      const auto *b = dyn_cast<BinaryOperator>(value);
+      if (!b || b->getOpcode() != top->getOpcode()) break;
+      atoms.push_back(b->getRHS());
+      if (atoms.size() >= 4) return fail(loc,"too many predicate operands");
+      value = b->getLHS();
+    }
+    atoms.push_back(value);
+    std::reverse(atoms.begin(),atoms.end());
+    std::string plan = all ? "all" : "any";
+    std::vector<unsigned> blocks{current};
+    while (blocks.size() < atoms.size()) blocks.push_back(fresh());
+    const unsigned yes = fresh(), no = fresh();
+    program.blocks[yes].scalarReturn = 1;
+    program.blocks[no].scalarReturn = 0;
+    for (size_t j = 0; j < atoms.size(); ++j) {
+      auto &br = program.blocks[blocks[j]];
+      const unsigned next = j+1 < atoms.size() ? blocks[j+1] : (all ? yes : no);
+      unsigned positive = all ? next : yes, negative = all ? no : next;
+      const Expr *x = atoms[j];
+      if (!j && all && receiverExpr(x)) {
+        plan += ",live";
+        br.guard = Guard::Present;
+        br.slot = consumedRoot;
+        br.line = line(x->getExprLoc());
+        br.successors = {positive,negative};
+        continue;
+      }
+      const EnumConstantDecl *tag = nullptr;
+      bool invert = false;
+      const auto *cmp = dyn_cast<BinaryOperator>(x);
+      const auto *zero = cmp && cmp->isEqualityOp() ? dyn_cast<IntegerLiteral>(cmp->getRHS()) : nullptr;
+      if (zero) {
+        if (!zero->getValue().isZero() || !ctx.hasSameType(zero->getType(),ctx.IntTy))
+          return fail(loc,"expected int zero comparison");
+        invert = cmp->getOpcode() == BO_EQ;
+        x = cmp->getLHS();
+      } else if (cmp && cmp->isEqualityOp()) {
+        auto cast = [](const Expr *a) -> const Expr * {
+          const auto *c = dyn_cast<ImplicitCastExpr>(a);
+          return c && c->getCastKind() == CK_IntegralCast ? c->getSubExpr() : nullptr;
+        };
+        const auto *id = dyn_cast_or_null<DeclRefExpr>(cast(cmp->getRHS()));
+        tag = id ? dyn_cast<EnumConstantDecl>(id->getDecl()) : nullptr;
+        if (!tag || !ctx.hasSameType(id->getType(),ctx.IntTy) ||
+            !ctx.hasSameType(cmp->getLHS()->getType(),ctx.UnsignedIntTy) ||
+            !ctx.hasSameType(cmp->getRHS()->getType(),ctx.UnsignedIntTy) || !(x = cast(cmp->getLHS())))
+          return fail(loc,"unsupported tag comparison");
+        invert = cmp->getOpcode() == BO_NE;
+      } else if (const auto *u = dyn_cast<UnaryOperator>(x); u && u->getOpcode() == UO_LNot) {
+        invert = true;
+        x = u->getSubExpr();
+      }
+      const auto *c = dyn_cast<ImplicitCastExpr>(x);
+      const auto *m = c && c->getCastKind() == CK_LValueToRValue ? dyn_cast<MemberExpr>(c->getSubExpr()) : nullptr;
+      const auto *f = m ? dyn_cast<FieldDecl>(m->getMemberDecl()) : nullptr;
+      if (!f || !m->isArrow() || !receiverExpr(m->getBase()) || f->getParent() != consumedEntry->container ||
+          f->isBitField() || f->getType().hasQualifiers() || ctx.getTypeSize(f->getType()) != 32 ||
+          ctx.getFieldOffset(f)%32 || !ctx.hasSameType(f->getType(),x->getType()))
+        return fail(loc,"unsupported predicate member");
+      const auto field = f->getNameAsString() + "@" + std::to_string(ctx.getFieldOffset(f)/8);
+      if (tag) {
+        const auto *et = f->getType()->getAs<EnumType>();
+        const auto *ed = et ? et->getDecl()->getDefinition() : nullptr;
+        if (!ed || tag->getDeclContext() != ed || !ctx.hasSameType(ed->getIntegerType(),ctx.UnsignedIntTy) ||
+            tag->getInitVal().getActiveBits() > 31 || tag->getInitVal().isNegative())
+          return fail(loc,"unsupported enum representation");
+        for (auto *k : ed->enumerators())
+          if (k->getInitExpr()) return fail(loc,"expected consecutive implicit enumerators");
+        plan += std::string(invert ? ",ne:" : ",eq:") + field + ":" + tag->getNameAsString() +
+                "=" + std::to_string(tag->getInitVal().getZExtValue());
+      } else {
+        if (!ctx.hasSameType(x->getType(),ctx.IntTy)) return fail(loc,"expected signed int flag");
+        plan += std::string(zero ? (invert ? ",eq0:" : ",ne0:") : (invert ? ",zero:" : ",nz:")) + field;
+      }
+      if (invert) std::swap(positive,negative);
+      br.successors = {positive,negative};
+    }
+    if (plan != consumedEntry->predicate) return fail(loc,"field predicate differs from contract");
+    current = fresh();
+    return true;
+  }
+
   bool scalarExit(const Expr *value, SourceLocation loc) {
     value = value->IgnoreParens();
     if (consumedEntry) {
+      if (!consumedEntry->predicate.empty()) return fieldPredicate(value,loc);
       // A record provider's int result (M2a): an integer literal, possibly negated.
       bool negative = false;
       const Expr *operand = value;

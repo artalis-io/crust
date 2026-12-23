@@ -1,0 +1,131 @@
+CRust.ResourceCFG.Fields.empty (n : Nat) : CRust.ResourceCFG.Fields.NoInts (List.replicate n none)
+'CRust.ResourceCFG.Fields.empty' depends on axioms: [propext]
+CRust.ResourceCFG.Fields.untouched {cs : List (Option CRust.ResourceCFG.CellValue)} {x : CRust.ResourceCFG.CellValue}
+  (ok : CRust.ResourceCFG.Fields.NoInts cs) (k : Nat)
+  (other : ∀ (v : CRust.ResourceCFG.CInt.Val), x ≠ CRust.ResourceCFG.CellValue.int v) :
+  CRust.ResourceCFG.Fields.NoInts (cs.set k (some x))
+'CRust.ResourceCFG.Fields.untouched' depends on axioms: [propext]
+CRust.ResourceCFG.Fields.symbols (xs : List (Nat × CRust.Slot)) {cs : List (Option CRust.ResourceCFG.CellValue)}
+  (ok : CRust.ResourceCFG.Fields.NoInts cs) :
+  CRust.ResourceCFG.Fields.NoInts
+    (List.foldl (fun acc mk => acc.set mk.fst (some (CRust.ResourceCFG.CellValue.symbol mk.snd))) cs xs)
+'CRust.ResourceCFG.Fields.symbols' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.no_entry_int (e : CRust.ResourceCFG.EntryRecord) (l : CRust.ResourceCFG.IntegerRecordLayout)
+  {r : CRust.ResourceCFG.ScalarRecord} (h : (CRust.ResourceCFG.entryRoot e l).fields = some r) :
+  CRust.ResourceCFG.Fields.NoInts r.cells
+'CRust.ResourceCFG.Fields.no_entry_int' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.no_entry_read {p : CRust.ResourceCFG.ScalarPlace} {e : CRust.ResourceCFG.EntryRecord}
+  {l : CRust.ResourceCFG.IntegerRecordLayout} {r : CRust.ResourceCFG.ScalarRecord}
+  (h : (CRust.ResourceCFG.entryRoot e l).fields = some r) :
+  CRust.ResourceCFG.initializedField (fun x => some r) e.root p = none
+'CRust.ResourceCFG.Fields.no_entry_read' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.live_and_null {p : CRust.ResourceCFG.Program} {e : CRust.ResourceCFG.EntryRecord}
+  (he : p.entryRecord = some e) (sub : CRust.ResourceCFG.DirectRecord.DC1Program p e.root) (a fuel : Nat)
+  (nullOK : (CRust.ResourceCFG.nullRootStarts p).all (CRust.ResourceCFG.nullRootInvocation p fuel) = true)
+  (scalar : p.voidResult = false) :
+  (∀ (q : CRust.ResourceCFG.ExecutionPoint),
+      q ∈ CRust.ResourceCFG.entryStarts p →
+        CRust.ResourceCFG.borrowedScalarProviderInvocation p fuel q =
+          CRust.ResourceCFG.checkOutcomes CRust.ResourceCFG.ReturnKind.scalar p []
+            (fun f x => CRust.ResourceCFG.borrowedExit p (CRust.ResourceCFG.DirectRecord.rebaseFrame e.root e.inst f))
+            fuel (CRust.ResourceCFG.DirectRecord.rebasePoint e.root a q)) ∧
+    ∀ (q : CRust.ResourceCFG.ExecutionPoint),
+      q ∈ CRust.ResourceCFG.nullRootStarts p →
+        (∀ (i : CRust.Slot), q.history.live i = none) ∧
+          q.history.pending = none ∧
+            CRust.ResourceCFG.OutcomePath CRust.ResourceCFG.ReturnKind.scalar p [] (fun x => True)
+              (fun f x => List.all f.store CRust.ResourceCFG.vacant = true) q
+'CRust.ResourceCFG.Fields.live_and_null' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.assoc (a : CRust.ResourceCFG.Fields.Trace) (f g : Bool → CRust.ResourceCFG.Fields.Trace) :
+  CRust.ResourceCFG.Fields.thenDo (CRust.ResourceCFG.Fields.thenDo a f) g =
+    CRust.ResourceCFG.Fields.thenDo a fun x => CRust.ResourceCFG.Fields.thenDo (f x) g
+'CRust.ResourceCFG.Fields.assoc' depends on axioms: [propext]
+CRust.ResourceCFG.Fields.continuation (v : CRust.ResourceCFG.Fields.View) (e : CRust.ResourceCFG.Fields.Predicate)
+  (t f : CRust.ResourceCFG.Fields.Branch) :
+  CRust.ResourceCFG.Fields.trace v (CRust.ResourceCFG.Fields.plan e t f) =
+    CRust.ResourceCFG.Fields.thenDo (CRust.ResourceCFG.Fields.source v e) fun b =>
+      if b = true then CRust.ResourceCFG.Fields.trace v t else CRust.ResourceCFG.Fields.trace v f
+'CRust.ResourceCFG.Fields.continuation' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.exact_trace (v : CRust.ResourceCFG.Fields.View) (e : CRust.ResourceCFG.Fields.Predicate) :
+  CRust.ResourceCFG.Fields.trace v
+      (CRust.ResourceCFG.Fields.plan e (CRust.ResourceCFG.Fields.Branch.leaf true)
+        (CRust.ResourceCFG.Fields.Branch.leaf false)) =
+    CRust.ResourceCFG.Fields.source v e
+'CRust.ResourceCFG.Fields.exact_trace' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.null_short (read : CRust.ResourceCFG.ScalarPlace → Option CRust.ResourceCFG.CInt.Val) :
+  CRust.ResourceCFG.Fields.source { live := false, read := read } CRust.ResourceCFG.Fields.isOpen =
+      ([CRust.ResourceCFG.Fields.Atom.present], some false) ∧
+    CRust.ResourceCFG.Fields.source { live := false, read := read } CRust.ResourceCFG.Fields.canBegin =
+      ([CRust.ResourceCFG.Fields.Atom.present], some false)
+'CRust.ResourceCFG.Fields.null_short' does not depend on any axioms
+CRust.ResourceCFG.Fields.checks :
+  (CRust.ResourceCFG.Fields.source (CRust.ResourceCFG.Fields.sample 3 (-7) 0) CRust.ResourceCFG.Fields.isOpen).snd =
+      some true ∧
+    (CRust.ResourceCFG.Fields.source (CRust.ResourceCFG.Fields.sample 3 2 0) CRust.ResourceCFG.Fields.begun).snd =
+        some true ∧
+      (CRust.ResourceCFG.Fields.source (CRust.ResourceCFG.Fields.sample 4294967295 0 0)
+              CRust.ResourceCFG.Fields.canBegin).snd =
+          some true ∧
+        (CRust.ResourceCFG.Fields.source { live := true, read := fun x => none } CRust.ResourceCFG.Fields.begun).snd =
+            none ∧
+          (CRust.ResourceCFG.Fields.source (CRust.ResourceCFG.Fields.sample 3 0 1)
+                (CRust.ResourceCFG.Fields.finished.either CRust.ResourceCFG.Fields.started)).fst =
+            [CRust.ResourceCFG.Fields.Atom.flag CRust.ResourceCFG.Fields.ended]
+'CRust.ResourceCFG.Fields.checks' does not depend on any axioms
+CRust.ResourceCFG.Fields.step {p : CRust.ResourceCFG.Program} {s : CRust.ResourceCFG.Store} {r : Nat}
+  {v : CRust.ResourceCFG.Fields.View} (h : CRust.ResourceCFG.Fields.Admits p s r v) {a : CRust.ResourceCFG.Fields.Atom}
+  {b : Bool} (ok : CRust.ResourceCFG.Fields.inspect v a = some b) (y n : Nat) :
+  ∃ xs,
+    CRust.ResourceCFG.successors p s (CRust.ResourceCFG.Fields.splitTerm r y n a) = some xs ∧
+      { pc := if b = true then y else n, store := s } ∈ xs
+'CRust.ResourceCFG.Fields.step' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.project {p : CRust.ResourceCFG.Program} {s : CRust.ResourceCFG.Store} {r : Nat}
+  {v : CRust.ResourceCFG.Fields.View} (h : CRust.ResourceCFG.Fields.Admits p s r v)
+  (e : CRust.ResourceCFG.Fields.Predicate) {l : List CRust.ResourceCFG.Fields.Atom} {b : Bool}
+  (ok : CRust.ResourceCFG.Fields.source v e = (l, some b)) :
+  CRust.ResourceCFG.Fields.Path p s r
+    (CRust.ResourceCFG.Fields.plan e (CRust.ResourceCFG.Fields.Branch.leaf true)
+      (CRust.ResourceCFG.Fields.Branch.leaf false))
+    l b
+'CRust.ResourceCFG.Fields.project' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.onNull {p : CRust.ResourceCFG.Program} {s : CRust.ResourceCFG.Store} {r : CRust.Slot}
+  {read : CRust.ResourceCFG.ScalarPlace → Option CRust.ResourceCFG.CInt.Val}
+  (root : s[r]? = some CRust.ResourceCFG.Binding.null) (access : CRust.ResourceCFG.fieldAccess p s r = true) :
+  CRust.ResourceCFG.Fields.Admits p s r { live := false, read := read }
+'CRust.ResourceCFG.Fields.onNull' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.onLive {p : CRust.ResourceCFG.Program} {s : CRust.ResourceCFG.Store} {r : CRust.Slot}
+  {read : CRust.ResourceCFG.ScalarPlace → Option CRust.ResourceCFG.CInt.Val} {inst : CRust.ResourceCFG.Family}
+  {key : CRust.Slot} (root : s[r]? = some (CRust.ResourceCFG.Binding.bytes inst key 0))
+  (access : CRust.ResourceCFG.fieldAccess p s r = true) :
+  CRust.ResourceCFG.Fields.Admits p s r { live := true, read := read }
+'CRust.ResourceCFG.Fields.onLive' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.int_zero (z : Int) :
+  CRust.ResourceCFG.CInt.binary CRust.ResourceCFG.CInt.Op.eq CRust.ResourceCFG.Fields.signedInt
+        { ty := CRust.ResourceCFG.Fields.signedInt, z := z } { ty := CRust.ResourceCFG.Fields.signedInt, z := 0 } =
+      some (if (z == 0) = true then 1 else 0) ∧
+    CRust.ResourceCFG.CInt.binary CRust.ResourceCFG.CInt.Op.ne CRust.ResourceCFG.Fields.signedInt
+        { ty := CRust.ResourceCFG.Fields.signedInt, z := z } { ty := CRust.ResourceCFG.Fields.signedInt, z := 0 } =
+      some (if (z != 0) = true then 1 else 0)
+'CRust.ResourceCFG.Fields.int_zero' does not depend on any axioms
+CRust.ResourceCFG.Fields.flag_total {v : CRust.ResourceCFG.Fields.View} {p : CRust.ResourceCFG.ScalarPlace}
+  (live : v.live = true) (init : CRust.ResourceCFG.Fields.Initialized v p)
+  (ty : p.ty = CRust.ResourceCFG.Fields.signedInt) :
+  ∃ b, CRust.ResourceCFG.Fields.inspect v (CRust.ResourceCFG.Fields.Atom.flag p) = some b
+'CRust.ResourceCFG.Fields.flag_total' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.enum_total {v : CRust.ResourceCFG.Fields.View} {p : CRust.ResourceCFG.ScalarPlace} {n : Nat}
+  (live : v.live = true) (init : CRust.ResourceCFG.Fields.Initialized v p)
+  (ty : p.ty = CRust.ResourceCFG.Fields.unsignedInt)
+  (lit : CRust.ResourceCFG.CInt.fits CRust.ResourceCFG.Fields.signedInt ↑n = true) :
+  ∃ b, CRust.ResourceCFG.Fields.inspect v (CRust.ResourceCFG.Fields.Atom.tagEq p n) = some b
+'CRust.ResourceCFG.Fields.enum_total' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.succeeds {v : CRust.ResourceCFG.Fields.View} {e : CRust.ResourceCFG.Fields.Predicate}
+  (ok : CRust.ResourceCFG.Fields.Total v e) : ∃ l b, CRust.ResourceCFG.Fields.source v e = (l, some b)
+'CRust.ResourceCFG.Fields.succeeds' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Fields.readers {v : CRust.ResourceCFG.Fields.View} (live : v.live = true)
+  (mode : CRust.ResourceCFG.Fields.Initialized v CRust.ResourceCFG.Fields.tag)
+  (sentOK : CRust.ResourceCFG.Fields.Initialized v CRust.ResourceCFG.Fields.sent) :
+  CRust.ResourceCFG.Fields.Total v CRust.ResourceCFG.Fields.begun ∧
+    (CRust.ResourceCFG.Fields.Initialized v CRust.ResourceCFG.Fields.ended →
+      CRust.ResourceCFG.Fields.Total v CRust.ResourceCFG.Fields.isOpen ∧
+        CRust.ResourceCFG.Fields.Total v CRust.ResourceCFG.Fields.canBegin)
+'CRust.ResourceCFG.Fields.readers' depends on axioms: [propext, Quot.sound]

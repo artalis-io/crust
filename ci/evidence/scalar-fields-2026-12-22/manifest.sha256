@@ -1,0 +1,10 @@
+c15c4aae5f71251ca7cb671a2aa98a14d359da0cb0e1313ac240cefe14cb0749  ci/evidence/scalar-fields-2026-12-22/Fields.lean
+46f7b297b3cd825379b59a94ff36eb9f88b91cb93f8fc7b0f15125695dc9867e  ci/evidence/scalar-fields-2026-12-22/Predicate.lean
+32c287595ea55a9f30d8454c5ecc236fe78889b93f4ce4ca391e46c7e7a7b2c3  ci/evidence/scalar-fields-2026-12-22/Project.lean
+3425fcd0c2090da59462ea40f9738c9a2f9777402c2abcd099be51cc6190d23e  ci/evidence/scalar-fields-2026-12-22/Review.lean
+71c1818db9364b0686108850a6c49c6794336b50a7288b5ed263e65055017e56  ci/evidence/scalar-fields-2026-12-22/Total.lean
+3e05fcb94a05eae6f76d8896435494655d2d738561df7a2657b830b89c4cb2a2  ci/evidence/scalar-fields-2026-12-22/statements.txt
+a54e99b86a2e536301cd7113ff15fc647a3a5c6f3e6e903bb81b5c91184535f2  ci/evidence/scalar-fields-2026-12-22/replay.sh
+2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc  formal/lean/Ownership.lean
+8677ad48c553852f8babdca98148b001a21bc9ffa383b61448e0953d719b1b9b  formal/lean/ResourceCFG.lean
+80671676002a6db90d470fbf6d64675156cc7db50de2a1c599b57fce8ceb5d35  formal/lean/DirectRecord.lean

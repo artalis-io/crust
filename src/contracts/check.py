@@ -747,6 +747,10 @@ def main():
                                      if provider_row["effect"] == "exported_record" else {}),
                                   arithmetic="no_whole_cfg_arithmetic_claim",
                                   production_analysis_tokens_sha256=token_digest,contracts_sha256=sha(supplied_contract))
+                    if (provider_row["effect"] == "borrowed_record" and
+                            provider_row["parameter"].get("predicate", "").startswith("all,live,")):
+                        result["ensures"] = ["For a live receiver, " + x for x in result["ensures"][:3]] + \
+                            result["ensures"][3:] + ["A null receiver returns 0 without reading any record member"]
                     if interface_facts is not None:
                         result["interface_binding"] = interface_facts
                     if dispatch_providers:

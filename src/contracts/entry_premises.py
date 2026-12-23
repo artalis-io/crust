@@ -32,6 +32,7 @@ def keys(function, formal, entry, record_bytes):
         head + f"E5 owned={e['owned']} nullable={int(bool(e['nullable']))}",
         head + f"E6 owned={e['owned']} extent={e['extent']}",
         head + "E7 loans=none",
+        *([head + "E13 predicate=" + e["predicate"]] if e.get("predicate") else []),
         *([head + "E8 scalars=" + ",".join(e["scalars"])] if e.get("scalars") else []),
         *[head + "E9 " + relation_key(r) for r in e.get("relations", [])],
         *([head + f"E10 initialized={e['initialized']}"] if e.get("initialized") else []),
@@ -208,7 +209,13 @@ def render(function, formal, entry, record_bytes):
     else:
         e5 = f"{child} is a live allocation C owned by R through that member, captured from I with captured extent K > 0"
     if e.get("designation") == "direct":
-        return direct_render(function, formal, entry, record_bytes, e5)
+        lines = direct_render(function, formal, entry, record_bytes, e5)
+        if e.get("predicate"):
+            lines.append(head + "E13 conditional field reads require valid initialized representations, read permission and no interference for the call. Offsets are configured bytes. nz, zero, eq0 and ne0 use signed int32. eq and ne use unsigned enum32. No Boolean or enumerator restriction. Predicate " + e["predicate"])
+            if e["predicate"].startswith("all,live,"):
+                lines = [line.replace("other use than member access", "other use than a null test and member access")
+                         + " [live receiver only, null requires no record or child and returns 0]" for line in lines]
+        return lines
     return [
         head + f"E1 record {t}: R is a live allocation holding exactly one complete {t} object; the record is the "
                f"whole allocation, with captured extent {record_bytes} bytes (sizeof({t})); its layout is the "
@@ -353,6 +360,10 @@ def missing(lines, entry, record_bytes):
         required.update(DIRECT_REQUIRED)
         if entry.get("const_receiver"):
             required["E2d"] = DIRECT_REQUIRED["E2d"] + CONST_REQUIRED
+    if entry.get("predicate"):
+        required["E13"] = [entry["predicate"], "valid initialized", "read permission", "no interference"]
+        if entry["predicate"].startswith("all,live,"):
+            required["E13"].append("live receiver only")
     if entry.get("scalars"):
         required["E8"] = SCALARS_REQUIRED + (EXTENT_SCALAR_REQUIRED if entry["extent"] in entry["scalars"] else [])
     if entry.get("relations"):

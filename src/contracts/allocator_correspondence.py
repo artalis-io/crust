@@ -142,7 +142,7 @@ def check(ast, source, data, name, graph, declarations, files_sha, sizes=None, r
 
 
 # Refusals raised directly (not through `need`); every other exception is structural.
-EXPLICIT_REFUSALS = {"unsupported comparison", "missing control transfer", "unsupported sizeof operand",
+EXPLICIT_REFUSALS = {"invalid scalar field predicate", "unsupported comparison", "missing control transfer", "unsupported sizeof operand",
                      "sizeof operand not established by the configured compiler", "unsupported offsetof operand",
                      "configured record layout dump unavailable", "unsupported nested member of an exported record"}
 EXPLICIT_PREFIXES = ("unaccounted executable source operation ", "unaccounted allocator invocation operation ")
@@ -447,7 +447,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
              "unsupported direct-record contract")
         need(containers is not None and sizes is not None and
              set(spec) - {"inputs", "result", "scalars", "relations", "exit_relations", "initialized", "interface",
-                         "path", "accesses", "values", "imports", "calls", "condition", "designation"} ==
+                         "path", "accesses", "values", "imports", "calls", "condition", "designation", "predicate"} ==
              {"receiver", "container", *(() if direct else ("first_member",)),
                                                                           "alignment", "descriptor",
                                                   "owned", "nullable", "extent", *(("mode",) if borrowing else ())} and
@@ -470,6 +470,10 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         named = [d for d in ast["inner"] if d.get("kind") == "TypedefDecl" and d.get("name") == spec["container"]]
         tagged = [d for d in ast["inner"] if d.get("kind") == "RecordDecl" and d.get("tagUsed") == "struct" and
                   d.get("name") == spec["container"] and d.get("completeDefinition")]
+        # A same-name typedef and tag may denote one and the same complete declaration.
+        if "predicate" in spec and len(named) == len(tagged) == 1 and [
+                t["decl"]["id"] for t in named[0].get("inner", []) if t["kind"] == "RecordType"] == [tagged[0]["id"]]:
+            tagged = []
         need(len(named) + len(tagged) == 1, "consumed container is not uniquely declared")
         if named:
             target, = [c for c in named[0].get("inner", []) if c["kind"] == "RecordType"]
@@ -481,7 +485,13 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         by_name = {f["name"]: f for f in record.get("inner", []) if f.get("kind") == "FieldDecl"}
         need(all(spec[k] in by_name for k in (() if direct else ("first_member",)) + ("descriptor", "owned", "extent")),
              "consumed-record member is not declared")
-        row, members, modeled, every = containers(record, type_name, (descriptor_pointer,),
+        # A forward tag declaration introduced by a pointer field has no storage.
+        layout_record = record
+        if "predicate" in spec:
+            layout_record = dict(record, inner=[d for d in record["inner"] if not (
+                d["kind"] == "RecordDecl" and d.get("tagUsed") == "struct" and d.get("name")
+                and not d.get("completeDefinition") and not d.get("inner"))])
+        row, members, modeled, every = containers(layout_record, type_name, (descriptor_pointer,),
                                                   {by_name[spec["owned"]]["id"]})
         first = every[0]
         # L3d: a receiver reached by an access path from formal 0: each step a pointer member (never
@@ -695,6 +705,85 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         need(members[index[by_name[spec["descriptor"]]["id"]]][0] == "desc" and
              qual(by_name[spec["extent"]]) == "size_t", "consumed-record member kinds differ from contract")
         receiver = params[0]["id"]
+        predicate = spec.get("predicate")
+        atoms = []
+        if "predicate" in spec:
+            # Recover every operand before path enumeration, including skipped reads.
+            def require(ok):
+                if not ok:
+                    raise ValueError("invalid scalar field predicate")
+
+            def cast(n, kind, t):
+                require(n["kind"] == "ImplicitCastExpr" and n["castKind"] == kind and qual(n) == t)
+                return child(n)
+
+            def root(n):
+                d = cast(n, "LValueToRValue", qual(params[0]))
+                require(d["kind"] == "DeclRefExpr" and d["referencedDecl"]["id"] == receiver)
+
+            def atom(n):
+                if qual(n) == qual(params[0]):
+                    root(n)
+                    require(not atoms and conjunction)
+                    return "live"
+                op = n.get("opcode")
+                comparison = op in ("==", "!=")
+                zero = comparison and n["inner"][1]["kind"] == "IntegerLiteral"
+                tag = comparison and not zero
+                if zero:
+                    require(n["kind"] == "BinaryOperator" and qual(n) == "int")
+                    n, literal = n["inner"]
+                    require(qual(literal) == "int" and literal["value"] == "0")
+                elif tag:
+                    require(n["kind"] == "BinaryOperator" and qual(n) == "int")
+                    lhs, rhs = n["inner"]
+                    n = cast(lhs, "IntegralCast", "unsigned int")
+                    k = cast(rhs, "IntegralCast", "unsigned int")
+                    require(k["kind"] == "DeclRefExpr" and qual(k) == "int")
+                elif op == "!":
+                    require(n["kind"] == "UnaryOperator" and qual(n) == "int")
+                    n = child(n)
+                m = cast(n, "LValueToRValue", qual(n))
+                require(m["kind"] == "MemberExpr" and m["isArrow"])
+                root(child(m))
+                f = by_name[m["name"]]
+                require(f["id"] == m["referencedMemberDecl"] and qual(n) == qual(f) and
+                        qual(m) == "const " + qual(f) and sizes(qual(f)) == 4)
+                off, = [x[2] for x in every if x[0] == f["id"]]
+                require(off % 4 == 0 and 0 <= off <= sizes(type_name) - 4)
+                field = f'{m["name"]}@{off}'
+                if not tag:
+                    require(qual(f) == "int")
+                    if zero:
+                        return ("eq0:" if op == "==" else "ne0:") + field
+                    return ("zero:" if op == "!" else "nz:") + field
+                td, = [x for x in ast["inner"] if x.get("id") == f["type"]["typeAliasDeclId"]]
+                et, = [x for x in td["inner"] if x["kind"] == "EnumType"]
+                ed, = [x for x in ast["inner"] if x.get("id") == et["decl"]["id"]]
+                names = [x for x in ed["inner"] if x["kind"] == "EnumConstantDecl"]
+                require(ed["kind"] == "EnumDecl" and "fixedUnderlyingType" not in ed and
+                        all(qual(x) == "int" and all(c["kind"] == "FullComment" for c in x.get("inner", []))
+                            for x in names) and all(x["kind"] in ("EnumConstantDecl", "FullComment") for x in ed["inner"]))
+                index_, = [j for j, x in enumerate(names) if x["id"] == k["referencedDecl"]["id"]]
+                return ("eq:" if op == "==" else "ne:") + field + ":" + names[index_]["name"] + "=" + str(index_)
+
+            require(direct and len(params) == 1 and qual(params[0]) == "const " + type_name + " *" and
+                    spec.get("mode") == "shared" and spec.get("result") == "scalar" and sizes("int") == 4 and
+                    child(body)["kind"] == "ReturnStmt")
+            expr = child(child(body))
+            operator = expr.get("opcode")
+            require(operator in ("&&", "||"))
+            conjunction = operator == "&&"
+            tail = []
+            while expr["kind"] == "BinaryOperator" and expr["opcode"] == operator:
+                require(qual(expr) == "int" and len(tail) < 3)
+                expr, rhs_ = expr["inner"]
+                tail.append(rhs_)
+            for operand_ in [expr, *reversed(tail)]:
+                atoms.append((atom(operand_), operand_))
+            require(len(atoms) >= 2 and predicate == ("all" if conjunction else "any") +
+                    "".join("," + x for x, _ in atoms))
+        guarded = bool(atoms and atoms[0][0] == "live")
 
         def receiver_uses(n):
             here = n.get("kind") == "DeclRefExpr" and n.get("referencedDecl", {}).get("id") == receiver
@@ -964,7 +1053,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                         b = b["inner"][0]
                     here = int(b.get("kind") == "DeclRefExpr" and b.get("referencedDecl", {}).get("id") == receiver)
                 return here + sum(arrow_uses(c) for c in n.get("inner", []))
-            need(receiver_uses(body) == arrow_uses(body), "direct receiver used other than by member access")
+            need(receiver_uses(body) == arrow_uses(body) + int(guarded), "direct receiver used other than by member access")
             dispatch_uses = 0
         else:
             dispatch_uses = 2 * dispatches(body)
@@ -1035,7 +1124,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         entry = dict(spec=spec, type_name=type_name, row=row, members=members, modeled=modeled,
                      descriptor=index[by_name[spec["descriptor"]]["id"]], owned=index[by_name[spec["owned"]]["id"]],
                      extent=index[by_name[spec["extent"]]["id"]], receiver=receiver, size=sizes(type_name),
-                     unnamed=unnamed, direct=direct, const_receiver=direct and qual(params[0]).startswith("const "),
+                     unnamed=unnamed, direct=direct, guarded=guarded, atoms=atoms, const_receiver=direct and qual(params[0]).startswith("const "),
                      inputs=provider_inputs, scalar=spec.get("result") == "scalar",
                      interface=interface, path=bool(path_steps), path_level=path_level, path_locals=path_locals,
                      declared_write=declared_write if path_steps else None, write_value_ok=write_value_ok
@@ -1232,7 +1321,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         locals_ = {}   # int local -> event index of its defining load or test
         pointer_aliases = {}  # local descriptor pointer -> the descriptor operand it copies
         entry_child = []      # the provider's premised child state, once its record is named
-        if provider and entry["path"] and entry["spec"]["path"]["nullable"]:
+        if provider and (entry.get("guarded") or entry["path"] and entry["spec"]["path"]["nullable"]):
             root_live = next(choices, None)  # L3d: the root's alternative (null or live), chosen at entry
             if root_live is None:
                 raise MoreChoices()
@@ -1982,6 +2071,21 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                 events.append(("test", var, line(test)))
                 return any(visit(c) for c in ([yes] if live.get(var, False) != neg else no))
             if k == "ReturnStmt" and provider and entry["scalar"]:
+                if entry.get("atoms"):
+                    for token, operand_ in entry["atoms"]:
+                        if token == "live":
+                            bit = live[("receiver",)]
+                            events.append(("test", entry["receiver"], line(operand_)))
+                        else:
+                            bit = next(choices, None)
+                            if bit is None:
+                                raise MoreChoices()
+                            events.append(("choose",))
+                            bit ^= token.startswith(("zero:", "ne:", "eq0:"))
+                        if bit != conjunction:
+                            break
+                    events.append(("return", int(bit)))
+                    return True
                 # An int result: an integer literal, possibly negated.
                 need("inner" in n, "record provider returns only integer literals")
                 value = child(n)
@@ -2037,7 +2141,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
     if provider and entry.get("direct"):
         # DC1: the graph of a direct record contains only the operations and terminators of DirectRecord.lean's
         # covered subset (DC1Op, DC1Term): no dispatch, call, release, export, creation, interface or path.
-        bad = sorted({w[0] for w in headers + [x for b in blocks for x in b] if w} - DIRECT_GRAPH_TOKENS)
+        bad = sorted({w[0] for w in headers + [x for b in blocks for x in b] if w} - DIRECT_GRAPH_TOKENS -
+                      ({"entry_root_nullable"} if entry.get("guarded") else set()))
         need(not bad, "operation outside the direct-record subset: " + ",".join(bad))
     kinds = {h[1]: h[2] for h in headers if h[:1] == ["slot"]}
     extents = {h[1]: int(h[2]) for h in headers if h[:1] == ["extent_literal"]}
@@ -2075,7 +2180,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                                     "entry_descriptor", "entry_child")) or
              (borrowing and h == ["receiver", caller["parameter"]["mode"]]) or
              (provider and entry.get("interface") and h[0] in ("interface_table", "entry_interface")) or
-             (provider and entry.get("path") and h == ["entry_root_nullable"]) or
+             (provider and (entry.get("path") or entry.get("guarded")) and h == ["entry_root_nullable"]) or
              (provider and h[0] in ("provider_input", "entry_scalar", "entry_relation", "path_facts", "input_value",
                                     "exit_relation", "entry_initialized", "resize_preserves_prefix",
                                     "source_region", "source_disjoint", "source_unshared")) or
@@ -2106,7 +2211,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
            if entry.get("interface") else [])) and
          # L3d: declared exactly when the contract's access path is nullable.
          [h for h in headers if h[:1] == ["entry_root_nullable"]] ==
-         ([["entry_root_nullable"]] if provider and entry.get("path") and entry["spec"]["path"]["nullable"] else []),
+         ([["entry_root_nullable"]] if provider and (entry.get("guarded") or entry.get("path") and entry["spec"]["path"]["nullable"]) else []),
          "unexpected graph prerequisites")
 
     def member_ops(w, kind_check):
@@ -2127,8 +2232,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
         if provider:
             # The premised child state: the same path choice as on the source side.
             child_slot = next(iter(owned_rows), None)
-            if entry["path"]:  # L3d: the root's alternative, chosen at entry (as on the source side)
-                root_live = next(choices, None) if entry["spec"]["path"]["nullable"] else True
+            if entry["path"] or entry.get("guarded"):  # L3d: the root's alternative, chosen at entry (as on the source side)
+                root_live = next(choices, None) if (entry.get("guarded") or entry["spec"]["path"]["nullable"]) else True
                 need(root_live is not None and bool(storage), "graph entry root differs from the contract")
                 live[storage[0][1]] = root_live
             ok = next(choices, None) if entry["spec"]["nullable"] else True
@@ -2193,7 +2298,7 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                     break
                 if op in ("try_alloc_sized", "present", "edges", "query", "compare_branch"):
                     need(j == len(ops) - 1, "misplaced control transfer")
-                    if op == "edges" and len(w) == 3 and provider and (entry.get("reads") or entry.get("imports")):
+                    if op == "edges" and len(w) == 3 and provider and (entry.get("atoms") or entry.get("reads") or entry.get("imports")):
                         # S2: either successor, paired with the source's unmodelled condition.
                         ok = next(choices, None)
                         need(ok is not None, "graph branches differ from source")
@@ -2612,7 +2717,8 @@ def _check(ast, source, data, name, graph, declarations, files_sha, sizes, recor
                                     "record_bytes": entry["size"], "alignment": entry["spec"]["alignment"],
                                     "designators": dict(sorted(designators.items())),
                                     "queries": sorted(set(entry["queries"].values()))}} if factory else {}),
-            "checked": (("downcast to the container's first member, " if downcasts else
+            "checked": "direct shared receiver, configured predicate field identities, offsets, representations, conversions, short-circuit paths and literal returns, both field outcomes checked"
+                       if provider and entry.get("atoms") else (("downcast to the container's first member, " if downcasts else
                          "the receiver reached by its access path, read only, " if provider and entry["path"] else
                          "the receiver formal only discarded or unused, ") +
                         "entry declarations against the contract and layout, " if provider else "") +

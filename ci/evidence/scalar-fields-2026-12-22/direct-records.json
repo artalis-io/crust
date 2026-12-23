@@ -1,0 +1,223 @@
+{
+  "a consumed direct record (owned + consume)": {
+    "native": "unsupported",
+    "native_reason": "a direct record is a borrowed receiver only",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "a direct record is a borrowed receiver only"
+  },
+  "a misidentified owned child (aux for data)": {
+    "native": "unsupported",
+    "native_reason": "CR851: a resize base must be the receiver's owned member",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: a resize base must be the receiver's owned member"
+  },
+  "a nullable child released by member (outside the subset)": {
+    "native": "unsupported",
+    "native_reason": "CR851: release is outside the direct-record subset",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: release is outside the direct-record subset"
+  },
+  "a raw borrowed row with designation and a path (bypassing the normalizer)": {
+    "native": "unsupported",
+    "native_reason": "CR851: malformed consumed-record contract on dr_check",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: malformed consumed-record contract on dr_check"
+  },
+  "a raw consumed row with designation (bypassing the normalizer)": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported direct-record contract on dr_check",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported direct-record contract on dr_check"
+  },
+  "a write through a shared direct receiver": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported copy: memcpy into an exclusive receiver's owned member with path facts"
+  },
+  "const cast away, then written": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported destination place",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported destination place"
+  },
+  "const direct receiver with an exclusive loan": {
+    "native": "unsupported",
+    "native_reason": "CR851: a const direct receiver admits only a shared loan on br",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: a const direct receiver admits only a shared loan on br"
+  },
+  "const direct receiver, shared (DC2)": {
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "no_root_allocation_claimed": true,
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": "",
+    "rebased": {
+      "canonical": "accepted",
+      "rebased_normalized": "accepted",
+      "rebased_raw": "CR006"
+    }
+  },
+  "direct with an access path": {
+    "native": "unsupported",
+    "native_reason": "unsupported direct-record clause",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported direct-record clause"
+  },
+  "direct with an interface clause": {
+    "native": "unsupported",
+    "native_reason": "unsupported direct-record clause",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported direct-record clause"
+  },
+  "direct with first_member present": {
+    "native": "unsupported",
+    "native_reason": "unsupported direct-record clause",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported direct-record clause"
+  },
+  "exclusive direct append (the buf_on_data body on a directly passed record)": {
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "no_root_allocation_claimed": true,
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": "",
+    "rebased": {
+      "canonical": "accepted",
+      "rebased_normalized": "accepted",
+      "rebased_raw": "CR006"
+    },
+    "storage": {
+      "embedded": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      },
+      "heap": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      },
+      "stack": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      },
+      "static": {
+        "faults": [],
+        "intact": true,
+        "outcomes": [
+          "injected failure -> -1",
+          "injected failure -> 0",
+          "success -> -1",
+          "success -> 0"
+        ]
+      }
+    }
+  },
+  "failures": [],
+  "mutations": {
+    "a path-only header in a direct graph (entry_root_nullable)": {
+      "identical_traces": true,
+      "native": "operation outside the direct-record subset: entry_root_nullable",
+      "python": "operation outside the direct-record subset: entry_root_nullable"
+    },
+    "a release instruction in a direct graph": {
+      "identical_traces": true,
+      "native": "operation outside the direct-record subset: release_sized",
+      "python": "operation outside the direct-record subset: release_sized"
+    },
+    "an interface clause on a genuine direct graph (contract corruption)": {
+      "identical_traces": true,
+      "native": "unsupported direct-record contract",
+      "python": "unsupported direct-record contract"
+    }
+  },
+  "shared direct reader": {
+    "identical": true,
+    "native": "native_verified",
+    "native_reason": "",
+    "no_root_allocation_claimed": true,
+    "python": "verified_with_trust",
+    "qualified": true,
+    "reason": "",
+    "rebased": {
+      "canonical": "accepted",
+      "rebased_normalized": "accepted",
+      "rebased_raw": "CR006"
+    }
+  },
+  "the direct contract on an embedded body": {
+    "native": "unsupported",
+    "native_reason": "CR851: direct receiver is not a pointer to the container record on bc_keel_append",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: direct receiver is not a pointer to the container record on bc_keel_append"
+  },
+  "the embedded contract on a direct body": {
+    "native": "unsupported",
+    "native_reason": "unsupported borrowed-receiver entry contract",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "unsupported borrowed-receiver entry contract"
+  },
+  "the formal designates another record type": {
+    "native": "unsupported",
+    "native_reason": "CR851: direct receiver is not a pointer to the container record on dr_other",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: direct receiver is not a pointer to the container record on dr_other"
+  },
+  "the lent record released (root release)": {
+    "native": "unsupported",
+    "native_reason": "CR851: release is outside the direct-record subset",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: release is outside the direct-record subset"
+  },
+  "the receiver cast to another record (container-of)": {
+    "native": "unsupported",
+    "native_reason": "CR851: expected allocation of a complete ordinary integer record",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: expected allocation of a complete ordinary integer record"
+  },
+  "the receiver stored (escapes)": {
+    "native": "unsupported",
+    "native_reason": "CR851: unsupported destination place",
+    "python": "unsupported",
+    "qualified": true,
+    "reason": "CR851: unsupported destination place"
+  }
+}

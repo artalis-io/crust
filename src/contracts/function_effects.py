@@ -184,7 +184,10 @@ def normalize(row):
             need(isinstance(premises, list) and len(premises) == 1 and isinstance(premises[0], dict) and
                  premises[0].get("permission") in ("shared", "exclusive"),
                  "a direct record is a borrowed receiver only")
-            entry = {k: v for k, v in entry.items() if k != "designation"}
+            if "predicate" in entry:
+                need(isinstance(entry["predicate"], str) and 0 < len(entry["predicate"]) <= 512,
+                     "invalid field predicate")
+            entry = {k: v for k, v in entry.items() if k not in ("designation", "predicate")}
         names = ("container", "first_member", "descriptor", "owned", "extent") if not direct else \
             ("container", "descriptor", "owned", "extent")
         valid_entry = (isinstance(entry, dict) and
@@ -220,6 +223,8 @@ def normalize(row):
             need(valid_entry and premises == [{"parameter": 0, "permission": premises[0]["permission"]}] and
                  effects == [], "unsupported borrowed-receiver entry contract")
             designated = entry | {"designation": "direct"} if direct else entry
+            if direct and "predicate" in row["entry"]:
+                designated["predicate"] = row["entry"]["predicate"]
             return {key: row[key] for key in ("function", "linkage", "evidence")} | dict(
                 effect="borrowed_record", parameter={"receiver": 0, "mode": premises[0]["permission"], **designated,
                                                      **signature})

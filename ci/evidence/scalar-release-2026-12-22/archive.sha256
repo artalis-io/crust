@@ -1,0 +1,15 @@
+6faab45ebc444e8cbb6a86260758a90274d65b54a908f1c7044595768ec6870e  ci/evidence/scalar-release-2026-12-22/identity.txt
+04ed8ccf26747134ce13642851ab8e21d2e134819cfb01d209bd808f282d7037  ci/evidence/scalar-release-2026-12-22/release/artifacts.before.sha256
+0025eaf62cb1498fd42aebcba6ef1d18e2af159e1e13bd8c90738a5336beac76  ci/evidence/scalar-release-2026-12-22/release/external-integrity.txt
+571a6596c6628bf51897de7328039b8c133a3e9a5f38ad07998b8ea92a2025d7  ci/evidence/scalar-release-2026-12-22/release/manifest.sha256
+358a15971d899e825b3d86348961024d6e4ea200927f101fa0f6efeefdb3daf3  ci/evidence/scalar-release-2026-12-22/release/pins.txt
+1f3c6de8e7863593ab16222125d69e1eb88b298bd3dcbc6615520255c142c517  ci/evidence/scalar-release-2026-12-22/release/qualification.log
+d034029a9bde7b85afc50894e580cf25d0a88efa038cc38e1ac232c94a3e5a8e  ci/evidence/scalar-release-2026-12-22/release/qualification.py.txt
+b7f832a5945b4c66331cc0a8ef235d5b2a60a491a2070ed90cabc1cb545734c6  ci/evidence/scalar-release-2026-12-22/release/release-pinned.sh.txt
+a93cad6f653a6d7278761d2d0a2463aebe7078083fcec9ebfae29135944b5758  ci/evidence/scalar-release-2026-12-22/release/release-pinned.sha256
+f0b4540b802de4e55f039658108fb37637b6428568c254560f54bea36b69cf68  ci/evidence/scalar-release-2026-12-22/release/release.json
+249fc3860693973fbf73f9dfacdde8779f107079303d707e128f214137dd5562  ci/evidence/scalar-release-2026-12-22/release/report.json
+91fa4ad0dddd9788ff7adc149ece921bb29a46163e9041ae5a0a4ccc7f75ffc1  ci/evidence/scalar-release-2026-12-22/release/source-fingerprint.before
+fdb69d3da49b128352aef8a6108ec771c8a2d45912b5e67a164a70bd0b78b78c  ci/evidence/scalar-release-2026-12-22/release/source-state.txt
+6447747d32c258fedbd7a87e9719d972063ece1003e3275cdf71192ae143104f  ci/evidence/scalar-release-2026-12-22/release/steps.txt
+5b7c184f49959728a91f4b34a83e35f4843060b0df2204a65fd0f7df7c76f9cf  ci/evidence/scalar-release-2026-12-22/release/toolchain.txt

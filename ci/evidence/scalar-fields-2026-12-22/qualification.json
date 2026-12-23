@@ -1,0 +1,212 @@
+{
+  "begun": {
+    "passed": true,
+    "status": [
+      "native_verified",
+      "verified_with_trust"
+    ],
+    "identical": true,
+    "paths": 3,
+    "premises": 14,
+    "conditional": [
+      "kl_http_response_stream_begun.res=crust.entry.E13 conditional field reads require valid initialized representations, read permission and no interference for the call. Offsets are configured bytes. nz, zero, eq0 and ne0 use signed int32. eq and ne use unsigned enum32. No Boolean or enumerator restriction. Predicate all,eq:body_mode@48:KL_HTTP_BODY_STREAM=3,nz:headers_sent@44"
+    ],
+    "ir_sha256": "e987eee1ea903e67dd7b3fbad884c3feec71909897bb4a83069cc378e8c6450f",
+    "reason": null
+  },
+  "open": {
+    "passed": true,
+    "status": [
+      "native_verified",
+      "verified_with_trust"
+    ],
+    "identical": true,
+    "paths": 5,
+    "premises": 14,
+    "conditional": [
+      "kl_http_response_stream_open.res=crust.entry.E13 conditional field reads require valid initialized representations, read permission and no interference for the call. Offsets are configured bytes. nz, zero, eq0 and ne0 use signed int32. eq and ne use unsigned enum32. No Boolean or enumerator restriction. Predicate all,live,eq:body_mode@48:KL_HTTP_BODY_STREAM=3,nz:headers_sent@44,zero:stream_ended@116 [live receiver only, null requires no record or child and returns 0]"
+    ],
+    "ir_sha256": "ca4d85fdeab005471880ca0c4ad71cfa8c7e406968f34571bc82d6e1909dabb8",
+    "reason": null
+  },
+  "can_begin": {
+    "passed": true,
+    "status": [
+      "native_verified",
+      "verified_with_trust"
+    ],
+    "identical": true,
+    "paths": 5,
+    "premises": 14,
+    "conditional": [
+      "kl_http_response_stream_can_begin.res=crust.entry.E13 conditional field reads require valid initialized representations, read permission and no interference for the call. Offsets are configured bytes. nz, zero, eq0 and ne0 use signed int32. eq and ne use unsigned enum32. No Boolean or enumerator restriction. Predicate all,live,zero:headers_sent@44,zero:stream_ended@116,ne:body_mode@48:KL_HTTP_BODY_STREAM=3 [live receiver only, null requires no record or child and returns 0]"
+    ],
+    "ir_sha256": "17453511e1f11208d4fee38d05e8375d953adf6e2a4813559d33d7f3a28e46d3",
+    "reason": null
+  },
+  "disjunction": {
+    "passed": true,
+    "status": [
+      "native_verified",
+      "verified_with_trust"
+    ],
+    "identical": true,
+    "paths": 6,
+    "premises": 12,
+    "conditional": [
+      "reader.s=crust.entry.E13 conditional field reads require valid initialized representations, read permission and no interference for the call. Offsets are configured bytes. nz, zero, eq0 and ne0 use signed int32. eq and ne use unsigned enum32. No Boolean or enumerator restriction. Predicate any,eq0:flag@12,eq:mode@8:Ready=1"
+    ],
+    "ir_sha256": "96662b637d989a83a509d7942813ea62868a0bd75408013b25f5012e65b8655c",
+    "reason": null
+  },
+  "missing E13": {
+    "passed": true
+  },
+  "positive trace": {
+    "passed": true,
+    "identical": true,
+    "python": null,
+    "native": null
+  },
+  "return": {
+    "passed": true,
+    "identical": true,
+    "python": "returned result differs",
+    "native": "returned result differs"
+  },
+  "short circuit": {
+    "passed": true,
+    "identical": true,
+    "python": "source and CFG execution sites differ",
+    "native": "source and CFG execution sites differ"
+  },
+  "overlap": {
+    "passed": true,
+    "identical": true,
+    "python": "configured record layout differs from the source declaration",
+    "native": "configured record layout differs from the source declaration"
+  },
+  "false null arm": {
+    "passed": true,
+    "identical": true,
+    "python": "operation outside the direct-record subset: entry_root_nullable",
+    "native": "operation outside the direct-record subset: entry_root_nullable"
+  },
+  "coordinated source and graph": {
+    "passed": true,
+    "identical": true,
+    "python": "invalid scalar field predicate",
+    "native": "invalid scalar field predicate"
+  },
+  "nullable_both": {
+    "passed": true,
+    "status": [
+      "native_verified",
+      "verified_with_trust"
+    ],
+    "identical": true,
+    "paths": 8,
+    "premises": 12,
+    "conditional": [
+      "reader.s=crust.entry.E13 conditional field reads require valid initialized representations, read permission and no interference for the call. Offsets are configured bytes. nz, zero, eq0 and ne0 use signed int32. eq and ne use unsigned enum32. No Boolean or enumerator restriction. Predicate all,live,ne0:flag@12,eq:mode@8:Ready=1 [live receiver only, null requires no record or child and returns 0]"
+    ],
+    "ir_sha256": "c1ee026b280ba83348d4b94e67206dd1895bbf24de10ea441258b1349575f6ff",
+    "reason": null
+  },
+  "volatile": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: unsupported integer record member\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mode == Ready; }\n      |"
+  },
+  "atomic": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: unsupported integer record member\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mode == Ready; }\n      |"
+  },
+  "wrong width": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: unsupported tag comparison\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mode == Ready; }\n      |     ^\n"
+  },
+  "wrong sign": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: unsupported tag comparison\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mode == Ready; }\n      |     ^\n"
+  },
+  "side effect": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: unsupported predicate member\n   11 | int reader(const Stream *s) { return (s++, 0) || s->mode == Ready; }\n      |     ^\n"
+  },
+  "indirect call": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: unsupported predicate member\n   11 | int reader(const Stream *s) { return (s->callback(), 0) || s->mode == Ready; }\n      "
+  },
+  "wrong enum value": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: expected consecutive implicit enumerators\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mode == Ready; }"
+  },
+  "unsafe guard": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: unsupported predicate member\n   11 | int reader(const Stream *s) { return s || s->mode == Ready; }\n      |     ^\n"
+  },
+  "changed operand": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: field predicate differs from contract\n   11 | int reader(const Stream *s) { return s->flag != 0 || s->mode == Ready; }\n   "
+  },
+  "wrong offset": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: field predicate differs from contract\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mode == Ready; }\n   "
+  },
+  "missing premise": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:5: error: CR851: record provider returns only integer literals\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mode == Read"
+  },
+  "raw exclusive": {
+    "passed": true,
+    "status": [
+      "unsupported",
+      "unsupported"
+    ],
+    "reason": "Clang rejected production TU: /private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpw6rkfpnp/reader.c:11:26: error: CR851: a const direct receiver admits only a shared loan on s\n   11 | int reader(const Stream *s) { return s->flag == 0 || s->mo"
+  }
+}

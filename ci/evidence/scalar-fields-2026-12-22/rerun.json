@@ -1,0 +1,1261 @@
+{
+ "label": "scalar-fields-review",
+ "totals": {
+  "form_admission": 36,
+  "receiver_admission": 36,
+  "signature_admission": 17,
+  "lowering": 0,
+  "resource_verification": 0,
+  "registered_property": 0
+ },
+ "rows": [
+  {
+   "attempt": 1,
+   "function": "hdr_append",
+   "category": "R",
+   "direct": true,
+   "first_reason": "unsupported executable statement in closed invocation",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:175:12: error: CR851: unsupported executable statement in closed invocation\n  175 | static int hdr_append(KlHttpResponse *res, const char *data, size_t len) {\n      |            ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:175:12: error: CR851: unsupported executable statement in closed invocation\n  175 | static int hdr_append(KlHttpResponse *res, const char *data, size_t len) {\n      |            ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 2,
+   "function": "kl_http_response_status",
+   "category": "S",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_response_status (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_response_status (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_response_status\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 3,
+   "function": "status_line_for",
+   "category": "P",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for status_line_for (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for status_line_for (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for status_line_for\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 4,
+   "function": "seam_writev",
+   "category": "I",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for seam_writev (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for seam_writev (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for seam_writev\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 5,
+   "function": "kl_http_response_init",
+   "category": "R",
+   "direct": false,
+   "first_reason": "contract declaration binding failed for kl_http_response_init",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_response_init\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_response_init\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 6,
+   "function": "kl_http_response_header",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider formal name outside its admitted use (line 290) on kl_http_response_header",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:289:5: error: CR851: provider formal name outside its admitted use (line 290) on kl_http_response_header\n  289 | int kl_http_response_header(KlHttpResponse *res, const char *name, const char *value) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_header\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:289:5: error: CR851: provider formal name outside its admitted use (line 290) on kl_http_response_header\n  289 | int kl_http_response_header(KlHttpResponse *res, const char *name, const char *value) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_header\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 7,
+   "function": "format_uint",
+   "category": "P",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for format_uint (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for format_uint (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for format_uint\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 8,
+   "function": "try_writev",
+   "category": "I",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for try_writev (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for try_writev (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for try_writev\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 9,
+   "function": "kl_http_response_reset",
+   "category": "R",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:209:6: error: CR851: unsupported scalar condition operands\n  209 | void kl_http_response_reset(KlHttpResponse *res) {\n      |      ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:209:6: error: CR851: unsupported scalar condition operands\n  209 | void kl_http_response_reset(KlHttpResponse *res) {\n      |      ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 10,
+   "function": "kl_http_response_stream_begun",
+   "category": "S",
+   "direct": true,
+   "first_reason": "record provider returns only integer literals",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:309:5: error: CR851: record provider returns only integer literals\n  309 | int kl_http_response_stream_begun(const KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:309:5: error: CR851: record provider returns only integer literals\n  309 | int kl_http_response_stream_begun(const KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 11,
+   "function": "res_file_size_ok",
+   "category": "P",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for res_file_size_ok (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for res_file_size_ok (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for res_file_size_ok\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 12,
+   "function": "stream_writev_sent",
+   "category": "I",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for stream_writev_sent (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for stream_writev_sent (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for stream_writev_sent\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 13,
+   "function": "kl_http_response_free",
+   "category": "R",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:244:6: error: CR851: unsupported scalar condition operands\n  244 | void kl_http_response_free(KlHttpResponse *res) {\n      |      ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:244:6: error: CR851: unsupported scalar condition operands\n  244 | void kl_http_response_free(KlHttpResponse *res) {\n      |      ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 14,
+   "function": "kl_http_response_body_borrow",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider formal data outside its admitted use (line 314) on kl_http_response_body_borrow",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:313:6: error: CR851: provider formal data outside its admitted use (line 314) on kl_http_response_body_borrow\n  313 | void kl_http_response_body_borrow(KlHttpResponse *res, const char *data, size_t len) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_body_borrow\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:313:6: error: CR851: provider formal data outside its admitted use (line 314) on kl_http_response_body_borrow\n  313 | void kl_http_response_body_borrow(KlHttpResponse *res, const char *data, size_t len) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_body_borrow\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 15,
+   "function": "format_content_length",
+   "category": "P",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for format_content_length (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for format_content_length (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for format_content_length\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 16,
+   "function": "stream_writev_all",
+   "category": "I",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for stream_writev_all (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for stream_writev_all (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for stream_writev_all\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 17,
+   "function": "kl_http_response_body_copy",
+   "category": "R",
+   "direct": true,
+   "first_reason": "provider formal data outside its admitted use (line 322) on kl_http_response_body_copy",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:321:5: error: CR851: provider formal data outside its admitted use (line 322) on kl_http_response_body_copy\n  321 | int kl_http_response_body_copy(KlHttpResponse *res, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_body_copy\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:321:5: error: CR851: provider formal data outside its admitted use (line 322) on kl_http_response_body_copy\n  321 | int kl_http_response_body_copy(KlHttpResponse *res, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_body_copy\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 18,
+   "function": "kl_http_response_file",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_file",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:350:6: error: CR851: provider signature differs from its contract on kl_http_response_file\n  350 | void kl_http_response_file(KlHttpResponse *res, int fd, uint64_t size) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_file\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:350:6: error: CR851: provider signature differs from its contract on kl_http_response_file\n  350 | void kl_http_response_file(KlHttpResponse *res, int fd, uint64_t size) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_file\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 19,
+   "function": "format_chunk_hdr",
+   "category": "P",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for format_chunk_hdr (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for format_chunk_hdr (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for format_chunk_hdr\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 20,
+   "function": "kl_http_response_build_iovec",
+   "category": "I",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_build_iovec",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:574:5: error: CR851: provider signature differs from its contract on kl_http_response_build_iovec\n  574 | int kl_http_response_build_iovec(KlHttpResponse *res, KlIoVec *iov, int cap,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_build_iovec\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:574:5: error: CR851: provider signature differs from its contract on kl_http_response_build_iovec\n  574 | int kl_http_response_build_iovec(KlHttpResponse *res, KlIoVec *iov, int cap,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_build_iovec\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 21,
+   "function": "kl_http_response_enable_drain",
+   "category": "R",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_enable_drain",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:871:5: error: CR851: provider signature differs from its contract on kl_http_response_enable_drain\n  871 | int kl_http_response_enable_drain(KlHttpResponse *res, KlAllocator *alloc,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_enable_drain\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:871:5: error: CR851: provider signature differs from its contract on kl_http_response_enable_drain\n  871 | int kl_http_response_enable_drain(KlHttpResponse *res, KlAllocator *alloc,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_enable_drain\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 22,
+   "function": "kl_http_response_json",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_json",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:358:5: error: CR851: provider signature differs from its contract on kl_http_response_json\n  358 | int kl_http_response_json(KlHttpResponse *res, int code, const char *json, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_json\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:358:5: error: CR851: provider signature differs from its contract on kl_http_response_json\n  358 | int kl_http_response_json(KlHttpResponse *res, int code, const char *json, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_json\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 23,
+   "function": "contains_crlf",
+   "category": "P",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for contains_crlf (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for contains_crlf (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for contains_crlf\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 24,
+   "function": "kl_http_response_send",
+   "category": "I",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:635:5: error: CR851: unsupported scalar condition operands\n  635 | int kl_http_response_send(KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:635:5: error: CR851: unsupported scalar condition operands\n  635 | int kl_http_response_send(KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 25,
+   "function": "kl_http_response_error",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_error",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:367:5: error: CR851: provider signature differs from its contract on kl_http_response_error\n  367 | int kl_http_response_error(KlHttpResponse *res, int code, const char *message) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_error\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:367:5: error: CR851: provider signature differs from its contract on kl_http_response_error\n  367 | int kl_http_response_error(KlHttpResponse *res, int code, const char *message) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_error\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 26,
+   "function": "chunk_framed_len",
+   "category": "P",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for chunk_framed_len (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for chunk_framed_len (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:910:70: error: CR851: adjusted or variably modified parameter while auditing chunk_framed_len\n  910 | static size_t chunk_framed_len(size_t len, size_t *hdr_len_out, char hdr[24]) {\n      |                                                                      ^\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 27,
+   "function": "kl_http_response_send_driven",
+   "category": "I",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:642:5: error: CR851: unsupported scalar condition operands\n  642 | int kl_http_response_send_driven(KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:642:5: error: CR851: unsupported scalar condition operands\n  642 | int kl_http_response_send_driven(KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 28,
+   "function": "res_provider",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on res_provider",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:378:39: error: CR851: provider signature differs from its contract on res_provider\n  378 | static inline const KlSocketProvider *res_provider(const KlHttpResponse *res) {\n      |                                       ^\nerror: CR851: contract declaration binding failed for res_provider\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:378:39: error: CR851: provider signature differs from its contract on res_provider\n  378 | static inline const KlSocketProvider *res_provider(const KlHttpResponse *res) {\n      |                                       ^\nerror: CR851: contract declaration binding failed for res_provider\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 29,
+   "function": "stream_room_for",
+   "category": "P",
+   "direct": true,
+   "first_reason": "unsupported size_t local initializer",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:919:12: error: CR851: unsupported size_t local initializer\n  919 | static int stream_room_for(const KlHttpResponse *res, size_t framed) {\n      |            ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:919:12: error: CR851: unsupported size_t local initializer\n  919 | static int stream_room_for(const KlHttpResponse *res, size_t framed) {\n      |            ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 30,
+   "function": "response_drain_writer",
+   "category": "I",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for response_drain_writer (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for response_drain_writer (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for response_drain_writer\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 31,
+   "function": "res_has_wire",
+   "category": "S",
+   "direct": true,
+   "first_reason": "record provider returns only integer literals",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:392:19: error: CR851: record provider returns only integer literals\n  392 | static inline int res_has_wire(const KlHttpResponse *res) {\n      |                   ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:392:19: error: CR851: record provider returns only integer literals\n  392 | static inline int res_has_wire(const KlHttpResponse *res) {\n      |                   ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 32,
+   "function": "drain_writev_coalesced",
+   "category": "I",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for drain_writev_coalesced (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for drain_writev_coalesced (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for drain_writev_coalesced\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 33,
+   "function": "res_connection_header",
+   "category": "S",
+   "direct": true,
+   "first_reason": "expected plain initialized automatic declaration",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:515:12: error: CR851: expected plain initialized automatic declaration\n  515 | static int res_connection_header(const KlHttpResponse *res) {\n      |            ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:515:12: error: CR851: expected plain initialized automatic declaration\n  515 | static int res_connection_header(const KlHttpResponse *res) {\n      |            ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 34,
+   "function": "kl_http_response_stream_writev",
+   "category": "I",
+   "direct": true,
+   "first_reason": "array declarator without an admitted explicit literal bound while auditing kl_http_response_stream_writev",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1050:9: error: CR851: array declarator without an admitted explicit literal bound while auditing kl_http_response_stream_writev\n 1050 |         KlIoVec wire_iov[KL_HTTP_STREAM_IOV_MAX + 2];\n      |         ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1050:9: error: CR851: array declarator without an admitted explicit literal bound while auditing kl_http_response_stream_writev\n 1050 |         KlIoVec wire_iov[KL_HTTP_STREAM_IOV_MAX + 2];\n      |         ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 35,
+   "function": "res_close_notice",
+   "category": "S",
+   "direct": true,
+   "first_reason": "record provider returns only integer literals",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:546:12: error: CR851: record provider returns only integer literals\n  546 | static int res_close_notice(const KlHttpResponse *res) {\n      |            ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:546:12: error: CR851: record provider returns only integer literals\n  546 | static int res_close_notice(const KlHttpResponse *res) {\n      |            ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 36,
+   "function": "kl_http_response_stream_write",
+   "category": "I",
+   "direct": false,
+   "first_reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_response_stream_write (outside the native configured route)",
+   "native": {
+    "status": "unsupported",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_response_stream_write (outside the native configured route)"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_response_stream_write\n1 error generated.\n"
+   },
+   "routes_agree": false,
+   "levels": {
+    "form_admission": false,
+    "receiver_admission": false,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 37,
+   "function": "res_head_app_close",
+   "category": "S",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:563:13: error: CR851: unsupported scalar condition operands\n  563 | static void res_head_app_close(KlHttpResponse *res) {\n      |             ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:563:13: error: CR851: unsupported scalar condition operands\n  563 | static void res_head_app_close(KlHttpResponse *res) {\n      |             ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 38,
+   "function": "kl_http_response_stream_try_writev",
+   "category": "I",
+   "direct": true,
+   "first_reason": "adjusted or variably modified parameter while auditing kl_http_response_stream_try_writev",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:910:70: error: CR851: adjusted or variably modified parameter while auditing kl_http_response_stream_try_writev\n  910 | static size_t chunk_framed_len(size_t len, size_t *hdr_len_out, char hdr[24]) {\n      |                                                                      ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:910:70: error: CR851: adjusted or variably modified parameter while auditing kl_http_response_stream_try_writev\n  910 | static size_t chunk_framed_len(size_t len, size_t *hdr_len_out, char hdr[24]) {\n      |                                                                      ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 39,
+   "function": "kl_http_response_stream_open",
+   "category": "S",
+   "direct": true,
+   "first_reason": "record provider returns only integer literals",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:885:5: error: CR851: record provider returns only integer literals\n  885 | int kl_http_response_stream_open(const KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:885:5: error: CR851: record provider returns only integer literals\n  885 | int kl_http_response_stream_open(const KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 40,
+   "function": "kl_http_response_stream_try_write",
+   "category": "I",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_stream_try_write",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1151:20: error: CR851: provider signature differs from its contract on kl_http_response_stream_try_write\n 1151 | KlHttpStreamStatus kl_http_response_stream_try_write(KlHttpResponse *res, const void *data,\n      |                    ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_try_write\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1151:20: error: CR851: provider signature differs from its contract on kl_http_response_stream_try_write\n 1151 | KlHttpStreamStatus kl_http_response_stream_try_write(KlHttpResponse *res, const void *data,\n      |                    ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_try_write\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 41,
+   "function": "kl_http_response_stream_capacity",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_stream_capacity",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:891:8: error: CR851: provider signature differs from its contract on kl_http_response_stream_capacity\n  891 | size_t kl_http_response_stream_capacity(const KlHttpResponse *res) {\n      |        ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_capacity\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:891:8: error: CR851: provider signature differs from its contract on kl_http_response_stream_capacity\n  891 | size_t kl_http_response_stream_capacity(const KlHttpResponse *res) {\n      |        ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_capacity\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 42,
+   "function": "kl_http_response_stream_admit",
+   "category": "I",
+   "direct": true,
+   "first_reason": "adjusted or variably modified parameter while auditing kl_http_response_stream_admit",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:910:70: error: CR851: adjusted or variably modified parameter while auditing kl_http_response_stream_admit\n  910 | static size_t chunk_framed_len(size_t len, size_t *hdr_len_out, char hdr[24]) {\n      |                                                                      ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:910:70: error: CR851: adjusted or variably modified parameter while auditing kl_http_response_stream_admit\n  910 | static size_t chunk_framed_len(size_t len, size_t *hdr_len_out, char hdr[24]) {\n      |                                                                      ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 43,
+   "function": "kl_http_response_stream_pending",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_stream_pending",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:901:8: error: CR851: provider signature differs from its contract on kl_http_response_stream_pending\n  901 | size_t kl_http_response_stream_pending(const KlHttpResponse *res) {\n      |        ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_pending\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:901:8: error: CR851: provider signature differs from its contract on kl_http_response_stream_pending\n  901 | size_t kl_http_response_stream_pending(const KlHttpResponse *res) {\n      |        ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_pending\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 44,
+   "function": "kl_http_response_begin_stream",
+   "category": "I",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_begin_stream",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1190:5: error: CR851: provider signature differs from its contract on kl_http_response_begin_stream\n 1190 | int kl_http_response_begin_stream(KlHttpResponse *res, int status,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_begin_stream\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1190:5: error: CR851: provider signature differs from its contract on kl_http_response_begin_stream\n 1190 | int kl_http_response_begin_stream(KlHttpResponse *res, int status,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_begin_stream\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 45,
+   "function": "kl_http_response_stream_on_writable",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_stream_on_writable",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:925:5: error: CR851: provider signature differs from its contract on kl_http_response_stream_on_writable\n  925 | int kl_http_response_stream_on_writable(KlHttpResponse *res, KlHttpStreamWritableFn fn, void *ctx) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_on_writable\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:925:5: error: CR851: provider signature differs from its contract on kl_http_response_stream_on_writable\n  925 | int kl_http_response_stream_on_writable(KlHttpResponse *res, KlHttpStreamWritableFn fn, void *ctx) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_on_writable\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 46,
+   "function": "kl_http_response_end_stream",
+   "category": "I",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1271:5: error: CR851: unsupported scalar condition operands\n 1271 | int kl_http_response_end_stream(KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1271:5: error: CR851: unsupported scalar condition operands\n 1271 | int kl_http_response_end_stream(KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 47,
+   "function": "kl_http_response_stream_on_close",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_stream_on_close",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:933:5: error: CR851: provider signature differs from its contract on kl_http_response_stream_on_close\n  933 | int kl_http_response_stream_on_close(KlHttpResponse *res, KlHttpStreamCloseFn fn, void *ctx) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_on_close\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:933:5: error: CR851: provider signature differs from its contract on kl_http_response_stream_on_close\n  933 | int kl_http_response_stream_on_close(KlHttpResponse *res, KlHttpStreamCloseFn fn, void *ctx) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_on_close\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 48,
+   "function": "kl_http_response_stream_closed",
+   "category": "S",
+   "direct": true,
+   "first_reason": "provider signature differs from its contract on kl_http_response_stream_closed",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:941:6: error: CR851: provider signature differs from its contract on kl_http_response_stream_closed\n  941 | void kl_http_response_stream_closed(KlHttpResponse *res, int completed) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_closed\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:941:6: error: CR851: provider signature differs from its contract on kl_http_response_stream_closed\n  941 | void kl_http_response_stream_closed(KlHttpResponse *res, int completed) {\n      |      ^\nerror: CR851: contract declaration binding failed for kl_http_response_stream_closed\n2 errors generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": false,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 49,
+   "function": "kl_http_response_stream_abort",
+   "category": "S",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:952:5: error: CR851: unsupported scalar condition operands\n  952 | int kl_http_response_stream_abort(KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:952:5: error: CR851: unsupported scalar condition operands\n  952 | int kl_http_response_stream_abort(KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 50,
+   "function": "kl_http_response_stream_fail",
+   "category": "S",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:963:5: error: CR851: unsupported scalar condition operands\n  963 | int kl_http_response_stream_fail(KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:963:5: error: CR851: unsupported scalar condition operands\n  963 | int kl_http_response_stream_fail(KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 51,
+   "function": "kl_http_response_stream_progress",
+   "category": "S",
+   "direct": true,
+   "first_reason": "unsupported scalar condition operands",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:975:6: error: CR851: unsupported scalar condition operands\n  975 | void kl_http_response_stream_progress(KlHttpResponse *res) {\n      |      ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:975:6: error: CR851: unsupported scalar condition operands\n  975 | void kl_http_response_stream_progress(KlHttpResponse *res) {\n      |      ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  },
+  {
+   "attempt": 52,
+   "function": "kl_http_response_stream_can_begin",
+   "category": "S",
+   "direct": true,
+   "first_reason": "record provider returns only integer literals",
+   "native": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1186:5: error: CR851: record provider returns only integer literals\n 1186 | int kl_http_response_stream_can_begin(const KlHttpResponse *res) {\n      |     ^\n"
+   },
+   "reference": {
+    "status": "unsupported",
+    "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http/http_response.c:1186:5: error: CR851: record provider returns only integer literals\n 1186 | int kl_http_response_stream_can_begin(const KlHttpResponse *res) {\n      |     ^\n1 error generated.\n"
+   },
+   "routes_agree": true,
+   "levels": {
+    "form_admission": true,
+    "receiver_admission": true,
+    "signature_admission": true,
+    "lowering": false,
+    "resource_verification": false,
+    "registered_property": false
+   }
+  }
+ ]
+}

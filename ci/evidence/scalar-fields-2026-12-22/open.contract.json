@@ -1,0 +1,74 @@
+[
+  {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "kl_malloc",
+    "linkage": "external",
+    "parameter": {
+      "copy": "same_instance",
+      "descriptor": 0,
+      "size": 1
+    }
+  },
+  {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "kl_free",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "size": 2
+    }
+  },
+  {
+    "effect": "allocator_resize",
+    "evidence": "assumed",
+    "function": "kl_realloc",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "new_size": 3,
+      "old_size": 2,
+      "preserves": "prefix"
+    }
+  },
+  {
+    "effects": [],
+    "entry": {
+      "alignment": 8,
+      "container": "KlHttpResponse",
+      "descriptor": "alloc",
+      "designation": "direct",
+      "extent": "hdr_cap",
+      "nullable": false,
+      "owned": "hdr_buf",
+      "predicate": "all,live,eq:body_mode@48:KL_HTTP_BODY_STREAM=3,nz:headers_sent@44,zero:stream_ended@116",
+      "relations": [
+        {
+          "le": [
+            "hdr_len",
+            "hdr_cap"
+          ]
+        }
+      ],
+      "scalars": [
+        "hdr_len",
+        "hdr_cap"
+      ]
+    },
+    "evidence": "definition",
+    "function": "kl_http_response_stream_open",
+    "linkage": "external",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "result": {
+      "scalar": true
+    }
+  }
+]

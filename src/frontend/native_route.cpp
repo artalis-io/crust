@@ -488,7 +488,7 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
       const auto m0 = q0 ? q0->getString("permission") : std::nullopt;
       if (!m0 || (*m0 != "shared" && *m0 != "exclusive")) return fail("a direct record is a borrowed receiver only");
       for (const auto &kv : *suppliedEntry)
-        if (kv.first != "designation") strippedEntry[kv.first] = kv.second;
+        if (kv.first != "designation" && kv.first != "predicate") strippedEntry[kv.first] = kv.second;
     }
     const auto *entry = direct ? &strippedEntry : suppliedEntry;
     const char *allNames[] = {"container", "first_member", "descriptor", "owned", "extent"};
@@ -589,6 +589,11 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
     if (lent) parameter["mode"] = *lent;
     for (const auto &kv : *entry) parameter[kv.first] = kv.second;
     if (direct) parameter["designation"] = "direct";
+    if (direct && suppliedEntry->get("predicate")) {
+      auto predicate = suppliedEntry->getString("predicate");
+      if (!predicate || predicate->empty() || predicate->size() > 512) return fail("invalid field predicate");
+      parameter["predicate"] = *predicate;
+    }
     if (!inputs.empty()) parameter["inputs"] = std::move(inputs);
     if (*result == scalarResult) parameter["result"] = "scalar";
     base["effect"] = lent ? "borrowed_record" : "consumed_record";
@@ -2391,7 +2396,10 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       if (const auto *pm = rowOf(o.functions[n]).getObject("parameter"))
         directRecord = pm->getString("designation") == llvm::StringRef("direct");
     for (unsigned k = 0; ensuresFor(l.effect, k, sharedReceiver, directRecord); ++k)
-      ensures.push_back(ensuresFor(l.effect, k, sharedReceiver, directRecord));
+      ensures.push_back(std::string(directRecord && l.program.entryRootNullable && k < 3 ?
+          "For a live receiver, " : "") + ensuresFor(l.effect, k, sharedReceiver, directRecord));
+    if (directRecord && l.program.entryRootNullable)
+      ensures.push_back("A null receiver returns 0 without reading any record member");
     if (l.effect == "borrowed_record") {
       const auto contractRow = rowOf(o.functions[n]);  // M4: the declared exit obligations
       if (const auto *entry = contractRow.getObject("parameter"))

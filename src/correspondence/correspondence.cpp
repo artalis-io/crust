@@ -672,10 +672,13 @@ struct Session::Impl {
   };
   // record_members.container_layout
   Container containerLayout(const Value &record, const std::string &typeName,
-                            const std::vector<std::string> &descriptorTypes, const VSet &ownedIds, bool exported) const {
+                            const std::vector<std::string> &descriptorTypes, const VSet &ownedIds, bool exported, bool predicate = false) const {
     std::vector<const Value *> fields;
-    for (const auto &c : innerOr(record))
+    for (const auto &c : innerOr(record)) {
+      if (predicate && is(c,"kind","RecordDecl") && is(c,"tagUsed","struct") && truthyKey(c,"name") &&
+          !truthyKey(c,"completeDefinition") && innerOr(c).empty()) continue;
       if (kindOf(c) != "FullComment") fields.push_back(&c);
+    }
     bool ok = !fields.empty();
     for (const auto *f : fields) {
       ok = ok && is(*f, "kind", "FieldDecl") && truthyKey(*f, "name") && !truthyKey(*f, "isBitfield");
@@ -1158,6 +1161,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       // nullable root, and the path locals by declaration id (their level).
       std::vector<std::tuple<std::string, std::string, bool, std::vector<std::string>>> path;  // E2: + `within` ids
       bool pathNullable = false;
+      bool conjunction = false;
+      std::vector<std::pair<std::string,const Value *>> predicate;
       // E2: declared member writes (level, embedded member ids, member id), value formals, reported footprints.
       std::vector<std::tuple<int64_t, std::vector<std::string>, std::string>> memberWrites;
       std::set<std::string> valueFormals;
@@ -1219,6 +1224,12 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         if (is(d, "kind", "RecordDecl") && is(d, "tagUsed", "struct") && GS(d, "name") == KS(spec, "container") &&
             truthyKey(d, "completeDefinition"))
           tagged.push_back(&d);
+      }
+      if (G(spec,"predicate") && named.size() == 1 && tagged.size() == 1) {
+        const auto td = index.decls.find(KS(*named.front(),"id"));
+        const auto *alias = td == index.decls.end() ? nullptr : llvm::dyn_cast<clang::TypedefDecl>(td->second);
+        if (alias && alias->getUnderlyingType()->getAsRecordDecl() == recordOf(*tagged.front()))
+          tagged.clear();
       }
       need(named.size() + tagged.size() == 1, std::string(what) + " container is not uniquely declared");
       std::string recordId, typeName;
@@ -1290,6 +1301,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       presentKeys.erase("imports");  // S2
       presentKeys.erase("calls");  // M1
       presentKeys.erase("condition");  // S1-C
+      presentKeys.erase("predicate");
       presentKeys.erase("designation");  // DC1/DC2
       const auto *inputList = O(spec).getArray("inputs");
       const auto *valueList = O(spec).getArray("values");
@@ -1341,7 +1353,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
            "consumed-record member is not declared");
       VSet owned;
       owned.add(V(KS(*byName[KS(spec, "owned")], "id")));
-      auto c = containerLayout(*record, typeName, {descriptorPointer}, owned, false);
+      auto c = containerLayout(*record, typeName, {descriptorPointer}, owned, false, G(spec,"predicate") != nullptr);
       const auto &first = c.every[0];
       if (const auto *pathSpec = O(spec).getObject("path")) {
         // L3d (allocator_correspondence): the access path from formal 0 to the receiver.
@@ -1605,6 +1617,93 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       need(c.members[static_cast<size_t>(*di)][0] == V("desc") && qual(*byName[KS(spec, "extent")]) == "size_t",
            "consumed-record member kinds differ from contract");
       const auto receiver = KS(*params[0], "id");
+      if (G(spec,"predicate")) {
+        // Reconstruct from the configured AST, independent of the lowerer.
+        auto require = [](bool ok) { if (!ok) refuse("invalid scalar field predicate"); };
+        require(direct && entry.constReceiver && params.size() == 1 && scalarResult &&
+                is(spec,"mode","shared") && ctx.getCharWidth() == 8 && ctx.getTypeSize(ctx.IntTy) == 32 &&
+                kindOf(child(body)) == "ReturnStmt");
+        auto cast = [&](const Value &x, const char *kind, const std::string &type) -> const Value & {
+          require(is(x,"kind","ImplicitCastExpr") && is(x,"castKind",kind) && qual(x) == type);
+          return child(x);
+        };
+        auto root = [&](const Value &x) {
+          const auto &d = cast(x,"LValueToRValue",qual(*params[0]));
+          require(is(d,"kind","DeclRefExpr") && KS(K(d,"referencedDecl"),"id") == receiver);
+        };
+        const auto &expr = child(child(body));
+        const auto op = KS(expr,"opcode");
+        require(op == "&&" || op == "||");
+        entry.conjunction = op == "&&";
+        std::string plan = entry.conjunction ? "all" : "any";
+        auto flatten = [&](auto &&self, const Value &a, unsigned depth) -> void {
+          if (is(a,"kind","BinaryOperator") && GS(a,"opcode") == op && depth < 3) {
+            require(qual(a) == "int" && inner(a).size() == 2);
+            self(self,inner(a)[0],depth+1);
+            self(self,inner(a)[1],3);
+            return;
+          }
+          if (qual(a) == qual(*params[0])) {
+            require(entry.predicate.empty() && entry.conjunction);
+            root(a);
+            entry.pathNullable = true;
+            entry.predicate.emplace_back("live",&a);
+            plan += ",live";
+            return;
+          }
+          const auto *x = &a;
+          const Value *named = nullptr;
+          std::string token = "nz:";
+          if (is(a,"kind","BinaryOperator")) {
+            require((is(a,"opcode","==") || is(a,"opcode","!=")) && qual(a) == "int" && inner(a).size() == 2);
+            const auto &rhs = inner(a)[1];
+            if (kindOf(rhs) == "IntegerLiteral") {
+              require(qual(rhs) == "int" && is(rhs,"value","0"));
+              x = &inner(a)[0];
+              token = is(a,"opcode","==") ? "eq0:" : "ne0:";
+            } else {
+              x = &cast(inner(a)[0],"IntegralCast","unsigned int");
+              named = &cast(rhs,"IntegralCast","unsigned int");
+              require(kindOf(*named) == "DeclRefExpr" && qual(*named) == "int");
+              token = is(a,"opcode","==") ? "eq:" : "ne:";
+            }
+          } else if (is(a,"kind","UnaryOperator")) {
+            require(is(a,"opcode","!") && qual(a) == "int");
+            x = &child(a);
+            token = "zero:";
+          }
+          const auto &m = cast(*x,"LValueToRValue",qual(*x));
+          require(kindOf(m) == "MemberExpr" && truthyKey(m,"isArrow"));
+          root(child(m));
+          const auto name = KS(m,"name");
+          require(byName.count(name));
+          const auto &decl = *byName.at(name);
+          const auto *fd = field(decl);
+          require(fd && KS(decl,"id") == KS(m,"referencedMemberDecl") && qual(decl) == qual(*x) &&
+                  qual(m) == "const " + qual(decl) && !fd->getType().hasQualifiers() &&
+                  ctx.getTypeSize(fd->getType()) == 32 && ctx.getFieldOffset(fd)%32 == 0);
+          token += name + "@" + std::to_string(ctx.getFieldOffset(fd)/8);
+          if (named) {
+            const auto *et = fd->getType()->getAs<clang::EnumType>();
+            const auto *ed = et ? et->getDecl()->getDefinition() : nullptr;
+            require(ed && !ed->isFixed() && !ed->hasAttrs() && G(K(decl,"type"),"typeAliasDeclId") &&
+                    ctx.hasSameType(ed->getIntegerType(),ctx.UnsignedIntTy));
+            bool found = false;
+            for (const auto *d : ed->enumerators()) {
+              require(!d->getInitExpr() && ctx.hasSameType(d->getType(),ctx.IntTy) && !d->hasAttrs());
+              if (NodeIndex::id(d) == KS(K(*named,"referencedDecl"),"id")) {
+                found = true;
+                token += ":" + d->getNameAsString() + "=" + std::to_string(d->getInitVal().getZExtValue());
+              }
+            }
+            require(found);
+          } else require(qual(decl) == "int" && ctx.hasSameType(fd->getType(),ctx.IntTy));
+          plan += "," + token;
+          entry.predicate.emplace_back(token,&a);
+        };
+        flatten(flatten,expr,0);
+        require(entry.predicate.size() >= 2 && GS(spec,"predicate") == plan);
+      }
       // L3c (allocator_correspondence): the receiver's premised interface. Its base is one complete struct of
       // function pointers only; the contract binds every member, by name, to a provider id.
       if (const auto *iface = O(spec).getObject("interface")) {
@@ -1895,7 +1994,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           for (const auto &c : innerOr(x)) here += arrowUses(c);
           return here;
         };
-        need(countUses(body, receiver) == arrowUses(body), "direct receiver used other than by member access");
+        need(countUses(body, receiver) == arrowUses(body) + (entry.pathNullable ? 1 : 0), "direct receiver used other than by member access");
         dispatchUses = 0;
       } else {
         dispatchUses = 2 * dispatches(body);
@@ -2283,7 +2382,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       VMap pointerAliases;
       std::vector<std::string> entryChild;
       VSet values, validated;
-      if (provider && !entry.path.empty() && entry.pathNullable) {
+      if (provider && entry.pathNullable) {
         const auto rootLive = next();  // L3d: the root's alternative (null or live), chosen at entry
         if (!rootLive) throw MoreChoices{};
         live.set(V{V("receiver")}, V(*rootLive));
@@ -3177,6 +3276,24 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           return false;
         }
         if (k == "ReturnStmt" && provider && entry.scalar) {
+          if (!entry.predicate.empty()) {
+            bool bit = false;
+            for (const auto &[atom,node] : entry.predicate) {
+              if (atom == "live") {
+                bit = live.find(V{V("receiver")})->truthy();
+                events.push_back(V{V("test"),V(entry.receiver),V(line(*node))});
+              } else {
+                const auto choice = next();
+                if (!choice) throw MoreChoices{};
+                const llvm::StringRef name(atom);
+                bit = *choice != (name.starts_with("zero:") || name.starts_with("ne:") || name.starts_with("eq0:"));
+                events.push_back(V{V("choose")});
+              }
+              if (bit != entry.conjunction) break;
+            }
+            events.push_back(V{V("return"),V(bit ? 1 : 0)});
+            return true;
+          }
           // An int result: an integer literal, possibly negated.
           need(G(n, "inner") != nullptr, "record provider returns only integer literals");
           const auto &value = child(n);
@@ -3267,7 +3384,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           "copy_bytes", "move", "set_null", "edges", "return", "return_int", "present", "compare_branch",
           "resize_child", "branch_value", "unreachable"};
       std::set<std::string> bad;
-      for (const auto &h : headers) if (!h.empty() && !allowed.count(h[0])) bad.insert(h[0]);
+      for (const auto &h : headers) if (!h.empty() && !allowed.count(h[0]) &&
+          !(entry.pathNullable && h[0] == "entry_root_nullable")) bad.insert(h[0]);
       for (const auto &b : blocks) for (const auto &x : b) if (!x.empty() && !allowed.count(x[0])) bad.insert(x[0]);
       std::string list;
       for (const auto &x : bad) list += (list.empty() ? "" : ",") + x;
@@ -3344,7 +3462,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         ok = ok && (common.count(h[0]) || (provider && forProvider.count(h[0])) || (factory && forFactory.count(h[0])) ||
                     (borrowing && h == std::vector<std::string>{"receiver", mode}) ||
                     (provider && entry.hasInterface && (h[0] == "interface_table" || h[0] == "entry_interface")) ||
-                    (provider && !entry.path.empty() && h == std::vector<std::string>{"entry_root_nullable"}) ||
+                    (provider && (!entry.path.empty() || entry.pathNullable) && h == std::vector<std::string>{"entry_root_nullable"}) ||
                     (provider && (h[0] == "provider_input" || h[0] == "entry_scalar" || h[0] == "entry_relation" ||
                                   h[0] == "path_facts" || h[0] == "input_value" || h[0] == "exit_relation" ||
                                   h[0] == "entry_initialized" || h[0] == "resize_preserves_prefix" ||
@@ -3419,7 +3537,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
         // L3d: declared exactly when the contract's access path is nullable.
         size_t nullableRows = 0;
         for (const auto &h : headers) nullableRows += !h.empty() && h[0] == "entry_root_nullable";
-        ok = ok && nullableRows == (!entry.path.empty() && entry.pathNullable ? 1u : 0u);
+        ok = ok && nullableRows == (entry.pathNullable ? 1u : 0u);
       }
       // M4 (R5): declared exactly when the program resizes through an interface that preserves the prefix.
       {
@@ -3560,7 +3678,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
       if (provider) {
         const std::optional<std::string> childSlot =
             ownedRows.size() ? std::optional<std::string>(ownedRows.items[0].first.s) : std::nullopt;
-        if (!entry.path.empty()) {  // L3d: the root's alternative, chosen at entry (as on the source side)
+        if (!entry.path.empty() || entry.pathNullable) {  // L3d: the root's alternative, chosen at entry (as on the source side)
           const auto rootLive = entry.pathNullable ? next() : std::optional<bool>(true);
           need(rootLive.has_value() && !storage.empty(), "graph entry root differs from the contract");
           live.set(V(hw(storage[0], 1)), V(*rootLive));
@@ -3674,7 +3792,7 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
           if (op == "try_alloc_sized" || op == "present" || op == "edges" || op == "query" || op == "compare_branch") {
             need(j == ops.size() - 1, "misplaced control transfer");
             std::string target;
-            if (op == "edges" && w.size() == 3 && provider && (!entry.memberReads.empty() || !entry.imported.empty())) {
+            if (op == "edges" && w.size() == 3 && provider && (!entry.predicate.empty() || !entry.memberReads.empty() || !entry.imported.empty())) {
               // S2: either successor, paired with the source's unmodelled condition.
               auto ok = next();
               need(ok.has_value(), "graph branches differ from source");
@@ -4215,6 +4333,8 @@ Outcome Session::Impl::check(const std::string &name, const std::string &graph, 
     if (ownedRows.size())
       checked += ", owned members: acquisition destinations, installation, extraction, null assignment, "
                  "null tests and releases through the member";
+    if (!entry.predicate.empty())
+      checked = "direct shared receiver, configured predicate field identities, offsets, representations, conversions, short-circuit paths and literal returns, both field outcomes checked";
     result["checked"] = checked;
     if (!confirmed.empty()) {
       std::sort(confirmed.begin(), confirmed.end());
@@ -4707,6 +4827,8 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
     expected.insert(head + "E11 interface=" + key);
   }
   for (const auto &[key, text] : pathRows(e, formal)) expected.insert(head + key);  // L3d
+  const auto predicate = s("predicate");
+  if (!predicate.empty()) expected.insert(head + "E13 predicate=" + predicate);
   std::set<std::string> reported;
   for (const auto &t : trust)
     if (t.find("=" + prefix) != std::string::npos) reported.insert(t);
@@ -4853,6 +4975,16 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
         {"E6", {"R->{extent} holds K", "this member", "this child's identity", "any write to R->{extent}",
                 "move, release or replacement of C or R", "one authoritative representation"}},
         {"E7", {"no outstanding loan or view of R or its child at entry"}}};
+    if (!predicate.empty()) {
+      lines.push_back(head + "E13 conditional field reads require valid initialized representations, read permission and no interference for the call. Offsets are configured bytes. nz, zero, eq0 and ne0 use signed int32. eq and ne use unsigned enum32. No Boolean or enumerator restriction. Predicate " + predicate);
+      if (llvm::StringRef(predicate).starts_with("all,live,"))
+        for (auto &l : lines) {
+          const std::string old = "other use than member access";
+          auto at = l.find(old);
+          if (at != std::string::npos) l.replace(at,old.size(),"other use than a null test and member access");
+          l += " [live receiver only, null requires no record or child and returns 0]";
+        }
+    }
     std::map<std::string, std::string> byPremise;
     for (const auto &l : lines) {
       const auto at = l.find(prefix);
@@ -4863,6 +4995,11 @@ Premises entryPremises(const std::vector<std::string> &trust, const std::string 
     }
     std::vector<std::string> gaps;
     auto requiredAll = required;
+    if (!predicate.empty()) {
+      std::vector<std::string> words{predicate,"valid initialized","read permission","no interference"};
+      if (llvm::StringRef(predicate).starts_with("all,live,")) words.push_back("live receiver only");
+      requiredAll.push_back({"E13",words});
+    }
     if (direct) {  // entry_premises.DIRECT_REQUIRED
       requiredAll.erase(std::remove_if(requiredAll.begin(), requiredAll.end(), [](const auto &x) {
         return x.first == "E1" || x.first == "E2" || x.first == "E4"; }), requiredAll.end());

@@ -1,0 +1,19 @@
+25dfd6bbba762bc5e1011d53a7e2c603e49ac486
+ M src/contracts/allocator_correspondence.py
+ M src/contracts/check.py
+ M src/contracts/entry_premises.py
+ M src/contracts/function_effects.py
+ M src/correspondence/correspondence.cpp
+ M src/frontend/lowering.hpp
+ M src/frontend/native_route.cpp
+?? ci/evidence/l0-general-2026-12-22/
+?? ci/evidence/l0-link-2026-12-22/
+?? ci/evidence/l0-review-2026-12-21/
+?? ci/evidence/scalar-fields-2026-12-22/
+?? docs/production/l0-cfg-linkage.md
+?? docs/production/l0-formal-gate.md
+?? docs/production/l0-general-linkage.md
+?? docs/production/scalar-expression-assessment.md
+?? docs/production/scalar-fields.md
+?? formal/lean/L0Loop.lean
+?? tests/contracts/scalar_fields/
