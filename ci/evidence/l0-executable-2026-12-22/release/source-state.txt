@@ -1,0 +1,45 @@
+25dfd6bbba762bc5e1011d53a7e2c603e49ac486
+ M ci/qualification.py
+ M ci/release-pinned.sh
+ M src/contracts/allocator_correspondence.py
+ M src/contracts/check.py
+ M src/contracts/entry_premises.py
+ M src/contracts/function_effects.py
+ M src/correspondence/correspondence.cpp
+ M src/frontend/CMakeLists.txt
+ M src/frontend/frontend.cpp
+ M src/frontend/lowering.hpp
+ M src/frontend/native_route.cpp
+?? ci/evidence/l0-general-2026-12-22/
+?? ci/evidence/l0-link-2026-12-22/
+?? ci/evidence/l0-review-2026-12-21/
+?? ci/evidence/scalar-fields-2026-12-22/
+?? docs/production/l0-cfg-linkage.md
+?? docs/production/l0-formal-gate.md
+?? docs/production/l0-general-linkage.md
+?? docs/production/scalar-expression-assessment.md
+?? docs/production/scalar-fields.md
+?? formal/lean/L0Accept.lean
+?? formal/lean/L0Boundary.lean
+?? formal/lean/L0Bridge.lean
+?? formal/lean/L0Concrete.lean
+?? formal/lean/L0Coverage.lean
+?? formal/lean/L0Cut.lean
+?? formal/lean/L0Endpoints.lean
+?? formal/lean/L0Frame.lean
+?? formal/lean/L0FullRows.lean
+?? formal/lean/L0Generic.lean
+?? formal/lean/L0Grow.lean
+?? formal/lean/L0Link.lean
+?? formal/lean/L0LinkProof.lean
+?? formal/lean/L0Linked.lean
+?? formal/lean/L0Loop.lean
+?? formal/lean/L0Production.lean
+?? formal/lean/L0RangeProof.lean
+?? formal/lean/L0Simulation.lean
+?? formal/lean/L0Sound.lean
+?? src/contracts/l0.py
+?? src/frontend/l0.cpp
+?? src/frontend/l0.hpp
+?? tests/contracts/l0/
+?? tests/contracts/scalar_fields/

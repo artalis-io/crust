@@ -36,6 +36,7 @@
 #include "clang/Lex/PPCallbacks.h"
 #include "clang/Tooling/Tooling.h"
 #include "../kernel/reader.hpp"
+#include "l0.hpp"
 #include "llvm/ADT/ScopeExit.h"
 #include "llvm/Support/Chrono.h"
 #include "llvm/Support/FormatVariadic.h"
@@ -1348,6 +1349,13 @@ const char *ensuresFor(const std::string &effect, unsigned line, bool shared = f
 }  // namespace
 
 int crust::frontend::runNativeRoute(int argc, char **argv) {
+  if (std::string(argv[1]) == "check-l0") {
+    // Standalone cut qualification. No source or function verdict.
+    const auto input = argc == 3 ? readFile(argv[2],4096) : std::nullopt;
+    const bool ok = input && l0::check(*input);
+    llvm::outs() << (ok ? "accepted" : "refused") << "\n";
+    return ok ? 0 : 2;
+  }
   const auto started = Clock::now();
   // `crust closure` (L1): a factory's or borrowed provider's returns against a provider's entry premises,
   // with the same two-function configuration, correspondence and source binding as `compose`.
@@ -1409,8 +1417,12 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       composing ? llvm::json::Value(llvm::json::Array{o.functions[0], o.functions[1]}) : llvm::json::Value(o.functions[0]);
   const auto supplied = readFile(o.contracts, 65536);
   if (!supplied) return unsupported({"contract file unreadable or exceeds size budget", "configuration"});
-  if (!integralNumbersOnly(*supplied)) return unsupported({"contract numbers must be integers", ""});
-  auto parsed = llvm::json::parse(*supplied);
+  const bool loop = std::string(argv[1]) == "verify-l0";
+  if (loop && (!o.providers.empty() || !o.tracePath.empty() || !o.bindingPath.empty() ||
+               o.target || !o.defines.empty() || !o.cflags.empty()))
+    return unsupported({"unsupported L0 configuration", "configuration"});
+  if (!loop && !integralNumbersOnly(*supplied)) return unsupported({"contract numbers must be integers", ""});
+  auto parsed = llvm::json::parse(loop ? "[]" : *supplied);
   if (!parsed) {
     const auto message = llvm::toString(parsed.takeError());
     return unsupported({"malformed contract: " + message, ""});
@@ -1465,6 +1477,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                 (*e == "scalar_function" && list && !list->empty())))
         effect = e->str();
     }
+    if (loop) effect = "l0";
     if (effect.empty())
       return unsupported({"no allocator-instance, factory or consumed-record provider contract for " + f +
                               " (outside the native configured route)", "configuration"});
@@ -1595,6 +1608,52 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   receipt["production_analysis_tokens_sha256"] = digests[0];
   timings["token_digest"] = since(phase);
   completed("source_snapshot");  // the frozen snapshot and its production-token digest
+
+  if (loop) {
+    receipt.erase("normalized_contracts");
+    receipt["engine"] = "CRust L0 checked unsigned doubling";
+    auto syntax = args;
+    syntax.push_back("-fsyntax-only");
+    syntax.push_back(*source);
+    std::string graph;
+    auto first = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
+      graph = l0::lower(ctx,o.functions.front(),*supplied);
+    }),fs);
+    if (!first.ok || (graph.empty() && o.graphPath.empty()) || !fs->refusal.empty())
+      return unsupported({"outside L0 source fragment: " + first.diagnostics.substr(0,512), ""});
+    // With a supplied graph, exercise independent correspondence even
+    // when the lowerer refuses. Both checks are required for acceptance.
+    if (!graph.empty()) completed("lowering");
+    const auto candidate = o.graphPath.empty() ? std::optional<std::string>(graph) : readFile(o.graphPath,4096);
+    if (!candidate) return unsupported({"cannot read L0 graph","configuration"});
+    bool matched = false;
+    auto second = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
+      matched = l0::corresponds(ctx,o.functions.front(),*candidate);
+    }),fs);
+    if (!second.ok || !fs->refusal.empty())
+      return unsupported({"L0 second parse refused",""});
+    if (!matched) return unsupported({"independent L0 correspondence refused",""});
+    if (graph.empty() || graph != *candidate)
+      return unsupported({"L0 source, contract or cut mismatch",""});
+    completed("correspondence");
+    if (!l0::check(graph)) return unsupported({"L0 cut obligations failed",""});
+    completed("cut");
+    for (const char *key : {"configuration","compiler_identity","source_snapshot","lowering","correspondence","cut"})
+      if (!phases.get(key)) return unsupported({"missing L0 phase","internal"});
+    if (!fs->digests.count(*source)) return unsupported({"missing L0 source identity","internal"});
+    llvm::json::Object deps;
+    for (const auto &[file,digest] : fs->digests) deps[file] = digest;
+    receipt["dependencies"] = std::move(deps);
+    receipt["source_sha256"] = fs->digests.at(*source);
+    receipt["graph"] = graph;
+    receipt["graph_sha256"] = sha(graph);
+    receipt["assurance"] = llvm::json::Object{{"source_correspondence","separate configured parse"},
+        {"kernel","L0 cut and bounded arithmetic"},{"lean_replay","separate reference route"}};
+    receipt["evidence_class"] = "finite normal return partial correctness, no termination claim";
+    receipt["requires"] = "need <= SIZE_MAX / 2";
+    receipt["ensures"] = "result >= need and every doubling is free of wrap";
+    return finish("l0_native_verified",0);
+  }
 
   // Alignment derived from a public configuration constant: bound from this unit's
   // configured snapshot before lowering, which then receives the bound value.

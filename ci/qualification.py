@@ -364,6 +364,18 @@ def inventory():
                   "comparison; designation, scope, const, release, child-identity and bypass controls refused by "
                   "both routes; out-of-subset graph and contract corruptions refused by both checkers with identical "
                   "traces; synthetic, not production evidence"),
+        dict(id="platform/l0-doubling", tier="platform", group="production",
+             evidence="production-scalar-loop", needs=["lean", "build", "llvm", "keel-alignment"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/l0/qualification.py --lean {lean} --clang {clang} "
+                 "--audit {audit} --crust {crust} --keel {keel_alignment} --system {system} --results {results}/l0",
+             note="L0 unsigned doubling, both configured routes, full proof audit, source and cut refusals. "
+                  "Requires the explicit need bound. No termination or resource-loop claim."),
+        dict(id="platform/scalar-fields", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/scalar_fields/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --clang {clang} --audit {audit} --system {system} --results {results}/scalar_fields",
+             note="Conditional signed field and enum predicates, synthetic cases and independent corruptions."),
         dict(id="platform/partial-records", tier="platform", group="contracts", needs=["lean", "build", "llvm"],
              platforms=["Darwin"],
              run="python3 tests/contracts/partial_records/qualification.py --driver {driver} --lean {lean} "

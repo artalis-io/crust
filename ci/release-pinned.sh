@@ -83,7 +83,7 @@ artifacts() { (cd "$BUILD" && find src -maxdepth 2 -type f \( -perm -u+x -o -nam
 srcfp() { (cd "$SRC" && { git diff; git ls-files -o --exclude-standard -z | xargs -0 shasum -a 256; } | shasum -a 256); }
 artifacts > "$OUT/artifacts.before.sha256"; srcfp > "$OUT/source-fingerprint.before"
 export CRUST_LEAN_RELEASE_PARENT=$ROOT/release
-cd "$SNAP" && python3 src/contracts/lean_model.py --lean "$LEAN" --module ResourceCFG --module Temporal release \
+cd "$SNAP" && python3 src/contracts/lean_model.py --lean "$LEAN" --module ResourceCFG --module Temporal --module L0Accept release \
   --record "$OUT/release.json" -- \
   python3 ci/qualification.py --tier release --lean "$LEAN" --llvm "$LLVM" --build "$BUILD" --cc "$LLVM/bin/clang" \
   --cxx "$LLVM/bin/clang++" --keel "$PINS/keel" --bitnet "$PINS/bitnet" --otto "$PINS/otto" \

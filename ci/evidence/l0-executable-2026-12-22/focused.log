@@ -1,0 +1,37 @@
+ok registered TU
+ok integrated audit
+ok comp_tlsq_grow_cap
+ok cut valid
+ok cut false invariant
+ok cut failed establishment
+ok cut failed preservation
+ok cut occupied scratch
+ok cut stale facts
+ok cut result identity
+ok cut stale local return
+ok cut missing concrete successor
+ok cut misplaced cut
+ok cut frame alias
+ok cut lost frame
+ok cut overflow
+ok cut early return
+ok cut invariant attachment
+ok cut wrong initializer
+ok cut wrong factor
+ok cut wrong comparison
+ok cut wrong carried value
+ok cut trailing operation
+ok synthetic
+ok source entry identity
+ok source swapped branch
+ok source coordinated source and graph
+ok source exit identity
+ok source unapproved early exit
+ok source side effect
+ok source frame write
+ok source skipped loop
+ok source volatile
+ok correspondence missing edge
+ok weakened bound
+ok unchanged TU
+36 checks passed

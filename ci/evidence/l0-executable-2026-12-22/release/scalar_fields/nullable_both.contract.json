@@ -1,0 +1,53 @@
+[
+  {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "pool_alloc",
+    "linkage": "external",
+    "parameter": {
+      "alignment": 16,
+      "copy": "same_instance",
+      "descriptor": 0,
+      "size": 1
+    }
+  },
+  {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "pool_free",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "size": 2
+    }
+  },
+  {
+    "effects": [],
+    "entry": {
+      "alignment": 8,
+      "container": "Stream",
+      "descriptor": "alloc",
+      "designation": "direct",
+      "extent": "cap",
+      "nullable": true,
+      "owned": "data",
+      "predicate": "all,live,ne0:flag@12,eq:mode@8:Ready=1",
+      "scalars": [
+        "cap"
+      ]
+    },
+    "evidence": "definition",
+    "function": "reader",
+    "linkage": "external",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "result": {
+      "scalar": true
+    }
+  }
+]

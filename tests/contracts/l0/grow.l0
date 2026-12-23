@@ -1,0 +1,4 @@
+l0 1 size_t u64 rank4 cur need
+requires need <= 9223372036854775807
+invariant 0 ncap >= 0
+ensures result >= need nowrap

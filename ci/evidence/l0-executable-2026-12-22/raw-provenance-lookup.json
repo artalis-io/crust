@@ -1,0 +1,6 @@
+[
+  {
+    "detail": "no lean_model record: accepted only for receipts from before the cache (they record model_sha256/ownership_sha256 only)",
+    "status": "predates-model-provenance"
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "assurance": {
+    "kernel": "L0 cut and bounded arithmetic",
+    "lean_replay": "separate reference route",
+    "source_correspondence": "separate configured parse"
+  },
+  "compiler": {
+    "build_provenance": "Clang 22.1.8, LLVM_DIR=/opt/homebrew/Cellar/llvm/22.1.8/lib/cmake/llvm",
+    "builtin_headers_sha256": "7b3c53a97c3e5e8d77e7e0f438a827f7a2f72d966c135b6ac4d25fd321ef1729",
+    "clang_version": "Homebrew clang version 22.1.8",
+    "compiler": "in-process Clang (libclang-cpp), no external compiler process",
+    "effective_target": "arm64-apple-darwin25.6.0",
+    "libclang_cpp": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libclang-cpp.dylib",
+      "sha256": "4d96f4796e4e901d0d99929705982499889c1426316972243a244469b50e0f24"
+    },
+    "libllvm": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libLLVM.dylib",
+      "sha256": "b502b2e9e95c1f32c54c4fa3a977b339bb14855747eae27859f588739d205a0b"
+    },
+    "linkage": "identity bound to the libraries and headers recorded when this executable was built",
+    "llvm_version": "22.1.8",
+    "resource_dir": "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22"
+  },
+  "contracts_sha256": "55faec4f53f6f083c6989878678b68c69c21a3ffce906f02531fdb1171cfa895",
+  "dependencies": {
+    "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/stddef.h": "1e871643e931a1fe9ba76c2cc55dd32aa1a4b4cdf4584901b65b6203db321d2b",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e",
+    "/private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpds6xzcs3/grow.c": "f32f149e0cad18fce1b30a733235be9eaefe905979783e50b4b3776d58f4280c"
+  },
+  "engine": "CRust L0 checked unsigned doubling",
+  "ensures": "result >= need and every doubling is free of wrap",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "finite normal return partial correctness, no termination claim",
+  "function": "grow",
+  "graph": "l0 1 size_t u64 rank4 cur need\nrequires need <= 9223372036854775807\ninvariant 0 ncap >= 0\nensures result >= need nowrap\ninit 2 select 0 0 16384\nhead 0 local 2 symbol 0 frame 3 symbol 1 facts 4 fresh 5\n0 ult 2 3 then 1 else 2\n1 checked_mul 2 2 to 5 definition 0\ncut 1 0 carry 5 to 0 forget 0 5 preserve 1\n2 return local 2\n",
+  "graph_sha256": "c487af5660b69f19fc459cc21f1db4e4c1e2332c641d53f95c74bd8cd6079f72",
+  "phases": {
+    "compiler_identity": "completed",
+    "configuration": "completed",
+    "correspondence": "completed",
+    "cut": "completed",
+    "lowering": "completed",
+    "source_snapshot": "completed"
+  },
+  "production_analysis_tokens_sha256": "7715f98c94748d6fe4b448dbad1a09c25f53ce8dd51e2c7072b5dd883a3f999d",
+  "profile": {
+    "absent_include_dirs": [],
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [],
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "requires": "need <= SIZE_MAX / 2",
+  "source": "/private/var/folders/jt/0f_3zrt93h512pcjmr482s280000gn/T/tmpds6xzcs3/grow.c",
+  "source_sha256": "f32f149e0cad18fce1b30a733235be9eaefe905979783e50b4b3776d58f4280c",
+  "status": "l0_native_verified",
+  "timings_ms": {
+    "compiler_identity": 1107.176625,
+    "configuration_and_contracts": 1.53175,
+    "end_to_end": 1154.239166,
+    "token_digest": 27.960916
+  }
+}

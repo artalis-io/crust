@@ -1,0 +1,39 @@
+CRust.ResourceCFG.L0.accepts : CRust.ResourceCFG.L0.accept CRust.ResourceCFG.L0.packet = true
+'CRust.ResourceCFG.L0.accepts' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0.initialized {cur need : Int} (pre : CRust.ResourceCFG.L0.Pre cur need) :
+  CRust.ResourceCFG.L0Link.Valid (CRust.ResourceCFG.L0.entryEnv cur need)
+'CRust.ResourceCFG.L0.initialized' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0.advance {e : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (lt : e 0 < e 1) :
+  CRust.ResourceCFG.L0.next e = CRust.ResourceCFG.L0Link.update e ∧
+    CRust.ResourceCFG.L0Link.Valid (CRust.ResourceCFG.L0.next e) ∧
+      CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.L0Link.ty (2 * e 0) = some (2 * e 0)
+'CRust.ResourceCFG.L0.advance' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0.nowrap {e s : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0.Reach e s) (lt : s 0 < s 1) :
+  CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.L0Link.ty (2 * s 0) = some (2 * s 0)
+'CRust.ResourceCFG.L0.nowrap' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0.refineSource {n : Nat} {e u : CRust.ResourceCFG.L0Loop.Env} (ok : CRust.ResourceCFG.L0Link.Valid e)
+  (path : CRust.ResourceCFG.L0.Returns n e u) :
+  CRust.ResourceCFG.L0Loop.Finite CRust.ResourceCFG.L0Loop.Double.loop n e false u
+'CRust.ResourceCFG.L0.refineSource' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L0.sound {wire : String} {cur need : Int} (accepted : CRust.ResourceCFG.L0.accept wire = true)
+  (pre : CRust.ResourceCFG.L0.Pre cur need) :
+  wire = CRust.ResourceCFG.L0.packet ∧
+    CRust.ResourceCFG.Cut.Admitted CRust.ResourceCFG.Cut.Grow.grow ∧
+      CRust.ResourceCFG.Cut.Isolated CRust.ResourceCFG.Cut.Grow.grow ∧
+        (∀ (s : CRust.ResourceCFG.L0Loop.Env),
+            CRust.ResourceCFG.L0.Reach (CRust.ResourceCFG.L0.entryEnv cur need) s →
+              s 0 < s 1 → CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.L0Link.ty (2 * s 0) = some (2 * s 0)) ∧
+          ∀ (n : Nat) (u : CRust.ResourceCFG.L0Loop.Env),
+            CRust.ResourceCFG.L0.Returns n (CRust.ResourceCFG.L0.entryEnv cur need) u →
+              ∀ (h : CRust.ResourceCFG.AllocationHistory) (i v : Nat),
+                ∃ f r,
+                  CRust.ResourceCFG.Cut.Runs CRust.ResourceCFG.Cut.Grow.grow h i v n
+                      (CRust.ResourceCFG.L0.entryEnv cur need) f r ∧
+                    CRust.ResourceCFG.Cut.Linked CRust.ResourceCFG.Cut.Grow.grow h i v n
+                        (CRust.ResourceCFG.L0.entryEnv cur need) f r ∧
+                      CRust.ResourceCFG.Cut.Guarantees CRust.ResourceCFG.Cut.Grow.grow h i
+                          (CRust.ResourceCFG.L0.entryEnv cur need) f r ∧
+                        r.value.z = u 0 ∧ need ≤ r.value.z
+'CRust.ResourceCFG.L0.sound' depends on axioms: [propext, Quot.sound]

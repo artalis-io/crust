@@ -1,0 +1,190 @@
+{
+  "comp_tlsq_grow_cap": {
+    "dependencies": 191,
+    "graph": "c487af5660b69f19fc459cc21f1db4e4c1e2332c641d53f95c74bd8cd6079f72",
+    "native": "l0_native_verified",
+    "passed": true,
+    "reference": "l0_reference_verified"
+  },
+  "correspondence missing edge": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "cut mismatch"
+  },
+  "cut early return": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut failed establishment": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut failed preservation": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut false invariant": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut frame alias": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut invariant attachment": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut lost frame": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut misplaced cut": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut missing concrete successor": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut occupied scratch": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut overflow": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut result identity": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut stale facts": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut stale local return": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut trailing operation": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut valid": {
+    "lean": true,
+    "native": "accepted",
+    "passed": true
+  },
+  "cut wrong carried value": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut wrong comparison": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut wrong factor": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut wrong initializer": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "integrated audit": {
+    "historical": 123,
+    "model": "426ff26d22aba08594c6e0e51346a08fd54d28fb2258e281f9529a2c75a6276b",
+    "new": [
+      "accepts",
+      "initialized",
+      "advance",
+      "nowrap",
+      "refineSource",
+      "sound"
+    ],
+    "passed": true
+  },
+  "registered TU": {
+    "passed": true
+  },
+  "source coordinated source and graph": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "wrong constant"
+  },
+  "source entry identity": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "wrong scalar identity"
+  },
+  "source exit identity": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "wrong scalar identity"
+  },
+  "source frame write": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "wrong scalar identity"
+  },
+  "source side effect": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "wrong read"
+  },
+  "source skipped loop": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "expected WhileStmt"
+  },
+  "source swapped branch": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "wrong scalar identity"
+  },
+  "source unapproved early exit": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "expected CompoundAssignOperator"
+  },
+  "source volatile": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "wrong local or formal"
+  },
+  "synthetic": {
+    "dependencies": 10,
+    "graph": "c487af5660b69f19fc459cc21f1db4e4c1e2332c641d53f95c74bd8cd6079f72",
+    "native": "l0_native_verified",
+    "passed": true,
+    "reference": "l0_reference_verified"
+  },
+  "unchanged TU": {
+    "passed": true
+  },
+  "weakened bound": {
+    "native": "independent L0 correspondence refused",
+    "passed": true,
+    "reference": "unsupported scalar contract"
+  }
+}
