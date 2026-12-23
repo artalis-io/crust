@@ -91,6 +91,8 @@ jobs:
           echo "identity sha256: $(cut -d' ' -f2 "$RUNNER_TEMP/lean-reference.txt")"
           cat "$reference/build-times.json" "$reference/identity.json"
       - run: python3 ci/qualification.py --tier self-contained --tier external --group formal --group contracts --lean "$LEAN" --llvm "$RUNNER_TEMP/llvm" --build build --keel external/keel --bitnet external/bitnet.c --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal.json"
+      - name: Check L1 formal evidence and historical statements
+        run: python3 -B ci/l1_formal.py "$LEAN"
       - name: Platform security checks (model cache, as the unprivileged runner user)
         run: |
           python3 ci/qualification.py --tier platform --group formal --lean "$LEAN" --work "$RUNNER_TEMP/q" --report "$RUNNER_TEMP/formal-platform.json"

@@ -1,0 +1,10 @@
+d8f0c125c486db8c60ea42fa4525345df8dc9f501cc69b001020a7cffed77cc9  ci/evidence/l1-feasibility-2026-12-23/Audit.lean
+0309060ca95e97a737e460c58e5114c07bb877126e0e390383010906b27de043  ci/evidence/l1-feasibility-2026-12-23/History.lean
+87fe60b31a85bfa3ac2f269ef232203529ec1df45c99945b7bc03e50568b280e  ci/evidence/l1-feasibility-2026-12-23/L1.lean
+efbe3c1cd2cda9a874c2bb914059c5c95cce7427e27c71d565e2be459204fbb6  ci/evidence/l1-feasibility-2026-12-23/Review.lean
+a2caa05167521d784be471ddd15d4e624f010315636c6a1131606cb123e919ca  ci/evidence/l1-feasibility-2026-12-23/check.py
+e39b2f6e15829fa1697bd17d9b343f59de239908cc84687abd86326a48334abd  ci/evidence/l1-feasibility-2026-12-23/replay.txt
+919d66d834ec9193f2889ccfb3925c6c8789d342bf0cd9300e6a6c1ba277bf3f  ci/evidence/l1-feasibility-2026-12-23/statements.txt
+d871d7d0b3fc871762d07cf9a23d8ba916fcb536e808e4957ff641f8ccc9773c  docs/production/l1-feasibility.md
+a79caf97ead6e1abc222e147792dcef27f646b9856abf2f831bbeab5d82baf9a  tests/ownership_adoption/generality/registration.json
+6f8b7816f4681d985230d3b829c99defeb9f7c743e0739fdd7ebbdba4a3a7024  tests/ownership_adoption/generality/corrections.json

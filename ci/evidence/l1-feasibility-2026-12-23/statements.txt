@@ -1,0 +1,352 @@
+CRust.ResourceCFG.L1.distinct {i j : Nat} (h : CRust.ResourceCFG.L1.ticket i = CRust.ResourceCFG.L1.ticket j) : i = j
+'CRust.ResourceCFG.L1.distinct' depends on axioms: [propext]
+CRust.ResourceCFG.L1.retired (n : Nat) (k : CRust.ResourceCFG.AllocationName) :
+  k ∈ CRust.ResourceCFG.L1.past n ↔ ∃ i, i < n ∧ CRust.ResourceCFG.L1.ticket i = k
+'CRust.ResourceCFG.L1.retired' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.current_live (n : Nat) : ¬CRust.ResourceCFG.L1.ticket n ∈ CRust.ResourceCFG.L1.past n
+'CRust.ResourceCFG.L1.current_live' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.once (n : Nat) : (CRust.ResourceCFG.L1.past n).Nodup
+'CRust.ResourceCFG.L1.once' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.establish {e : CRust.ResourceCFG.L1.State} (v : CRust.ResourceCFG.L1.Valid e) (g : e.gen = 0) :
+  CRust.ResourceCFG.L1.Head e e 0
+'CRust.ResourceCFG.L1.establish' does not depend on any axioms
+CRust.ResourceCFG.L1.isolation {e s : CRust.ResourceCFG.L1.State} {n : Nat} (h : CRust.ResourceCFG.L1.Head e s n) :
+  s.frame = e.frame ∧ s.child ≠ s.frame.root ∧ ∀ (i : Nat), s.frame.outside i ≠ some s.child
+'CRust.ResourceCFG.L1.isolation' depends on axioms: [propext]
+CRust.ResourceCFG.L1.retire_replace (s : CRust.ResourceCFG.L1.State) (a : Nat) (b : CRust.ResourceCFG.L1.Bytes) :
+  (CRust.ResourceCFG.L1.grow s a b).child = CRust.ResourceCFG.AllocationName.created s.gen ∧
+    CRust.ResourceCFG.L1.past (CRust.ResourceCFG.L1.grow s a b).gen = s.child :: CRust.ResourceCFG.L1.past s.gen ∧
+      s.child ≠ (CRust.ResourceCFG.L1.grow s a b).child ∧
+        (CRust.ResourceCFG.L1.past (CRust.ResourceCFG.L1.grow s a b).gen).Nodup
+'CRust.ResourceCFG.L1.retire_replace' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.r5_transfer {s : CRust.ResourceCFG.L1.State} {d a : Nat} {b : CRust.ResourceCFG.L1.Bytes}
+  {alloc : CRust.ResourceCFG.L1.Success} (ok : CRust.ResourceCFG.L1.R5 alloc) (v : CRust.ResourceCFG.L1.Valid s)
+  (call : alloc s d a b) (g : s.cap ≤ d) : List.take s.len b = s.content
+'CRust.ResourceCFG.L1.r5_transfer' depends on axioms: [propext]
+CRust.ResourceCFG.L1.back {e s : CRust.ResourceCFG.L1.State} {n a : Nat} {b : CRust.ResourceCFG.L1.Bytes}
+  {alloc : CRust.ResourceCFG.L1.Success} (ok : CRust.ResourceCFG.L1.R5 alloc) (h : CRust.ResourceCFG.L1.Head e s n)
+  (guard : s.cap ≤ CRust.ResourceCFG.L1.maxSize / 2) (call : alloc s (s.cap * 2) a b) :
+  CRust.ResourceCFG.L1.Head e (CRust.ResourceCFG.L1.grow s a b) (n + 1)
+'CRust.ResourceCFG.L1.back' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.copy_effect {s : CRust.ResourceCFG.L1.State} (v : CRust.ResourceCFG.L1.Valid s)
+  (room : s.need ≤ s.cap) (sep : CRust.ResourceCFG.L1.Apart s) :
+  CRust.ResourceCFG.L1.Valid (CRust.ResourceCFG.L1.finish s) ∧
+    (CRust.ResourceCFG.L1.finish s).content = s.content ++ s.frame.src ∧
+      List.take s.len (CRust.ResourceCFG.L1.finish s).content = s.content ∧
+        List.drop s.len (CRust.ResourceCFG.L1.finish s).content = s.frame.src ∧
+          (CRust.ResourceCFG.L1.finish s).child = s.child ∧
+            (CRust.ResourceCFG.L1.finish s).frame = s.frame ∧
+              (s.frame.srcBase + List.length s.frame.src ≤ s.address + s.len ∨ s.address + s.need ≤ s.frame.srcBase)
+'CRust.ResourceCFG.L1.copy_effect' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.finite_heads {alloc : CRust.ResourceCFG.L1.Success} {e s : CRust.ResourceCFG.L1.State} {n : Nat}
+  (ok : CRust.ResourceCFG.L1.R5 alloc) (ds : CRust.ResourceCFG.L1.DisjointResults alloc)
+  (v : CRust.ResourceCFG.L1.Valid e) (entry : e.gen = 0) (sep : CRust.ResourceCFG.L1.Apart e)
+  (path : CRust.ResourceCFG.L1.Reach alloc e n s) : CRust.ResourceCFG.L1.Head e s n ∧ CRust.ResourceCFG.L1.Apart s
+'CRust.ResourceCFG.L1.finite_heads' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.failure {s t : CRust.ResourceCFG.L1.State} (stop : CRust.ResourceCFG.L1.Stop s (-1) t) : t = s
+'CRust.ResourceCFG.L1.failure' does not depend on any axioms
+CRust.ResourceCFG.L1.failed_post {e s : CRust.ResourceCFG.L1.State} {n : Nat} (h : CRust.ResourceCFG.L1.Head e s n) :
+  CRust.ResourceCFG.L1.Post e n (-1) s
+'CRust.ResourceCFG.L1.failed_post' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.success_post {e s : CRust.ResourceCFG.L1.State} {n : Nat} (h : CRust.ResourceCFG.L1.Head e s n)
+  (room : s.need ≤ s.cap) (sep : CRust.ResourceCFG.L1.Apart s) :
+  CRust.ResourceCFG.L1.Post e n 0 (CRust.ResourceCFG.L1.finish s)
+'CRust.ResourceCFG.L1.success_post' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.partial_correct {alloc : CRust.ResourceCFG.L1.Success} {e : CRust.ResourceCFG.L1.State} {n : Nat}
+  {r : Int} {t : CRust.ResourceCFG.L1.State} (ok : CRust.ResourceCFG.L1.R5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (entry : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (run : CRust.ResourceCFG.L1.Returns alloc e n r t) :
+  CRust.ResourceCFG.L1.Post e n r t
+'CRust.ResourceCFG.L1.partial_correct' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.project_r5 {alloc : CRust.ResourceCFG.L1.Success} (law : CRust.ResourceCFG.L1.PhysicalR5 alloc) :
+  CRust.ResourceCFG.L1.R5 alloc
+'CRust.ResourceCFG.L1.project_r5' depends on axioms: [propext]
+CRust.ResourceCFG.L1.abstract_head {e s : CRust.ResourceCFG.L1.State} {n : Nat} (h : CRust.ResourceCFG.L1.Head e s n) :
+  CRust.ResourceCFG.L1.Covers e (CRust.ResourceCFG.L1.view e n s.cap) s
+'CRust.ResourceCFG.L1.abstract_head' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.successor {alloc : CRust.ResourceCFG.L1.Success} {e : CRust.ResourceCFG.L1.State}
+  {q : CRust.ResourceCFG.L1.CutView} {s t : CRust.ResourceCFG.L1.State} (ok : CRust.ResourceCFG.L1.R5 alloc)
+  (rep : CRust.ResourceCFG.L1.Covers e q s) (edge : CRust.ResourceCFG.L1.Step alloc s t) :
+  CRust.ResourceCFG.L1.Covers e (CRust.ResourceCFG.L1.view e (q.epoch + 1) (q.extent * 2)) t ∧
+    q.live ∈ CRust.ResourceCFG.L1.past (q.epoch + 1) ∧ t.cap ≤ CRust.ResourceCFG.L1.maxSize ∧ s.cap < t.cap
+'CRust.ResourceCFG.L1.successor' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.first_only {alloc : CRust.ResourceCFG.L1.Success} {e s : CRust.ResourceCFG.L1.State} {n : Nat}
+  (path : CRust.ResourceCFG.L1.Reach alloc e (n + 1) s) : s.need ≤ CRust.ResourceCFG.L1.maxSize
+'CRust.ResourceCFG.L1.first_only' depends on axioms: [propext]
+CRust.ResourceCFG.L1.edge_link {alloc : CRust.ResourceCFG.L1.Success} {s : CRust.ResourceCFG.L1.State}
+  {p : CRust.ResourceCFG.Program} {e : CRust.ResourceCFG.EntryRecord} {h : CRust.ResourceCFG.AllocationHistory}
+  {oldLive root : CRust.ResourceCFG.LiveAllocation} {c t : CRust.Slot} {a old new yes no addr : Nat}
+  {bs : CRust.ResourceCFG.L1.Bytes} {bounds : List CRust.Slot} (law : CRust.ResourceCFG.L1.R5 alloc)
+  (valid : CRust.ResourceCFG.L1.Valid s) (call : alloc s (s.cap * 2) addr bs) (bounded : h.Bounded) (ct : c ≠ t)
+  (gen : h.next = s.gen) (entry : p.entryRecord = some e) (r5 : e.prefixPreserved = true)
+  (receiver : h.live e.root = some root) (child : h.live c = some oldLive) (id : oldLive.identity = s.child)
+  (init : h.prefixBounds s.child = some bounds) :
+  let op := CRust.ResourceCFG.Term.resizeChild c t a old new yes no;
+  let out := h.afterEdge p 0 op;
+  let next := CRust.ResourceCFG.L1.grow s addr bs;
+  h.afterEdge p 1 op = h ∧
+    out.live c = none ∧
+      (∃ x, out.live t = some x ∧ x.identity = next.child) ∧
+        out.next = next.gen ∧
+          out.Bounded ∧
+            out.pending =
+                some
+                  { receiver := root.identity, child := c, retired := s.child, replacement := next.child,
+                    inst := e.inst } ∧
+              out.prefixBounds next.child = some bounds ∧
+                next.content = s.content ∧
+                  ∀ (i : CRust.Slot) (x : CRust.ResourceCFG.LiveAllocation), h.live i = some x → x.identity ≠ next.child
+'CRust.ResourceCFG.L1.edge_link' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.failed_edge {p : CRust.ResourceCFG.Program} {s : CRust.ResourceCFG.Store}
+  {c t a old new : CRust.Slot} {fresh failed : CRust.ResourceCFG.Store} {yes no : Nat}
+  (h : CRust.ResourceCFG.AllocationHistory)
+  (run : CRust.ResourceCFG.resizeChildStores p s c t a old new = some (fresh, failed)) :
+  h.afterEdge p 1 (CRust.ResourceCFG.Term.resizeChild c t a old new yes no) = h ∧
+    ∀ (j : CRust.Slot), j ≠ t → failed[j]? = s[j]?
+'CRust.ResourceCFG.L1.failed_edge' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.installed {p : CRust.ResourceCFG.Program} {f : CRust.ResourceCFG.BlockValues}
+  {h : CRust.ResourceCFG.AllocationHistory} {backing member k : CRust.Slot}
+  {rel : CRust.Slot → Option (CRust.ResourceCFG.AllocationName × Nat)}
+  {inst :
+    CRust.Slot →
+      Option (CRust.ResourceCFG.AllocationName × CRust.ResourceCFG.OwnedProjection × CRust.ResourceCFG.AllocationName)}
+  {pend : Option CRust.ResourceCFG.PendingReplacement} {pr : CRust.ResourceCFG.PendingReplacement}
+  {bounds : List CRust.Slot} (pending : f.history.pending = some pr) (old : h.prefixBounds pr.replacement = some bounds)
+  (ok : CRust.ResourceCFG.storeValueBookkeeping p f h backing member k = some (rel, inst, pend)) :
+  pend = none ∧
+    rel pr.child = some (pr.receiver, member) ∧
+      (∃ proj, inst pr.child = some (pr.receiver, proj, pr.replacement)) ∧
+        CRust.ResourceCFG.dischargePrefix f h k pr.replacement = some (bounds ++ [k]) ∧
+          ∀ (j : CRust.Slot), j ≠ pr.child → rel j = h.related j ∧ inst j = h.installed j
+'CRust.ResourceCFG.L1.installed' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.checked_growth {plan : CRust.ResourceCFG.Cut.Plan} {store : CRust.ResourceCFG.Store}
+  {rows : CRust.ResourceCFG.GraphArithmetic.Context} {env : CRust.ResourceCFG.L0Loop.Env}
+  {goals : CRust.ResourceCFG.GraphArithmetic.Context} {row : CRust.ResourceCFG.GraphArithmetic.Row}
+  {point : CRust.ResourceCFG.ExecutionPoint} {z : Int} {alloc : CRust.ResourceCFG.L1.Success}
+  {s : CRust.ResourceCFG.L1.State} {a : Nat} {b : CRust.ResourceCFG.L1.Bytes}
+  (cert : CRust.ResourceCFG.Cut.Checked plan store rows env goals) (member : row ∈ goals)
+  (meaning : CRust.ResourceCFG.GraphArithmetic.value row env = ↑s.cap - ↑(CRust.ResourceCFG.L1.maxSize / 2))
+  (mul : CRust.ResourceCFG.Cut.Result plan point ↑(s.cap * 2)) (recorded : CRust.ResourceCFG.Cut.Result plan point z)
+  (fits : s.need ≤ CRust.ResourceCFG.L1.maxSize) (more : s.cap < s.need) (call : alloc s z.toNat a b) :
+  CRust.ResourceCFG.L1.Step alloc s (CRust.ResourceCFG.L1.grow s a b) ∧
+    z = ↑(s.cap * 2) ∧ s.cap * 2 ≤ CRust.ResourceCFG.L1.maxSize
+'CRust.ResourceCFG.L1.checked_growth' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.later_failure {alloc : CRust.ResourceCFG.L1.Success} {e : CRust.ResourceCFG.L1.State} {n : Nat}
+  {s : CRust.ResourceCFG.L1.State} (ok : CRust.ResourceCFG.L1.R5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (entry : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (run : CRust.ResourceCFG.L1.Returns alloc e (n + 1) (-1) s) :
+  s.cap > e.cap ∧
+    s.len = e.len ∧ s.content = e.content ∧ s.child ≠ e.child ∧ e.child ∈ CRust.ResourceCFG.L1.past (n + 1)
+'CRust.ResourceCFG.L1.later_failure' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.example_r5 : CRust.ResourceCFG.L1.PhysicalR5 CRust.ResourceCFG.L1.sameAddress
+'CRust.ResourceCFG.L1.example_r5' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.example_disjoint : CRust.ResourceCFG.L1.DisjointResults CRust.ResourceCFG.L1.sameAddress
+'CRust.ResourceCFG.L1.example_disjoint' does not depend on any axioms
+CRust.ResourceCFG.L1.ex_valid (src : CRust.ResourceCFG.L1.Bytes) (small : List.length src ≤ 3) :
+  CRust.ResourceCFG.L1.Valid (CRust.ResourceCFG.L1.ex src)
+'CRust.ResourceCFG.L1.ex_valid' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.witness {s : CRust.ResourceCFG.L1.Bytes} {n : Nat} {r : Int} {t : CRust.ResourceCFG.L1.State}
+  (run : CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.sameAddress (CRust.ResourceCFG.L1.ex s) n r t)
+  (small : List.length s ≤ 3) :
+  CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.sameAddress (CRust.ResourceCFG.L1.ex s) n r t ∧
+    CRust.ResourceCFG.L1.Post (CRust.ResourceCFG.L1.ex s) n r t
+'CRust.ResourceCFG.L1.witness' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.first_step :
+  CRust.ResourceCFG.L1.Step CRust.ResourceCFG.L1.sameAddress CRust.ResourceCFG.L1.s0 CRust.ResourceCFG.L1.s1
+'CRust.ResourceCFG.L1.first_step' depends on axioms: [propext]
+CRust.ResourceCFG.L1.second_step :
+  CRust.ResourceCFG.L1.Step CRust.ResourceCFG.L1.sameAddress CRust.ResourceCFG.L1.s1 CRust.ResourceCFG.L1.s2
+'CRust.ResourceCFG.L1.second_step' depends on axioms: [propext]
+CRust.ResourceCFG.L1.zero :
+  CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.sameAddress (CRust.ResourceCFG.L1.ex []) 0 0
+      (CRust.ResourceCFG.L1.finish (CRust.ResourceCFG.L1.ex [])) ∧
+    CRust.ResourceCFG.L1.Post (CRust.ResourceCFG.L1.ex []) 0 0
+      (CRust.ResourceCFG.L1.finish (CRust.ResourceCFG.L1.ex []))
+'CRust.ResourceCFG.L1.zero' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.one :
+  let s := CRust.ResourceCFG.L1.ex [10];
+  let t := CRust.ResourceCFG.L1.grow s 100 [42];
+  CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.sameAddress s 1 0 (CRust.ResourceCFG.L1.finish t) ∧
+    CRust.ResourceCFG.L1.Post s 1 0 (CRust.ResourceCFG.L1.finish t)
+'CRust.ResourceCFG.L1.one' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.multiple :
+  CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.sameAddress CRust.ResourceCFG.L1.s0 2 0
+      (CRust.ResourceCFG.L1.finish CRust.ResourceCFG.L1.s2) ∧
+    CRust.ResourceCFG.L1.Post CRust.ResourceCFG.L1.s0 2 0 (CRust.ResourceCFG.L1.finish CRust.ResourceCFG.L1.s2)
+'CRust.ResourceCFG.L1.multiple' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.fail_after_growth :
+  CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.sameAddress CRust.ResourceCFG.L1.s0 1 (-1) CRust.ResourceCFG.L1.s1 ∧
+    CRust.ResourceCFG.L1.Post CRust.ResourceCFG.L1.s0 1 (-1) CRust.ResourceCFG.L1.s1
+'CRust.ResourceCFG.L1.fail_after_growth' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.no_rollback :
+  CRust.ResourceCFG.L1.s1.address = CRust.ResourceCFG.L1.s0.address ∧
+    CRust.ResourceCFG.L1.s1.child ≠ CRust.ResourceCFG.L1.s0.child ∧
+      CRust.ResourceCFG.L1.s1.cap > CRust.ResourceCFG.L1.s0.cap ∧
+        CRust.ResourceCFG.L1.s1.content = CRust.ResourceCFG.L1.s0.content
+'CRust.ResourceCFG.L1.no_rollback' depends on axioms: [propext]
+CRust.ResourceCFG.L1.initialized_is_insufficient :
+  CRust.ResourceCFG.L1.Valid CRust.ResourceCFG.L1.bad ∧
+    CRust.ResourceCFG.L1.bad.init = CRust.ResourceCFG.L1.s1.init ∧
+      CRust.ResourceCFG.L1.bad.cap = CRust.ResourceCFG.L1.s1.cap ∧
+        CRust.ResourceCFG.L1.bad.child = CRust.ResourceCFG.L1.s1.child ∧
+          CRust.ResourceCFG.L1.bad.content ≠ CRust.ResourceCFG.L1.s1.content
+'CRust.ResourceCFG.L1.initialized_is_insufficient' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.bounds {s : CRust.ResourceCFG.L1.State} (v : CRust.ResourceCFG.L1.Valid s) (n : Nat) :
+  4 ∈ CRust.ResourceCFG.L1.marks n ∧
+    ∀ (k : Nat), k ∈ CRust.ResourceCFG.L1.marks n → (s.len ≤ if k = 4 then s.len else s.cap) ∧ (k = 4 ∨ k = 5)
+'CRust.ResourceCFG.L1.bounds' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.tracked_entry : CRust.ResourceCFG.L1.Tracks 0 CRust.ResourceCFG.L1.initial
+'CRust.ResourceCFG.L1.tracked_entry' does not depend on any axioms
+CRust.ResourceCFG.L1.bounded {n : Nat} {h : CRust.ResourceCFG.AllocationHistory}
+  (tr : CRust.ResourceCFG.L1.Tracks n h) : h.Bounded
+'CRust.ResourceCFG.L1.bounded' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.moved_live {n : Nat} {h : CRust.ResourceCFG.AllocationHistory}
+  (tr : CRust.ResourceCFG.L1.Tracks n h) : (CRust.ResourceCFG.L1.moved h).live = CRust.ResourceCFG.L1.liveAt (n + 1)
+'CRust.ResourceCFG.L1.moved_live' depends on axioms: [Quot.sound]
+CRust.ResourceCFG.L1.pending_resize {n : Nat} {h : CRust.ResourceCFG.AllocationHistory}
+  (tr : CRust.ResourceCFG.L1.Tracks n h) :
+  (CRust.ResourceCFG.L1.moved h).pending =
+    some
+      { receiver := CRust.ResourceCFG.AllocationName.incoming 0, child := 1, retired := CRust.ResourceCFG.L1.ticket n,
+        replacement := CRust.ResourceCFG.L1.ticket (n + 1), inst := 3 }
+'CRust.ResourceCFG.L1.pending_resize' does not depend on any axioms
+CRust.ResourceCFG.L1.carried_prefix {n : Nat} {h : CRust.ResourceCFG.AllocationHistory}
+  (tr : CRust.ResourceCFG.L1.Tracks n h) :
+  (CRust.ResourceCFG.L1.moved h).prefixBounds (CRust.ResourceCFG.L1.ticket (n + 1)) =
+    some (CRust.ResourceCFG.L1.marks n)
+'CRust.ResourceCFG.L1.carried_prefix' depends on axioms: [propext]
+CRust.ResourceCFG.L1.commit_edge {n : Nat} {h : CRust.ResourceCFG.AllocationHistory}
+  (tr : CRust.ResourceCFG.L1.Tracks n h) :
+  ∃ h', CRust.ResourceCFG.L1.install h = some h' ∧ CRust.ResourceCFG.L1.Tracks (n + 1) h'
+'CRust.ResourceCFG.L1.commit_edge' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.chain_sound {n : Nat} {h : CRust.ResourceCFG.AllocationHistory}
+  (path : CRust.ResourceCFG.L1.Chain n h) : CRust.ResourceCFG.L1.Tracks n h
+'CRust.ResourceCFG.L1.chain_sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.coverage {alloc : CRust.ResourceCFG.L1.Success} {e s : CRust.ResourceCFG.L1.State} {n : Nat}
+  (path : CRust.ResourceCFG.L1.Reach alloc e n s) :
+  ∃ h,
+    CRust.ResourceCFG.L1.Chain n h ∧
+      CRust.ResourceCFG.L1.Tracks n h ∧ h.afterEdge CRust.ResourceCFG.L1.layout 1 CRust.ResourceCFG.L1.op = h
+'CRust.ResourceCFG.L1.coverage' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.copy_refinement {s : CRust.ResourceCFG.L1.State} (v : CRust.ResourceCFG.L1.Valid s)
+  (room : s.need ≤ s.cap) (sep : CRust.ResourceCFG.L1.Apart s) (dst src : CRust.ResourceCFG.L1.Bytes)
+  (extent : List.length dst = s.cap) (old : List.take s.len dst = s.content)
+  (readable : s.frame.readable ≤ List.length src) (region : List.take (List.length s.frame.src) src = s.frame.src) :
+  let written := CRust.ResourceCFG.L1.splice dst (List.take (List.length s.frame.src) src) s.len;
+  written.length = s.cap ∧
+    List.take s.need written = (CRust.ResourceCFG.L1.finish s).content ∧
+      List.drop s.need written = List.drop s.need dst ∧
+        List.take (List.length s.frame.src) (List.drop s.len written) = s.frame.src ∧
+          List.length s.frame.src ≤ List.length src ∧
+            (s.frame.srcBase + List.length s.frame.src ≤ s.address + s.len ∨ s.address + s.need ≤ s.frame.srcBase)
+'CRust.ResourceCFG.L1.copy_refinement' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.separated {s : CRust.ResourceCFG.L1.State} (v : CRust.ResourceCFG.L1.Valid s)
+  (sep : CRust.ResourceCFG.L1.Apart s) (room : s.need ≤ s.cap) :
+  List.length s.frame.src ≤ s.frame.readable ∧
+    (s.frame.srcBase + List.length s.frame.src ≤ s.address + s.len ∨ s.address + s.need ≤ s.frame.srcBase)
+'CRust.ResourceCFG.L1.separated' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.finite_return {alloc : CRust.ResourceCFG.L1.Success} {e : CRust.ResourceCFG.L1.State} {n : Nat}
+  {r : Int} {t : CRust.ResourceCFG.L1.State} (external : CRust.ResourceCFG.L1.PhysicalR5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (entry : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (run : CRust.ResourceCFG.L1.Returns alloc e n r t) :
+  CRust.ResourceCFG.L1.Post e n r t ∧
+    ∃ h,
+      CRust.ResourceCFG.L1.Chain n h ∧
+        CRust.ResourceCFG.L1.Tracks n h ∧
+          h.Bounded ∧
+            h.live 1 = some { identity := t.child, object := none } ∧
+              h.installed 1 =
+                  some (CRust.ResourceCFG.AllocationName.incoming 0, { record := 0, member := 0 }, t.child) ∧
+                h.afterEdge CRust.ResourceCFG.L1.layout 1 CRust.ResourceCFG.L1.op = h ∧
+                  h.prefixBounds t.child = some (CRust.ResourceCFG.L1.marks n) ∧
+                    ∀ (k : Nat), k ∈ CRust.ResourceCFG.L1.marks n → e.len ≤ if k = 4 then e.len else t.cap
+'CRust.ResourceCFG.L1.finite_return' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.null_after_one :
+  ∃ h,
+    CRust.ResourceCFG.L1.Chain 1 h ∧
+      CRust.ResourceCFG.L1.Tracks 1 h ∧
+        h.afterEdge CRust.ResourceCFG.L1.layout 1 CRust.ResourceCFG.L1.op = h ∧
+          CRust.ResourceCFG.L1.s1.content = [42] ∧
+            CRust.ResourceCFG.L1.s1.cap = 2 ∧ CRust.ResourceCFG.L1.s1.child = CRust.ResourceCFG.AllocationName.created 0
+'CRust.ResourceCFG.L1.null_after_one' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.exact_append :
+  (CRust.ResourceCFG.L1.finish CRust.ResourceCFG.L1.s2).content = [42, 10, 11, 12] ∧
+    (CRust.ResourceCFG.L1.finish CRust.ResourceCFG.L1.s2).len = 4 ∧
+      (CRust.ResourceCFG.L1.finish CRust.ResourceCFG.L1.s2).cap = 4 ∧
+        (CRust.ResourceCFG.L1.finish CRust.ResourceCFG.L1.s2).child = CRust.ResourceCFG.AllocationName.created 1 ∧
+          CRust.ResourceCFG.L1.past 2 =
+            [CRust.ResourceCFG.AllocationName.created 0, CRust.ResourceCFG.AllocationName.incoming 1]
+'CRust.ResourceCFG.L1.exact_append' depends on axioms: [propext]
+CRust.ResourceCFG.L1.bad_trace :
+  CRust.ResourceCFG.L1.DisjointResults CRust.ResourceCFG.L1.corrupt ∧
+    CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.corrupt CRust.ResourceCFG.L1.s0 1 (-1) CRust.ResourceCFG.L1.bad ∧
+      CRust.ResourceCFG.L1.Valid CRust.ResourceCFG.L1.bad ∧
+        CRust.ResourceCFG.L1.bad.init = CRust.ResourceCFG.L1.s1.init ∧
+          ¬CRust.ResourceCFG.L1.Post CRust.ResourceCFG.L1.s0 1 (-1) CRust.ResourceCFG.L1.bad ∧
+            ¬CRust.ResourceCFG.L1.R5 CRust.ResourceCFG.L1.corrupt
+'CRust.ResourceCFG.L1.bad_trace' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.extent_exact {alloc : CRust.ResourceCFG.L1.Success} {e s : CRust.ResourceCFG.L1.State} {n : Nat}
+  (path : CRust.ResourceCFG.L1.Reach alloc e n s) : s.cap = e.cap * 2 ^ n ∧ s.frame.inst = e.frame.inst ∧ s.len = e.len
+'CRust.ResourceCFG.L1.extent_exact' depends on axioms: [propext]
+CRust.ResourceCFG.L1.cut_prefix {l c x n : Nat} (le : l ≤ c) :
+  CRust.ResourceCFG.L1.CoversBound l c x (CRust.ResourceCFG.L1.marks n) ↔ x ≤ l
+'CRust.ResourceCFG.L1.cut_prefix' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.physical_exit {alloc : CRust.ResourceCFG.L1.Success} {e s : CRust.ResourceCFG.L1.State} {n : Nat}
+  {dst src : CRust.ResourceCFG.L1.Bytes} (law : CRust.ResourceCFG.L1.PhysicalR5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (entry : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (path : CRust.ResourceCFG.L1.Reach alloc e n s) (room : s.need ≤ s.cap)
+  (obs : CRust.ResourceCFG.L1.Observation s dst src) :
+  let out := CRust.ResourceCFG.L1.splice dst (List.take (List.length e.frame.src) src) e.len;
+  List.take e.len out = e.content ∧
+    List.take (List.length e.frame.src) (List.drop e.len out) = List.take (List.length e.frame.src) src ∧
+      List.take e.need out = e.content ++ e.frame.src ∧
+        out.length = s.cap ∧
+          List.drop e.need out = List.drop e.need dst ∧ CRust.ResourceCFG.L1.Post e n 0 (CRust.ResourceCFG.L1.finish s)
+'CRust.ResourceCFG.L1.physical_exit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.guarded_sum {s : CRust.ResourceCFG.L1.State} (v : CRust.ResourceCFG.L1.Valid s) :
+  CRust.ResourceCFG.L1.maxSize - s.len < List.length s.frame.src ∧ CRust.ResourceCFG.L1.Stop s (-1) s ∨
+    List.length s.frame.src ≤ CRust.ResourceCFG.L1.maxSize - s.len ∧ s.need ≤ CRust.ResourceCFG.L1.maxSize
+'CRust.ResourceCFG.L1.guarded_sum' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.branch_coverage {s : CRust.ResourceCFG.L1.State} (fits : s.need ≤ CRust.ResourceCFG.L1.maxSize) :
+  s.need ≤ s.cap ∧ CRust.ResourceCFG.L1.Stop s 0 (CRust.ResourceCFG.L1.finish s) ∨
+    s.cap < s.need ∧ CRust.ResourceCFG.L1.maxSize / 2 < s.cap ∧ CRust.ResourceCFG.L1.Stop s (-1) s ∨
+      s.cap < s.need ∧
+        s.cap * 2 ≤ CRust.ResourceCFG.L1.maxSize ∧
+          CRust.ResourceCFG.L1.Stop s (-1) s ∧
+            ∀ (alloc : CRust.ResourceCFG.L1.Success) (a : Nat) (b : CRust.ResourceCFG.L1.Bytes),
+              alloc s (s.cap * 2) a b → CRust.ResourceCFG.L1.Step alloc s (CRust.ResourceCFG.L1.grow s a b)
+'CRust.ResourceCFG.L1.branch_coverage' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1.physical_witness :
+  CRust.ResourceCFG.L1.Observation CRust.ResourceCFG.L1.s2 [42, 0, 0, 0] [10, 11, 12] ∧
+    CRust.ResourceCFG.L1.splice [42, 0, 0, 0] [10, 11, 12] 1 = [42, 10, 11, 12] ∧ [42, 0, 0, 0] ≠ [42, 10, 11, 12]
+'CRust.ResourceCFG.L1.physical_witness' depends on axioms: [propext]
+CRust.ResourceCFG.L1.checked_copy {p : CRust.ResourceCFG.Program} {f : CRust.ResourceCFG.BlockValues}
+  {c off count endv : CRust.Slot} {src : Nat} {pre : CRust.ResourceCFG.AllocationName → Option (List CRust.Slot)}
+  {env : Nat → Int} {s : CRust.ResourceCFG.L1.State} {dst input : CRust.ResourceCFG.L1.Bytes}
+  (checked : CRust.ResourceCFG.copyObligations p f c off count endv src = some pre) (v : CRust.ResourceCFG.L1.Valid s)
+  (obs : CRust.ResourceCFG.L1.Observation s dst input)
+  (sep : p.sourceDisjoint.contains src = true → CRust.ResourceCFG.L1.Apart s)
+  (ctx :
+    ∀ (rows : List CRust.ResourceCFG.GraphArithmetic.Row),
+      CRust.ResourceCFG.exitFacts p f = some rows → CRust.ResourceCFG.ExitPremises p f.store rows env)
+  (offset :
+    ∀ (row : CRust.ResourceCFG.GraphArithmetic.Row),
+      CRust.ResourceCFG.operandRow p f.store (CRust.ResourceCFG.Operand.value off) = some row →
+        CRust.ResourceCFG.GraphArithmetic.value row env = ↑s.len)
+  (length :
+    ∀ (row : CRust.ResourceCFG.GraphArithmetic.Row),
+      CRust.ResourceCFG.operandRow p f.store (CRust.ResourceCFG.Operand.value count) = some row →
+        CRust.ResourceCFG.GraphArithmetic.value row env = ↑(List.length s.frame.src))
+  (capacity :
+    ∀ (e : CRust.ResourceCFG.EntryRecord) (ch : CRust.ResourceCFG.EntryChild)
+      (cap : CRust.ResourceCFG.GraphArithmetic.Row) (own : List CRust.ResourceCFG.GraphArithmetic.Row),
+      p.entryRecord = some e →
+        e.child = some ch →
+          CRust.ResourceCFG.copyCapacity p f e ch c = some (cap, own) →
+            CRust.ResourceCFG.GraphArithmetic.value cap env = ↑s.cap) :
+  let out := CRust.ResourceCFG.L1.splice dst (List.take (List.length s.frame.src) input) s.len;
+  p.sourceUnshared.contains src = true ∧
+    p.sourceDisjoint.contains src = true ∧
+      f.history.pending = none ∧
+        s.need ≤ s.cap ∧ List.take s.need out = s.content ++ s.frame.src ∧ List.drop s.need out = List.drop s.need dst
+'CRust.ResourceCFG.L1.checked_copy' depends on axioms: [propext, Quot.sound]
