@@ -1,0 +1,24 @@
+Keel ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278 TU d021ac2bdabe47b551ca20745ca0cae61fb04fcb9a6b886422a8064f55b1dad7 body 83a6d9c41f6979ed75a9b4ccdf1c31ee13053e93bde20488d80a300f910a4852
+allocator.h dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c
+historical declarations and axioms matched 123 + 6
+model 426ff26d22aba08594c6e0e51346a08fd54d28fb2258e281f9529a2c75a6276b artifacts 5c30b94c24ba56f4407479a3c80aa22cf184af5597bf3a107d216abfca80f725
+1 depends on axioms: [Quot.sound]
+40 depends on axioms: [propext, Quot.sound]
+12 depends on axioms: [propext]
+5 does not depend on any axioms
+58 L1 declarations checked
+model 426ff26d22aba08594c6e0e51346a08fd54d28fb2258e281f9529a2c75a6276b artifacts 5c30b94c24ba56f4407479a3c80aa22cf184af5597bf3a107d216abfca80f725
+checking L1.lean
+checking History.lean
+checking Review.lean
+checking Segment.lean
+checking Reduce.lean
+checking Contexts.lean
+checking Valuation.lean
+checking Link.lean
+checking Witness.lean
+checking Closure.lean
+checking Statements.lean
+71 depends on axioms: [propext, Quot.sound]
+2 depends on axioms: [propext]
+73 L1a declarations checked

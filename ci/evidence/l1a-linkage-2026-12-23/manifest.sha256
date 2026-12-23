@@ -1,0 +1,12 @@
+6d8b47beb625478206eb8757ab84b55f451f8b03bb862249d1fa0b8a34462b3c  ci/evidence/l1a-linkage-2026-12-23/Closure.lean
+6bd04bc246a97b711194665d3337a5ceeefb99a986319739496d6379706c7939  ci/evidence/l1a-linkage-2026-12-23/Contexts.lean
+2a4074d2544ddbd2721f9ce2c75a2fef49d57d2fe2aad82280b7615f86fbf7a6  ci/evidence/l1a-linkage-2026-12-23/Link.lean
+216ca65abd5b38e2405244fd2cc5e9927cea031dcd7d2393f2762acf4b1ebaf1  ci/evidence/l1a-linkage-2026-12-23/Reduce.lean
+d0ce62c8887d56a0c33ed8b0abbb01108d8e711f0e4208861fb947d7fcab57e0  ci/evidence/l1a-linkage-2026-12-23/Segment.lean
+a50922a2ba1d3a89bd4248288ca05a9852964696f88b325370ec809e68ad225e  ci/evidence/l1a-linkage-2026-12-23/Statements.lean
+d3d6cf1b878a743851b273000f940d2a709734577a7ea5c9f5cd02f6b2f77496  ci/evidence/l1a-linkage-2026-12-23/Valuation.lean
+9ae123db9af383648623a81a68a2a2fc511b5cea3d021cb6db652c916836a58b  ci/evidence/l1a-linkage-2026-12-23/Witness.lean
+22e32d378e2b3503fb59077a33acfed1ddfb926b2fd58203376fc21f6e89e107  ci/evidence/l1a-linkage-2026-12-23/check.py
+a848f6e727f0e911d13340a6b336431ac83636715192c7253aba00c9e9c2761c  ci/evidence/l1a-linkage-2026-12-23/replay.txt
+93e0fa6d5ea5c9e9c98acc381d782ea218791f8a20f079f4a35c760c6e3e6f99  ci/evidence/l1a-linkage-2026-12-23/statements.txt
+8bed6288291e13123b682bc6676ac53ac1be538a22ef727f4c6c2d3e1b2fd927  docs/production/l1a-linkage.md
