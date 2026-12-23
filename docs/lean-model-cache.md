@@ -179,7 +179,7 @@ Modes and commands:
   privately from local sources and compares the identity, toolchain, sources
   and artifact digests, for every `*lean_model` record in the receipt (one
   build per distinct record). A record whose `artifacts_sha256` disagrees with
-  its artifacts is `inconsistent`. A receipt with no record is reported as
+  its artifacts is `inconsistent`. An older receipt with no record is reported as
   `predates-model-provenance`. That is correct for historical receipts, but
   absence alone cannot tell a historical receipt from a stripped one; that
   distinction rests on where the receipt came from.
@@ -192,8 +192,34 @@ linked providers). It contains the identity key, mode, format, toolchain
 version and digests, the module source digests, and the artifact digests.
 `model_sha256` and `ownership_sha256` are now taken from the compiled entry's
 recorded source digests, so they name exactly the bytes that were compiled.
-Historical receipts are never rewritten. A missing `lean_model` means the
-receipt predates the cache.
+Historical receipts are never rewritten.
+
+### Raw L0 reference receipts
+
+The v1 doubling receipt puts its version in the graph header and its model
+record under `model`. Supply the original reference receipt directly.
+
+```sh
+python3 src/contracts/lean_model.py --lean "$LEAN" reproduce \
+  ci/evidence/l0-executable-2026-12-22/release/l0/comp_tlsq_grow_cap.reference.json
+```
+
+The reader checks the exact v1 envelope, theorem, contract and graph identity,
+source membership, model format, final L0Accept module and artifact manifest.
+The original envelope lacks a signature binding its fields together. The
+reader therefore pins the complete parsed JSON of the three reviewed v1
+reference receipts at f7e30c45. A pin covers the function, dependency paths,
+token identity and provenance together. For another v1 receipt use
+`--l0-pin HEX` with a SHA-256 supplied independently by its trusted producer.
+The digest covers sorted compact JSON as encoded by `lean_model._canonical`
+(ASCII escapes, no trailing newline). A digest derived solely from an
+untrusted input cannot authenticate that input. Duplicate keys are refused.
+
+Missing or mismatched L0 provenance is inconsistent. A valid lookup still
+requires a private build and exact comparison. Exit 1 with `differs` means
+that comparison failed. Neither lookup nor a successful artifact comparison
+reruns C correspondence or proves a new source verdict. Historical direct and
+linked model keys retain their existing handling. See the [review](production/reproduction-review.md).
 
 There is no remote cache and no persistent Lean process.
 

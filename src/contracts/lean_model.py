@@ -1033,7 +1033,71 @@ def _find_models(obj):
             yield from _find_models(v)
 
 
-def reproduce_receipt(lean, receipt, formal=FORMAL):
+# Original L0 v1 has no detached receipt signature or top-level version.
+# The version is in the graph header. Bind the entire parsed receipt, including
+# its model, to the reviewed canonical JSON digests from f7e30c45. A new
+# receipt needs an independently supplied pin. Never take a pin from the input.
+_L0_V1_RECEIPTS = frozenset({
+    "07e5a1586ef236f10b112ed0fd3220e3cbde33226f5e107690c9d8a562bb26e1",
+    "e552ece1e88575e8487bba643b0a7d9601f8c637409dc932ef090fe1a52012bb",
+    "44a434c779795ca7e4bfa0cf2e34023e7c7f87fb427f2a45868859b8acc638ec",
+})
+
+
+def _l0_candidate(obj):
+    return isinstance(obj, dict) and (
+        "model" in obj or str(obj.get("status", "")).startswith("l0_")
+        or str(obj.get("graph", "")).startswith("l0 ")
+        or str(obj.get("theorem", "")).startswith("CRust.ResourceCFG.L0.")
+        or obj.get("format") == FORMAT or {"artifacts", "modules", "key"} <= obj.keys())
+
+
+def _l0_v1_model(r, expected):
+    def digest(v):
+        return isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) is not None
+
+    fixed = {"status": "l0_reference_verified", "theorem": "CRust.ResourceCFG.L0.sound",
+             "requires": "need <= SIZE_MAX / 2", "ensures": "result >= need and every doubling is free of wrap",
+             "evidence_class": "finite normal return partial correctness, no termination claim",
+             "graph_sha256": "c487af5660b69f19fc459cc21f1db4e4c1e2332c641d53f95c74bd8cd6079f72",
+             "contracts_sha256": "55faec4f53f6f083c6989878678b68c69c21a3ffce906f02531fdb1171cfa895"}
+    if (not isinstance(r, dict) or set(r) != fixed.keys() | {
+            "function", "graph", "dependencies", "source_sha256", "production_analysis_tokens_sha256", "model"}
+            or any(r[k] != v for k, v in fixed.items())):
+        raise ValueError("invalid L0 v1 receipt or missing provenance")
+    deps = r["dependencies"]
+    if (not isinstance(r["graph"], str) or not r["graph"].startswith("l0 1 ")
+            or _sha_bytes(r["graph"].encode()) != r["graph_sha256"]
+            or not isinstance(r["function"], str) or not re.fullmatch("[a-zA-Z_]\\w*", r["function"], re.ASCII)
+            or not digest(r["production_analysis_tokens_sha256"]) or not isinstance(deps, dict)
+            or not all(k.startswith("/") and digest(v) for k, v in deps.items())
+            or r["source_sha256"] not in deps.values()):
+        raise ValueError("inconsistent L0 source or graph identity")
+    m = r["model"]
+    if (not isinstance(m, dict) or set(m) != {"key", "mode", "format", "toolchain", "modules",
+                                             "artifacts", "artifacts_sha256"}
+            or m["format"] != FORMAT or m["mode"] not in ("shared", "clean") or not digest(m["key"])
+            or not isinstance(m["toolchain"], dict) or not isinstance(m["modules"], list)
+            or not m["modules"] or not all(isinstance(x, dict) and isinstance(x.get("name"), str)
+                                          and digest(x.get("source_sha256")) for x in m["modules"])
+            or m["modules"][-1]["name"] != "L0Accept" or not isinstance(m["artifacts"], dict)
+            or set(m["artifacts"]) != {x["name"] + ".olean" for x in m["modules"]}
+            or not all(digest(v) for v in m["artifacts"].values())
+            or m["artifacts_sha256"] != artifact_digest(m["artifacts"])):
+        raise ValueError("invalid L0 model provenance")
+    pin = _sha_bytes(_canonical(r))
+    if (pin not in _L0_V1_RECEIPTS if expected is None else pin != expected):
+        raise ValueError("L0 receipt and provenance do not match an independent receipt pin")
+    return m
+
+
+def reproduce_receipt(lean, receipt, formal=FORMAL, *, l0_pin=None):
+    if l0_pin is not None or _l0_candidate(receipt):
+        try:
+            model = _l0_v1_model(receipt, l0_pin)
+        except ValueError as error:
+            return [{"status": "inconsistent", "detail": str(error)}]
+        return [reproduce(lean, model, formal)]
     found = {}
     for model in _find_models(receipt):
         found.setdefault(_sha_bytes(_canonical(model)), model)
@@ -1143,6 +1207,7 @@ def main():
     sub.add_parser("rebuild", help="recompile; replace a valid entry only if byte-identical")
     rep = sub.add_parser("reproduce", help="rebuild a receipt's model privately and compare")
     rep.add_argument("receipt", type=Path)
+    rep.add_argument("--l0-pin", help="independently trusted SHA-256 of canonical L0 v1 receipt JSON")
     rel = sub.add_parser("release", help="run a command against a fresh, pinned, private cache")
     rel.add_argument("--record", required=True, type=Path)
     rel.add_argument("--keep", action="store_true")
@@ -1153,7 +1218,16 @@ def main():
         key, inputs, _ = identity(args.lean, roots, args.formal)
         print(json.dumps({"key": key, "inputs": inputs}, indent=2, sort_keys=True))
     elif args.command == "reproduce":
-        results = reproduce_receipt(args.lean, json.loads(args.receipt.read_text()), args.formal)
+        def unique(pairs):
+            obj = dict(pairs)
+            if len(obj) != len(pairs):
+                raise ValueError("duplicate receipt key")
+            return obj
+        try:
+            receipt = json.loads(args.receipt.read_text(), object_pairs_hook=unique)
+        except ValueError as error:
+            cli.error(str(error))
+        results = reproduce_receipt(args.lean, receipt, args.formal, l0_pin=args.l0_pin)
         print(json.dumps(results, indent=2, sort_keys=True))
         sys.exit(0 if all(r["status"] in ("reproduced", "predates-model-provenance") for r in results) else 1)
     elif args.command == "release":
