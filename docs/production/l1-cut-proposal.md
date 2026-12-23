@@ -1,0 +1,35 @@
+# L1 review proposal for one owned child
+
+Design only, 23 December 2026. No L1 theorem or executable change is claimed. The target is the static hdr_append at lines 175–191 of src/protocols/http/http_response.c in Keel alignment revision ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278. Its body digest is 83a6d9c41f6979ed75a9b4ccdf1c31ee13053e93bde20488d80a300f910a4852. Keep [attempt 1](../../tests/ownership_adoption/generality/registration.json) frozen. Only the [separate correction](../../tests/ownership_adoption/generality/corrections.json) is a candidate for L1.
+
+## Proposed state relation
+
+Quantify over a concrete execution point q, its valuation ρ and allocation history h, a byte memory M and an entry snapshot E. Let E retain the borrowed root lifetime r, allocator instance a, initial capacity C₀, initial length L, entry prefix P of length L, input length n and stable source bytes S of length n. Use the actual configured size_t maximum U. Require an exclusive live receiver, a unique current child with matching allocator and captured extent, initialized members, initialized prefix and source read permission. Require source disjointness and stability under resize, allocator activity and copy, including exclusion from replaced storage. Check the existing zero-length pointer contract even when n = 0. No permission follows from const. Keep C9 storage inaccessible. Audit any missing premises before extending the gate.
+
+Propose Head(E,q,ρ,h,M,C,k) as the conjunction below.
+
+* q is at the unique head, in the same invocation, with consistent root r and allocator a. The current length equals L. The guarded sum N = L + n is representable. L ≤ C₀ ≤ C ≤ U and C > 0. Require positive entry capacity explicitly if it cannot be derived. Never assume N ≤ U / 2.
+* The concrete capacity member, current symbolic column and child extent agree on C. The child slot owns exactly lifetime k, live, installed at the same root projection and related to the capacity member. No pending replacement, escaping temporary, older live alias or unresolved store is permitted.
+* History stays valid and bounded. Track the current lifetime existentially with a ghost sequence of completed replacements. Adjacent entries are linked by the actual successful resize and installation. All previous lifetimes remain retired, each exactly once. Preserve the actual fresh supply across cuts. Numerical address reuse never revives a retired lifetime.
+* The current child's initialized bound covers L and M[k,0:L] = P. Input S, unmodified members, unrelated loans and allocations are framed. Carry the actual history through the relation. Retired entries and the fresh supply can change. Frame assertions must exclude capacity, replaced identities and their dependent facts.
+
+The length is a frozen head value for this target. It changes once in the success tail. A loop changing length on a back edge would need a separate carried column, checked definition, prefix witness and joint substitution proof. Defer that profile.
+
+## Simulation obligations
+
+Reuse [L0](../../formal/lean/L0Cut.lean) for cut placement, invocation and visit checks, checked arithmetic, frame projection and induction on finite returns. Its Rebind equates a projected scalar store to one fixed head. It cannot reset allocation history or justify replacing a child. Prove a new resource relation for the following obligations against [ResourceCFG](../../formal/lean/ResourceCFG.lean).
+
+1. **Entry.** Before addition, n > U − L returns −1 with the complete entry state. Otherwise prove addition safe on every test from stable L and n. Establish Head with the entry child and empty replacement sequence.
+2. **Coverage.** Every applicable concrete successor has a related symbolic successor. Use pathEntails_sound on the checked rows in each actual context. Do not rely on monotone search or equal successor lists. Cover both allocator outcomes regardless of address reuse. Check both guard refinements and the current capacity read.
+3. **Failure.** With N > C and C > U / 2, return −1 before multiplication. Otherwise prove D = 2C checked and positive. Require resizeChildConditions with old = C. Use resizeChild_failure_preserves and resizeChild_failure_history for NULL. Both returns retain the current installed child, C, L and P. Earlier replacements stand.
+4. **Success and pending window.** Use resizeChild_outcomes, resizeChild_frame and AllocationHistory.resizeChild_success_history. Retire k, obtain fresh j and exclusive temporary of extent D. Require R5 for resizeChild_success_prefix. Enforce pending_window through the actual buffer installation and capacity store, with the same root, projection, instance, result and D. No cut, return, intervening access or second resize before discharge.
+5. **Back edge.** Prove Head with C := D and k := j. Link the store to the just-completed checked definition. Drop stale column, scratch and retired-child facts everywhere, including member cells, extent relations and prefix references. Preserve only independently framed rows. Re-establish ownership, identity correspondence, prefix evidence and value equality before projection. Derive finite iteration coverage by induction on completed back edges. No fuel or termination claim.
+6. **Exit.** N ≤ C justifies the append range [L,N). Use copyObligations and copyTransition with source region n, sourceDisjoint, sourceUnshared and no pending replacement. Require a byte-copy refinement preserving [0,L) and establishing [L,N) = S. Then store length N and return 0. Every return restores the original borrowed root and unique current child with its actual capacity.
+
+The correction's phrase “first hdr_len bytes … hold their entry contents” is ambiguous after length grows. Its logical-content distinction and success clause support preserving the **entry-length** prefix P and appending S. A literal demand for entry equality on newly appended bytes is unproved and generally false. Confirm that interpretation before counting a corrected-property success. Keep the registered text unchanged.
+
+## Gate before implementation
+
+The initialized-prefix bound alone cannot show byte equality. ResourceCFG tracks bounds by lifetime and symbol. Establish a separate memory refinement for the allocator's content guarantee, source stability and exact memcpy bytes or stop for review. Check DirectRecord rebasing across the new relation and both independent correspondence routes for the two stores, guard, cut, returns and tail. Do not broaden its operation set implicitly.
+
+Require kernel witnesses for no growth, two successful replacements, same-address renewal, overflow before entry, capacity guard failure, NULL before and after a success, and zero-length copy. With C₀ = L = 8 and n = 9, success to 16 followed by NULL returns −1 at capacity 16 and length 8. This falsifies original rollback. Reject stale identity, lost prefix, omitted R5, aliased source, missing allocator edge, stale result, reordered stores, pending cut, frame mutation and a correct bound with altered bytes. No executable L1 authorization follows from this proposal.

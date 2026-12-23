@@ -1,0 +1,2 @@
+passed explicit matching canonical pin lookup
+passed explicit mismatched pin CLI refusal

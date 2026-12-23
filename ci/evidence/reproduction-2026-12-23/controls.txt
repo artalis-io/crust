@@ -1,0 +1,20 @@
+passed comp_tlsq_grow_cap.reference.json
+passed release/l0/comp_tlsq_grow_cap.reference.json
+passed release/l0/synthetic.reference.json
+passed missing provenance
+passed arbitrary envelope
+passed bare model
+passed mixed schema
+passed wrong graph version
+passed changed function
+passed changed source
+passed modified provenance
+passed wrong model key
+passed wrong root
+passed other genuine build
+passed coordinated artifact substitution
+passed pre-cache receipt
+passed linked and direct historical keys
+passed duplicate key
+passed raw CLI enforces byte comparison
+private build differs 7bf4f2ed5d40a2f8139736adf4316d9fc1d321d09acbd60c3efe915e8e5d672f

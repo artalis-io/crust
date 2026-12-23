@@ -1,0 +1,443 @@
+cb9fb20b087323ebb44a42ef788dab2e2a25f6d67d12ce18f178ea763c6fd01c 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_3 CRust.ResourceCFG.splitEmbedded.eq_3 value true type false
+1 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 09:57:28.263024300 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/cb9fb20b087323ebb44a42ef788dab2e2a25f6d67d12ce18f178ea763c6fd01c.txt	2026-12-23 09:57:37.901438805 +0100
+@@ -662 +662 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+6105c6f8073d0b7e4533878637ad1629b8833e8ecf82b5d8b87f302bd3eb00d8 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_5 CRust.ResourceCFG.splitEmbedded.eq_5 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_4 CRust.ResourceCFG.splitEmbedded.eq_4 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_8 CRust.ResourceCFG.splitEmbedded.eq_8 value true type false
+3 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 09:57:28.263024300 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/6105c6f8073d0b7e4533878637ad1629b8833e8ecf82b5d8b87f302bd3eb00d8.txt	2026-12-23 09:57:49.351219485 +0100
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1384 +1384 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1567 +1567 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+cd6617dd3cefc1444b84a6c2762bb324ee5ad9ee33ba553a78cbecff0cd0f8e1 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_5 CRust.ResourceCFG.splitEmbedded.eq_5 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_8 CRust.ResourceCFG.splitEmbedded.eq_8 value true type false
+2 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 09:57:28.263024300 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/cd6617dd3cefc1444b84a6c2762bb324ee5ad9ee33ba553a78cbecff0cd0f8e1.txt	2026-12-23 09:58:00.923316557 +0100
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1567 +1567 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+5239610c63193b860e87c6a3d53d0e9d7c45da1cd87e5a7b8050195315354b5b 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_9 CRust.ResourceCFG.splitEmbedded.eq_9 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_5 CRust.ResourceCFG.splitEmbedded.eq_5 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_4 CRust.ResourceCFG.splitEmbedded.eq_4 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_8 CRust.ResourceCFG.splitEmbedded.eq_8 value true type false
+4 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 09:57:28.263024300 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/5239610c63193b860e87c6a3d53d0e9d7c45da1cd87e5a7b8050195315354b5b.txt	2026-12-23 09:58:12.817289847 +0100
+@@ -33 +33 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1384 +1384 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1567 +1567 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+6dbdd7250479873ff6e93851bfe2e749b7c3bdc27435df76f47d8d0235f5213c 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_5 CRust.ResourceCFG.splitEmbedded.eq_5 value true type false
+1 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 09:57:28.263024300 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/6dbdd7250479873ff6e93851bfe2e749b7c3bdc27435df76f47d8d0235f5213c.txt	2026-12-23 09:58:24.485258831 +0100
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+d8e41677e85932bec60ebdd7f49824497c81b9fabe9cbf37e95ce77b703f2523 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_7 CRust.ResourceCFG.splitEmbedded.eq_7 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_3 CRust.ResourceCFG.splitEmbedded.eq_3 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_5 CRust.ResourceCFG.splitEmbedded.eq_5 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_4 CRust.ResourceCFG.splitEmbedded.eq_4 value true type false
+4 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 10:42:52.559737118 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/d8e41677e85932bec60ebdd7f49824497c81b9fabe9cbf37e95ce77b703f2523.txt	2026-12-23 10:42:55.272601650 +0100
+@@ -475 +475 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -662 +662 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1384 +1384 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+566018759f289dc2b7f200fae7c36081a6cf8a29fc5000d57dec92a1a8b8ea37 144317048
+25134 vs 24878, names false, extras false
+_private.ResourceCFG.0.CRust.ResourceCFG.decEqEffect._proof_1151._@.ResourceCFG._hyg.20503 CRust.ResourceCFG.CellsOk.set value false type false
+CRust.ResourceCFG.CellsOk.set _private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.recordEffect.match_1.eq_30 value false type false
+_private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.recordEffect.match_1.eq_30 CRust.ResourceCFG._aux_ResourceCFG___macroRules_CRust_ResourceCFG_tacticL3_side_1._closed_20._cstage2 value false type false
+CRust.ResourceCFG._aux_ResourceCFG___macroRules_CRust_ResourceCFG_tacticL3_side_1._closed_20._cstage2 _private.ResourceCFG.0.CRust.ResourceCFG.decEqCellValue._proof_2996._@.ResourceCFG._hyg.174446 value false type false
+_private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.exactBounds _private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.exactBounds value false type false
+CRust.ResourceCFG.entryComposes_inputs List.repr._at._private.ResourceCFG.0.CRust.ResourceCFG.reprProgram.«_@».ResourceCFG._hyg.142552._spec_18 value false type false
+_private.ResourceCFG.0.CRust.ResourceCFG.entryValueInstruction._lambda_5._closed_1._cstage2 CRust.ResourceCFG.entryComposes_inputs value false type false
+List.mapTR.loop._at.CRust.ResourceCFG.copyObligations._spec_3875 _private.ResourceCFG.0.CRust.ResourceCFG.entryValueInstruction._lambda_5._closed_1._cstage2 value false type false
+List.mapTR.loop._at.CRust.ResourceCFG.compareOutcomes'._spec_91 List.mapTR.loop._at.CRust.ResourceCFG.copyObligations._spec_3875 value true type false
+24816 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 10:42:52.559737118 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/566018759f289dc2b7f200fae7c36081a6cf8a29fc5000d57dec92a1a8b8ea37.txt	2026-12-23 10:42:57.354143827 +0100
+@@ -3 +3 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -6 +6 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -9 +9 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -12 +12 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -33 +33 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -443 +443 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -446 +446 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -449 +449 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -452 +452 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -475 +475 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -635 +635 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -638 +638 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -641 +641 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -644 +644 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -662 +662 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -761 +761 @@
+-                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 317110) 0)
++                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 398763) 0)
+@@ -809 +809 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -812 +812 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316921)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398574)
+@@ -819 +819 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -822 +822 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -825 +825 @@
+-          (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++          (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -929 +929 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -932 +932 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -935 +935 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -938 +938 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -1041 +1041 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1044 +1044 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1047 +1047 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1135 +1135 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1138 +1138 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1141 +1141 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1144 +1144 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1357 +1357 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1360 +1360 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1363 +1363 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1366 +1366 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1384 +1384 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -1487 +1487 @@
+-                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 317170) 0)
++                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 398823) 0)
+@@ -1535 +1535 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1538 +1538 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1541 +1541 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1544 +1544 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1567 +1567 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -1731 +1731 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1734 +1734 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1737 +1737 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1740 +1740 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1762 +1762 @@
+-                  (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 317260) 135)
++                  (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 398913) 135)
+@@ -1789 +1789 @@
+-                    (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 317310) 140)
++                    (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 398963) 140)
+566018759f289dc2b7f200fae7c36081a6cf8a29fc5000d57dec92a1a8b8ea37 144317048
+25134 vs 24878, names false, extras false
+_private.ResourceCFG.0.CRust.ResourceCFG.decEqEffect._proof_1151._@.ResourceCFG._hyg.20503 CRust.ResourceCFG.CellsOk.set value false type false
+CRust.ResourceCFG.CellsOk.set _private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.recordEffect.match_1.eq_30 value false type false
+_private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.recordEffect.match_1.eq_30 CRust.ResourceCFG._aux_ResourceCFG___macroRules_CRust_ResourceCFG_tacticL3_side_1._closed_20._cstage2 value false type false
+CRust.ResourceCFG._aux_ResourceCFG___macroRules_CRust_ResourceCFG_tacticL3_side_1._closed_20._cstage2 _private.ResourceCFG.0.CRust.ResourceCFG.decEqCellValue._proof_2996._@.ResourceCFG._hyg.174446 value false type false
+_private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.exactBounds _private.ResourceCFG.0.CRust.ResourceCFG.GraphArithmetic.exactBounds value false type false
+CRust.ResourceCFG.entryComposes_inputs List.repr._at._private.ResourceCFG.0.CRust.ResourceCFG.reprProgram.«_@».ResourceCFG._hyg.142552._spec_18 value false type false
+_private.ResourceCFG.0.CRust.ResourceCFG.entryValueInstruction._lambda_5._closed_1._cstage2 CRust.ResourceCFG.entryComposes_inputs value false type false
+List.mapTR.loop._at.CRust.ResourceCFG.copyObligations._spec_3875 _private.ResourceCFG.0.CRust.ResourceCFG.entryValueInstruction._lambda_5._closed_1._cstage2 value false type false
+List.mapTR.loop._at.CRust.ResourceCFG.compareOutcomes'._spec_91 List.mapTR.loop._at.CRust.ResourceCFG.copyObligations._spec_3875 value true type false
+24816 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 10:42:52.559737118 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/566018759f289dc2b7f200fae7c36081a6cf8a29fc5000d57dec92a1a8b8ea37.txt	2026-12-23 10:42:59.467794646 +0100
+@@ -3 +3 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -6 +6 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -9 +9 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -12 +12 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -33 +33 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -443 +443 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -446 +446 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -449 +449 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -452 +452 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -475 +475 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -635 +635 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -638 +638 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -641 +641 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -644 +644 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -662 +662 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -761 +761 @@
+-                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 317110) 0)
++                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 398763) 0)
+@@ -809 +809 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -812 +812 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316921)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398574)
+@@ -819 +819 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -822 +822 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -825 +825 @@
+-          (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++          (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -929 +929 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -932 +932 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -935 +935 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -938 +938 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -1041 +1041 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1044 +1044 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1047 +1047 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1135 +1135 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1138 +1138 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1141 +1141 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1144 +1144 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1357 +1357 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1360 +1360 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1363 +1363 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1366 +1366 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1384 +1384 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -1487 +1487 @@
+-                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 317170) 0)
++                      (Lean.Name.mkNum (Lean.Name.mkNum `__do_lift._@.ResourceCFG._hyg 398823) 0)
+@@ -1535 +1535 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1538 +1538 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1541 +1541 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1544 +1544 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1567 +1567 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 524502)
+@@ -1731 +1731 @@
+-  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316920)
++  (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398573)
+@@ -1734 +1734 @@
+-    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316922)
++    (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398575)
+@@ -1737 +1737 @@
+-      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316923)
++      (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398576)
+@@ -1740 +1740 @@
+-        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 316924)
++        (Lean.Name.mkNum `x._@.ResourceCFG._hyg 398577)
+@@ -1762 +1762 @@
+-                  (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 317260) 135)
++                  (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 398913) 135)
+@@ -1789 +1789 @@
+-                    (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 317310) 140)
++                    (Lean.Name.mkNum (Lean.Name.mkNum `head._@.ResourceCFG._hyg 398963) 140)
+29f7bbc4fd543534a124708fb83d031345dc7b8a60a41c36c2de5a6ddf68a74a 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_7 CRust.ResourceCFG.splitEmbedded.eq_7 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_3 CRust.ResourceCFG.splitEmbedded.eq_3 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_5 CRust.ResourceCFG.splitEmbedded.eq_5 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_4 CRust.ResourceCFG.splitEmbedded.eq_4 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_8 CRust.ResourceCFG.splitEmbedded.eq_8 value true type false
+5 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 10:42:52.559737118 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/29f7bbc4fd543534a124708fb83d031345dc7b8a60a41c36c2de5a6ddf68a74a.txt	2026-12-23 10:43:02.036727898 +0100
+@@ -475 +475 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -662 +662 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1384 +1384 @@
+-                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1567 +1567 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)

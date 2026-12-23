@@ -1,0 +1,391 @@
+{
+  "conclusion": "success",
+  "headSha": "f7e30c45b0d806ea44c806d99f9c74572bd8dfaf",
+  "jobs": [
+    {
+      "completedAt": "2026-12-23T10:22:43Z",
+      "conclusion": "success",
+      "databaseId": 158389189374,
+      "name": "formal",
+      "startedAt": "2026-12-23T08:20:26Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T08:20:28Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T08:20:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:20:32Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-23T08:20:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:20:34Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 3,
+          "startedAt": "2026-12-23T08:20:32Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:20:35Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 4,
+          "startedAt": "2026-12-23T08:20:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:22:44Z",
+          "conclusion": "success",
+          "name": "Install qualified LLVM and Lean",
+          "number": 5,
+          "startedAt": "2026-12-23T08:20:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:23:19Z",
+          "conclusion": "success",
+          "name": "Configure and build",
+          "number": 6,
+          "startedAt": "2026-12-23T08:22:44Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:37:13Z",
+          "conclusion": "success",
+          "name": "Compiled Lean reference (built and identity-verified before any timed route invocation)",
+          "number": 7,
+          "startedAt": "2026-12-23T08:23:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T10:09:15Z",
+          "conclusion": "success",
+          "name": "Run python3 ci/qualification.py --tier self-contained --tier external --group formal --group contracts --lean \"$LEAN\" --llvm \"$RUNNER_TEMP/llvm\" --build build --keel external/keel --bitnet external/bitnet.c --work \"$RUNNER_TEMP/q\" --report \"$RUNNER_TEMP/formal.json\"",
+          "number": 8,
+          "startedAt": "2026-12-23T08:37:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T10:10:18Z",
+          "conclusion": "success",
+          "name": "Platform security checks (model cache, as the unprivileged runner user)",
+          "number": 9,
+          "startedAt": "2026-12-23T10:09:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T10:22:39Z",
+          "conclusion": "success",
+          "name": "Execution-mode differential (the Lean reference model, interpreted and compiled)",
+          "number": 10,
+          "startedAt": "2026-12-23T10:10:18Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T10:22:39Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 18,
+          "startedAt": "2026-12-23T10:22:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T10:22:40Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 19,
+          "startedAt": "2026-12-23T10:22:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T10:22:40Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 20,
+          "startedAt": "2026-12-23T10:22:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T10:22:40Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 21,
+          "startedAt": "2026-12-23T10:22:40Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/artalis-io/crust/actions/runs/51275178456/job/158389189374"
+    },
+    {
+      "completedAt": "2026-12-23T08:38:09Z",
+      "conclusion": "success",
+      "databaseId": 158389189701,
+      "name": "kernel",
+      "startedAt": "2026-12-23T08:37:33Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T08:37:35Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T08:37:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:37:40Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-23T08:37:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:38:08Z",
+          "conclusion": "success",
+          "name": "Run python3 ci/qualification.py --tier self-contained --group kernel --cc clang --cxx clang++ --work \"$RUNNER_TEMP/q\"",
+          "number": 3,
+          "startedAt": "2026-12-23T08:37:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:38:08Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 6,
+          "startedAt": "2026-12-23T08:38:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:38:08Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 7,
+          "startedAt": "2026-12-23T08:38:08Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/artalis-io/crust/actions/runs/51275178456/job/158389189701"
+    },
+    {
+      "completedAt": "2026-12-23T08:37:25Z",
+      "conclusion": "success",
+      "databaseId": 158389189729,
+      "name": "static",
+      "startedAt": "2026-12-23T08:37:19Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T08:37:21Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T08:37:20Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:37:22Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-23T08:37:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:37:23Z",
+          "conclusion": "success",
+          "name": "Run python3 ci/qualification.py --tier self-contained --group static --report \"$RUNNER_TEMP/static.json\"",
+          "number": 3,
+          "startedAt": "2026-12-23T08:37:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:37:23Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 6,
+          "startedAt": "2026-12-23T08:37:23Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:37:23Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 7,
+          "startedAt": "2026-12-23T08:37:23Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/artalis-io/crust/actions/runs/51275178456/job/158389189729"
+    },
+    {
+      "completedAt": "2026-12-23T08:43:47Z",
+      "conclusion": "success",
+      "databaseId": 158389189770,
+      "name": "frontend",
+      "startedAt": "2026-12-23T08:36:32Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T08:36:33Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T08:36:32Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:36:35Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-23T08:36:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:36:36Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 3,
+          "startedAt": "2026-12-23T08:36:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:38:26Z",
+          "conclusion": "success",
+          "name": "Install qualified LLVM",
+          "number": 4,
+          "startedAt": "2026-12-23T08:36:36Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:39:16Z",
+          "conclusion": "success",
+          "name": "Configure and build",
+          "number": 5,
+          "startedAt": "2026-12-23T08:38:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:43:43Z",
+          "conclusion": "success",
+          "name": "Run python3 ci/qualification.py --tier self-contained --tier external --group frontend --llvm \"$RUNNER_TEMP/llvm\" --build build --keel external/keel --work \"$RUNNER_TEMP/q\" --report \"$RUNNER_TEMP/frontend.json\"",
+          "number": 6,
+          "startedAt": "2026-12-23T08:39:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:43:43Z",
+          "conclusion": "success",
+          "name": "Platform-specific checks (Apple-only CTest cases are BLOCKED on Linux)",
+          "number": 7,
+          "startedAt": "2026-12-23T08:43:43Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:43:43Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 13,
+          "startedAt": "2026-12-23T08:43:43Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:43:44Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 14,
+          "startedAt": "2026-12-23T08:43:43Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:43:44Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "startedAt": "2026-12-23T08:43:44Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/artalis-io/crust/actions/runs/51275178456/job/158389189770"
+    },
+    {
+      "completedAt": "2026-12-23T08:58:56Z",
+      "conclusion": "success",
+      "databaseId": 158389189867,
+      "name": "standalone",
+      "startedAt": "2026-12-23T08:37:28Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-23T08:37:31Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-23T08:37:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:37:34Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "startedAt": "2026-12-23T08:37:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:39:38Z",
+          "conclusion": "success",
+          "name": "Install qualified LLVM and Lean",
+          "number": 3,
+          "startedAt": "2026-12-23T08:37:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:41:07Z",
+          "conclusion": "success",
+          "name": "Configure and build (release)",
+          "number": 4,
+          "startedAt": "2026-12-23T08:39:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:58:53Z",
+          "conclusion": "success",
+          "name": "Run python3 ci/qualification.py --tier platform --group standalone --lean \"$LEAN\" --llvm \"$RUNNER_TEMP/llvm\" --build build --work \"$RUNNER_TEMP/q\" --report \"$RUNNER_TEMP/standalone.json\"",
+          "number": 5,
+          "startedAt": "2026-12-23T08:41:07Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:58:53Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 10,
+          "startedAt": "2026-12-23T08:58:53Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-23T08:58:53Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 11,
+          "startedAt": "2026-12-23T08:58:53Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/artalis-io/crust/actions/runs/51275178456/job/158389189867"
+    }
+  ],
+  "status": "completed",
+  "url": "https://github.com/artalis-io/crust/actions/runs/51275178456"
+}

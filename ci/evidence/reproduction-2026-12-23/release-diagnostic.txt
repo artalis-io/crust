@@ -1,0 +1,21 @@
+d694a34ea92271dcb1ea722e911bd4a02250fa89fda19cd18e499c35dcd21eed 144394032
+25134 vs 25134, names true, extras true
+CRust.ResourceCFG.splitEmbedded.eq_9 CRust.ResourceCFG.splitEmbedded.eq_9 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_7 CRust.ResourceCFG.splitEmbedded.eq_7 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_5 CRust.ResourceCFG.splitEmbedded.eq_5 value true type false
+CRust.ResourceCFG.splitEmbedded.eq_8 CRust.ResourceCFG.splitEmbedded.eq_8 value true type false
+4 differences
+--- /private/tmp/crust-repro-f7e30c45/inspect2/ref.txt	2026-12-23 10:49:34.245762402 +0100
++++ /private/tmp/crust-repro-f7e30c45/inspect2/d694a34ea92271dcb1ea722e911bd4a02250fa89fda19cd18e499c35dcd21eed.txt	2026-12-23 10:49:36.789593260 +0100
+@@ -33 +33 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -475 +475 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -953 +953 @@
+-              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++              (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
+@@ -1567 +1567 @@
+-                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347919)
++                  (Lean.Name.mkNum `heq._@.ResourceCFG._hyg 347952)
