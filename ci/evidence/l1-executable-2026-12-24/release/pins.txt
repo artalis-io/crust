@@ -1,0 +1,8 @@
+keel https://github.com/artalis-io/keel 10fad338355998829987d9dd51244799fd4ef087
+keel-alignment https://github.com/artalis-io/keel ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278
+bitnet https://github.com/artalis-io/bitnet.c ab9e8e8661371ee33fb086980b675aae88246de5
+otto https://github.com/artalis-io/otto ad177d22752cb8f30dc4666496984e4056c52397
+keel cloned from /private/tmp/crust-sf-release.gGKcJb/l0-release/pins/keel
+keel-alignment cloned from /private/tmp/crust-sf-release.gGKcJb/l0-release/pins/keel-alignment
+bitnet cloned from /private/tmp/crust-sf-release.gGKcJb/l0-release/pins/bitnet
+otto cloned from /private/tmp/crust-sf-release.gGKcJb/l0-release/pins/otto

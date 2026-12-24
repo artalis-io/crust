@@ -1,0 +1,13 @@
+ok registered input
+ok historical L0
+ok native configured
+FAIL corrected hdr_append
+Traceback (most recent call last):
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/l1/qualification.py", line 124, in <module>
+    check("corrected hdr_append",all(n[f]==p[f] for f in fields) and p["proof"]["base_model"]["key"]==old["model"],
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          differences=[f for f in fields if n[f]!=p[f]],graph=n["graph_sha256"],dependencies=len(n["dependencies"]))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/l1/qualification.py", line 30, in check
+    raise ValueError((label, details))
+ValueError: ('corrected hdr_append', {'differences': ['dependencies'], 'graph': '5963beaeac3d0d70a45c7cb1d8e70cc5d3130f510bc6e936e47b130a4469ba75', 'dependencies': 154})

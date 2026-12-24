@@ -1,0 +1,185 @@
+{
+  "configured dependencies": {
+    "count": 154,
+    "passed": true
+  },
+  "contract R5": {
+    "native": "unsupported L1 binding",
+    "passed": true,
+    "reference": "append contract"
+  },
+  "corrected hdr_append": {
+    "dependencies": 154,
+    "differences": [],
+    "graph": "5963beaeac3d0d70a45c7cb1d8e70cc5d3130f510bc6e936e47b130a4469ba75",
+    "passed": true
+  },
+  "correspondence identity": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "cut mismatch"
+  },
+  "cut allocator": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut arithmetic": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut content": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut copy": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut cut": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut failure": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut frame": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut identity": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut invariant": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut layout": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut length": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut loan": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut missing R5": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut null edge": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut prefix": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut preservation": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut scratch": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut source": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut stale facts": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut store": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut trailing": {
+    "lean": false,
+    "native": "refused",
+    "passed": true
+  },
+  "cut valid": {
+    "lean": true,
+    "native": "accepted",
+    "passed": true
+  },
+  "historical L0": {
+    "passed": true
+  },
+  "integrated proof audit": {
+    "passed": true
+  },
+  "native configured": {
+    "passed": true,
+    "reason": null
+  },
+  "registered input": {
+    "corrected": "On every return, `res->hdr_buf` is the unique live allocation of `res->alloc` with extent `res->hdr_cap` (every replaced allocation released by `kl_realloc` exactly when replaced; none leaked, none freed twice); `res->hdr_len <= res->hdr_cap`; the first `res->hdr_len` bytes are initialized and hold their entry contents. On success (0): `res->hdr_len` is its entry value plus `len`, and the `len` appended bytes are those of `data[0..len)`. On failure (-1): `res->hdr_len` equals its entry value and `res->hdr_cap` is at least its entry value; the allocation may have been replaced by a larger one.",
+    "passed": true,
+    "pin": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+  },
+  "source coordinated source graph": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "configured append operations"
+  },
+  "source copy": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "configured append operations"
+  },
+  "source frame": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "receiver identity"
+  },
+  "source loop": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "configured append operations"
+  },
+  "source null success": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "configured append operations"
+  },
+  "source stale capacity": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "configured append operations"
+  },
+  "source wrong size": {
+    "native": "independent L1 correspondence refused",
+    "passed": true,
+    "reference": "configured append operations"
+  },
+  "unchanged production source": {
+    "passed": true
+  }
+}

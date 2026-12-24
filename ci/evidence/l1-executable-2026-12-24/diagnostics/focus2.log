@@ -1,0 +1,11 @@
+ok registered input
+ok historical L0
+ok native configured
+FAIL corrected hdr_append
+Traceback (most recent call last):
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/l1/qualification.py", line 124, in <module>
+    # Keep both raw inventories and require a bijection of physical paths and bytes.
+    def files(receipt):
+  File "/Users/mark/artalis.io/src/crust/tests/contracts/l1/qualification.py", line 30, in check
+    raise ValueError((label, details))
+ValueError: ('corrected hdr_append', {'differences': ['dependencies'], 'graph': '5963beaeac3d0d70a45c7cb1d8e70cc5d3130f510bc6e936e47b130a4469ba75', 'dependencies': 154})

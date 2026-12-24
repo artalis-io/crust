@@ -1,0 +1,102 @@
+CRust.ResourceCFG.L1Store.head_exact :
+  Option.any (CRust.ResourceCFG.L1Store.exactPoint false) CRust.ResourceCFG.L1a.cut = true
+'CRust.ResourceCFG.L1Store.head_exact' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Store.back_exact :
+  Option.any (CRust.ResourceCFG.L1Store.exactPoint true) CRust.ResourceCFG.L1a.successful = true
+'CRust.ResourceCFG.L1Store.back_exact' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Store.checked : CRust.ResourceCFG.L1Store.ready = true
+'CRust.ResourceCFG.L1Store.checked' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.accepts : CRust.ResourceCFG.L1Accept.accept CRust.ResourceCFG.L1Accept.wire = true
+'CRust.ResourceCFG.L1Accept.accepts' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.decode {input : String} (ok : CRust.ResourceCFG.L1Accept.accept input = true) :
+  input = CRust.ResourceCFG.L1Accept.wire ∧
+    CRust.ResourceCFG.L1Store.ready = true ∧ CRust.ResourceCFG.L1a.accept CRust.ResourceCFG.L1a.packet = true
+'CRust.ResourceCFG.L1Accept.decode' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.project {e : CRust.ResourceCFG.L1.State} {n base : Nat}
+  {read : Nat → Option CRust.ResourceCFG.L1.Bytes} {src : CRust.ResourceCFG.L1.Bytes}
+  (l : CRust.ResourceCFG.L1Accept.Loan e n base read src) : CRust.ResourceCFG.L1a.SourceLoan e n base read src
+'CRust.ResourceCFG.L1Accept.project' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.rebind {input : String} {alloc : CRust.ResourceCFG.L1.Success}
+  {e : CRust.ResourceCFG.L1.State} {n : Nat} {s t : CRust.ResourceCFG.L1.State}
+  (ok : CRust.ResourceCFG.L1Accept.accept input = true) (law : CRust.ResourceCFG.L1.PhysicalR5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (g : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (prior : CRust.ResourceCFG.L1a.Visits alloc e n s)
+  (step : CRust.ResourceCFG.L1.Step alloc s t) :
+  ∃ x y,
+    CRust.ResourceCFG.L1a.successful = some x ∧
+      CRust.ResourceCFG.L1a.cut = some y ∧
+        CRust.ResourceCFG.L1Store.exactPoint true x = true ∧
+          CRust.ResourceCFG.L1Store.exactPoint false y = true ∧
+            Option.map (fun c => CRust.ResourceCFG.L1a.role n c.identity) (x.history.live 1) = some t.child ∧
+              Option.map (fun c => CRust.ResourceCFG.L1a.role (n + 1) c.identity) (y.history.live 1) = some t.child ∧
+                CRust.ResourceCFG.L1a.Carry s t ∧
+                  CRust.ResourceCFG.L1a.Linked e t (n + 1) ∧
+                    CRust.ResourceCFG.L1a.Visits alloc e (n + 1) t ∧
+                      s.child ∈ CRust.ResourceCFG.L1.past (n + 1) ∧
+                        ¬t.child ∈ CRust.ResourceCFG.L1.past (n + 1) ∧
+                          t.frame = e.frame ∧
+                            t.cap > s.cap ∧
+                              t.content = CRust.ResourceCFG.L1Accept.bytes e CRust.ResourceCFG.L1Accept.Slice.original ∧
+                                CRust.ResourceCFG.L1a.Seen t [1]
+'CRust.ResourceCFG.L1Accept.rebind' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.sound {input : String} {alloc : CRust.ResourceCFG.L1.Success}
+  {e : CRust.ResourceCFG.L1.State} {n : Nat} {r : Int} {t : CRust.ResourceCFG.L1.State} {base : Nat}
+  {read : Nat → Option CRust.ResourceCFG.L1.Bytes} {src : CRust.ResourceCFG.L1.Bytes}
+  (ok : CRust.ResourceCFG.L1Accept.accept input = true) (law : CRust.ResourceCFG.L1.PhysicalR5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (g : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (loan : CRust.ResourceCFG.L1Accept.Loan e n base read src)
+  (trace : CRust.ResourceCFG.L1.Returns alloc e n r t) :
+  CRust.ResourceCFG.L1a.Run CRust.ResourceCFG.L1a.packet alloc e n r t ∧
+    CRust.ResourceCFG.L1.Post e n r t ∧
+      t.content = CRust.ResourceCFG.L1Accept.bytes e (CRust.ResourceCFG.L1Accept.result r) ∧
+        read n = some src ∧ ¬t.child ∈ CRust.ResourceCFG.L1.past n
+'CRust.ResourceCFG.L1Accept.sound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.finite {input : String} {alloc : CRust.ResourceCFG.L1.Success}
+  {e : CRust.ResourceCFG.L1.State} {n : Nat} {s : CRust.ResourceCFG.L1.State}
+  (ok : CRust.ResourceCFG.L1Accept.accept input = true) (law : CRust.ResourceCFG.L1.PhysicalR5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (g : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (path : CRust.ResourceCFG.L1.Reach alloc e n s) :
+  CRust.ResourceCFG.L1Accept.CheckedPath alloc e n s
+'CRust.ResourceCFG.L1Accept.finite' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.integrated {input : String} {alloc : CRust.ResourceCFG.L1.Success}
+  {e : CRust.ResourceCFG.L1.State} {n : Nat} {r : Int} {t : CRust.ResourceCFG.L1.State} {base : Nat}
+  {read : Nat → Option CRust.ResourceCFG.L1.Bytes} {src : CRust.ResourceCFG.L1.Bytes}
+  (ok : CRust.ResourceCFG.L1Accept.accept input = true) (law : CRust.ResourceCFG.L1.PhysicalR5 alloc)
+  (ds : CRust.ResourceCFG.L1.DisjointResults alloc) (v : CRust.ResourceCFG.L1.Valid e) (g : e.gen = 0)
+  (sep : CRust.ResourceCFG.L1.Apart e) (loan : CRust.ResourceCFG.L1Accept.Loan e n base read src)
+  (trace : CRust.ResourceCFG.L1.Returns alloc e n r t) :
+  CRust.ResourceCFG.L1.Post e n r t ∧
+    t.content = CRust.ResourceCFG.L1Accept.bytes e (CRust.ResourceCFG.L1Accept.result r) ∧
+      read n = some src ∧
+        ∃ s,
+          CRust.ResourceCFG.L1Accept.CheckedPath alloc e n s ∧
+            CRust.ResourceCFG.L1a.ExitAt s r t ∧
+              s.cap = e.cap * 2 ^ n ∧ s.frame = e.frame ∧ CRust.ResourceCFG.L1.Apart s ∧ s.content = e.content
+'CRust.ResourceCFG.L1Accept.integrated' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.example_run {src : List UInt8} {n : Nat} {r : Int} {t : CRust.ResourceCFG.L1.State}
+  (small : src.length ≤ 3)
+  (trace : CRust.ResourceCFG.L1.Returns CRust.ResourceCFG.L1.sameAddress (CRust.ResourceCFG.L1.ex src) n r t) :
+  CRust.ResourceCFG.L1Accept.accept CRust.ResourceCFG.L1Accept.wire = true ∧
+    CRust.ResourceCFG.L1a.Run CRust.ResourceCFG.L1a.packet CRust.ResourceCFG.L1.sameAddress
+        (CRust.ResourceCFG.L1.ex src) n r t ∧
+      CRust.ResourceCFG.L1.Post (CRust.ResourceCFG.L1.ex src) n r t ∧
+        t.content =
+            CRust.ResourceCFG.L1Accept.bytes (CRust.ResourceCFG.L1.ex src) (CRust.ResourceCFG.L1Accept.result r) ∧
+          ∃ s,
+            CRust.ResourceCFG.L1Accept.CheckedPath CRust.ResourceCFG.L1.sameAddress (CRust.ResourceCFG.L1.ex src) n s ∧
+              CRust.ResourceCFG.L1a.ExitAt s r t
+'CRust.ResourceCFG.L1Accept.example_run' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.L1Accept.witnesses :
+  CRust.ResourceCFG.L1Accept.accept CRust.ResourceCFG.L1Accept.wire = true ∧
+    CRust.ResourceCFG.L1a.Run CRust.ResourceCFG.L1a.packet CRust.ResourceCFG.L1.sameAddress (CRust.ResourceCFG.L1.ex [])
+        0 0 (CRust.ResourceCFG.L1.finish (CRust.ResourceCFG.L1.ex [])) ∧
+      CRust.ResourceCFG.L1a.Run CRust.ResourceCFG.L1a.packet CRust.ResourceCFG.L1.sameAddress
+          (CRust.ResourceCFG.L1.ex [10]) 1 0
+          (CRust.ResourceCFG.L1.finish (CRust.ResourceCFG.L1.grow (CRust.ResourceCFG.L1.ex [10]) 100 [42])) ∧
+        CRust.ResourceCFG.L1a.Run CRust.ResourceCFG.L1a.packet CRust.ResourceCFG.L1.sameAddress CRust.ResourceCFG.L1.s0
+            2 0 (CRust.ResourceCFG.L1.finish CRust.ResourceCFG.L1.s2) ∧
+          CRust.ResourceCFG.L1a.Run CRust.ResourceCFG.L1a.packet CRust.ResourceCFG.L1.sameAddress
+              CRust.ResourceCFG.L1.s0 1 (-1) CRust.ResourceCFG.L1.s1 ∧
+            CRust.ResourceCFG.L1.s1.address = CRust.ResourceCFG.L1.s0.address ∧
+              CRust.ResourceCFG.L1.s1.child ≠ CRust.ResourceCFG.L1.s0.child
+'CRust.ResourceCFG.L1Accept.witnesses' depends on axioms: [propext, Quot.sound]

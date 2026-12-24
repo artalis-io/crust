@@ -1,0 +1,34 @@
+ok registered input
+ok cut valid
+ok cut missing R5
+ok cut prefix
+ok cut content
+ok cut identity
+ok cut store
+ok cut stale facts
+ok cut copy
+ok cut frame
+ok cut loan
+ok cut invariant
+ok cut preservation
+ok cut failure
+ok cut allocator
+ok cut null edge
+ok cut scratch
+ok cut arithmetic
+ok cut cut
+ok cut layout
+ok cut source
+ok cut length
+ok cut trailing
+ok source coordinated source graph
+ok source wrong size
+ok source stale capacity
+ok source null success
+ok source copy
+ok source loop
+ok source frame
+ok correspondence identity
+ok contract R5
+ok unchanged production source
+33 checks passed
