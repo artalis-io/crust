@@ -1,0 +1,12 @@
+bind hdr_append KlHttpResponse KlAllocator kl_realloc alloc hdr_buf hdr_len hdr_cap
+source d021ac2bdabe47b551ca20745ca0cae61fb04fcb9a6b886422a8064f55b1dad7
+header /keel/http_response.h 913a0c6d61a300554d36ada6cca61846256e3fbb917eb4f8cc72b0a2a5ca718d
+header /keel/drain.h 89f76bb85e9aa3677223a97a81b1aa2ace80f4b789f7749390bfd6cef6817617
+header /keel/allocator.h dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c
+header /keel/alloc_config.h 1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04
+l1 1 direct exclusive u64 rank4 i32 root344 align8
+requires live root writable stable allocator descriptor ops ctx unique child positive extent cap
+requires len <= initialized <= cap R5 same allocator replacement fresh NULL unchanged
+requires source live initialized count stable disjoint full root and all child lifetimes no interference
+ensures 0 length len+count content original++source initialized length cap monotone
+ensures -1 length len content original cap monotone current live child no rollback

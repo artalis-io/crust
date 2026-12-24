@@ -364,6 +364,12 @@ def inventory():
                   "comparison; designation, scope, const, release, child-identity and bypass controls refused by "
                   "both routes; out-of-subset graph and contract corruptions refused by both checkers with identical "
                   "traces; synthetic, not production evidence"),
+        dict(id="platform/l1-append", tier="platform", group="production",
+             evidence="production-resource-loop", needs=["lean", "build", "llvm", "keel-alignment"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/l1/qualification.py --lean {lean} --clang {clang} "
+                 "--audit {audit} --crust {crust} --keel {keel_alignment} --system {system} --results {results}/l1",
+             note="Conditional corrected hdr_append only. Checked resource cut, source binding and proof audit."),
         dict(id="platform/l0-doubling", tier="platform", group="production",
              evidence="production-scalar-loop", needs=["lean", "build", "llvm", "keel-alignment"],
              platforms=["Darwin"],
