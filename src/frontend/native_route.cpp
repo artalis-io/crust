@@ -37,6 +37,7 @@
 #include "clang/Tooling/Tooling.h"
 #include "../kernel/reader.hpp"
 #include "l0.hpp"
+#include "l1.hpp"
 #include "llvm/ADT/ScopeExit.h"
 #include "llvm/Support/Chrono.h"
 #include "llvm/Support/FormatVariadic.h"
@@ -1349,10 +1350,11 @@ const char *ensuresFor(const std::string &effect, unsigned line, bool shared = f
 }  // namespace
 
 int crust::frontend::runNativeRoute(int argc, char **argv) {
-  if (std::string(argv[1]) == "check-l0") {
+  const bool resourceLoop = std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l1";
+  if (std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "check-l1") {
     // Standalone cut qualification. No source or function verdict.
     const auto input = argc == 3 ? readFile(argv[2],4096) : std::nullopt;
-    const bool ok = input && l0::check(*input);
+    const bool ok = input && (resourceLoop ? l1::check : l0::check)(*input);
     llvm::outs() << (ok ? "accepted" : "refused") << "\n";
     return ok ? 0 : 2;
   }
@@ -1417,10 +1419,10 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       composing ? llvm::json::Value(llvm::json::Array{o.functions[0], o.functions[1]}) : llvm::json::Value(o.functions[0]);
   const auto supplied = readFile(o.contracts, 65536);
   if (!supplied) return unsupported({"contract file unreadable or exceeds size budget", "configuration"});
-  const bool loop = std::string(argv[1]) == "verify-l0";
+  const bool loop = resourceLoop || std::string(argv[1]) == "verify-l0";
   if (loop && (!o.providers.empty() || !o.tracePath.empty() || !o.bindingPath.empty() ||
                o.target || !o.defines.empty() || !o.cflags.empty()))
-    return unsupported({"unsupported L0 configuration", "configuration"});
+    return unsupported({resourceLoop ? "unsupported L1 configuration" : "unsupported L0 configuration", "configuration"});
   if (!loop && !integralNumbersOnly(*supplied)) return unsupported({"contract numbers must be integers", ""});
   auto parsed = llvm::json::parse(loop ? "[]" : *supplied);
   if (!parsed) {
@@ -1477,7 +1479,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                 (*e == "scalar_function" && list && !list->empty())))
         effect = e->str();
     }
-    if (loop) effect = "l0";
+    if (loop) effect = resourceLoop ? "l1" : "l0";
     if (effect.empty())
       return unsupported({"no allocator-instance, factory or consumed-record provider contract for " + f +
                               " (outside the native configured route)", "configuration"});
@@ -1610,43 +1612,65 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   completed("source_snapshot");  // the frozen snapshot and its production-token digest
 
   if (loop) {
+    l1::Spec binding;
+    if (resourceLoop && !l1::parse(*supplied,binding)) return unsupported({"unsupported L1 binding",""});
     receipt.erase("normalized_contracts");
-    receipt["engine"] = "CRust L0 checked unsigned doubling";
+    receipt["engine"] = resourceLoop ? "CRust L1 checked append" : "CRust L0 checked unsigned doubling";
     auto syntax = args;
     syntax.push_back("-fsyntax-only");
     syntax.push_back(*source);
     std::string graph;
     auto first = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
-      graph = l0::lower(ctx,o.functions.front(),*supplied);
+      graph = (resourceLoop ? l1::lower : l0::lower)(ctx,o.functions.front(),*supplied);
     }),fs);
     if (!first.ok || (graph.empty() && o.graphPath.empty()) || !fs->refusal.empty())
-      return unsupported({"outside L0 source fragment: " + first.diagnostics.substr(0,512), ""});
+      return unsupported({(resourceLoop ? "outside L1 source fragment: " : "outside L0 source fragment: ") + first.diagnostics.substr(0,512), ""});
     // With a supplied graph, exercise independent correspondence even
     // when the lowerer refuses. Both checks are required for acceptance.
     if (!graph.empty()) completed("lowering");
     const auto candidate = o.graphPath.empty() ? std::optional<std::string>(graph) : readFile(o.graphPath,4096);
-    if (!candidate) return unsupported({"cannot read L0 graph","configuration"});
+    if (!candidate) return unsupported({(resourceLoop ? "cannot read L1 graph" : "cannot read L0 graph"),"configuration"});
     bool matched = false;
     auto second = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
-      matched = l0::corresponds(ctx,o.functions.front(),*candidate);
+      matched = resourceLoop ? l1::corresponds(ctx,o.functions.front(),*candidate,binding)
+                             : l0::corresponds(ctx,o.functions.front(),*candidate);
     }),fs);
     if (!second.ok || !fs->refusal.empty())
-      return unsupported({"L0 second parse refused",""});
-    if (!matched) return unsupported({"independent L0 correspondence refused",""});
+      return unsupported({(resourceLoop ? "L1 second parse refused" : "L0 second parse refused"),""});
+    if (!matched) return unsupported({(resourceLoop ? "independent L1 correspondence refused" : "independent L0 correspondence refused"),""});
     if (graph.empty() || graph != *candidate)
-      return unsupported({"L0 source, contract or cut mismatch",""});
+      return unsupported({(resourceLoop ? "L1 source, contract or cut mismatch" : "L0 source, contract or cut mismatch"),""});
     completed("correspondence");
-    if (!l0::check(graph)) return unsupported({"L0 cut obligations failed",""});
+    if (!(resourceLoop ? l1::check : l0::check)(graph)) return unsupported({(resourceLoop ? "L1 cut obligations failed" : "L0 cut obligations failed"),""});
     completed("cut");
     for (const char *key : {"configuration","compiler_identity","source_snapshot","lowering","correspondence","cut"})
-      if (!phases.get(key)) return unsupported({"missing L0 phase","internal"});
-    if (!fs->digests.count(*source)) return unsupported({"missing L0 source identity","internal"});
+      if (!phases.get(key)) return unsupported({(resourceLoop ? "missing L1 phase" : "missing L0 phase"),"internal"});
+    if (!fs->digests.count(*source)) return unsupported({(resourceLoop ? "missing L1 source identity" : "missing L0 source identity"),"internal"});
     llvm::json::Object deps;
     for (const auto &[file,digest] : fs->digests) deps[file] = digest;
     receipt["dependencies"] = std::move(deps);
     receipt["source_sha256"] = fs->digests.at(*source);
     receipt["graph"] = graph;
     receipt["graph_sha256"] = sha(graph);
+    if (resourceLoop) {
+      if (fs->digests.at(*source) != binding.unit)
+        return unsupported({"unregistered L1 source",""});
+      for (const auto &[suffix,expected] : binding.headers) {
+        unsigned matches = 0;
+        for (const auto &[path,digest] : fs->digests)
+          if (path.size() >= suffix.size() && path.compare(path.size()-suffix.size(),suffix.size(),suffix)==0) {
+            if (digest != expected) return unsupported({"L1 header mismatch",""});
+            ++matches;
+          }
+        if (matches != 1) return unsupported({"L1 header binding",""});
+      }
+      receipt["assurance"] = llvm::json::Object{{"source_correspondence","separate configured parse"},
+          {"kernel","L1 closed packet and checked arithmetic"},{"lean_replay","separate reference route"}};
+      receipt["evidence_class"] = "conditional finite normal returns, corrected property only";
+      receipt["requires"] = graph.substr(graph.find("requires"), graph.find("ensures") - graph.find("requires"));
+      receipt["ensures"] = graph.substr(graph.find("ensures"), graph.find("layout") - graph.find("ensures"));
+      return finish("l1_native_verified",0);
+    }
     receipt["assurance"] = llvm::json::Object{{"source_correspondence","separate configured parse"},
         {"kernel","L0 cut and bounded arithmetic"},{"lean_replay","separate reference route"}};
     receipt["evidence_class"] = "finite normal return partial correctness, no termination claim";
