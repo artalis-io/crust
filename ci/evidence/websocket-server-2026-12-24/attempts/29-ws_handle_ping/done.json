@@ -1,0 +1,20 @@
+{
+  "order": 29,
+  "row": 20,
+  "function": "ws_handle_ping",
+  "category": "B",
+  "property_sha256": "b8433d10eedfd93a357e31bfd0913c3e6da02b3ea74df92b89736f0f2ddf10c4",
+  "permitted_B": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7"
+  ],
+  "runs": [
+    "A",
+    "B"
+  ]
+}

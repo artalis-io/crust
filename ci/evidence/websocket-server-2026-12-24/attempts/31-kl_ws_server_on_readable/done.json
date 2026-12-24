@@ -1,0 +1,11 @@
+{
+  "order": 31,
+  "row": 22,
+  "function": "kl_ws_server_on_readable",
+  "category": "B",
+  "property_sha256": "eebac3131d606e232a118656db0b414eaa321bac1f1bc28ebd93157424b5b4a3",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

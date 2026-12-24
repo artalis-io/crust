@@ -1,0 +1,11 @@
+{
+  "order": 21,
+  "row": 21,
+  "function": "kl_ws_server_on_readable_data",
+  "category": "R",
+  "property_sha256": "94446caaed7770f8f8799d0f84a4ff5bec4f3cbcbb1c0cc389c0c05ed9470ab9",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "order": 6,
+  "row": 9,
+  "function": "ws_drain_backlog",
+  "category": "R",
+  "property_sha256": "4deef3ff048d17c12778aaaf09f4ce548c0cdd85e3dee84bca710594329d34b0",
+  "permitted_B": [
+    "B1",
+    "B2",
+    "B3",
+    "B4"
+  ],
+  "runs": [
+    "A",
+    "B"
+  ]
+}

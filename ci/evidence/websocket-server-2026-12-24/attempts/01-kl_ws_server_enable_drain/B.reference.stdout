@@ -1,0 +1,1 @@
+{"status": "unsupported", "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:109:5: error: CR851: unsupported call effect\n  109 | int kl_ws_server_enable_drain(KlWsServerConn *ws, size_t max_size) {\n      |     ^\n1 error generated.\n"}

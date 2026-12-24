@@ -1,0 +1,11 @@
+{
+  "order": 8,
+  "row": 3,
+  "function": "ws_max_frame",
+  "category": "S",
+  "property_sha256": "8aa2cab3aa3be63b565e8e43a8d8e11bc6cf42f399d2eac50ca89515f691fc9c",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

@@ -1,0 +1,8 @@
+# WebSocket exercise evidence
+
+Start with the [results and interpretation](../../../docs/production/websocket-generality-results.md), [per-function ledger](ledger.md) and [registered protocol](../../../tests/ownership_adoption/websocket-server/README.md). The [budget](budget.json) separates active work estimates from machine measurement. The registration commit predates every attempt.
+
+* Each attempt directory contains the supplied JSON, unedited output and error streams, per-command metadata and completion record. Empty stderr files are intentional. The original commands refer to the private run directory. The retained files are copied without relocation edits. A and B on disk mean distinct submissions.
+* The runner used the pinned Keel root, immutable release build directory, Lean 4.19.0, macOS SDK system include directory, fresh output directory and final schedule index 33 as positional arguments. It stopped on any verdict other than unsupported for review. The captured log records the order. The formal model was never reached. No positive receipt was issued.
+* before.txt and pre-exercise.txt are checks from the preceding frozen rerun. after.txt repeats the checks after the WebSocket exercise. All compare the [qualified artifact list](../l1-executable-2026-12-24/release/artifacts.before.sha256). The executable and source inventory did not change.
+* The first column of review.tsv is the original source row. Tags are overlapping engineering observations. Run analyze.py with Python 3 to rebuild results.json, summary.json and ledger.md from existing evidence. It does not invoke the verifier. Validate the archive from the repository root with shasum -a 256 -c ci/evidence/websocket-server-2026-12-24/manifest.sha256.

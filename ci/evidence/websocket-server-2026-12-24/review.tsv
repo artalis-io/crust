@@ -1,0 +1,33 @@
+1	write nullable bytes	Nullable writable configuration and whole-object memset. No owned child or allocator field.
+2	read select wide	Read one size_t with a zero default. No child-bearing record or computed size_t result profile.
+3	read select wide	Frame-size selection has the same representation needs as message size.
+4	read select	Signed timeout selection must preserve negative values. No enum predicate substitution.
+5	array loop bytes	Adjusted mask parameter, in-place XOR and three loops. Single-record permission does not describe the two regions.
+6	context calls wide	Receiver is an opaque context in position two. The result is a signed byte count and status forwarding is required.
+7	output nullable calls	Distinct writable credential output and nullable ws and connection paths. A byte source cannot model output.
+8	write nullable calls drain	Embedded drain creation and limit calls. A live direct receiver alone cannot cover null or queue ownership.
+9	write calls drain wide	Local buffered counts from delegated calls, counter update and possible reentrant send.
+10	write calls bytes opcode drain	Opcode is int. Neither size nor byte_source models it. Header bytes, drain/direct paths and partial writes remain.
+11	write nullable bytes calls	Requires independent null checks, closing flag and text-frame call including zero-length payload.
+12	write nullable bytes calls	Binary-frame variant still requires payload validation and exact call forwarding.
+13	write nullable bytes calls	Ping adds a 125-byte guard. Rejecting invalid payloads must remain observable.
+14	write nullable bytes calls opcode	uint16_t close code precedes the payload. Guarded bounded copy and deadline update remain.
+15	array loop calls	Two nested scans and a slice comparison over borrowed bytes. No record receiver.
+16	write calls ownership callback bytes	Connection-to-object installation after a write, callback and leftover handoff. No direct allocator/extent tuple at this root.
+17	write calls callback nullable	Callback through the configuration and subsequent state reset. Preserve null buffer fallback.
+18	write calls ownership select	A single conditional resize with a configurable upper bound and a possible null child. Different from repeated doubling and unconditional final append.
+19	write calls callback bytes	Control payload decoding, optional response and close notification. Distinct from a plain byte copy.
+20	write calls callback bytes drain	Borrowed payload and optional callback, bounded queue overwrite or immediate send.
+21	write calls callback ownership bytes loop	Input mutation, parser accounting and append into a nested message buffer across iterations.
+22	write calls callback bytes loop	Bounded repeated reads, TLS pending and handler forwarding. Includes a goto.
+23	write calls nullable drain	Nested ws guard, delegated backlog effect and selected state.
+24	read calls nullable drain	Optional nested connection member and delegated pending result.
+25	write calls callback ownership nullable drain	Optional nested owned object, separate drain and sized releases. A projected single free would omit obligations.
+26	write calls nullable	Conditional close request through an optional nested handle.
+27	read nullable wide	Nested nullable state and a uint64_t deadline comparison.
+28	read wide	Two nested counters with modular uint64_t addition.
+29	read calls drain	Short-circuit combination of a connection query and enabled drain query.
+30	write nullable calls wide	Clock arithmetic, two uint64_t formals, backlog-sensitive calls and state updates.
+31	calls callback	No receiver. Installation must bind eight static callback identities.
+32	write calls context	Response is in position one. Two discarded formals and a delegated error request.
+33	write nullable calls array	Router insertion, indexing its last entry and configuration pointer binding require a real insertion summary.

@@ -1,0 +1,1 @@
+{"status": "unsupported", "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:450:12: error: CR851: unsupported scalar comparison operand\n  450 | static int ws_msg_grow(KlWsServerConn *ws, size_t additional) {\n      |            ^\n1 error generated.\n"}

@@ -1,0 +1,20 @@
+{
+  "order": 9,
+  "row": 10,
+  "function": "ws_send_frame",
+  "category": "B",
+  "property_sha256": "dad6677255d691998034fac32928fb8a34460a8d064b30f1d12db55fca9e1f8a",
+  "permitted_B": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7"
+  ],
+  "runs": [
+    "A",
+    "B"
+  ]
+}

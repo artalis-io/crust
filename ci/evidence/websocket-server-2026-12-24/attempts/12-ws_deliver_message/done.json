@@ -1,0 +1,17 @@
+{
+  "order": 12,
+  "row": 17,
+  "function": "ws_deliver_message",
+  "category": "O",
+  "property_sha256": "776e208c5acd7e0b491fb740611ae3e1a858c62742888b9d1d35636a038a70ca",
+  "permitted_B": [
+    "B1",
+    "B2",
+    "B3",
+    "B4"
+  ],
+  "runs": [
+    "A",
+    "B"
+  ]
+}

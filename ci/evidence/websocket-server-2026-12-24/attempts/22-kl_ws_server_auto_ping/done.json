@@ -1,0 +1,11 @@
+{
+  "order": 22,
+  "row": 30,
+  "function": "kl_ws_server_auto_ping",
+  "category": "O",
+  "property_sha256": "266d2d48e6ef24f2f700a5031eb0f1d38db30af811140d7b80f4cf0a4ddce679",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

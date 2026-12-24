@@ -1,0 +1,20 @@
+{
+  "order": 14,
+  "row": 14,
+  "function": "kl_ws_server_close",
+  "category": "B",
+  "property_sha256": "97912ba0de496b3b016991de99bb5b76ce6fda5100d9b38cbdd3a14e51e160a9",
+  "permitted_B": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7"
+  ],
+  "runs": [
+    "A",
+    "B"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "order": 11,
+  "row": 16,
+  "function": "kl_ws_server_upgrade",
+  "category": "R",
+  "property_sha256": "f57d22a35de404d5be6c0ff04fbe21287bbfdebca26522c3b84c8707700109eb",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

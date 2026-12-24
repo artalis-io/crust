@@ -1,0 +1,11 @@
+{
+  "order": 4,
+  "row": 5,
+  "function": "ws_unmask",
+  "category": "B",
+  "property_sha256": "b18c6236fb56b1315a1603b2af2a6d8c29a4e937355925fb615d3861dd8c9f9a",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

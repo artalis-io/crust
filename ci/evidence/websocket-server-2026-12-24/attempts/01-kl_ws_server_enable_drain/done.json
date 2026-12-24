@@ -1,0 +1,17 @@
+{
+  "order": 1,
+  "row": 8,
+  "function": "kl_ws_server_enable_drain",
+  "category": "R",
+  "property_sha256": "5ac3527f0c19a33564f931c19bc38d0791b77c8a5eb3bea27c6983056897d7da",
+  "permitted_B": [
+    "B1",
+    "B2",
+    "B3",
+    "B4"
+  ],
+  "runs": [
+    "A",
+    "B"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "order": 5,
+  "row": 6,
+  "function": "ws_drain_writer",
+  "category": "I",
+  "property_sha256": "093f59cac741db60e0bc15f8188934a5803941b9dcdd2f0556f6750a6c521ce5",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

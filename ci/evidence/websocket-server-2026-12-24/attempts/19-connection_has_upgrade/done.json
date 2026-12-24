@@ -1,0 +1,11 @@
+{
+  "order": 19,
+  "row": 15,
+  "function": "connection_has_upgrade",
+  "category": "B",
+  "property_sha256": "782e6d6ae7274f1b8891c572939500d3c8de65db8a46d4de3c805b4dfb006795",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

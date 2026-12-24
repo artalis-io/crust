@@ -1,0 +1,19 @@
+{
+  "registration": "04a19e5e5d5082194a564d1038515da66f054ada",
+  "implementation": "98ca598c5811f1749af62ce868cde967c8d180dc",
+  "start_utc": "2026-12-24T18:11:23Z",
+  "accounting": "Conservative elapsed upper bound includes all registration, signing, waiting, concurrent analysis, reporting and machine time through archive preparation. Do not add machine time again. Prior approved population design excluded.",
+  "active_budget_s": 86400,
+  "row_limit_s": 2700,
+  "revision_limit_per_function": 1,
+  "max_revisions_used": 1,
+  "machine_budget_s": 712800,
+  "elapsed_upper_bound_s": 600,
+  "shared_preparation_estimate_s": 55,
+  "shared_source_review_estimate_s": 27,
+  "shared_diagnosis_estimate_s": 60,
+  "allocation": "55 and 60 divided over 44 contract variants, 27 divided over 33 functions. Not individual measured hours. Other costs included in elapsed bound only.",
+  "completed": 33,
+  "unattempted": 0,
+  "stop": "population exhausted"
+}

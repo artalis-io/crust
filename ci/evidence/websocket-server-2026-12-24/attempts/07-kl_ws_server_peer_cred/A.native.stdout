@@ -1,0 +1,19 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "function": "kl_ws_server_peer_cred",
+  "phases": {},
+  "reason": "unsupported result or outgoing resource effect",
+  "source": "/private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "end_to_end": 1.9208750000000001
+  }
+}

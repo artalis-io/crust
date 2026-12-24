@@ -1,0 +1,11 @@
+{
+  "order": 28,
+  "row": 29,
+  "function": "ws_out_pending",
+  "category": "S",
+  "property_sha256": "2e118b8a8dccdba50d4b110bc4dfa86cce279e926e8477b4f65c03074e5c1625",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

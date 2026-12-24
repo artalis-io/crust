@@ -1,0 +1,17 @@
+{
+  "order": 7,
+  "row": 7,
+  "function": "kl_ws_server_peer_cred",
+  "category": "O",
+  "property_sha256": "a06121999a8ba18882663c1747a92025f3069549e856bcbe365a615889a7f537",
+  "permitted_B": [
+    "B1",
+    "B2",
+    "B3",
+    "B4"
+  ],
+  "runs": [
+    "A",
+    "B"
+  ]
+}

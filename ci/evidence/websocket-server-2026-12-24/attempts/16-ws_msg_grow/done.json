@@ -1,0 +1,13 @@
+{
+  "order": 16,
+  "row": 18,
+  "function": "ws_msg_grow",
+  "category": "R",
+  "property_sha256": "b7186d5bdba070a732267d9433b41c200ffc976f1eb80e4bbc23e3430afdeb1c",
+  "permitted_B": [
+    "B2"
+  ],
+  "runs": [
+    "A"
+  ]
+}

@@ -1,0 +1,5078 @@
+[
+  {
+    "order": 1,
+    "row": 8,
+    "function": "kl_ws_server_enable_drain",
+    "category": "R",
+    "property_sha256": "5ac3527f0c19a33564f931c19bc38d0791b77c8a5eb3bea27c6983056897d7da",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "property": "Null returns −1. On a disabled drain initialize the embedded drain once with ws_drain_writer, ws and its allocator, then enable it. On an enabled drain preserve the existing queue. Apply a positive limit once in either live case. Return zero.",
+    "source_lines": [
+      109,
+      123
+    ],
+    "review": "Setting a limit is distinct from reserving storage. Include existing queue ownership and contents.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Embedded drain creation and limit calls. A live direct receiver alone cannot cover null or queue ownership.",
+    "source_features": [
+      "write",
+      "nullable",
+      "calls",
+      "drain"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1008,
+        "contract_sha256": "458abcafb84cafc35ba9b7dd3a2ba09498f99696afc5a29ffa2066bd03776706",
+        "prepare_machine_s": 0.00027358299121260643,
+        "diagnosis_screen_s": 9.81659977696836e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_enable_drain (outside the native configured route)",
+          "start": "2026-12-24T18:14:42.811393+00:00",
+          "end": "2026-12-24T18:14:43.173046+00:00",
+          "wall": 0.36117379198549315,
+          "user": 0.20709,
+          "system": 0.086589,
+          "peak_rss_bytes": 51773440,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_enable_drain (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_enable_drain\n1 error generated.\n",
+          "start": "2026-12-24T18:14:43.173118+00:00",
+          "end": "2026-12-24T18:14:45.761253+00:00",
+          "wall": 2.5876335829962045,
+          "user": 0.864741,
+          "system": 1.237437,
+          "peak_rss_bytes": 73383936,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_enable_drain",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1623,
+        "contract_sha256": "ae89aa5dc4c737a7f66793990bffdd9b495285f5cf74570f3988148ef54727d2",
+        "prepare_machine_s": 0.0001681669964455068,
+        "diagnosis_screen_s": 5.70000265724957e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:109:5: error: CR851: unsupported call effect\n  109 | int kl_ws_server_enable_drain(KlWsServerConn *ws, size_t max_size) {\n      |     ^\n",
+          "start": "2026-12-24T18:14:45.761905+00:00",
+          "end": "2026-12-24T18:14:47.027564+00:00",
+          "wall": 1.265143166994676,
+          "user": 1.049955,
+          "system": 0.19147599999999998,
+          "peak_rss_bytes": 216121344,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported call effect",
+          "cause": "call",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:109:5: error: CR851: unsupported call effect\n  109 | int kl_ws_server_enable_drain(KlWsServerConn *ws, size_t max_size) {\n      |     ^\n1 error generated.\n",
+          "start": "2026-12-24T18:14:47.027636+00:00",
+          "end": "2026-12-24T18:14:49.000328+00:00",
+          "wall": 1.972219082992524,
+          "user": 0.8155939999999999,
+          "system": 1.090661,
+          "peak_rss_bytes": 74268672,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported call effect",
+          "cause": "call",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": true,
+          "signature": true,
+          "layout": true,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/01-kl_ws_server_enable_drain",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "call",
+    "machine_wall_s": 6.1861696249688976,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 2,
+    "row": 1,
+    "function": "kl_ws_server_config_init",
+    "category": "O",
+    "property_sha256": "7583c8bdaca2e295a2513eabfc64df1c4c5af87c69fa0bd18d42f512251fe00c",
+    "permitted_B": [],
+    "property": "Null returns without access. Otherwise zero exactly sizeof(*config) bytes starting at config.",
+    "source_lines": [
+      36,
+      39
+    ],
+    "review": "The implementation uses memset. No portable claim about all-zero pointer representations.",
+    "additional": [],
+    "analysis": "Nullable writable configuration and whole-object memset. No owned child or allocator field.",
+    "source_features": [
+      "write",
+      "nullable",
+      "bytes"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1005,
+        "contract_sha256": "629efe097035722f53c568a8b7575c419011136449809effb0d133b2ac43a025",
+        "prepare_machine_s": 0.00014600000577047467,
+        "diagnosis_screen_s": 5.4292002459988e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_config_init (outside the native configured route)",
+          "start": "2026-12-24T18:14:49.001169+00:00",
+          "end": "2026-12-24T18:14:49.295374+00:00",
+          "wall": 0.2936584999843035,
+          "user": 0.20798799999999998,
+          "system": 0.074864,
+          "peak_rss_bytes": 51806208,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_config_init (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_config_init\n1 error generated.\n",
+          "start": "2026-12-24T18:14:49.295446+00:00",
+          "end": "2026-12-24T18:14:51.318226+00:00",
+          "wall": 2.022303582984023,
+          "user": 0.822371,
+          "system": 1.101427,
+          "peak_rss_bytes": 73105408,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_config_init",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/02-kl_ws_server_config_init",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.3159620829683263,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 3,
+    "row": 2,
+    "function": "ws_max_message",
+    "category": "S",
+    "property_sha256": "7b60bda44822e9a690dd42c05db81443606f83b3d163ee9009077d5964b5279d",
+    "permitted_B": [],
+    "property": "Return max_message_size when nonzero and 1048576 otherwise. Leave the configuration unchanged.",
+    "source_lines": [
+      41,
+      44
+    ],
+    "review": "Zero selects the macro default.",
+    "additional": [],
+    "analysis": "Read one size_t with a zero default. No child-bearing record or computed size_t result profile.",
+    "source_features": [
+      "read",
+      "select",
+      "wide"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 954,
+        "contract_sha256": "6e0691e7fa11dff9d0249af97d119d621e4c2b5f87d04aa3130721e34d535f01",
+        "prepare_machine_s": 0.00016654099454171956,
+        "diagnosis_screen_s": 5.495900404639542e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:14:51.319070+00:00",
+          "end": "2026-12-24T18:14:51.629155+00:00",
+          "wall": 0.3096052079927176,
+          "user": 0.207316,
+          "system": 0.069839,
+          "peak_rss_bytes": 51625984,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:14:51.629210+00:00",
+          "end": "2026-12-24T18:14:53.393792+00:00",
+          "wall": 1.7641317080124281,
+          "user": 0.603327,
+          "system": 1.071936,
+          "peak_rss_bytes": 55230464,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/03-ws_max_message",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 2.0737369160051458,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 4,
+    "row": 5,
+    "function": "ws_unmask",
+    "category": "B",
+    "property_sha256": "b18c6236fb56b1315a1603b2af2a6d8c29a4e937355925fb615d3861dd8c9f9a",
+    "permitted_B": [],
+    "property": "For a writable initialized len-byte region separate from a stable four-byte mask, len ≤ SIZE_MAX − 3, XOR each entry byte i once with mask[((offset mod 4)+i) mod 4]. Preserve all other bytes.",
+    "source_lines": [
+      57,
+      81
+    ],
+    "review": "The bound covers i+3 and the masked start plus i. Review the leading, grouped and tail loops independently.",
+    "additional": [],
+    "analysis": "Adjusted mask parameter, in-place XOR and three loops. Single-record permission does not describe the two regions.",
+    "source_features": [
+      "array",
+      "loop",
+      "bytes"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 990,
+        "contract_sha256": "3e917159a9c4fda7f892831444ac6878721defe54e9ebb2690fcad12fc83d5e0",
+        "prepare_machine_s": 0.00014108401956036687,
+        "diagnosis_screen_s": 5.258299643173814e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_unmask (outside the native configured route)",
+          "start": "2026-12-24T18:14:53.394634+00:00",
+          "end": "2026-12-24T18:14:53.685186+00:00",
+          "wall": 0.29004754198831506,
+          "user": 0.206554,
+          "system": 0.073965,
+          "peak_rss_bytes": 51838976,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_unmask (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": null,
+            "signature": false,
+            "layout": null,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:57:64: error: CR851: adjusted or variably modified parameter while auditing ws_unmask\n   57 | static void ws_unmask(uint8_t *data, size_t len, const uint8_t mask[4],\n      |                                                                ^\n1 error generated.\n",
+          "start": "2026-12-24T18:14:53.685242+00:00",
+          "end": "2026-12-24T18:14:55.638961+00:00",
+          "wall": 1.9532299999846146,
+          "user": 0.80706,
+          "system": 1.103786,
+          "peak_rss_bytes": 72105984,
+          "code": 2,
+          "status": "unsupported",
+          "first": "adjusted or variably modified parameter while auditing ws_unmask",
+          "cause": "adjusted parameter",
+          "gates": {
+            "form": false,
+            "receiver": null,
+            "signature": false,
+            "layout": null,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": null,
+          "signature": false,
+          "layout": null,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/04-ws_unmask",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": null,
+      "signature": false,
+      "layout": null,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.2432775419729296,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": null,
+      "signature": false,
+      "layout": null,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 5,
+    "row": 6,
+    "function": "ws_drain_writer",
+    "category": "I",
+    "property_sha256": "093f59cac741db60e0bc15f8188934a5803941b9dcdd2f0556f6750a6c521ce5",
+    "permitted_B": [],
+    "property": "Request the connection write window for len, call conn_write once with that count and data, return its nonnegative result unchanged, and map a negative result to zero only for non-TLS would-block and to −1 otherwise.",
+    "source_lines": [
+      85,
+      101
+    ],
+    "review": "The status lookup is short-circuited for TLS. No promise of full delivery.",
+    "additional": [],
+    "analysis": "Receiver is an opaque context in position two. The result is a signed byte count and status forwarding is required.",
+    "source_features": [
+      "context",
+      "calls",
+      "wide"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 998,
+        "contract_sha256": "f42301133ae18c992ad310746fd4c13c550deaf7efc9cd03eb95bc58104505c9",
+        "prepare_machine_s": 0.0001567919971421361,
+        "diagnosis_screen_s": 6.68749853502959e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_drain_writer (outside the native configured route)",
+          "start": "2026-12-24T18:14:55.639749+00:00",
+          "end": "2026-12-24T18:14:55.952418+00:00",
+          "wall": 0.3124395420018118,
+          "user": 0.206901,
+          "system": 0.07606199999999999,
+          "peak_rss_bytes": 51740672,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_drain_writer (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_drain_writer\n1 error generated.\n",
+          "start": "2026-12-24T18:14:55.952462+00:00",
+          "end": "2026-12-24T18:14:58.017705+00:00",
+          "wall": 2.064744916977361,
+          "user": 0.802909,
+          "system": 1.152599,
+          "peak_rss_bytes": 73154560,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for ws_drain_writer",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/05-ws_drain_writer",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.3771844589791726,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 6,
+    "row": 9,
+    "function": "ws_drain_backlog",
+    "category": "R",
+    "property_sha256": "4deef3ff048d17c12778aaaf09f4ce548c0cdd85e3dee84bca710594329d34b0",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "property": "Flush once. Add the positive reduction in buffered bytes to drain_moved modulo 2^64. On a zero flush result with a pong owing, clear the debt before attempting one pong unless closing. Return the flush result.",
+    "source_lines": [
+      135,
+      148
+    ],
+    "review": "A later send can change the queue or close state. A successful flush does not establish a successful pong.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Local buffered counts from delegated calls, counter update and possible reentrant send.",
+    "source_features": [
+      "write",
+      "calls",
+      "drain",
+      "wide"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 999,
+        "contract_sha256": "d56ecb936651177cd512c7f05b6e8a81045d2fe12eca589e79cb53d1a165e7fb",
+        "prepare_machine_s": 0.00015050001093186438,
+        "diagnosis_screen_s": 4.529199213720858e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_drain_backlog (outside the native configured route)",
+          "start": "2026-12-24T18:14:58.018522+00:00",
+          "end": "2026-12-24T18:14:58.318394+00:00",
+          "wall": 0.29932399999233894,
+          "user": 0.205065,
+          "system": 0.074378,
+          "peak_rss_bytes": 51806208,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_drain_backlog (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_drain_backlog\n1 error generated.\n",
+          "start": "2026-12-24T18:14:58.318454+00:00",
+          "end": "2026-12-24T18:15:00.269019+00:00",
+          "wall": 1.95033383302507,
+          "user": 0.804133,
+          "system": 1.034796,
+          "peak_rss_bytes": 73220096,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for ws_drain_backlog",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1528,
+        "contract_sha256": "97efdb71f396e7d7c33f3ebd7405eceb89747b7304fd4e90ccb5edf7994f3b50",
+        "prepare_machine_s": 0.0001609169994480908,
+        "diagnosis_screen_s": 6.783302524127066e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:135:12: error: CR851: unsupported size_t local initializer\n  135 | static int ws_drain_backlog(KlWsServerConn *ws) {\n      |            ^\n",
+          "start": "2026-12-24T18:15:00.269518+00:00",
+          "end": "2026-12-24T18:15:01.523925+00:00",
+          "wall": 1.2539874170033727,
+          "user": 1.042898,
+          "system": 0.18215299999999998,
+          "peak_rss_bytes": 215662592,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported size_t local initializer",
+          "cause": "size initializer",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:135:12: error: CR851: unsupported size_t local initializer\n  135 | static int ws_drain_backlog(KlWsServerConn *ws) {\n      |            ^\n1 error generated.\n",
+          "start": "2026-12-24T18:15:01.523982+00:00",
+          "end": "2026-12-24T18:15:03.419276+00:00",
+          "wall": 1.894872208009474,
+          "user": 0.8072509999999999,
+          "system": 1.040175,
+          "peak_rss_bytes": 74121216,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported size_t local initializer",
+          "cause": "size initializer",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": true,
+          "signature": true,
+          "layout": true,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/06-ws_drain_backlog",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "size initializer",
+    "machine_wall_s": 5.3985174580302555,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 7,
+    "row": 7,
+    "function": "kl_ws_server_peer_cred",
+    "category": "O",
+    "property_sha256": "a06121999a8ba18882663c1747a92025f3069549e856bcbe365a615889a7f537",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "property": "Null ws or absent connection returns −1 without touching out. Otherwise delegate exactly once to the connection credential query with the original out and propagate its result.",
+    "source_lines": [
+      103,
+      107
+    ],
+    "review": "No local initialization guarantee for out on the delegated path.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Distinct writable credential output and nullable ws and connection paths. A byte source cannot model output.",
+    "source_features": [
+      "output",
+      "nullable",
+      "calls"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 962,
+        "contract_sha256": "fdc07c5b7d2bebe6ca0c98244cafde52f025dd5e83894c44bda9794f2cbae179",
+        "prepare_machine_s": 0.00014625000767409801,
+        "diagnosis_screen_s": 4.800001624971628e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:03.420119+00:00",
+          "end": "2026-12-24T18:15:03.712078+00:00",
+          "wall": 0.291717999993125,
+          "user": 0.205876,
+          "system": 0.07853299999999999,
+          "peak_rss_bytes": 51658752,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:03.712124+00:00",
+          "end": "2026-12-24T18:15:05.354088+00:00",
+          "wall": 1.6417448749998584,
+          "user": 0.589576,
+          "system": 0.995134,
+          "peak_rss_bytes": 55246848,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1531,
+        "contract_sha256": "5ff684989ed313642cd1e5e05176b23cde8b42513dffed939721d5bb247296f9",
+        "prepare_machine_s": 0.00015066599007695913,
+        "diagnosis_screen_s": 6.820799899287522e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:103:5: error: CR851: provider signature differs from its contract on kl_ws_server_peer_cred\n  103 | int kl_ws_server_peer_cred(const KlWsServerConn *ws, KlPeerCred *out) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_peer_cred\n",
+          "start": "2026-12-24T18:15:05.354593+00:00",
+          "end": "2026-12-24T18:15:06.600005+00:00",
+          "wall": 1.2450096659886185,
+          "user": 1.03869,
+          "system": 0.178671,
+          "peak_rss_bytes": 213467136,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider signature differs from its contract on kl_ws_server_peer_cred",
+          "cause": "signature",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:103:5: error: CR851: provider signature differs from its contract on kl_ws_server_peer_cred\n  103 | int kl_ws_server_peer_cred(const KlWsServerConn *ws, KlPeerCred *out) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_peer_cred\n2 errors generated.\n",
+          "start": "2026-12-24T18:15:06.600058+00:00",
+          "end": "2026-12-24T18:15:08.591788+00:00",
+          "wall": 1.9912007079983596,
+          "user": 0.8064209999999999,
+          "system": 1.105615,
+          "peak_rss_bytes": 73154560,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider signature differs from its contract on kl_ws_server_peer_cred",
+          "cause": "signature",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/07-kl_ws_server_peer_cred",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "signature",
+    "machine_wall_s": 5.1696732489799615,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true,
+      "B": true
+    }
+  },
+  {
+    "order": 8,
+    "row": 3,
+    "function": "ws_max_frame",
+    "category": "S",
+    "property_sha256": "8aa2cab3aa3be63b565e8e43a8d8e11bc6cf42f399d2eac50ca89515f691fc9c",
+    "permitted_B": [],
+    "property": "Return max_frame_size when nonzero and 65536 otherwise. Leave the configuration unchanged.",
+    "source_lines": [
+      46,
+      49
+    ],
+    "review": "Frame and message defaults are distinct.",
+    "additional": [],
+    "analysis": "Frame-size selection has the same representation needs as message size.",
+    "source_features": [
+      "read",
+      "select",
+      "wide"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 952,
+        "contract_sha256": "f65e3da1212a8faa8101ef85f3297ac12e4c9aa202d2be286fb70a03279991b1",
+        "prepare_machine_s": 0.00013974998728372157,
+        "diagnosis_screen_s": 5.5249984143301845e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:08.592710+00:00",
+          "end": "2026-12-24T18:15:08.886838+00:00",
+          "wall": 0.2938837499823421,
+          "user": 0.204711,
+          "system": 0.080145,
+          "peak_rss_bytes": 51593216,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:08.886882+00:00",
+          "end": "2026-12-24T18:15:10.583509+00:00",
+          "wall": 1.6961391660152003,
+          "user": 0.587098,
+          "system": 1.0503,
+          "peak_rss_bytes": 55345152,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/08-ws_max_frame",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 1.9900229159975424,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 9,
+    "row": 10,
+    "function": "ws_send_frame",
+    "category": "B",
+    "property_sha256": "dad6677255d691998034fac32928fb8a34460a8d064b30f1d12db55fca9e1f8a",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "property": "Form a FIN header from the low opcode bits with an unmasked big-endian length and header size 2, 4 or 10 at thresholds 126 and 65536. Use the selected drain or direct route. Issue payload only after header acceptance and only when nonempty. Return −1 on backlog error, blocked closing case or write error, and zero otherwise.",
+    "source_lines": [
+      150,
+      218
+    ],
+    "review": "Include the close-opcode exception after backlog handling. No all-or-nothing or peer-delivery guarantee.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B5",
+        "obligation": "Readable initialized supplied payload on actual nonempty read arms",
+        "status": "unexpressed behind unsupported leading argument",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B6",
+        "obligation": "Payload separation from record and child on those arms",
+        "status": "unexpressed behind unsupported leading argument",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B7",
+        "obligation": "No interfering payload writes during that loan",
+        "status": "unexpressed behind unsupported leading argument",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Opcode is int. Neither size nor byte_source models it. Header bytes, drain/direct paths and partial writes remain.",
+    "source_features": [
+      "write",
+      "calls",
+      "bytes",
+      "opcode",
+      "drain"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 996,
+        "contract_sha256": "17650b95b54b0f62057eee2d25117000fa99a7b7a6d5376565f2c0399b20cc9e",
+        "prepare_machine_s": 0.00014083398855291307,
+        "diagnosis_screen_s": 4.862499190494418e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_send_frame (outside the native configured route)",
+          "start": "2026-12-24T18:15:10.584338+00:00",
+          "end": "2026-12-24T18:15:10.882764+00:00",
+          "wall": 0.29817058402113616,
+          "user": 0.205008,
+          "system": 0.07564599999999999,
+          "peak_rss_bytes": 51773440,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_send_frame (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_send_frame\n1 error generated.\n",
+          "start": "2026-12-24T18:15:10.882811+00:00",
+          "end": "2026-12-24T18:15:12.784893+00:00",
+          "wall": 1.9018266670173034,
+          "user": 0.8073969999999999,
+          "system": 1.055771,
+          "peak_rss_bytes": 74498048,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for ws_send_frame",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1525,
+        "contract_sha256": "629e8fb4c73087fa761060464b69d2ccc3ed97959a38023e00cdd6912b104475",
+        "prepare_machine_s": 0.00015887501649558544,
+        "diagnosis_screen_s": 5.7416007621213794e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:150:12: error: CR851: provider signature differs from its contract on ws_send_frame\n  150 | static int ws_send_frame(KlWsServerConn *ws, int opcode, const char *data,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_send_frame\n",
+          "start": "2026-12-24T18:15:12.785416+00:00",
+          "end": "2026-12-24T18:15:14.043850+00:00",
+          "wall": 1.2579555000120308,
+          "user": 1.05008,
+          "system": 0.189653,
+          "peak_rss_bytes": 215580672,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider signature differs from its contract on ws_send_frame",
+          "cause": "signature",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:150:12: error: CR851: provider signature differs from its contract on ws_send_frame\n  150 | static int ws_send_frame(KlWsServerConn *ws, int opcode, const char *data,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_send_frame\n2 errors generated.\n",
+          "start": "2026-12-24T18:15:14.043902+00:00",
+          "end": "2026-12-24T18:15:15.989190+00:00",
+          "wall": 1.944788916996913,
+          "user": 0.804132,
+          "system": 1.062341,
+          "peak_rss_bytes": 74727424,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider signature differs from its contract on ws_send_frame",
+          "cause": "signature",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/09-ws_send_frame",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "signature",
+    "machine_wall_s": 5.402741668047383,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 10,
+    "row": 11,
+    "function": "kl_ws_server_send_text",
+    "category": "I",
+    "property_sha256": "d794c214c39adc4194d4d68fed1b45439c1c78e7c1253ae4689fc5df610ab1d1",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "property": "Return −1 without sending for null ws, null nonempty data or closing ws. Otherwise issue exactly one text-frame request with the given region and propagate its result.",
+    "source_lines": [
+      222,
+      226
+    ],
+    "review": "No local UTF-8 validation claim.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B5",
+        "obligation": "Readable initialized supplied payload on actual nonempty read arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B6",
+        "obligation": "Payload separation from record and child on those arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B7",
+        "obligation": "No interfering payload writes during that loan",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Requires independent null checks, closing flag and text-frame call including zero-length payload.",
+    "source_features": [
+      "write",
+      "nullable",
+      "bytes",
+      "calls"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1005,
+        "contract_sha256": "a979801a9ca4e75b6a5aa19d1a4192c5f3c2557b5de18665fb4d349484cfc997",
+        "prepare_machine_s": 0.0001332079991698265,
+        "diagnosis_screen_s": 4.4750020606443286e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_text (outside the native configured route)",
+          "start": "2026-12-24T18:15:15.989985+00:00",
+          "end": "2026-12-24T18:15:16.302775+00:00",
+          "wall": 0.312300208985107,
+          "user": 0.20654,
+          "system": 0.079426,
+          "peak_rss_bytes": 51855360,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_text (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_send_text\n1 error generated.\n",
+          "start": "2026-12-24T18:15:16.302830+00:00",
+          "end": "2026-12-24T18:15:18.245101+00:00",
+          "wall": 1.9420045420120005,
+          "user": 0.8030039999999999,
+          "system": 1.055213,
+          "peak_rss_bytes": 73170944,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_send_text",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1796,
+        "contract_sha256": "af666dad3876a18ff7080171b78c0f14d64b4e923f0a0fa1717caf5a7337c4ce",
+        "prepare_machine_s": 0.0001638329995330423,
+        "diagnosis_screen_s": 5.595802213065326e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:222:5: error: CR851: provider formal data outside its admitted use (line 223) on kl_ws_server_send_text\n  222 | int kl_ws_server_send_text(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_text\n",
+          "start": "2026-12-24T18:15:18.245605+00:00",
+          "end": "2026-12-24T18:15:19.499952+00:00",
+          "wall": 1.2540591249999125,
+          "user": 1.040613,
+          "system": 0.195675,
+          "peak_rss_bytes": 213991424,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal data outside its admitted use (line 223) on kl_ws_server_send_text",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:222:5: error: CR851: provider formal data outside its admitted use (line 223) on kl_ws_server_send_text\n  222 | int kl_ws_server_send_text(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_text\n2 errors generated.\n",
+          "start": "2026-12-24T18:15:19.500002+00:00",
+          "end": "2026-12-24T18:15:21.440211+00:00",
+          "wall": 1.9397048329992685,
+          "user": 0.8082929999999999,
+          "system": 1.068852,
+          "peak_rss_bytes": 73056256,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal data outside its admitted use (line 223) on kl_ws_server_send_text",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/10-kl_ws_server_send_text",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "formal use",
+    "machine_wall_s": 5.4480687089962885,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 11,
+    "row": 16,
+    "function": "kl_ws_server_upgrade",
+    "category": "R",
+    "property_sha256": "f57d22a35de404d5be6c0ff04fbe21287bbfdebca26522c3b84c8707700109eb",
+    "permitted_B": [],
+    "property": "For an eligible connection with an empty ws slot, allocate a server object only after header checks and a successful response write. Earlier rejection or allocation failure returns CLOSED without installing one. On allocation success initialize and publish that unique object and WEBSOCKET state before on_open. Forward nonempty leftovers and propagate the handler result, else return WEBSOCKET.",
+    "source_lines": [
+      294,
+      420
+    ],
+    "review": "Require writable leftovers on the nonempty path. Writing the response precedes allocation. Neither strict Base64 decoding nor rollback on a later CLOSED result follows.",
+    "additional": [],
+    "analysis": "Connection-to-object installation after a write, callback and leftover handoff. No direct allocator/extent tuple at this root.",
+    "source_features": [
+      "write",
+      "calls",
+      "ownership",
+      "callback",
+      "bytes"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1003,
+        "contract_sha256": "50a7a52f3320d51f75f399153ee9e2f3d2b2e7338c2808f698aed9c7ede107c7",
+        "prepare_machine_s": 0.0001467919792048633,
+        "diagnosis_screen_s": 5.0875009037554264e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_upgrade (outside the native configured route)",
+          "start": "2026-12-24T18:15:21.441050+00:00",
+          "end": "2026-12-24T18:15:21.749221+00:00",
+          "wall": 0.3076636669866275,
+          "user": 0.20565799999999998,
+          "system": 0.078342,
+          "peak_rss_bytes": 51789824,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_upgrade (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:360:5: error: CR851: array declarator without an admitted explicit literal bound while auditing kl_ws_server_upgrade\n  360 |     char concat[60 + 1];  /* 24 + 36 + null */\n      |     ^\n1 error generated.\n",
+          "start": "2026-12-24T18:15:21.749275+00:00",
+          "end": "2026-12-24T18:15:23.749875+00:00",
+          "wall": 2.000293832999887,
+          "user": 0.8154199999999999,
+          "system": 1.092512,
+          "peak_rss_bytes": 74334208,
+          "code": 2,
+          "status": "unsupported",
+          "first": "array declarator without an admitted explicit literal bound while auditing kl_ws_server_upgrade",
+          "cause": "array audit",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/11-kl_ws_server_upgrade",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.3079574999865144,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 12,
+    "row": 17,
+    "function": "ws_deliver_message",
+    "category": "O",
+    "property_sha256": "776e208c5acd7e0b491fb740611ae3e1a858c62742888b9d1d35636a038a70ca",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "property": "For a nonbinary message with nonaccepting UTF-8 state request close 1007 and return −1 without message delivery. Otherwise invoke the optional callback once with current length, bytes or empty fallback and binary flag, then reset length, opcode and UTF-8 state and return zero.",
+    "source_lines": [
+      424,
+      447
+    ],
+    "review": "Reset is after the callback. No release of the buffer by this body.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Callback through the configuration and subsequent state reset. Preserve null buffer fallback.",
+    "source_features": [
+      "write",
+      "calls",
+      "callback",
+      "nullable"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1001,
+        "contract_sha256": "080a81e8edc7b8d73b7cfb2c268587f51f939067735218f32e8fbb6d9d71b980",
+        "prepare_machine_s": 0.00024337501963600516,
+        "diagnosis_screen_s": 5.458400119096041e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_deliver_message (outside the native configured route)",
+          "start": "2026-12-24T18:15:23.750885+00:00",
+          "end": "2026-12-24T18:15:24.061509+00:00",
+          "wall": 0.31035737501224503,
+          "user": 0.205831,
+          "system": 0.079355,
+          "peak_rss_bytes": 51806208,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_deliver_message (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_deliver_message\n1 error generated.\n",
+          "start": "2026-12-24T18:15:24.061560+00:00",
+          "end": "2026-12-24T18:15:26.091817+00:00",
+          "wall": 2.029783874982968,
+          "user": 0.809101,
+          "system": 1.102718,
+          "peak_rss_bytes": 73449472,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for ws_deliver_message",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1530,
+        "contract_sha256": "2095bcd5b6ab079edeb78b6dcee781d3eef431d7cf43213e94505100f109aa86",
+        "prepare_machine_s": 0.00016870899708010256,
+        "diagnosis_screen_s": 6.500000017695129e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:424:12: error: CR851: unsupported scalar initializer\n  424 | static int ws_deliver_message(KlWsServerConn *ws) {\n      |            ^\n",
+          "start": "2026-12-24T18:15:26.092408+00:00",
+          "end": "2026-12-24T18:15:27.350024+00:00",
+          "wall": 1.2538615420053247,
+          "user": 1.04808,
+          "system": 0.194427,
+          "peak_rss_bytes": 215908352,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported scalar initializer",
+          "cause": "scalar initializer",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:424:12: error: CR851: unsupported scalar initializer\n  424 | static int ws_deliver_message(KlWsServerConn *ws) {\n      |            ^\n1 error generated.\n",
+          "start": "2026-12-24T18:15:27.350097+00:00",
+          "end": "2026-12-24T18:15:29.258471+00:00",
+          "wall": 1.908082584006479,
+          "user": 0.807183,
+          "system": 1.049844,
+          "peak_rss_bytes": 74137600,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported scalar initializer",
+          "cause": "scalar initializer",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": true,
+          "signature": true,
+          "layout": true,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/12-ws_deliver_message",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "scalar initializer",
+    "machine_wall_s": 5.502085376007017,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 13,
+    "row": 4,
+    "function": "ws_close_timeout",
+    "category": "S",
+    "property_sha256": "5ae2ac6cda42f51f29f7bbc2d7422e81ec903f9113a78ce5192a8447c29387b9",
+    "permitted_B": [],
+    "property": "Return close_timeout_ms when nonzero and 5000 otherwise. Leave the configuration unchanged.",
+    "source_lines": [
+      51,
+      54
+    ],
+    "review": "Negative nonzero inputs pass through unchanged.",
+    "additional": [],
+    "analysis": "Signed timeout selection must preserve negative values. No enum predicate substitution.",
+    "source_features": [
+      "read",
+      "select"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 956,
+        "contract_sha256": "2c10debb83e61c8d036672a6903c339e7c3cbd5af3fcb7505feacb37cd207d52",
+        "prepare_machine_s": 0.00032329201349057257,
+        "diagnosis_screen_s": 6.145800580270588e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:29.259487+00:00",
+          "end": "2026-12-24T18:15:29.559133+00:00",
+          "wall": 0.29923274999600835,
+          "user": 0.204677,
+          "system": 0.080438,
+          "peak_rss_bytes": 51642368,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:29.559197+00:00",
+          "end": "2026-12-24T18:15:31.177865+00:00",
+          "wall": 1.6181619160051923,
+          "user": 0.5838059999999999,
+          "system": 0.993938,
+          "peak_rss_bytes": 55214080,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/13-ws_close_timeout",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 1.9173946660012007,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 14,
+    "row": 14,
+    "function": "kl_ws_server_close",
+    "category": "B",
+    "property_sha256": "97912ba0de496b3b016991de99bb5b76ce6fda5100d9b38cbdd3a14e51e160a9",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "property": "Null returns −1. Already sent returns zero without another request. Otherwise set close_sent and the unsigned clock-plus-timeout deadline before one close-frame request. Code zero sends no bytes. Nonzero sends the big-endian code followed by at most 123 supplied reason bytes. Return the request result.",
+    "source_lines": [
+      241,
+      264
+    ],
+    "review": "A failed send can replace the deadline. No rollback or UTF-8 boundary guarantee.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B5",
+        "obligation": "Readable initialized supplied payload on actual nonempty read arms",
+        "status": "unexpressed behind unsupported leading argument",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B6",
+        "obligation": "Payload separation from record and child on those arms",
+        "status": "unexpressed behind unsupported leading argument",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B7",
+        "obligation": "No interfering payload writes during that loan",
+        "status": "unexpressed behind unsupported leading argument",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "uint16_t close code precedes the payload. Guarded bounded copy and deadline update remain.",
+    "source_features": [
+      "write",
+      "nullable",
+      "bytes",
+      "calls",
+      "opcode"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1001,
+        "contract_sha256": "a53b14130310e10744230e0762095c5cab44e2ca54c19005fa71e091be7a29c2",
+        "prepare_machine_s": 0.00016237501404248178,
+        "diagnosis_screen_s": 5.9666024753823876e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_close (outside the native configured route)",
+          "start": "2026-12-24T18:15:31.178735+00:00",
+          "end": "2026-12-24T18:15:31.469609+00:00",
+          "wall": 0.29059170800610445,
+          "user": 0.204778,
+          "system": 0.073045,
+          "peak_rss_bytes": 51789824,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_close (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_close\n1 error generated.\n",
+          "start": "2026-12-24T18:15:31.469674+00:00",
+          "end": "2026-12-24T18:15:33.370330+00:00",
+          "wall": 1.900196499977028,
+          "user": 0.804944,
+          "system": 1.061763,
+          "peak_rss_bytes": 73531392,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_close",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1530,
+        "contract_sha256": "618a0113a4e321f051b777c038319bc713e729b39cb11e67159355faf04d50ca",
+        "prepare_machine_s": 0.00019033299759030342,
+        "diagnosis_screen_s": 5.183299072086811e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:241:5: error: CR851: provider signature differs from its contract on kl_ws_server_close\n  241 | int kl_ws_server_close(KlWsServerConn *ws, uint16_t code, const char *reason,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_close\n",
+          "start": "2026-12-24T18:15:33.370974+00:00",
+          "end": "2026-12-24T18:15:34.628543+00:00",
+          "wall": 1.2570947920030449,
+          "user": 1.0426,
+          "system": 0.19193,
+          "peak_rss_bytes": 214417408,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider signature differs from its contract on kl_ws_server_close",
+          "cause": "signature",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:241:5: error: CR851: provider signature differs from its contract on kl_ws_server_close\n  241 | int kl_ws_server_close(KlWsServerConn *ws, uint16_t code, const char *reason,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_close\n2 errors generated.\n",
+          "start": "2026-12-24T18:15:34.628614+00:00",
+          "end": "2026-12-24T18:15:36.575269+00:00",
+          "wall": 1.9463767499837559,
+          "user": 0.8030029999999999,
+          "system": 1.075562,
+          "peak_rss_bytes": 73613312,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider signature differs from its contract on kl_ws_server_close",
+          "cause": "signature",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/14-kl_ws_server_close",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "signature",
+    "machine_wall_s": 5.394259749969933,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 15,
+    "row": 12,
+    "function": "kl_ws_server_send_binary",
+    "category": "I",
+    "property_sha256": "728a96674f09b0093c633e9a795b6ba4019c520da90bfe1fa5f04cfee61f02dc",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "property": "Return −1 without sending for null ws, null nonempty data or closing ws. Otherwise request exactly one binary frame with the given region and propagate its result.",
+    "source_lines": [
+      228,
+      232
+    ],
+    "review": "A null zero-length payload passes the guard.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B5",
+        "obligation": "Readable initialized supplied payload on actual nonempty read arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B6",
+        "obligation": "Payload separation from record and child on those arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B7",
+        "obligation": "No interfering payload writes during that loan",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Binary-frame variant still requires payload validation and exact call forwarding.",
+    "source_features": [
+      "write",
+      "nullable",
+      "bytes",
+      "calls"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1007,
+        "contract_sha256": "8c1f93755d781f8ae93c9a4d797883a4828fd03cc673006753386f4d103056f0",
+        "prepare_machine_s": 0.00014575000386685133,
+        "diagnosis_screen_s": 5.7124998420476913e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_binary (outside the native configured route)",
+          "start": "2026-12-24T18:15:36.576052+00:00",
+          "end": "2026-12-24T18:15:36.877327+00:00",
+          "wall": 0.3007871249865275,
+          "user": 0.20640699999999998,
+          "system": 0.075797,
+          "peak_rss_bytes": 51789824,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_binary (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_send_binary\n1 error generated.\n",
+          "start": "2026-12-24T18:15:36.877382+00:00",
+          "end": "2026-12-24T18:15:38.843516+00:00",
+          "wall": 1.9656248330138624,
+          "user": 0.806207,
+          "system": 1.067773,
+          "peak_rss_bytes": 73089024,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_send_binary",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1798,
+        "contract_sha256": "6b5f6aff16d4b8b2d5fa6fc538ab3823c9cba7f2fd44755225f8dd88307c548d",
+        "prepare_machine_s": 0.0001746250200085342,
+        "diagnosis_screen_s": 5.5625016102567315e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:228:5: error: CR851: provider formal data outside its admitted use (line 229) on kl_ws_server_send_binary\n  228 | int kl_ws_server_send_binary(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_binary\n",
+          "start": "2026-12-24T18:15:38.844110+00:00",
+          "end": "2026-12-24T18:15:40.106284+00:00",
+          "wall": 1.2617448329983745,
+          "user": 1.038937,
+          "system": 0.19314199999999998,
+          "peak_rss_bytes": 214040576,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal data outside its admitted use (line 229) on kl_ws_server_send_binary",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:228:5: error: CR851: provider formal data outside its admitted use (line 229) on kl_ws_server_send_binary\n  228 | int kl_ws_server_send_binary(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_binary\n2 errors generated.\n",
+          "start": "2026-12-24T18:15:40.106346+00:00",
+          "end": "2026-12-24T18:15:41.980835+00:00",
+          "wall": 1.8742346669896506,
+          "user": 0.800273,
+          "system": 1.02861,
+          "peak_rss_bytes": 73302016,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal data outside its admitted use (line 229) on kl_ws_server_send_binary",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/15-kl_ws_server_send_binary",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "formal use",
+    "machine_wall_s": 5.402391457988415,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 16,
+    "row": 18,
+    "function": "ws_msg_grow",
+    "category": "R",
+    "property_sha256": "b7186d5bdba070a732267d9433b41c200ffc976f1eb80e4bbc23e3430afdeb1c",
+    "permitted_B": [
+      "B2"
+    ],
+    "property": "For a null zero-capacity empty buffer or a unique live requested-capacity buffer with initialized logical prefix, preserve length and original logical bytes. Failure returns −1 without replacing the allocation or capacity. Success returns zero with capacity at least entry length plus additional and at least entry capacity. On successful growth retire the old live lifetime and install exactly one same-instance result with matching requested extent.",
+    "source_lines": [
+      450,
+      470
+    ],
+    "review": "Use the configured maximum, unsigned multiplication semantics, explicit R5 and the NULL/zero allocation case. The bound check follows doubling. Do not assert unconditional absence of multiplication wrap or initialization of new tail bytes.",
+    "additional": [
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "descriptor stability has no additional standalone encoding beyond A",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "A single conditional resize with a configurable upper bound and a possible null child. Different from repeated doubling and unconditional final append.",
+    "source_features": [
+      "write",
+      "calls",
+      "ownership",
+      "select"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1609,
+        "contract_sha256": "f6faf2bfcf7ac6337b9713ba0d4e2affc54c67f73304995ba660227e2ff7ad18",
+        "prepare_machine_s": 0.00015524998889304698,
+        "diagnosis_screen_s": 5.2166025852784514e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:450:12: error: CR851: unsupported scalar comparison operand\n  450 | static int ws_msg_grow(KlWsServerConn *ws, size_t additional) {\n      |            ^\n",
+          "start": "2026-12-24T18:15:41.981627+00:00",
+          "end": "2026-12-24T18:15:43.231887+00:00",
+          "wall": 1.2498088749998715,
+          "user": 1.042255,
+          "system": 0.19428199999999998,
+          "peak_rss_bytes": 216285184,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported scalar comparison operand",
+          "cause": "comparison",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:450:12: error: CR851: unsupported scalar comparison operand\n  450 | static int ws_msg_grow(KlWsServerConn *ws, size_t additional) {\n      |            ^\n1 error generated.\n",
+          "start": "2026-12-24T18:15:43.231938+00:00",
+          "end": "2026-12-24T18:15:45.142526+00:00",
+          "wall": 1.9103144999826327,
+          "user": 0.8046789999999999,
+          "system": 1.056314,
+          "peak_rss_bytes": 74399744,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported scalar comparison operand",
+          "cause": "comparison",
+          "gates": {
+            "form": true,
+            "receiver": true,
+            "signature": true,
+            "layout": true,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": true,
+          "signature": true,
+          "layout": true,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/16-ws_msg_grow",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "comparison",
+    "machine_wall_s": 3.160123374982504,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": true,
+      "signature": true,
+      "layout": true,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 17,
+    "row": 24,
+    "function": "kl_ws_server_drain_pending",
+    "category": "O",
+    "property_sha256": "05a20631a38666f7b4101638fcb26de61041106f4bfb285f9d7ac8ab323a1814",
+    "permitted_B": [],
+    "property": "Return zero for absent ws or disabled drain. Otherwise query only its embedded drain once and return the pending result unchanged.",
+    "source_lines": [
+      730,
+      733
+    ],
+    "review": "The final result is delegated, without Boolean normalization.",
+    "additional": [],
+    "analysis": "Optional nested connection member and delegated pending result.",
+    "source_features": [
+      "read",
+      "calls",
+      "nullable",
+      "drain"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 966,
+        "contract_sha256": "de33b6b3f10d2903cbe30451e8d5acc480e86f9583a3bda72656aeb292f6adbb",
+        "prepare_machine_s": 0.0001420410117134452,
+        "diagnosis_screen_s": 6.416600081138313e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:45.143290+00:00",
+          "end": "2026-12-24T18:15:45.452456+00:00",
+          "wall": 0.30888687502010725,
+          "user": 0.20476799999999998,
+          "system": 0.071709,
+          "peak_rss_bytes": 51625984,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:45.452508+00:00",
+          "end": "2026-12-24T18:15:47.138813+00:00",
+          "wall": 1.6858483329997398,
+          "user": 0.586811,
+          "system": 1.037556,
+          "peak_rss_bytes": 55230464,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/17-kl_ws_server_drain_pending",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 1.994735208019847,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 18,
+    "row": 27,
+    "function": "kl_ws_server_check_close_timeout",
+    "category": "S",
+    "property_sha256": "fc2149e492fe73a4e35b7c026683fe510bea82ffcfc663a5be6f372453b1fb8e",
+    "permitted_B": [],
+    "property": "Return one exactly for a present ws with sent but unreceived close and now at or above its deadline. Otherwise return zero. Preserve the receiver.",
+    "source_lines": [
+      768,
+      775
+    ],
+    "review": "Equality at the deadline is included.",
+    "additional": [],
+    "analysis": "Nested nullable state and a uint64_t deadline comparison.",
+    "source_features": [
+      "read",
+      "nullable",
+      "wide"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 972,
+        "contract_sha256": "fe87a660dd055ee41dce9cadf693f3f4c7f746da43377d766bae108617e86edd",
+        "prepare_machine_s": 0.00014129202463664114,
+        "diagnosis_screen_s": 6.399999256245792e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:47.139701+00:00",
+          "end": "2026-12-24T18:15:47.453767+00:00",
+          "wall": 0.3135698330006562,
+          "user": 0.205613,
+          "system": 0.074219,
+          "peak_rss_bytes": 51658752,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:47.453818+00:00",
+          "end": "2026-12-24T18:15:49.071945+00:00",
+          "wall": 1.6176556670106947,
+          "user": 0.576118,
+          "system": 0.9805499999999999,
+          "peak_rss_bytes": 55476224,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/18-kl_ws_server_check_close_timeout",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 1.931225500011351,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 19,
+    "row": 15,
+    "function": "connection_has_upgrade",
+    "category": "B",
+    "property_sha256": "782e6d6ae7274f1b8891c572939500d3c8de65db8a46d4de3c805b4dfb006795",
+    "permitted_B": [],
+    "property": "For a readable array of val_len bytes with val_len ≤ PTRDIFF_MAX, return one exactly when a maximal token separated by space, comma or tab equals upgrade under ASCII case folding. Return zero otherwise and stay within the array.",
+    "source_lines": [
+      272,
+      286
+    ],
+    "review": "Only these delimiters are recognized. Comparison is restricted to seven-byte tokens.",
+    "additional": [],
+    "analysis": "Two nested scans and a slice comparison over borrowed bytes. No record receiver.",
+    "source_features": [
+      "array",
+      "loop",
+      "calls"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 962,
+        "contract_sha256": "1146ddd135c3b00d4deef761ec98ee396e3c7682fba9bb7549305b2b994bad67",
+        "prepare_machine_s": 0.00014595797983929515,
+        "diagnosis_screen_s": 5.279199103824794e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:49.072776+00:00",
+          "end": "2026-12-24T18:15:49.364045+00:00",
+          "wall": 0.29074958301498555,
+          "user": 0.203916,
+          "system": 0.075635,
+          "peak_rss_bytes": 51625984,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": null,
+            "signature": false,
+            "layout": null,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:15:49.364104+00:00",
+          "end": "2026-12-24T18:15:50.943194+00:00",
+          "wall": 1.5786042920080945,
+          "user": 0.576592,
+          "system": 0.964426,
+          "peak_rss_bytes": 55476224,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": null,
+            "signature": false,
+            "layout": null,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": null,
+          "signature": false,
+          "layout": null,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/19-connection_has_upgrade",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": null,
+      "signature": false,
+      "layout": null,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 1.86935387502308,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": null,
+      "signature": false,
+      "layout": null,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 20,
+    "row": 13,
+    "function": "kl_ws_server_send_ping",
+    "category": "I",
+    "property_sha256": "8fadd0717e09ddca006b15bec5699edca979203b5220b886f36ea910a1c87b67",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "property": "Reject null ws, null nonempty data, closing ws or length above 125 with −1 and no send. Otherwise issue one ping-frame request and propagate its result.",
+    "source_lines": [
+      234,
+      239
+    ],
+    "review": "125 is inclusive.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B5",
+        "obligation": "Readable initialized supplied payload on actual nonempty read arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B6",
+        "obligation": "Payload separation from record and child on those arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B7",
+        "obligation": "No interfering payload writes during that loan",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Ping adds a 125-byte guard. Rejecting invalid payloads must remain observable.",
+    "source_features": [
+      "write",
+      "nullable",
+      "bytes",
+      "calls"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1005,
+        "contract_sha256": "d7ebc518a4f0fb60a39e9e87a715e7692b26f02578f8ba544e46b99a8267ca0b",
+        "prepare_machine_s": 0.00013541601947508752,
+        "diagnosis_screen_s": 7.350000669248402e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_ping (outside the native configured route)",
+          "start": "2026-12-24T18:15:50.943973+00:00",
+          "end": "2026-12-24T18:15:51.249319+00:00",
+          "wall": 0.30484274998889305,
+          "user": 0.205122,
+          "system": 0.073141,
+          "peak_rss_bytes": 51773440,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_ping (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_send_ping\n1 error generated.\n",
+          "start": "2026-12-24T18:15:51.249380+00:00",
+          "end": "2026-12-24T18:15:53.177434+00:00",
+          "wall": 1.9275253340019844,
+          "user": 0.797959,
+          "system": 1.081555,
+          "peak_rss_bytes": 73220096,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_send_ping",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1796,
+        "contract_sha256": "3319ba678ee7820e5840f642e20d334b01d056f76ba085337912dc8711dd4cd7",
+        "prepare_machine_s": 0.00019879199680872262,
+        "diagnosis_screen_s": 5.8542005717754364e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:234:5: error: CR851: provider formal data outside its admitted use (line 235) on kl_ws_server_send_ping\n  234 | int kl_ws_server_send_ping(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_ping\n",
+          "start": "2026-12-24T18:15:53.178112+00:00",
+          "end": "2026-12-24T18:15:54.423669+00:00",
+          "wall": 1.2452737920102663,
+          "user": 1.037887,
+          "system": 0.189555,
+          "peak_rss_bytes": 214073344,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal data outside its admitted use (line 235) on kl_ws_server_send_ping",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:234:5: error: CR851: provider formal data outside its admitted use (line 235) on kl_ws_server_send_ping\n  234 | int kl_ws_server_send_ping(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_ping\n2 errors generated.\n",
+          "start": "2026-12-24T18:15:54.423716+00:00",
+          "end": "2026-12-24T18:15:56.377572+00:00",
+          "wall": 1.9535730409843381,
+          "user": 0.795894,
+          "system": 1.061519,
+          "peak_rss_bytes": 73367552,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal data outside its admitted use (line 235) on kl_ws_server_send_ping",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/20-kl_ws_server_send_ping",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "formal use",
+    "machine_wall_s": 5.431214916985482,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 21,
+    "row": 21,
+    "function": "kl_ws_server_on_readable_data",
+    "category": "R",
+    "property_sha256": "94446caaed7770f8f8799d0f84a4ff5bec4f3cbcbb1c0cc389c0c05ed9470ab9",
+    "permitted_B": [],
+    "property": "For a valid parser and reassembly state, keep input traversal and unmasking within the writable input. Keep control bytes within 125 bytes and message bytes within the current live requested extent. At each successful data append preserve the prior logical prefix and append exactly the unmasked slice. On growth refusal request close and return CLOSED before copying the refused slice.",
+    "source_lines": [
+      533,
+      695
+    ],
+    "review": "Requires real parser consumption and control-length evidence. These obligations cannot be assumed from the input or from successful parsing. No message-delivery or rollback requirement on failure.",
+    "additional": [],
+    "analysis": "Input mutation, parser accounting and append into a nested message buffer across iterations.",
+    "source_features": [
+      "write",
+      "calls",
+      "callback",
+      "ownership",
+      "bytes",
+      "loop"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1012,
+        "contract_sha256": "546064aea3de379fe0abf36aef8fac6a9f4b25a16644e10c0307725b2ff0ab33",
+        "prepare_machine_s": 0.00015495900879614055,
+        "diagnosis_screen_s": 4.97079745400697e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable_data (outside the native configured route)",
+          "start": "2026-12-24T18:15:56.378405+00:00",
+          "end": "2026-12-24T18:15:56.670124+00:00",
+          "wall": 0.29145095899002627,
+          "user": 0.205004,
+          "system": 0.080276,
+          "peak_rss_bytes": 51838976,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable_data (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:57:64: error: CR851: adjusted or variably modified parameter while auditing kl_ws_server_on_readable_data\n   57 | static void ws_unmask(uint8_t *data, size_t len, const uint8_t mask[4],\n      |                                                                ^\n1 error generated.\n",
+          "start": "2026-12-24T18:15:56.670173+00:00",
+          "end": "2026-12-24T18:15:58.635323+00:00",
+          "wall": 1.964851707976777,
+          "user": 0.802246,
+          "system": 1.075248,
+          "peak_rss_bytes": 73220096,
+          "code": 2,
+          "status": "unsupported",
+          "first": "adjusted or variably modified parameter while auditing kl_ws_server_on_readable_data",
+          "cause": "adjusted parameter",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/21-kl_ws_server_on_readable_data",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.2563026669668034,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 22,
+    "row": 30,
+    "function": "kl_ws_server_auto_ping",
+    "category": "O",
+    "property_sha256": "266d2d48e6ef24f2f700a5031eb0f1d38db30af811140d7b80f4cf0a4ddce679",
+    "permitted_B": [],
+    "property": "Return zero on absent, unscheduled, closing, received-close or not-yet-due paths. For an unanswered interval, treat changed progress behind backlog as an answer, defer a stalled backlog within stall_ms, otherwise request close and set its deadline to now. On the new interval snapshot backlog, attempt a ping only without backlog, save progress and timestamps, set unanswered and return one exactly for that attempt.",
+    "source_lines": [
+      792,
+      836
+    ],
+    "review": "Time arithmetic is unsigned modulo 2^64. The ping return code is discarded. Delivery is a separate desired outcome.",
+    "additional": [],
+    "analysis": "Clock arithmetic, two uint64_t formals, backlog-sensitive calls and state updates.",
+    "source_features": [
+      "write",
+      "nullable",
+      "calls",
+      "wide"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1005,
+        "contract_sha256": "2f14066fb8f92a02ad6189dd350c2b43421e2fd261962f6535723bd584a13911",
+        "prepare_machine_s": 0.00014770799316465855,
+        "diagnosis_screen_s": 5.95840101595968e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_auto_ping (outside the native configured route)",
+          "start": "2026-12-24T18:15:58.636103+00:00",
+          "end": "2026-12-24T18:15:58.931347+00:00",
+          "wall": 0.2947848750045523,
+          "user": 0.204475,
+          "system": 0.079815,
+          "peak_rss_bytes": 51822592,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_auto_ping (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_auto_ping\n1 error generated.\n",
+          "start": "2026-12-24T18:15:58.931399+00:00",
+          "end": "2026-12-24T18:16:00.890432+00:00",
+          "wall": 1.9586020419956185,
+          "user": 0.807028,
+          "system": 1.090068,
+          "peak_rss_bytes": 73908224,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_auto_ping",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/22-kl_ws_server_auto_ping",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.253386917000171,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 23,
+    "row": 28,
+    "function": "ws_out_progress",
+    "category": "S",
+    "property_sha256": "816300529bfc7f8bb7affbdcf87ff4f6fe8f7cf6bbacc069ec1d3ece9f463134",
+    "permitted_B": [],
+    "property": "Return the sum of stream.send_progress and ws.drain_moved modulo 2^64 with no writes.",
+    "source_lines": [
+      781,
+      783
+    ],
+    "review": "No unbounded monotonicity claim.",
+    "additional": [],
+    "analysis": "Two nested counters with modular uint64_t addition.",
+    "source_features": [
+      "read",
+      "wide"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 955,
+        "contract_sha256": "a52ef1921dbefe177b1c4b36eba4c7b3bddbd8ca6062a06821256af931873a7f",
+        "prepare_machine_s": 0.00021320898667909205,
+        "diagnosis_screen_s": 4.379200981929898e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:16:00.891294+00:00",
+          "end": "2026-12-24T18:16:01.178720+00:00",
+          "wall": 0.286914957978297,
+          "user": 0.204346,
+          "system": 0.077652,
+          "peak_rss_bytes": 51675136,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:16:01.178791+00:00",
+          "end": "2026-12-24T18:16:02.851720+00:00",
+          "wall": 1.6726666670001578,
+          "user": 0.584105,
+          "system": 1.026205,
+          "peak_rss_bytes": 55197696,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/23-ws_out_progress",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 1.9595816249784548,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 24,
+    "row": 19,
+    "function": "ws_handle_close",
+    "category": "B",
+    "property_sha256": "eadbebc05e7882e00aa6f5b99811608605c38173777eed4a32b8858da5353080",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "property": "Set close_received and return CLOSED. On a failed payload check use its converted error code and request close with no reason. Otherwise decode a present two-byte network-order code and borrow the remaining bytes, replying only if not already sent. Pass the selected code and reason to the optional callback.",
+    "source_lines": [
+      474,
+      506
+    ],
+    "review": "The default notification code is 1005 while an empty reply uses code zero. No reason ownership transfer.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B5",
+        "obligation": "Readable initialized supplied payload on actual nonempty read arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B6",
+        "obligation": "Payload separation from record and child on those arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B7",
+        "obligation": "No interfering payload writes during that loan",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Control payload decoding, optional response and close notification. Distinct from a plain byte copy.",
+    "source_features": [
+      "write",
+      "calls",
+      "callback",
+      "bytes"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 998,
+        "contract_sha256": "38928d445877004163fc73cb51e54b056552b4ec8c5fd2db0b0d47e92dff9e25",
+        "prepare_machine_s": 0.00015762500697746873,
+        "diagnosis_screen_s": 5.3957977797836065e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_handle_close (outside the native configured route)",
+          "start": "2026-12-24T18:16:02.852542+00:00",
+          "end": "2026-12-24T18:16:03.148384+00:00",
+          "wall": 0.29533283298951574,
+          "user": 0.20468699999999998,
+          "system": 0.07359099999999999,
+          "peak_rss_bytes": 51789824,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_handle_close (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_handle_close\n1 error generated.\n",
+          "start": "2026-12-24T18:16:03.148449+00:00",
+          "end": "2026-12-24T18:16:05.130819+00:00",
+          "wall": 1.9820938339980785,
+          "user": 0.798952,
+          "system": 1.109478,
+          "peak_rss_bytes": 73678848,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for ws_handle_close",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1789,
+        "contract_sha256": "0dbc6238f313f6006bb8c7527ed5541a67744736c12e902767c6fa349205b68a",
+        "prepare_machine_s": 0.00016533301095478237,
+        "diagnosis_screen_s": 4.6250002924352884e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:474:12: error: CR851: provider formal payload outside its admitted use (line 481) on ws_handle_close\n  474 | static int ws_handle_close(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_close\n",
+          "start": "2026-12-24T18:16:05.131358+00:00",
+          "end": "2026-12-24T18:16:06.382156+00:00",
+          "wall": 1.2504658749967348,
+          "user": 1.044313,
+          "system": 0.18842199999999998,
+          "peak_rss_bytes": 214827008,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal payload outside its admitted use (line 481) on ws_handle_close",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:474:12: error: CR851: provider formal payload outside its admitted use (line 481) on ws_handle_close\n  474 | static int ws_handle_close(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_close\n2 errors generated.\n",
+          "start": "2026-12-24T18:16:06.382221+00:00",
+          "end": "2026-12-24T18:16:08.391655+00:00",
+          "wall": 2.009150291996775,
+          "user": 0.813434,
+          "system": 1.118827,
+          "peak_rss_bytes": 74088448,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal payload outside its admitted use (line 481) on ws_handle_close",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/24-ws_handle_close",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "formal use",
+    "machine_wall_s": 5.537042833981104,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 25,
+    "row": 23,
+    "function": "kl_ws_server_on_writable",
+    "category": "I",
+    "property_sha256": "1b29612b4de692e9fccf04880b706503baa347653b39e7b872a22405157bcd8e",
+    "permitted_B": [],
+    "property": "Return WEBSOCKET without flushing when ws is absent or the drain disabled. Otherwise call the backlog helper once, returning CLOSED for a negative result and WEBSOCKET otherwise.",
+    "source_lines": [
+      723,
+      728
+    ],
+    "review": "A nonnegative result does not imply the queue is empty.",
+    "additional": [],
+    "analysis": "Nested ws guard, delegated backlog effect and selected state.",
+    "source_features": [
+      "write",
+      "calls",
+      "nullable",
+      "drain"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1007,
+        "contract_sha256": "53bbfa5122b9c396c2cc2157b1433c330267003d7020b63ce142735de808e75b",
+        "prepare_machine_s": 0.00015320800594054163,
+        "diagnosis_screen_s": 4.837499000132084e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_writable (outside the native configured route)",
+          "start": "2026-12-24T18:16:08.392502+00:00",
+          "end": "2026-12-24T18:16:08.685582+00:00",
+          "wall": 0.2927898339985404,
+          "user": 0.20521999999999999,
+          "system": 0.080718,
+          "peak_rss_bytes": 51806208,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_writable (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_on_writable\n1 error generated.\n",
+          "start": "2026-12-24T18:16:08.685639+00:00",
+          "end": "2026-12-24T18:16:10.649347+00:00",
+          "wall": 1.9634319170145318,
+          "user": 0.802909,
+          "system": 1.107448,
+          "peak_rss_bytes": 73449472,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_on_writable",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/25-kl_ws_server_on_writable",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.256221751013072,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 26,
+    "row": 25,
+    "function": "kl_ws_server_cleanup",
+    "category": "R",
+    "property_sha256": "8e800a7d338bc81ebd352f0563e2f18a8528d68c5b9cf86486e384badb5cd739",
+    "permitted_B": [],
+    "property": "An empty ws slot is a no-op. For a live uniquely owned object set close_sent, notify 1006 exactly when close was not received and a callback exists, dispose the enabled drain, release any live message buffer with msg_cap through its allocator, then release the server object with its exact size through the stream allocator and clear the slot. No double release or stale use.",
+    "source_lines": [
+      737,
+      757
+    ],
+    "review": "Includes drain disposal and the callback boundary. A call to a free helper alone is insufficient evidence of release.",
+    "additional": [],
+    "analysis": "Optional nested owned object, separate drain and sized releases. A projected single free would omit obligations.",
+    "source_features": [
+      "write",
+      "calls",
+      "callback",
+      "ownership",
+      "nullable",
+      "drain"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1001,
+        "contract_sha256": "796cb76b3b0afbf58e9c91a73594ce38459a69ebe4d889a816662f89c4036e1b",
+        "prepare_machine_s": 0.00014262500917539,
+        "diagnosis_screen_s": 4.470799467526376e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_cleanup (outside the native configured route)",
+          "start": "2026-12-24T18:16:10.650114+00:00",
+          "end": "2026-12-24T18:16:10.941922+00:00",
+          "wall": 0.2914846250205301,
+          "user": 0.205014,
+          "system": 0.077176,
+          "peak_rss_bytes": 51740672,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_cleanup (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_cleanup\n1 error generated.\n",
+          "start": "2026-12-24T18:16:10.941975+00:00",
+          "end": "2026-12-24T18:16:12.959708+00:00",
+          "wall": 2.0174656249873806,
+          "user": 0.8051619999999999,
+          "system": 1.123155,
+          "peak_rss_bytes": 73482240,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_cleanup",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/26-kl_ws_server_cleanup",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.3089502500079107,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 27,
+    "row": 33,
+    "function": "kl_http_server_ws_upgrade",
+    "category": "O",
+    "property_sha256": "c9c0c8f2130de8e6172e218694900b7eec9847d6ab158a4c11f0407985bfb496",
+    "permitted_B": [],
+    "property": "Reject any null argument with −1 before calling the router. Otherwise request a GET route with the fallback handler and null auxiliary arguments. On negative result return −1 before the configuration store. On success write config into exactly the new last route and return zero.",
+    "source_lines": [
+      871,
+      878
+    ],
+    "review": "A successful append with a valid nonempty routes array needs independent router evidence. Failure does not imply unchanged router state.",
+    "additional": [],
+    "analysis": "Router insertion, indexing its last entry and configuration pointer binding require a real insertion summary.",
+    "source_features": [
+      "write",
+      "nullable",
+      "calls",
+      "array"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1008,
+        "contract_sha256": "e477f0febfc33a26aa10e38c6017cc229cf7469ba963efb1b746ab9ee4cd4bbd",
+        "prepare_machine_s": 0.0001479170168749988,
+        "diagnosis_screen_s": 4.991699825040996e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_server_ws_upgrade (outside the native configured route)",
+          "start": "2026-12-24T18:16:12.960480+00:00",
+          "end": "2026-12-24T18:16:13.257074+00:00",
+          "wall": 0.2961208749911748,
+          "user": 0.204708,
+          "system": 0.07355099999999999,
+          "peak_rss_bytes": 51838976,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_http_server_ws_upgrade (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_server_ws_upgrade\n1 error generated.\n",
+          "start": "2026-12-24T18:16:13.257152+00:00",
+          "end": "2026-12-24T18:16:15.282844+00:00",
+          "wall": 2.0254231670114677,
+          "user": 0.7992429999999999,
+          "system": 1.097138,
+          "peak_rss_bytes": 73023488,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_http_server_ws_upgrade",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/27-kl_http_server_ws_upgrade",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.3215440420026425,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 28,
+    "row": 29,
+    "function": "ws_out_pending",
+    "category": "S",
+    "property_sha256": "2e118b8a8dccdba50d4b110bc4dfa86cce279e926e8477b4f65c03074e5c1625",
+    "permitted_B": [],
+    "property": "Return the Boolean OR of connection pending and enabled-drain pending. Query the drain only if connection pending is false and the drain is enabled.",
+    "source_lines": [
+      787,
+      790
+    ],
+    "review": "The logical operators yield zero or one.",
+    "additional": [],
+    "analysis": "Short-circuit combination of a connection query and enabled drain query.",
+    "source_features": [
+      "read",
+      "calls",
+      "drain"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 954,
+        "contract_sha256": "0948c0f9b7c976a8d0294fcece183eacc5eb8947cedd3e9a41de4a3d3983b7fd",
+        "prepare_machine_s": 0.00013145801494829357,
+        "diagnosis_screen_s": 5.3916999604552984e-05,
+        "native": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:16:15.283595+00:00",
+          "end": "2026-12-24T18:16:15.576272+00:00",
+          "wall": 0.29218304200912826,
+          "user": 0.20471399999999998,
+          "system": 0.07574399999999999,
+          "peak_rss_bytes": 51675136,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported result or outgoing resource effect",
+          "start": "2026-12-24T18:16:15.576323+00:00",
+          "end": "2026-12-24T18:16:17.239223+00:00",
+          "wall": 1.6624376669933554,
+          "user": 0.576836,
+          "system": 1.010352,
+          "peak_rss_bytes": 55394304,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported result or outgoing resource effect",
+          "cause": "shared result",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/28-ws_out_pending",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "shared result",
+    "machine_wall_s": 1.9546207090024836,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 29,
+    "row": 20,
+    "function": "ws_handle_ping",
+    "category": "B",
+    "property_sha256": "b8433d10eedfd93a357e31bfd0913c3e6da02b3ea74df92b89736f0f2ddf10c4",
+    "permitted_B": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7"
+    ],
+    "property": "For a valid ping payload of length at most 125, invoke the configured ping callback if present. Otherwise, when not closing, either retain the exact latest payload and mark a pong owed on a pending enabled drain or request an immediate pong. Return zero.",
+    "source_lines": [
+      508,
+      529
+    ],
+    "review": "A queued pong can be overwritten and the immediate send result is ignored.",
+    "additional": [
+      {
+        "id": "B1",
+        "obligation": "Caller loan and stable record identity, shared for readers and exclusive for mutation",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B2",
+        "obligation": "Live stable descriptor, operations and context",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B3",
+        "obligation": "Nullable unique live child at recorded extent under that descriptor",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B4",
+        "obligation": "Initialized length and capacity, ordered and initialized logical prefix",
+        "status": "offered in live-arm direct projection",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B5",
+        "obligation": "Readable initialized supplied payload on actual nonempty read arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B6",
+        "obligation": "Payload separation from record and child on those arms",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      },
+      {
+        "id": "B7",
+        "obligation": "No interfering payload writes during that loan",
+        "status": "region clause offered; required null and empty arms remain open",
+        "provenance": "registered caller profile, not a production proof",
+        "discharged": false
+      }
+    ],
+    "analysis": "Borrowed payload and optional callback, bounded queue overwrite or immediate send.",
+    "source_features": [
+      "write",
+      "calls",
+      "callback",
+      "bytes",
+      "drain"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 997,
+        "contract_sha256": "ce262fed20127c6db06bda801d70b4dafa7456517dabee4fbf295dfcc375678d",
+        "prepare_machine_s": 0.00014583399752154946,
+        "diagnosis_screen_s": 4.6290981117635965e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_handle_ping (outside the native configured route)",
+          "start": "2026-12-24T18:16:17.240048+00:00",
+          "end": "2026-12-24T18:16:17.543243+00:00",
+          "wall": 0.3027332920173649,
+          "user": 0.20449099999999998,
+          "system": 0.07697999999999999,
+          "peak_rss_bytes": 51789824,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_handle_ping (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_handle_ping\n1 error generated.\n",
+          "start": "2026-12-24T18:16:17.543293+00:00",
+          "end": "2026-12-24T18:16:19.445189+00:00",
+          "wall": 1.9016623339848593,
+          "user": 0.7954979999999999,
+          "system": 1.051501,
+          "peak_rss_bytes": 73515008,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for ws_handle_ping",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      },
+      "B": {
+        "contract_bytes": 1788,
+        "contract_sha256": "f57469a6abcf9190dda036b2580a249cf4d2332ae53b0d9fe033e5e92f84e3b5",
+        "prepare_machine_s": 0.00016570801381021738,
+        "diagnosis_screen_s": 4.695798270404339e-05,
+        "native": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:508:12: error: CR851: provider formal payload outside its admitted use (line 511) on ws_handle_ping\n  508 | static int ws_handle_ping(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_ping\n",
+          "start": "2026-12-24T18:16:19.445751+00:00",
+          "end": "2026-12-24T18:16:20.699504+00:00",
+          "wall": 1.2534786250034813,
+          "user": 1.039961,
+          "system": 0.183833,
+          "peak_rss_bytes": 214614016,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal payload outside its admitted use (line 511) on ws_handle_ping",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:508:12: error: CR851: provider formal payload outside its admitted use (line 511) on ws_handle_ping\n  508 | static int ws_handle_ping(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_ping\n2 errors generated.\n",
+          "start": "2026-12-24T18:16:20.699563+00:00",
+          "end": "2026-12-24T18:16:22.664864+00:00",
+          "wall": 1.9649919999937993,
+          "user": 0.7997099999999999,
+          "system": 1.072614,
+          "peak_rss_bytes": 74006528,
+          "code": 2,
+          "status": "unsupported",
+          "first": "provider formal payload outside its admitted use (line 511) on ws_handle_ping",
+          "cause": "formal use",
+          "gates": {
+            "form": true,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": true,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/29-ws_handle_ping",
+    "B_evidence": "revision",
+    "furthest": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "formal use",
+    "machine_wall_s": 5.422866250999505,
+    "engineering_seconds_estimate": {
+      "preparation": 2.5,
+      "diagnosis": 3.5454545454545454
+    },
+    "B_projection": {
+      "form": true,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "order": 30,
+    "row": 26,
+    "function": "kl_ws_server_drain_close",
+    "category": "I",
+    "property_sha256": "dac3ba0c8e8f7427800abfdd293b86889b8da9ba7d4426163edde272a052bf47",
+    "permitted_B": [],
+    "property": "Absent or already closing ws causes no request. Otherwise request one going-away close with the 20-byte shutdown reason.",
+    "source_lines": [
+      761,
+      764
+    ],
+    "review": "No guarantee of successful transmission.",
+    "additional": [],
+    "analysis": "Conditional close request through an optional nested handle.",
+    "source_features": [
+      "write",
+      "calls",
+      "nullable"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1005,
+        "contract_sha256": "32dd00ae324f5feee71581d70f0ad142d4eeb06e6435feabb590ceb0f84799cb",
+        "prepare_machine_s": 0.00014525000005960464,
+        "diagnosis_screen_s": 4.879100015386939e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_drain_close (outside the native configured route)",
+          "start": "2026-12-24T18:16:22.665707+00:00",
+          "end": "2026-12-24T18:16:22.967773+00:00",
+          "wall": 0.30162012501386926,
+          "user": 0.207089,
+          "system": 0.0764,
+          "peak_rss_bytes": 51822592,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_drain_close (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_drain_close\n1 error generated.\n",
+          "start": "2026-12-24T18:16:22.967828+00:00",
+          "end": "2026-12-24T18:16:24.836873+00:00",
+          "wall": 1.8687371659907512,
+          "user": 0.7953089999999999,
+          "system": 1.028915,
+          "peak_rss_bytes": 73187328,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_drain_close",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/30-kl_ws_server_drain_close",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.1703572910046205,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 31,
+    "row": 22,
+    "function": "kl_ws_server_on_readable",
+    "category": "B",
+    "property_sha256": "eebac3131d606e232a118656db0b414eaa321bac1f1bc28ebd93157424b5b4a3",
+    "permitted_B": [],
+    "property": "Update last_active_ms at entry. Read at most 256 times into the bounded local array, forwarding exactly positive read counts. Return WEBSOCKET on TLS zero, CLOSED on other nonpositive reads, and otherwise propagate the last handler result. Repeat only with WEBSOCKET, TLS and pending bytes under the bound.",
+    "source_lines": [
+      699,
+      719
+    ],
+    "review": "The preincrement bounds repeats, including the first read. No fairness assumption.",
+    "additional": [],
+    "analysis": "Bounded repeated reads, TLS pending and handler forwarding. Includes a goto.",
+    "source_features": [
+      "write",
+      "calls",
+      "callback",
+      "bytes",
+      "loop"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1007,
+        "contract_sha256": "00e6d59305163f2d1d3ed42370c2f63ff448ab5145242f3509d8801111e40e23",
+        "prepare_machine_s": 0.0001457909820601344,
+        "diagnosis_screen_s": 6.766701699234545e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable (outside the native configured route)",
+          "start": "2026-12-24T18:16:24.837681+00:00",
+          "end": "2026-12-24T18:16:25.150753+00:00",
+          "wall": 0.3125782079878263,
+          "user": 0.20571799999999998,
+          "system": 0.07781199999999999,
+          "peak_rss_bytes": 51757056,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_on_readable\n1 error generated.\n",
+          "start": "2026-12-24T18:16:25.150810+00:00",
+          "end": "2026-12-24T18:16:27.082977+00:00",
+          "wall": 1.9317422909953166,
+          "user": 0.799605,
+          "system": 1.065585,
+          "peak_rss_bytes": 73351168,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for kl_ws_server_on_readable",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/31-kl_ws_server_on_readable",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.244320498983143,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  },
+  {
+    "order": 32,
+    "row": 31,
+    "function": "kl_ws_server_hooks_install",
+    "category": "I",
+    "property_sha256": "b6e7e5bfacc68dd15f60311b8f20aaf9a91b0cdb4ff35a65e93f1504fb046dbd",
+    "permitted_B": [],
+    "property": "Pass the address of the static eight-entry server hooks table to the setter once. Each of upgrade, readable, writable, drain pending, cleanup, auto ping, close timeout and drain close must designate the corresponding server handler.",
+    "source_lines": [
+      856,
+      858
+    ],
+    "review": "The call does not prove subsequent dispatch or registration success.",
+    "additional": [],
+    "analysis": "No receiver. Installation must bind eight static callback identities.",
+    "source_features": [
+      "calls",
+      "callback"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 888,
+        "contract_sha256": "3b215528e13fad78fe7c081160fc95e40707f6a6d82bd8f0b8e755e61a741917",
+        "prepare_machine_s": 0.00014525000005960464,
+        "diagnosis_screen_s": 5.500001134350896e-05,
+        "native": {
+          "reason": "unsupported outgoing owner frame",
+          "start": "2026-12-24T18:16:27.083808+00:00",
+          "end": "2026-12-24T18:16:27.378463+00:00",
+          "wall": 0.2943806250113994,
+          "user": 0.20568499999999998,
+          "system": 0.074504,
+          "peak_rss_bytes": 51609600,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported outgoing owner frame",
+          "cause": "void frame",
+          "gates": {
+            "form": false,
+            "receiver": null,
+            "signature": false,
+            "layout": null,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "unsupported outgoing owner frame",
+          "start": "2026-12-24T18:16:27.378510+00:00",
+          "end": "2026-12-24T18:16:29.098008+00:00",
+          "wall": 1.7192042079987004,
+          "user": 0.5749879999999999,
+          "system": 1.018364,
+          "peak_rss_bytes": 55361536,
+          "code": 2,
+          "status": "unsupported",
+          "first": "unsupported outgoing owner frame",
+          "cause": "void frame",
+          "gates": {
+            "form": false,
+            "receiver": null,
+            "signature": false,
+            "layout": null,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": true,
+        "joint": {
+          "form": false,
+          "receiver": null,
+          "signature": false,
+          "layout": null,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/32-kl_ws_server_hooks_install",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": null,
+      "signature": false,
+      "layout": null,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "void frame",
+    "machine_wall_s": 2.0135848330101,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": null,
+      "signature": false,
+      "layout": null,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": true
+    }
+  },
+  {
+    "order": 33,
+    "row": 32,
+    "function": "ws_route_not_upgraded",
+    "category": "I",
+    "property_sha256": "3239e224423096455fb25fc3b842d3112d4d5959e0f8ef70542e5e194368dbca",
+    "permitted_B": [],
+    "property": "Issue one HTTP response error request with the supplied response, status 404 and the string Not Found. Do not dereference req or user_data locally.",
+    "source_lines": [
+      865,
+      869
+    ],
+    "review": "No guarantee about network delivery.",
+    "additional": [],
+    "analysis": "Response is in position one. Two discarded formals and a delegated error request.",
+    "source_features": [
+      "write",
+      "calls",
+      "context"
+    ],
+    "attempts": {
+      "A": {
+        "contract_bytes": 1002,
+        "contract_sha256": "bbc500711e36d059ba821f7c6922867f7431fd84511aae59ef9cccf10fe7a871",
+        "prepare_machine_s": 0.0001467919792048633,
+        "diagnosis_screen_s": 4.6792003558948636e-05,
+        "native": {
+          "reason": "no allocator-instance, factory or consumed-record provider contract for ws_route_not_upgraded (outside the native configured route)",
+          "start": "2026-12-24T18:16:29.098785+00:00",
+          "end": "2026-12-24T18:16:29.390914+00:00",
+          "wall": 0.2918909169966355,
+          "user": 0.205238,
+          "system": 0.07585499999999999,
+          "peak_rss_bytes": 51773440,
+          "code": 2,
+          "status": "unsupported",
+          "first": "no allocator-instance, factory or consumed-record provider contract for ws_route_not_upgraded (outside the native configured route)",
+          "cause": "route",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "reference": {
+          "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_route_not_upgraded\n1 error generated.\n",
+          "start": "2026-12-24T18:16:29.390961+00:00",
+          "end": "2026-12-24T18:16:31.340800+00:00",
+          "wall": 1.9495791249792092,
+          "user": 0.792701,
+          "system": 1.067916,
+          "peak_rss_bytes": 73039872,
+          "code": 2,
+          "status": "unsupported",
+          "first": "contract declaration binding failed for ws_route_not_upgraded",
+          "cause": "binding",
+          "gates": {
+            "form": false,
+            "receiver": false,
+            "signature": false,
+            "layout": false,
+            "lowering": false,
+            "resource": "not reached"
+          }
+        },
+        "same_first": false,
+        "joint": {
+          "form": false,
+          "receiver": false,
+          "signature": false,
+          "layout": false,
+          "lowering": false,
+          "resource": "not reached"
+        }
+      }
+    },
+    "classification": "X-cap",
+    "A_verified": false,
+    "B_verified": false,
+    "partial": false,
+    "meaningful": false,
+    "trivial": false,
+    "verified_premises": [],
+    "provider_receipts": [],
+    "allocator_declarations": "Reused assumed acquire, release and R5 resize from scalar-fields-2026-12-22/begun.contract.json. No accepted dependency.",
+    "A_basis": "Registration property, source review, common access and safety obligations in README. See A.json for submitted subset.",
+    "evidence": "attempts/33-ws_route_not_upgraded",
+    "B_evidence": "reuse A only",
+    "furthest": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "blocker": "route",
+    "machine_wall_s": 2.2414700419758447,
+    "engineering_seconds_estimate": {
+      "preparation": 1.25,
+      "diagnosis": 2.1818181818181817
+    },
+    "B_projection": {
+      "form": false,
+      "receiver": false,
+      "signature": false,
+      "layout": false,
+      "lowering": false,
+      "resource": "not reached"
+    },
+    "first_route_agreement": {
+      "A": false
+    }
+  }
+]

@@ -1,0 +1,314 @@
+{
+  "population": {
+    "n": 33,
+    "revisions": 11,
+    "A_form": 1,
+    "best": {
+      "form": 12,
+      "receiver": 4,
+      "signature": 4,
+      "layout": 4,
+      "lowering": 0
+    },
+    "verified_A": 0,
+    "verified_B": 0,
+    "union": 0,
+    "partial": 0,
+    "resource_accepted": 0,
+    "blockers": {
+      "call": 1,
+      "route": 12,
+      "shared result": 8,
+      "size initializer": 1,
+      "signature": 3,
+      "formal use": 5,
+      "scalar initializer": 1,
+      "comparison": 1,
+      "void frame": 1
+    },
+    "machine": {
+      "total": 108.4563459608471,
+      "median": 2.3079574999865144,
+      "p90": 5.4480687089962885
+    }
+  },
+  "attempted": {
+    "n": 33,
+    "revisions": 11,
+    "A_form": 1,
+    "best": {
+      "form": 12,
+      "receiver": 4,
+      "signature": 4,
+      "layout": 4,
+      "lowering": 0
+    },
+    "verified_A": 0,
+    "verified_B": 0,
+    "union": 0,
+    "partial": 0,
+    "resource_accepted": 0,
+    "blockers": {
+      "call": 1,
+      "route": 12,
+      "shared result": 8,
+      "size initializer": 1,
+      "signature": 3,
+      "formal use": 5,
+      "scalar initializer": 1,
+      "comparison": 1,
+      "void frame": 1
+    },
+    "machine": {
+      "total": 108.4563459608471,
+      "median": 2.3079574999865144,
+      "p90": 5.4480687089962885
+    }
+  },
+  "categories": {
+    "R": {
+      "n": 6,
+      "revisions": 2,
+      "A_form": 1,
+      "best": {
+        "form": 3,
+        "receiver": 3,
+        "signature": 3,
+        "layout": 3,
+        "lowering": 0
+      },
+      "verified_A": 0,
+      "verified_B": 0,
+      "union": 0,
+      "partial": 0,
+      "resource_accepted": 0,
+      "blockers": {
+        "call": 1,
+        "size initializer": 1,
+        "route": 3,
+        "comparison": 1
+      },
+      "machine": {
+        "total": 21.618020874942886,
+        "median": 2.7345368124952074,
+        "p90": 6.1861696249688976
+      }
+    },
+    "O": {
+      "n": 6,
+      "revisions": 2,
+      "A_form": 0,
+      "best": {
+        "form": 2,
+        "receiver": 1,
+        "signature": 1,
+        "layout": 1,
+        "lowering": 0
+      },
+      "verified_A": 0,
+      "verified_B": 0,
+      "union": 0,
+      "partial": 0,
+      "resource_accepted": 0,
+      "blockers": {
+        "route": 3,
+        "signature": 1,
+        "scalar initializer": 1,
+        "shared result": 1
+      },
+      "machine": {
+        "total": 19.557386874977965,
+        "median": 2.3187530624854844,
+        "p90": 5.502085376007017
+      }
+    },
+    "S": {
+      "n": 6,
+      "revisions": 0,
+      "A_form": 0,
+      "best": {
+        "form": 0,
+        "receiver": 0,
+        "signature": 0,
+        "layout": 0,
+        "lowering": 0
+      },
+      "verified_A": 0,
+      "verified_B": 0,
+      "union": 0,
+      "partial": 0,
+      "resource_accepted": 0,
+      "blockers": {
+        "shared result": 6
+      },
+      "machine": {
+        "total": 11.826582331996178,
+        "median": 1.9571011669904692,
+        "p90": 2.0737369160051458
+      }
+    },
+    "B": {
+      "n": 7,
+      "revisions": 4,
+      "A_form": 0,
+      "best": {
+        "form": 4,
+        "receiver": 0,
+        "signature": 0,
+        "layout": 0,
+        "lowering": 0
+      },
+      "verified_A": 0,
+      "verified_B": 0,
+      "union": 0,
+      "partial": 0,
+      "resource_accepted": 0,
+      "blockers": {
+        "route": 2,
+        "signature": 2,
+        "shared result": 1,
+        "formal use": 2
+      },
+      "machine": {
+        "total": 28.113862418977078,
+        "median": 5.394259749969933,
+        "p90": 5.537042833981104
+      }
+    },
+    "I": {
+      "n": 8,
+      "revisions": 3,
+      "A_form": 0,
+      "best": {
+        "form": 3,
+        "receiver": 0,
+        "signature": 0,
+        "layout": 0,
+        "lowering": 0
+      },
+      "verified_A": 0,
+      "verified_B": 0,
+      "union": 0,
+      "partial": 0,
+      "resource_accepted": 0,
+      "blockers": {
+        "route": 4,
+        "formal use": 3,
+        "void frame": 1
+      },
+      "machine": {
+        "total": 27.340493459952995,
+        "median": 2.3167031049961224,
+        "p90": 5.4480687089962885
+      }
+    }
+  },
+  "revisions": {
+    "n": 11,
+    "revisions": 11,
+    "A_form": 0,
+    "best": {
+      "form": 11,
+      "receiver": 3,
+      "signature": 3,
+      "layout": 3,
+      "lowering": 0
+    },
+    "verified_A": 0,
+    "verified_B": 0,
+    "union": 0,
+    "partial": 0,
+    "resource_accepted": 0,
+    "blockers": {
+      "call": 1,
+      "size initializer": 1,
+      "signature": 3,
+      "formal use": 5,
+      "scalar initializer": 1
+    },
+    "machine": {
+      "total": 60.29503129495424,
+      "median": 5.422866250999505,
+      "p90": 5.537042833981104
+    }
+  },
+  "start": "2026-12-24T18:14:42.811393+00:00",
+  "end": "2026-12-24T18:16:31.340800+00:00",
+  "same_first": 22,
+  "A_causes": {
+    "route": 22,
+    "shared result": 9,
+    "comparison": 1,
+    "void frame": 1
+  },
+  "B_additions": {
+    "B1": 11,
+    "B2": 12,
+    "B3": 11,
+    "B4": 11,
+    "B5": 7,
+    "B6": 7,
+    "B7": 7
+  },
+  "features": {
+    "write": 21,
+    "nullable": 15,
+    "calls": 26,
+    "drain": 8,
+    "bytes": 12,
+    "read": 7,
+    "select": 4,
+    "wide": 7,
+    "array": 3,
+    "loop": 4,
+    "context": 2,
+    "output": 1,
+    "opcode": 2,
+    "ownership": 4,
+    "callback": 8
+  },
+  "routes": {
+    "native": {
+      "wall": {
+        "total": 24.681151169963414,
+        "median": 0.30378802100312896,
+        "p90": 1.2540591249999125
+      },
+      "user": {
+        "total": 19.092477,
+        "median": 0.20577449999999997,
+        "p90": 1.042898
+      },
+      "system": {
+        "total": 4.7244209999999995,
+        "median": 0.078077,
+        "p90": 0.19193
+      }
+    },
+    "reference": {
+      "wall": {
+        "total": 83.77519479088369,
+        "median": 1.9433967295044567,
+        "p90": 2.022303582984023
+      },
+      "user": {
+        "total": 33.249023,
+        "median": 0.802909,
+        "p90": 0.813434
+      },
+      "system": {
+        "total": 46.943497,
+        "median": 1.0666790000000002,
+        "p90": 1.109478
+      }
+    }
+  },
+  "peak": 216285184,
+  "contract_bytes": {
+    "total": 51424,
+    "median": 1005.0,
+    "p90": 1788
+  },
+  "machine_prepare": 0.007179667096352205,
+  "machine_screen": 0.0024582470941822976
+}

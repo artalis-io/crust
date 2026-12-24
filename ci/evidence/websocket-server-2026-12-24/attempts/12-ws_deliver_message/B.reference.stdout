@@ -1,0 +1,1 @@
+{"status": "unsupported", "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:424:12: error: CR851: unsupported scalar initializer\n  424 | static int ws_deliver_message(KlWsServerConn *ws) {\n      |            ^\n1 error generated.\n"}

@@ -1,0 +1,11 @@
+{
+  "order": 33,
+  "row": 32,
+  "function": "ws_route_not_upgraded",
+  "category": "I",
+  "property_sha256": "3239e224423096455fb25fc3b842d3112d4d5959e0f8ef70542e5e194368dbca",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

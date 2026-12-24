@@ -1,0 +1,11 @@
+{
+  "order": 23,
+  "row": 28,
+  "function": "ws_out_progress",
+  "category": "S",
+  "property_sha256": "816300529bfc7f8bb7affbdcf87ff4f6fe8f7cf6bbacc069ec1d3ece9f463134",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

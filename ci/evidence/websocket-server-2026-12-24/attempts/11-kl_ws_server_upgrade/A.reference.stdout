@@ -1,0 +1,1 @@
+{"status": "unsupported", "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:360:5: error: CR851: array declarator without an admitted explicit literal bound while auditing kl_ws_server_upgrade\n  360 |     char concat[60 + 1];  /* 24 + 36 + null */\n      |     ^\n1 error generated.\n"}

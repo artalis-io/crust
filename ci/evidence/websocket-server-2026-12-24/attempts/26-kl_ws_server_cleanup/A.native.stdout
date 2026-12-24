@@ -1,0 +1,68 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "contracts_sha256": "796cb76b3b0afbf58e9c91a73594ce38459a69ebe4d889a816662f89c4036e1b",
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "failure": "configuration",
+  "function": "kl_ws_server_cleanup",
+  "normalized_contracts": [
+    {
+      "effect": "allocator_acquire",
+      "evidence": "assumed",
+      "function": "kl_malloc",
+      "linkage": "external",
+      "parameter": {
+        "copy": "same_instance",
+        "descriptor": 0,
+        "size": 1
+      }
+    },
+    {
+      "effect": "allocator_release",
+      "evidence": "assumed",
+      "function": "kl_free",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "size": 2
+      }
+    },
+    {
+      "effect": "allocator_resize",
+      "evidence": "assumed",
+      "function": "kl_realloc",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "new_size": 3,
+        "old_size": 2,
+        "preserves": "prefix"
+      }
+    },
+    {
+      "effect": "scalar_function",
+      "evidence": "definition",
+      "function": "kl_ws_server_cleanup",
+      "linkage": "external",
+      "parameter": {
+        "exclusive": 0,
+        "return": "void"
+      }
+    }
+  ],
+  "phases": {},
+  "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_cleanup (outside the native configured route)",
+  "source": "/private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "end_to_end": 2.1017920000000001
+  }
+}

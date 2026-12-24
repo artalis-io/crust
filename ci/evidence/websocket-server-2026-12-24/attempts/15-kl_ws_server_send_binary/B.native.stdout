@@ -1,0 +1,165 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "compiler": {
+    "build_provenance": "Clang 22.1.8, LLVM_DIR=/opt/homebrew/Cellar/llvm/22.1.8/lib/cmake/llvm",
+    "builtin_headers_sha256": "7b3c53a97c3e5e8d77e7e0f438a827f7a2f72d966c135b6ac4d25fd321ef1729",
+    "clang_version": "Homebrew clang version 22.1.8",
+    "compiler": "in-process Clang (libclang-cpp), no external compiler process",
+    "effective_target": "arm64-apple-darwin25.6.0",
+    "libclang_cpp": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libclang-cpp.dylib",
+      "sha256": "4d96f4796e4e901d0d99929705982499889c1426316972243a244469b50e0f24"
+    },
+    "libllvm": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libLLVM.dylib",
+      "sha256": "b502b2e9e95c1f32c54c4fa3a977b339bb14855747eae27859f588739d205a0b"
+    },
+    "linkage": "identity bound to the libraries and headers recorded when this executable was built",
+    "llvm_version": "22.1.8",
+    "resource_dir": "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22"
+  },
+  "contracts_sha256": "6b5f6aff16d4b8b2d5fa6fc538ab3823c9cba7f2fd44755225f8dd88307c548d",
+  "effective_contracts_sha256": "c62e3fe953621ca09c67e574f90e02ce971ec85a36de860c64eb6dc6904820c7",
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "function": "kl_ws_server_send_binary",
+  "normalized_contracts": [
+    {
+      "effect": "allocator_acquire",
+      "evidence": "assumed",
+      "function": "kl_malloc",
+      "linkage": "external",
+      "parameter": {
+        "copy": "same_instance",
+        "descriptor": 0,
+        "size": 1
+      }
+    },
+    {
+      "effect": "allocator_release",
+      "evidence": "assumed",
+      "function": "kl_free",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "size": 2
+      }
+    },
+    {
+      "effect": "allocator_resize",
+      "evidence": "assumed",
+      "function": "kl_realloc",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "new_size": 3,
+        "old_size": 2,
+        "preserves": "prefix"
+      }
+    },
+    {
+      "effect": "borrowed_record",
+      "evidence": "definition",
+      "function": "kl_ws_server_send_binary",
+      "linkage": "external",
+      "parameter": {
+        "alignment": 8,
+        "container": "KlWsServerConn",
+        "descriptor": "alloc",
+        "designation": "direct",
+        "exit_relations": [
+          {
+            "le": [
+              "msg_len",
+              "msg_cap"
+            ]
+          }
+        ],
+        "extent": "msg_cap",
+        "initialized": "msg_len",
+        "inputs": [
+          {
+            "disjoint": true,
+            "kind": "byte_source",
+            "parameter": 1,
+            "region": {
+              "length": 2
+            },
+            "unshared": true
+          },
+          {
+            "kind": "size",
+            "parameter": 2
+          }
+        ],
+        "mode": "exclusive",
+        "nullable": true,
+        "owned": "msg_buf",
+        "receiver": 0,
+        "relations": [
+          {
+            "le": [
+              "msg_len",
+              "msg_cap"
+            ]
+          }
+        ],
+        "result": "scalar",
+        "scalars": [
+          "msg_len",
+          "msg_cap"
+        ]
+      }
+    }
+  ],
+  "phases": {
+    "compiler_identity": "completed",
+    "configuration": "completed",
+    "source_snapshot": "completed"
+  },
+  "production_analysis_tokens_sha256": "305c09363f97fe35aedaff7e7ce9f76724302e1d7061ce76d462f4f05dc98d22",
+  "profile": {
+    "absent_include_dirs": [],
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [
+      "/private/tmp/crust-c9-review.km9Rq3/bench-keel/build/alloc_config/8",
+      "/private/tmp/crust-c9-review.km9Rq3/bench-keel/include",
+      "/private/tmp/crust-c9-review.km9Rq3/bench-keel/src",
+      "/private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http",
+      "/private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/http2",
+      "/private/tmp/crust-c9-review.km9Rq3/bench-keel/vendor/llhttp",
+      "/private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket"
+    ],
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:228:5: error: CR851: provider formal data outside its admitted use (line 229) on kl_ws_server_send_binary\n  228 | int kl_ws_server_send_binary(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_binary\n",
+  "source": "/private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "compiler_identity": 607.789084,
+    "configuration_and_contracts": 2.3243749999999999,
+    "end_to_end": 950.04541700000004,
+    "token_digest": 265.89462500000002
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "order": 32,
+  "row": 31,
+  "function": "kl_ws_server_hooks_install",
+  "category": "I",
+  "property_sha256": "b6e7e5bfacc68dd15f60311b8f20aaf9a91b0cdb4ff35a65e93f1504fb046dbd",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

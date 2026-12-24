@@ -1,0 +1,11 @@
+{
+  "order": 27,
+  "row": 33,
+  "function": "kl_http_server_ws_upgrade",
+  "category": "O",
+  "property_sha256": "c9c0c8f2130de8e6172e218694900b7eec9847d6ab158a4c11f0407985bfb496",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}

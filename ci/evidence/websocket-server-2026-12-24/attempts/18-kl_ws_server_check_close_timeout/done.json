@@ -1,0 +1,11 @@
+{
+  "order": 18,
+  "row": 27,
+  "function": "kl_ws_server_check_close_timeout",
+  "category": "S",
+  "property_sha256": "fc2149e492fe73a4e35b7c026683fe510bea82ffcfc663a5be6f372453b1fb8e",
+  "permitted_B": [],
+  "runs": [
+    "A"
+  ]
+}
