@@ -20,3 +20,27 @@ production verification, completed or proposed, is recorded here with what it re
 When a site is adopted, replace its estimate with the actual effort, and list any capability that had to be
 added. Effort is wall clock on a heavily loaded machine; the per-component line counts, qualification effort and
 verification runtimes are in [l3-completion-results.md](l3-completion-results.md) §10.
+
+## Frozen production measurements at 98ca598 · 24 December 2026
+
+The [L1 review](l1-executable.md) records the first meaningful resource-carrying loop verification in this subsystem. The original population and the two separate trials overlap. Their numerators must not be added.
+
+| Track | Result | Scope |
+| --- | ---: | --- |
+| [Original HTTP response properties](../../ci/evidence/generality-l1-2026-12-24/rerun.json) | 0/52 | Frozen properties with the established direct-designation rerun convention |
+| [Conditional read-only predicates](../../ci/evidence/scalar-fields-2026-12-22/) | 3/3 | stream_begun, stream_open and stream_can_begin under 14 reported premises per reader. E13 remains undischarged at the 14 identified direct sites. No resource transition credit |
+| [Corrected resource loop](../../ci/evidence/l1-executable-2026-12-24/release/l1/qualification.json) | 1/1 conditional | hdr_append under the [explicit contract](../../tests/contracts/l1/append.l1), including external R5 and a stable, readable, initialized, disjoint source. Both production routes passed |
+
+The corrected result proves guarded addition and doubling, monotone requested capacity, initialized logical length, retirement of each replaced lifetime even at the same address, original logical bytes on either result and exact appended bytes on success. A later failure keeps the current allocation, possibly larger than at entry. Neither termination nor caller discharge is established. The original failure property remains false. The [L0 result](../../ci/evidence/l0-executable-2026-12-22/qualification.json) is a separate conditional scalar-loop target.
+
+| Original category | Population | Contract | Receiver | Signature | Layout | Lowered | Resource verified | Full property |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R | 6 | 5 | 5 | 3 | 3 | 0 | 0 | 0 |
+| S | 22 | 21 | 21 | 10 | 10 | 0 | 0 | 0 |
+| P | 8 | 1 | 1 | 1 | 1 | 0 | 0 | 0 |
+| I | 16 | 9 | 9 | 3 | 3 | 0 | 0 | 0 |
+| **Total** | **52** | **36** | **36** | **17** | **17** | **0** | **0** | **0** |
+
+[All rows](../../ci/evidence/generality-l1-2026-12-24/audit.json) match the preceding scalar-field rerun, including refusal reasons. Layout is inferred from 17 downstream body diagnostics. The unchanged runner does not emit a layout flag. Both routes returned unsupported for every row. First reasons agree for 37. Fourteen differences concern form binding and one concerns chunk_framed_len, where native refuses the form and reference reaches a parameter check. Shared counts use the earlier refusal. The 17 body blockers are nine scalar conditions, five computed returns, one size_t initializer, one automatic declaration and one unsupported statement in the closed invocation. There are no partial proofs or verified premise counts on the original track. Total rerun wall time was 153.14 seconds, with 80.76 user and 65.20 system CPU seconds.
+
+The [WebSocket server draft](../../tests/ownership_adoption/websocket-server/README.md) is awaiting methodology review. Its 33 proposed rows contribute no outcomes.

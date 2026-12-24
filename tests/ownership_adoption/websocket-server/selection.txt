@@ -1,0 +1,7 @@
+Baseline 98ca598c5811f1749af62ce868cde967c8d180dc
+Search scope: entire tracked CRust tree at baseline, excluding this registration.
+Command: git grep -w -F -f <33 newline-delimited function names from registration.json> 98ca598 -- .
+Result: no matches.
+Command: git grep -F http_server_ws.c 98ca598 -- .
+Result: no matches.
+This documents absence of known targeting in the baseline. Unrecorded experiments cannot be excluded.

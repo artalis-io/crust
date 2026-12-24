@@ -1,0 +1,570 @@
+{
+  "keel_revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+  "unit": "src/protocols/websocket/http_server_ws.c",
+  "unit_sha256": "4440e960f14c3c92083bbca5c5fa2f847fb5fc7e16f9c73bb8ca9ad130f5b994",
+  "headers": {
+    "build/alloc_config/8/keel/alloc_config.h": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+    "include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c",
+    "include/keel/async.h": "76ac03baf941e48dcb6c40fb9cd51f0c0fc454acbee2aac97fd8225994c838e6",
+    "include/keel/clock.h": "2d828ad24c6ee3b0b54ddc5143c3de4587a422c8b9affa68af9cfbd71df52695",
+    "include/keel/compress.h": "fc04ea17f41712f94a322f9660bac27ffe5b4bb5f86edf4f0027d381cbd9ac40",
+    "include/keel/drain.h": "89f76bb85e9aa3677223a97a81b1aa2ace80f4b789f7749390bfd6cef6817617",
+    "include/keel/error.h": "e13e293ef89afe9b34b6d180f383ef7ccf014e95fdfc1384357b04861c5f9382",
+    "include/keel/event.h": "d6aa535aa17b769a1225412cd3866d9f4cc7a5ae1b207ee3640d4d5ab06a8395",
+    "include/keel/event_ctx.h": "52172916c72067ad57b65a6dc27486919436a90170fb08a6e8e991537a13fbb5",
+    "include/keel/file_io.h": "a87bf1cc32e68890cd6cb855efe32e212cb2a95385c2a59c281a0e0a0ae24c40",
+    "include/keel/handle.h": "d734655cfa7cf8c5004894e17b4225c6941d1c5c915c3831d8fcb3d030979f5d",
+    "include/keel/http1_chunked.h": "e2ff4561fb990d8c87868b126d90b1575b0f52902d3a5ed22d34b008103fb701",
+    "include/keel/http1_parser.h": "d69f24837eb69f132573f8646f40f8e6ef2e5706b34e392e7f0a193b69d86140",
+    "include/keel/http2.h": "5680edd3b626089fff9d4a8f086f3cc3494197b73f186e303b36643bcd60ffec",
+    "include/keel/http2_server.h": "188eea8e692b55c1e41e99d4a4a05ef34d1debd4d155bfb9fb94859fbd2eed8b",
+    "include/keel/http_body_reader.h": "86b97bd5db080b3d4614f1901121c50393fa39de67fb3cb51490a7503519ae35",
+    "include/keel/http_connection.h": "47f4667850250e2264c634be7b4370ab4576542a1255bdf80fe3922de310069f",
+    "include/keel/http_request.h": "c76a653b4019d7b3c8beb7f85ef2b268a008ab3d89f0372f671efab6deeaf977",
+    "include/keel/http_response.h": "913a0c6d61a300554d36ada6cca61846256e3fbb917eb4f8cc72b0a2a5ca718d",
+    "include/keel/http_router.h": "8fbaeb2f8a39cbc5960055dabaac3c7ff7e6bc40d79bfc47e2d5c2a1a7f120d3",
+    "include/keel/http_server.h": "16e6e814593f238473630f4c03e431779f51d8a7b986f21c8ed9b2d7a0dc3db6",
+    "include/keel/listener.h": "fea4902888fbe8dc60a132288f14533f4f9489370fe55904598dc9e3f0590106",
+    "include/keel/listener_detail.h": "a9e4f84a365f577417202728640c9a08f1891897e199d42989ab5f1df8d96f21",
+    "include/keel/proxy_protocol.h": "4abd44c091df206f12aadf3eeb037fff55cca9a76d6964afcbd19827b5f15bc7",
+    "include/keel/sockaddr.h": "7878c03b96c225fdac657ebd63153d3212b3f3ba50a78045324d711ad5b5a34d",
+    "include/keel/socket.h": "ca78e632d63ea4117079a69e6aa0bf6796f3a84e4006a61f5f56a26b86d17777",
+    "include/keel/socket_dgram.h": "12229b084ba4b9efdd1a2eeb7aed0ecaa0d7a6e487321ed5ea5d7cc6bff861dc",
+    "include/keel/stream.h": "accc2aef334643d732036a52ef2f95bc1ba44606b47997ca5d596461c3478384",
+    "include/keel/stream_detail.h": "54ff625b13caa186e8f5408b06a279847c48cd46abef729ce22233b0d110a429",
+    "include/keel/tls.h": "7e923f1f3e7ea0abaee0dddc07030db372372e665243b59847baa09e786c7af6",
+    "include/keel/websocket.h": "5a2f657bc2ebbef985dfdf080f5dcdbd1a1abd9776c6f055a14d383686f78fac",
+    "include/keel/websocket_server.h": "84a6ab30349b9ba79013c31854a2e870ead0ed402514b6345b37a620029e1105",
+    "src/base64.h": "cafe04a7e8b7de38b4d11685f2f25e22487b895ec3d16e881bf7040d3fabd18f",
+    "src/kl_cstr.h": "7e0ee5aec92f38c9550c301b98799c2798a2bd341ef0b3f702d7a3de55edf39f",
+    "src/protocols/http/http_conn_internal.h": "93017e408de75eaef4be016f8be710c9d72be6504c7adf333ea868059110ee59",
+    "src/protocols/http/http_internal.h": "5cdb5b34c658c793406b0360ad9a06841066de0d645004de2133ff92b0764fec",
+    "src/protocols/http/http_proto_hooks.h": "129b3fd133ca7a44bb85ab2b4893a0956dd9375dd34f1da8b8d0f24c08a2adf3",
+    "src/protocols/websocket/websocket_server_internal.h": "2bbd7da8a1efa9921d59f7be7bdaf8b18bf09c950da71fba4d8d799deb5d79a0",
+    "src/protocols/websocket/ws_close.h": "70021402a70479f80c971d2928aa1d86d2474474d47bc59c330c350e46a734e5",
+    "src/sha1.h": "f7a3ff5604ea090f97e062d396698a22fff258b6d495e425754f56556b266b25",
+    "src/sockcompat.h": "991a5baf80615ba20315ec3ed08a983b20b0a7901a25a48a489ab01adc2a06e2",
+    "src/socket.h": "d368c6fe40d8b51906f2253e1e253bbac5bc05bbddb1c16b5ba83c4290290a89",
+    "src/stream_io.h": "865bdafbc4be5ae7a13f42b9e97d26513fee8f7d872a69c538e506fad42fa0b6",
+    "src/utf8.h": "a858a4bd7028c2219de184585090032c874aff80f59099d0bd1e18ae1598b43c"
+  },
+  "compiler": "Homebrew clang version 22.1.8",
+  "target": "arm64-apple-darwin25.6.0",
+  "flags": [
+    "-std=c11",
+    "-Xclang",
+    "-ast-dump=json",
+    "-fsyntax-only",
+    "-I",
+    "build/alloc_config/8",
+    "-I",
+    "include",
+    "-I",
+    "src",
+    "-I",
+    "src/protocols/http",
+    "-I",
+    "src/protocols/http2",
+    "-I",
+    "vendor/llhttp",
+    "-I",
+    "src/protocols/websocket"
+  ],
+  "functions": [
+    {
+      "function": "kl_ws_server_config_init",
+      "signature": "void (KlWsServerConfig *)",
+      "linkage": "external",
+      "attempt": 1,
+      "lines": [
+        36,
+        39
+      ],
+      "definition_sha256": "ce3446498f3d4143ead3245b00227173f51683fcc6558ee1af73e378bbcc7b66",
+      "body_sha256": "c82589d520a96fc009c69b074d34d8f183b945c933d88dd2b219097a5ea315ea",
+      "category": "O",
+      "property": "Null returns without access. Otherwise zero exactly sizeof(*config) bytes starting at config.",
+      "review": "The implementation uses memset. No portable claim about all-zero pointer representations."
+    },
+    {
+      "function": "ws_max_message",
+      "signature": "size_t (const KlWsServerConfig *)",
+      "linkage": "internal",
+      "attempt": 2,
+      "lines": [
+        41,
+        44
+      ],
+      "definition_sha256": "5fff902dc2702dea098ce724af33d22154371b75e28b55f744c10d2418e54ded",
+      "body_sha256": "852af3a39fddc34a05c0d1ebd6abb16a0b332af39dde23f55729adfa1a5ae49c",
+      "category": "S",
+      "property": "Return max_message_size when nonzero and 1048576 otherwise. Leave the configuration unchanged.",
+      "review": "Zero selects the macro default."
+    },
+    {
+      "function": "ws_max_frame",
+      "signature": "size_t (const KlWsServerConfig *)",
+      "linkage": "internal",
+      "attempt": 3,
+      "lines": [
+        46,
+        49
+      ],
+      "definition_sha256": "d8458402b96d426de8853d72e7e359e87456ea89d1c7962ef0eb5d66356ce7e3",
+      "body_sha256": "f5d07c0f9e27a66d758fc9bf22dc93287e6d53c733cb0bacb755a85547012193",
+      "category": "S",
+      "property": "Return max_frame_size when nonzero and 65536 otherwise. Leave the configuration unchanged.",
+      "review": "Frame and message defaults are distinct."
+    },
+    {
+      "function": "ws_close_timeout",
+      "signature": "int (const KlWsServerConfig *)",
+      "linkage": "internal",
+      "attempt": 4,
+      "lines": [
+        51,
+        54
+      ],
+      "definition_sha256": "4796733ddcf47f35c40697ac37c0540b8071b8b432c58d4656bab58cce5d18ce",
+      "body_sha256": "de84271735b71339be24ae023848af6cfd6216be2d5bc0826d09a243015a5993",
+      "category": "S",
+      "property": "Return close_timeout_ms when nonzero and 5000 otherwise. Leave the configuration unchanged.",
+      "review": "Negative nonzero inputs pass through unchanged."
+    },
+    {
+      "function": "ws_unmask",
+      "signature": "void (uint8_t *, size_t, const uint8_t *, size_t)",
+      "linkage": "internal",
+      "attempt": 5,
+      "lines": [
+        57,
+        81
+      ],
+      "definition_sha256": "7709141641525a2086628113298bb06ea4d71081dca4f3f26aabc0c39c5b1dee",
+      "body_sha256": "1bc05cd92056c558bde9d9f64b8c2bfbe1792f108878d27b2b6dbbb69dc746ce",
+      "category": "B",
+      "property": "For a writable initialized len-byte region separate from a stable four-byte mask, len ≤ SIZE_MAX − 3, XOR each entry byte i once with mask[((offset mod 4)+i) mod 4]. Preserve all other bytes.",
+      "review": "The bound covers i+3 and the masked start plus i. Review the leading, grouped and tail loops independently."
+    },
+    {
+      "function": "ws_drain_writer",
+      "signature": "kl_ssize_t (const char *, size_t, void *)",
+      "linkage": "internal",
+      "attempt": 6,
+      "lines": [
+        85,
+        101
+      ],
+      "definition_sha256": "2d667dbe5696913768c7ca61479d8fd6e8ec17f6b340f5517725ce84351000ab",
+      "body_sha256": "466b7ec2d18021c5627770ca1ec84184f8e0bd86d6b3fc9156008158d16bc9a6",
+      "category": "I",
+      "property": "Request the connection write window for len, call conn_write once with that count and data, return its nonnegative result unchanged, and map a negative result to zero only for non-TLS would-block and to −1 otherwise.",
+      "review": "The status lookup is short-circuited for TLS. No promise of full delivery."
+    },
+    {
+      "function": "kl_ws_server_peer_cred",
+      "signature": "int (const KlWsServerConn *, KlPeerCred *)",
+      "linkage": "external",
+      "attempt": 7,
+      "lines": [
+        103,
+        107
+      ],
+      "definition_sha256": "575177bbb79e485a4938954a63dab2a3493196ea8889c382f0a368913331ea40",
+      "body_sha256": "dff5d2be5093da71440d5c942b9de130c432a006dad38407c21064a21645f397",
+      "category": "O",
+      "property": "Null ws or absent connection returns −1 without touching out. Otherwise delegate exactly once to the connection credential query with the original out and propagate its result.",
+      "review": "No local initialization guarantee for out on the delegated path."
+    },
+    {
+      "function": "kl_ws_server_enable_drain",
+      "signature": "int (KlWsServerConn *, size_t)",
+      "linkage": "external",
+      "attempt": 8,
+      "lines": [
+        109,
+        123
+      ],
+      "definition_sha256": "d67001130fa81fd8524b7237d2b56f8ccf6ef56e76b15c3d1a7fa74089ca8e27",
+      "body_sha256": "3a6e2b32cae201be7a7d4fb4984a1d0e16d901f36a46b962c25a91adabeced71",
+      "category": "R",
+      "property": "Null returns −1. On a disabled drain initialize the embedded drain once with ws_drain_writer, ws and its allocator, then enable it. On an enabled drain preserve the existing queue. Apply a positive limit once in either live case. Return zero.",
+      "review": "Setting a limit is distinct from reserving storage. Include existing queue ownership and contents."
+    },
+    {
+      "function": "ws_drain_backlog",
+      "signature": "int (KlWsServerConn *)",
+      "linkage": "internal",
+      "attempt": 9,
+      "lines": [
+        135,
+        148
+      ],
+      "definition_sha256": "b9449db3eb9287ecd8214828c9cfb7a09823290ef3efaede1325ad54a97d05dd",
+      "body_sha256": "aa4efa06800e9770428365037aa98f1d98de77186219e135ae11ea92efd1b9cb",
+      "category": "R",
+      "property": "Flush once. Add the positive reduction in buffered bytes to drain_moved modulo 2^64. On a zero flush result with a pong owing, clear the debt before attempting one pong unless closing. Return the flush result.",
+      "review": "A later send can change the queue or close state. A successful flush does not establish a successful pong."
+    },
+    {
+      "function": "ws_send_frame",
+      "signature": "int (KlWsServerConn *, int, const char *, size_t)",
+      "linkage": "internal",
+      "attempt": 10,
+      "lines": [
+        150,
+        218
+      ],
+      "definition_sha256": "9fdd4fd04ce4d034f43140e82aacec08a8d95a4ad2eb54848623724fec799672",
+      "body_sha256": "b68fde9e862be3f9e1957ffd041b46b2408ff1bfe550cb641c3e9a6089e01b47",
+      "category": "B",
+      "property": "Form a FIN header from the low opcode bits with an unmasked big-endian length and header size 2, 4 or 10 at thresholds 126 and 65536. Use the selected drain or direct route. Issue payload only after header acceptance and only when nonempty. Return −1 on backlog error, blocked closing case or write error, and zero otherwise.",
+      "review": "Include the close-opcode exception after backlog handling. No all-or-nothing or peer-delivery guarantee."
+    },
+    {
+      "function": "kl_ws_server_send_text",
+      "signature": "int (KlWsServerConn *, const char *, size_t)",
+      "linkage": "external",
+      "attempt": 11,
+      "lines": [
+        222,
+        226
+      ],
+      "definition_sha256": "21c3fc3f080bec2d243beb03b912fa4c9f931207f70d5a1054eee90961fa23f9",
+      "body_sha256": "b285b26a124503a3001797ba5747e6475aaa917b3b5474c0c5e9f39f67cc2bac",
+      "category": "I",
+      "property": "Return −1 without sending for null ws, null nonempty data or closing ws. Otherwise issue exactly one text-frame request with the given region and propagate its result.",
+      "review": "No local UTF-8 validation claim."
+    },
+    {
+      "function": "kl_ws_server_send_binary",
+      "signature": "int (KlWsServerConn *, const char *, size_t)",
+      "linkage": "external",
+      "attempt": 12,
+      "lines": [
+        228,
+        232
+      ],
+      "definition_sha256": "38dc13ae7beef7084068922454d97906503533a9e43898c8cb6b30dc077f140a",
+      "body_sha256": "9a0289f4b15df38c0121fb93650825491a51080bf056d42f8b6327b2ee5fcfae",
+      "category": "I",
+      "property": "Return −1 without sending for null ws, null nonempty data or closing ws. Otherwise request exactly one binary frame with the given region and propagate its result.",
+      "review": "A null zero-length payload passes the guard."
+    },
+    {
+      "function": "kl_ws_server_send_ping",
+      "signature": "int (KlWsServerConn *, const char *, size_t)",
+      "linkage": "external",
+      "attempt": 13,
+      "lines": [
+        234,
+        239
+      ],
+      "definition_sha256": "05d024a5c3575d8d9f19679d2b95eaa821f4a34f86ddb91f245b38ccdc3019ce",
+      "body_sha256": "ecf2372ab41d1b1f4905a71d488704b5ab9716174e6d3db12b0dfa7d86c518e1",
+      "category": "I",
+      "property": "Reject null ws, null nonempty data, closing ws or length above 125 with −1 and no send. Otherwise issue one ping-frame request and propagate its result.",
+      "review": "125 is inclusive."
+    },
+    {
+      "function": "kl_ws_server_close",
+      "signature": "int (KlWsServerConn *, uint16_t, const char *, size_t)",
+      "linkage": "external",
+      "attempt": 14,
+      "lines": [
+        241,
+        264
+      ],
+      "definition_sha256": "1e292bd58ad0eefd0bc32f8a911c724009205a2fcc5a0c591d0f3015dfd272d7",
+      "body_sha256": "22c182027c3279fa69af3424eff9693b15264422090f4102078a8501c2502028",
+      "category": "B",
+      "property": "Null returns −1. Already sent returns zero without another request. Otherwise set close_sent and the unsigned clock-plus-timeout deadline before one close-frame request. Code zero sends no bytes. Nonzero sends the big-endian code followed by at most 123 supplied reason bytes. Return the request result.",
+      "review": "A failed send can replace the deadline. No rollback or UTF-8 boundary guarantee."
+    },
+    {
+      "function": "connection_has_upgrade",
+      "signature": "int (const char *, size_t)",
+      "linkage": "internal",
+      "attempt": 15,
+      "lines": [
+        272,
+        286
+      ],
+      "definition_sha256": "aac7a0a2ed52f67ddf383826f534e60e6a2c224a955a9c44cc9c84380a8be785",
+      "body_sha256": "c285321bc6dd2b7d6635e0b6b978800da5fdc32e76c452fef2e8b704198f9302",
+      "category": "B",
+      "property": "For a readable array of val_len bytes with val_len ≤ PTRDIFF_MAX, return one exactly when a maximal token separated by space, comma or tab equals upgrade under ASCII case folding. Return zero otherwise and stay within the array.",
+      "review": "Only these delimiters are recognized. Comparison is restricted to seven-byte tokens."
+    },
+    {
+      "function": "kl_ws_server_upgrade",
+      "signature": "int (KlHttpConn *, const char *, size_t)",
+      "linkage": "external",
+      "attempt": 16,
+      "lines": [
+        294,
+        420
+      ],
+      "definition_sha256": "3d7bb85f9afb1139425c3d00437a9ce03f98a664aad20e0598462d7497fe2014",
+      "body_sha256": "2e893d0809deed53a45d69a98a2ede410963bb3bcaa0b406d1a251818f44ead4",
+      "category": "R",
+      "property": "For an eligible connection with an empty ws slot, allocate a server object only after header checks and a successful response write. Earlier rejection or allocation failure returns CLOSED without installing one. On allocation success initialize and publish that unique object and WEBSOCKET state before on_open. Forward nonempty leftovers and propagate the handler result, else return WEBSOCKET.",
+      "review": "Require writable leftovers on the nonempty path. Writing the response precedes allocation. Neither strict Base64 decoding nor rollback on a later CLOSED result follows."
+    },
+    {
+      "function": "ws_deliver_message",
+      "signature": "int (KlWsServerConn *)",
+      "linkage": "internal",
+      "attempt": 17,
+      "lines": [
+        424,
+        447
+      ],
+      "definition_sha256": "cee2a5e11594e273544537d3ad5a274482cd223ca3dd8bd83f62e5d71df27837",
+      "body_sha256": "4cf9fafc6bbba8323be973fe9eb30debc8717fd053a13d3bc1d5e2184968b007",
+      "category": "O",
+      "property": "For a nonbinary message with nonaccepting UTF-8 state request close 1007 and return −1 without message delivery. Otherwise invoke the optional callback once with current length, bytes or empty fallback and binary flag, then reset length, opcode and UTF-8 state and return zero.",
+      "review": "Reset is after the callback. No release of the buffer by this body."
+    },
+    {
+      "function": "ws_msg_grow",
+      "signature": "int (KlWsServerConn *, size_t)",
+      "linkage": "internal",
+      "attempt": 18,
+      "lines": [
+        450,
+        470
+      ],
+      "definition_sha256": "3e4d683a693fe3d8e80a2114de74f85ad1a896f36b54b121dcba540067afe8d7",
+      "body_sha256": "4a1620e87a3132e9f4ac7e6dbb7ab5700943dccd147aa73c45f8c7ac2ab8c3dc",
+      "category": "R",
+      "property": "For a null zero-capacity empty buffer or a unique live requested-capacity buffer with initialized logical prefix, preserve length and original logical bytes. Failure returns −1 without replacing the allocation or capacity. Success returns zero with capacity at least entry length plus additional and at least entry capacity. On successful growth retire the old live lifetime and install exactly one same-instance result with matching requested extent.",
+      "review": "Use the configured maximum, unsigned multiplication semantics, explicit R5 and the NULL/zero allocation case. The bound check follows doubling. Do not assert unconditional absence of multiplication wrap or initialization of new tail bytes."
+    },
+    {
+      "function": "ws_handle_close",
+      "signature": "int (KlWsServerConn *, const uint8_t *, size_t)",
+      "linkage": "internal",
+      "attempt": 19,
+      "lines": [
+        474,
+        506
+      ],
+      "definition_sha256": "311361c2bfe0c80dd0f3e5db17725702aaf8491d9f4b2ef86fd38cc93719b202",
+      "body_sha256": "e595c7682007e16558e5cdd96f8e1a03c012894220506ee11aea3b28c0973739",
+      "category": "B",
+      "property": "Set close_received and return CLOSED. On a failed payload check use its converted error code and request close with no reason. Otherwise decode a present two-byte network-order code and borrow the remaining bytes, replying only if not already sent. Pass the selected code and reason to the optional callback.",
+      "review": "The default notification code is 1005 while an empty reply uses code zero. No reason ownership transfer."
+    },
+    {
+      "function": "ws_handle_ping",
+      "signature": "int (KlWsServerConn *, const uint8_t *, size_t)",
+      "linkage": "internal",
+      "attempt": 20,
+      "lines": [
+        508,
+        529
+      ],
+      "definition_sha256": "a868ae86be4858e8cb797a543d95f2d92bb66a06035f28fce60cebc361deeeb0",
+      "body_sha256": "65ef6b795376cfc12138535e818b7ee1a876c4c55507372b235cc2dcc0b64c72",
+      "category": "B",
+      "property": "For a valid ping payload of length at most 125, invoke the configured ping callback if present. Otherwise, when not closing, either retain the exact latest payload and mark a pong owed on a pending enabled drain or request an immediate pong. Return zero.",
+      "review": "A queued pong can be overwritten and the immediate send result is ignored."
+    },
+    {
+      "function": "kl_ws_server_on_readable_data",
+      "signature": "int (KlHttpConn *, uint8_t *, size_t)",
+      "linkage": "external",
+      "attempt": 21,
+      "lines": [
+        533,
+        695
+      ],
+      "definition_sha256": "8e351f3f23bcdba39aa6c93756c4e6af9a815f7e4ca1c141a0ab40bd8418d917",
+      "body_sha256": "9b25ec55bcb97cf51fcd3b94a73ef1d63ec232be5b25df17c88c9d8e091b843a",
+      "category": "R",
+      "property": "For a valid parser and reassembly state, keep input traversal and unmasking within the writable input. Keep control bytes within 125 bytes and message bytes within the current live requested extent. At each successful data append preserve the prior logical prefix and append exactly the unmasked slice. On growth refusal request close and return CLOSED before copying the refused slice.",
+      "review": "Requires real parser consumption and control-length evidence. These obligations cannot be assumed from the input or from successful parsing. No message-delivery or rollback requirement on failure."
+    },
+    {
+      "function": "kl_ws_server_on_readable",
+      "signature": "int (KlHttpConn *)",
+      "linkage": "external",
+      "attempt": 22,
+      "lines": [
+        699,
+        719
+      ],
+      "definition_sha256": "1dbe7f2c3db1db6647cd0dbbdadacb5b72aeb1017c76f6601582f684e7529fc7",
+      "body_sha256": "028d093675b4347aa85c8749c9c11491b814e68bf8917f2f1ee5e6996b0b9a26",
+      "category": "B",
+      "property": "Update last_active_ms at entry. Read at most 256 times into the bounded local array, forwarding exactly positive read counts. Return WEBSOCKET on TLS zero, CLOSED on other nonpositive reads, and otherwise propagate the last handler result. Repeat only with WEBSOCKET, TLS and pending bytes under the bound.",
+      "review": "The preincrement bounds repeats, including the first read. No fairness assumption."
+    },
+    {
+      "function": "kl_ws_server_on_writable",
+      "signature": "int (KlHttpConn *)",
+      "linkage": "external",
+      "attempt": 23,
+      "lines": [
+        723,
+        728
+      ],
+      "definition_sha256": "c7efa59bc024a6e6130e802c3e4a1dd911bdbd172b822b2faf21f86ba56263a4",
+      "body_sha256": "be68c052cfeb7dc684fa0e8efe58e64e0839130ce501c8086e2fb150490c8c7c",
+      "category": "I",
+      "property": "Return WEBSOCKET without flushing when ws is absent or the drain disabled. Otherwise call the backlog helper once, returning CLOSED for a negative result and WEBSOCKET otherwise.",
+      "review": "A nonnegative result does not imply the queue is empty."
+    },
+    {
+      "function": "kl_ws_server_drain_pending",
+      "signature": "int (const KlHttpConn *)",
+      "linkage": "external",
+      "attempt": 24,
+      "lines": [
+        730,
+        733
+      ],
+      "definition_sha256": "fe47159faea600237af84ddc8d1841342ab5603a15ca01afde9e4da7fcfc6a72",
+      "body_sha256": "d673a1b65ffddc8964355da10ed4d993d4cd51d5a32b9249ca45b27960141c85",
+      "category": "O",
+      "property": "Return zero for absent ws or disabled drain. Otherwise query only its embedded drain once and return the pending result unchanged.",
+      "review": "The final result is delegated, without Boolean normalization."
+    },
+    {
+      "function": "kl_ws_server_cleanup",
+      "signature": "void (KlHttpConn *)",
+      "linkage": "external",
+      "attempt": 25,
+      "lines": [
+        737,
+        757
+      ],
+      "definition_sha256": "aa2b6ad7e08fb0374964277e825ec08704848e1d1d7fb2ac1e8e031b6cc35ea4",
+      "body_sha256": "9dca29257efbf473f0bacf39581f4f6fcd19e64793e702aa0dbde8105577c4a5",
+      "category": "R",
+      "property": "An empty ws slot is a no-op. For a live uniquely owned object set close_sent, notify 1006 exactly when close was not received and a callback exists, dispose the enabled drain, release any live message buffer with msg_cap through its allocator, then release the server object with its exact size through the stream allocator and clear the slot. No double release or stale use.",
+      "review": "Includes drain disposal and the callback boundary. A call to a free helper alone is insufficient evidence of release."
+    },
+    {
+      "function": "kl_ws_server_drain_close",
+      "signature": "void (KlHttpConn *)",
+      "linkage": "external",
+      "attempt": 26,
+      "lines": [
+        761,
+        764
+      ],
+      "definition_sha256": "35ea98b38f3903eb0966758c72612a15d6546b5003ed58ea39a7e82057095d5e",
+      "body_sha256": "366084a781ffa06926c0ea0dd10add4c13917dad18c7f905f0a43cad06d8ed7b",
+      "category": "I",
+      "property": "Absent or already closing ws causes no request. Otherwise request one going-away close with the 20-byte shutdown reason.",
+      "review": "No guarantee of successful transmission."
+    },
+    {
+      "function": "kl_ws_server_check_close_timeout",
+      "signature": "int (const KlHttpConn *, uint64_t)",
+      "linkage": "external",
+      "attempt": 27,
+      "lines": [
+        768,
+        775
+      ],
+      "definition_sha256": "fe9a999fcdaac950f2b2b0e5b986613b512de47be23ad24c8376ce911f3763b5",
+      "body_sha256": "325e0a15f20433a932e5c580b373464018049027c87a75699ee1554f39d0c338",
+      "category": "S",
+      "property": "Return one exactly for a present ws with sent but unreceived close and now at or above its deadline. Otherwise return zero. Preserve the receiver.",
+      "review": "Equality at the deadline is included."
+    },
+    {
+      "function": "ws_out_progress",
+      "signature": "uint64_t (const KlHttpConn *)",
+      "linkage": "internal",
+      "attempt": 28,
+      "lines": [
+        781,
+        783
+      ],
+      "definition_sha256": "0163a9286c1e3c20bd7bf21c07683c60423f98ad9f03241ebb90b423b63eec08",
+      "body_sha256": "776523bd2ad6b33884de9fd8a8bb208f3af7840244a2ebbd5fe0dd2e21b3500c",
+      "category": "S",
+      "property": "Return the sum of stream.send_progress and ws.drain_moved modulo 2^64 with no writes.",
+      "review": "No unbounded monotonicity claim."
+    },
+    {
+      "function": "ws_out_pending",
+      "signature": "int (const KlHttpConn *)",
+      "linkage": "internal",
+      "attempt": 29,
+      "lines": [
+        787,
+        790
+      ],
+      "definition_sha256": "1190a6a43ad671abd06c53b72fc5e708987b1a9d7abc17dcfc9edf1731097061",
+      "body_sha256": "e0150e2f459518262c299846e9f3f629bb4b9998a7963b617985cea32fd56c36",
+      "category": "S",
+      "property": "Return the Boolean OR of connection pending and enabled-drain pending. Query the drain only if connection pending is false and the drain is enabled.",
+      "review": "The logical operators yield zero or one."
+    },
+    {
+      "function": "kl_ws_server_auto_ping",
+      "signature": "int (KlHttpConn *, uint64_t, uint64_t)",
+      "linkage": "external",
+      "attempt": 30,
+      "lines": [
+        792,
+        836
+      ],
+      "definition_sha256": "201818f7683f4242517cf585d9872061a60a6174410902a2c5c132a8001d755d",
+      "body_sha256": "372f86c5a6a38ea226538f2be3c6cd103f93322a8b31eba5093254adb9361290",
+      "category": "O",
+      "property": "Return zero on absent, unscheduled, closing, received-close or not-yet-due paths. For an unanswered interval, treat changed progress behind backlog as an answer, defer a stalled backlog within stall_ms, otherwise request close and set its deadline to now. On the new interval snapshot backlog, attempt a ping only without backlog, save progress and timestamps, set unanswered and return one exactly for that attempt.",
+      "review": "Time arithmetic is unsigned modulo 2^64. The ping return code is discarded. Delivery is a separate desired outcome."
+    },
+    {
+      "function": "kl_ws_server_hooks_install",
+      "signature": "void (void)",
+      "linkage": "external",
+      "attempt": 31,
+      "lines": [
+        856,
+        858
+      ],
+      "definition_sha256": "1c0721cec5889d1b9be403b3e55c56a2df5a7fc960eef77afd7adfe5ce45497c",
+      "body_sha256": "bfb9921abe7b63f0df5b308704a415284787651c48a3e0dc431638fb4d07d338",
+      "category": "I",
+      "property": "Pass the address of the static eight-entry server hooks table to the setter once. Each of upgrade, readable, writable, drain pending, cleanup, auto ping, close timeout and drain close must designate the corresponding server handler.",
+      "review": "The call does not prove subsequent dispatch or registration success."
+    },
+    {
+      "function": "ws_route_not_upgraded",
+      "signature": "void (KlHttpRequest *, KlHttpResponse *, void *)",
+      "linkage": "internal",
+      "attempt": 32,
+      "lines": [
+        865,
+        869
+      ],
+      "definition_sha256": "f835720238d5a8b38986e86672dea9e35334279d4e7c7ffa496e2ee70a1044bd",
+      "body_sha256": "7d7f6c5e42efa92eddc8589820c65f93470e6f10986ad4d8d61576153e594e06",
+      "category": "I",
+      "property": "Issue one HTTP response error request with the supplied response, status 404 and the string Not Found. Do not dereference req or user_data locally.",
+      "review": "No guarantee about network delivery."
+    },
+    {
+      "function": "kl_http_server_ws_upgrade",
+      "signature": "int (KlHttpServer *, const char *, KlWsServerConfig *)",
+      "linkage": "external",
+      "attempt": 33,
+      "lines": [
+        871,
+        878
+      ],
+      "definition_sha256": "90f651e38f2de9dcb8cf13e3f6ed1a9b965983312e641dbc15d86ade12142be3",
+      "body_sha256": "1a5b30c22f2b0a42096e1d24b28110101737aa78bb615127304597202d98a0e2",
+      "category": "O",
+      "property": "Reject any null argument with −1 before calling the router. Otherwise request a GET route with the fallback handler and null auxiliary arguments. On negative result return −1 before the configuration store. On success write config into exactly the new last route and return zero.",
+      "review": "A successful append with a valid nonempty routes array needs independent router evidence. Failure does not imply unchanged router state."
+    }
+  ]
+}
