@@ -1,0 +1,208 @@
+{
+  "registration": "04a19e5",
+  "release": "45f91e5",
+  "unit_sha256": "4440e960f14c3c92083bbca5c5fa2f847fb5fc7e16f9c73bb8ca9ad130f5b994",
+  "readers": [
+    {
+      "row": "W2",
+      "registration": {
+        "function": "ws_max_message",
+        "signature": "size_t (const KlWsServerConfig *)",
+        "linkage": "internal",
+        "attempt": 2,
+        "lines": [
+          41,
+          44
+        ],
+        "definition_sha256": "5fff902dc2702dea098ce724af33d22154371b75e28b55f744c10d2418e54ded",
+        "body_sha256": "852af3a39fddc34a05c0d1ebd6abb16a0b332af39dde23f55729adfa1a5ae49c",
+        "category": "S",
+        "property": "Return max_message_size when nonzero and 1048576 otherwise. Leave the configuration unchanged.",
+        "review": "Zero selects the macro default."
+      },
+      "property_sha256": "7b60bda44822e9a690dd42c05db81443606f83b3d163ee9009077d5964b5279d",
+      "track": "A",
+      "permitted_B": [],
+      "contract": "tests/contracts/components/ws_max_message.contract",
+      "contract_sha256": "124f60dc91c8aa3424fcba8961a530c1e6e1bf6a0712839fa8eb5ba8ef7d86e9",
+      "result": {
+        "nonzero": "max_message_size",
+        "type": "u64",
+        "else": 1048576
+      },
+      "frame": [
+        "identity",
+        "unchanged"
+      ],
+      "premises": [
+        {
+          "parameter": 0,
+          "permission": "shared"
+        },
+        "live",
+        "aligned",
+        "stable",
+        "compatible",
+        {
+          "member": "max_message_size",
+          "type": "u64"
+        }
+      ],
+      "mapped_to": [
+        "access",
+        "complete lifetime on unconditional read",
+        "alignment",
+        "non-interference across both reads",
+        "permission compatibility",
+        "valid initialized read of max_message_size"
+      ],
+      "added_premises": [],
+      "discharged": false,
+      "graph": "loan1 shared u64 64 8 2 40 1048576\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n",
+      "receipts": {
+        "native": {
+          "path": "ci/evidence/components-2026-12-25/release/components/ws_max_message.native.json",
+          "sha256": "2bffd93bf47e9babe21151fa2fdeab26a8efa908552dee0eeb5aae02d8f815ce"
+        },
+        "reference": {
+          "path": "ci/evidence/components-2026-12-25/release/components/ws_max_message.reference.json",
+          "sha256": "280f7a0ed4091edb37dc88275814e8efe5816ca991618533769f0cadb0c24180"
+        }
+      }
+    },
+    {
+      "row": "W3",
+      "registration": {
+        "function": "ws_max_frame",
+        "signature": "size_t (const KlWsServerConfig *)",
+        "linkage": "internal",
+        "attempt": 3,
+        "lines": [
+          46,
+          49
+        ],
+        "definition_sha256": "d8458402b96d426de8853d72e7e359e87456ea89d1c7962ef0eb5d66356ce7e3",
+        "body_sha256": "f5d07c0f9e27a66d758fc9bf22dc93287e6d53c733cb0bacb755a85547012193",
+        "category": "S",
+        "property": "Return max_frame_size when nonzero and 65536 otherwise. Leave the configuration unchanged.",
+        "review": "Frame and message defaults are distinct."
+      },
+      "property_sha256": "8aa2cab3aa3be63b565e8e43a8d8e11bc6cf42f399d2eac50ca89515f691fc9c",
+      "track": "A",
+      "permitted_B": [],
+      "contract": "tests/contracts/components/ws_max_frame.contract",
+      "contract_sha256": "ca9c5ef369a66c88b95441d21d60d5fe9d75de2c30d4e4a63b25e6e85cdcc0ba",
+      "result": {
+        "nonzero": "max_frame_size",
+        "type": "u64",
+        "else": 65536
+      },
+      "frame": [
+        "identity",
+        "unchanged"
+      ],
+      "premises": [
+        {
+          "parameter": 0,
+          "permission": "shared"
+        },
+        "live",
+        "aligned",
+        "stable",
+        "compatible",
+        {
+          "member": "max_frame_size",
+          "type": "u64"
+        }
+      ],
+      "mapped_to": [
+        "access",
+        "complete lifetime on unconditional read",
+        "alignment",
+        "non-interference across both reads",
+        "permission compatibility",
+        "valid initialized read of max_frame_size"
+      ],
+      "added_premises": [],
+      "discharged": false,
+      "graph": "loan1 shared u64 64 8 3 48 65536\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n",
+      "receipts": {
+        "native": {
+          "path": "ci/evidence/components-2026-12-25/release/components/ws_max_frame.native.json",
+          "sha256": "59bf9d5e589a74cc81c6db4c858ec108423e7f84ffe93ca208828aab91a897e7"
+        },
+        "reference": {
+          "path": "ci/evidence/components-2026-12-25/release/components/ws_max_frame.reference.json",
+          "sha256": "7578f69ed33748091a4eaf4d10cb3ae40c99549ab47134eecb818efbdd7b4711"
+        }
+      }
+    },
+    {
+      "row": "W4",
+      "registration": {
+        "function": "ws_close_timeout",
+        "signature": "int (const KlWsServerConfig *)",
+        "linkage": "internal",
+        "attempt": 4,
+        "lines": [
+          51,
+          54
+        ],
+        "definition_sha256": "4796733ddcf47f35c40697ac37c0540b8071b8b432c58d4656bab58cce5d18ce",
+        "body_sha256": "de84271735b71339be24ae023848af6cfd6216be2d5bc0826d09a243015a5993",
+        "category": "S",
+        "property": "Return close_timeout_ms when nonzero and 5000 otherwise. Leave the configuration unchanged.",
+        "review": "Negative nonzero inputs pass through unchanged."
+      },
+      "property_sha256": "5ae2ac6cda42f51f29f7bbc2d7422e81ec903f9113a78ce5192a8447c29387b9",
+      "track": "A",
+      "permitted_B": [],
+      "contract": "tests/contracts/components/ws_close_timeout.contract",
+      "contract_sha256": "78f4a63078a34ed73af5baffbf4be9d92fab5c5765784604e6d95fa72b9ab125",
+      "result": {
+        "nonzero": "close_timeout_ms",
+        "type": "i32",
+        "else": 5000
+      },
+      "frame": [
+        "identity",
+        "unchanged"
+      ],
+      "premises": [
+        {
+          "parameter": 0,
+          "permission": "shared"
+        },
+        "live",
+        "aligned",
+        "stable",
+        "compatible",
+        {
+          "member": "close_timeout_ms",
+          "type": "i32"
+        }
+      ],
+      "mapped_to": [
+        "access",
+        "complete lifetime on unconditional read",
+        "alignment",
+        "non-interference across both reads",
+        "permission compatibility",
+        "valid initialized read of close_timeout_ms"
+      ],
+      "added_premises": [],
+      "discharged": false,
+      "graph": "loan1 shared i32 64 8 4 56 5000\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n",
+      "receipts": {
+        "native": {
+          "path": "ci/evidence/components-2026-12-25/release/components/ws_close_timeout.native.json",
+          "sha256": "06aa840e13d2f867f5d45c4c49f4e625326002bde54bb559fb18e2c562b23186"
+        },
+        "reference": {
+          "path": "ci/evidence/components-2026-12-25/release/components/ws_close_timeout.reference.json",
+          "sha256": "162a3b12ce214df6a29e6a4f14eb73cbd9480d48739619038630ffb2c65d9e34"
+        }
+      }
+    }
+  ]
+}
