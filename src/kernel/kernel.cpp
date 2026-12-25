@@ -3339,6 +3339,41 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
     return {};
 }
 
+// A caller-owned place is already present. No allocator, allocation record,
+// aggregate or child is constructed. Only borrow/read/end can be decoded.
+bool checkLoanGraph(const std::string& wire) {
+    std::istringstream input(wire);
+    std::string tag, mode, type;
+    unsigned bytes, align, member, offset, fallback;
+    if (!(input >> tag >> mode >> type >> bytes >> align >> member >> offset >> fallback) ||
+        (mode != "shared" && mode != "exclusive") || !bytes || bytes > 65536 ||
+        !align || align > 16 || (align & (align-1)) || bytes % align) return false;
+    const bool read = type != "void";
+    const unsigned width = type == "i32" ? 4 : 8;
+    if (read ? (mode != "shared" || (type != "i32" && type != "u64") ||
+                member > offset || align < width || offset % width || offset > bytes ||
+                width > bytes-offset || fallback > 2147483647u)
+             : (member || offset || fallback)) return false;
+    std::ostringstream canonical;
+    canonical << "loan1 " << mode << ' ' << type << ' ' << bytes << ' ' << align << ' '
+              << member << ' ' << offset << ' ' << fallback << "\nborrow 0 1 "
+              << (read ? "read nz reread else checked_int" : "skip") << " finish 1 frame 0\n";
+    if (wire != canonical.str()) return false;
+    Program p{};
+    p.slots = {{"caller",Kind::Owner},{"receiver",Kind::Loan}};
+    auto state = entryState(p);
+    state.bindings[0] = owning;
+    const auto entry = state.bindings;
+    if (!step(p,{mode == "shared" ? Op::Shared : Op::Exclusive,0,1},state).code.empty())
+        return false;
+    // The test always reads. The true edge repeats the same stable read.
+    if (read && !step(p,{Op::Read,1},state).code.empty()) return false;
+    auto nonzero = state;
+    if (read && (!step(p,{Op::Read,1},nonzero).code.empty() ||
+                 !step(p,{Op::End,1},nonzero).code.empty() || nonzero.bindings != entry)) return false;
+    return step(p,{Op::End,1},state).code.empty() && state.bindings == entry;
+}
+
 Result verifyOwnership(const Program& p) {
     return analyze(p, nullptr);
 }

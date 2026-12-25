@@ -10,6 +10,7 @@
 #include <vector>
 
 namespace crust {
+bool checkLoanGraph(const std::string& wire);
 enum class Kind { Owner, Loan, Region, Child, Allocator, Symbol, Extent, View, Facts };
 struct Slot { std::string name; Kind kind; };
 // A projection names a record in the function's bound declaration environment.
