@@ -1,0 +1,147 @@
+CRust.ResourceCFG.GuardedReview.footprint :
+  pinned.ptrOff % 8 = 0 ∧
+    pinned.ptrOff + 8 ≤ pinned.connBytes ∧
+      pinned.sentOff % 4 = 0 ∧
+        pinned.sentOff + 4 ≤ pinned.recvOff ∧
+          pinned.recvOff % 4 = 0 ∧
+            pinned.recvOff + 4 ≤ pinned.deadlineOff ∧
+              pinned.deadlineOff % 8 = 0 ∧ pinned.deadlineOff + 8 ≤ pinned.targetBytes
+'CRust.ResourceCFG.GuardedReview.footprint' does not depend on any axioms
+CRust.ResourceCFG.GuardedReview.designated {l : Layout} {v : View} {c : Key} {p : Option Key}
+  (ok : rootRead l v c = some p) : l = pinned ∧ access v.root c 1 pinned.connBytes ∧ v.ptr = some p
+'CRust.ResourceCFG.GuardedReview.designated' does not depend on any axioms
+CRust.ResourceCFG.GuardedReview.fetched {v : View} {k : Key} {i : Nat} {t : CRust.ResourceCFG.CInt.Ty} {z : Int}
+  (ok : fetch v k i t = some z) :
+  access v.child k 0 pinned.targetBytes ∧
+    CRust.ResourceCFG.initializedField v.cells 0 { record := 0, member := i, ty := t } = some { ty := t, z := z } ∧
+      CRust.ResourceCFG.CInt.fits t z = true
+'CRust.ResourceCFG.GuardedReview.fetched' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GuardedReview.compareExact (n d : Int) :
+  CRust.ResourceCFG.CInt.binary CRust.ResourceCFG.CInt.Op.ge CRust.ResourceCFG.Components.sint { ty := clockTy, z := n }
+      { ty := clockTy, z := d } =
+    some (if d ≤ n then 1 else 0)
+'CRust.ResourceCFG.GuardedReview.compareExact' depends on axioms: [propext]
+CRust.ResourceCFG.GuardedReview.liveIff (v : View) (k : Key) (now : Int) (out : Result) :
+  body v k now = some out ↔ LiveCases v k now out
+'CRust.ResourceCFG.GuardedReview.liveIff' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.exactCases (l : Layout) (v : View) (c : Key) (now : Int) (out : Result) :
+  eval l v c now = some out ↔
+    CRust.ResourceCFG.CInt.fits clockTy now = true ∧
+      (rootRead l v c = some none ∧ out = (0, []) ∨ ∃ k, rootRead l v c = some (some k) ∧ LiveCases v k now out)
+'CRust.ResourceCFG.GuardedReview.exactCases' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.frameExact {α : Type} (l : Layout) (v : View) (c : Key) (n : Int) (outside : α) :
+  framed l v c n outside =
+    Option.map
+      (fun r => (r, CRust.ResourceCFG.Components.base none, CRust.ResourceCFG.Components.base none, v, outside))
+      (eval l v c n)
+'CRust.ResourceCFG.GuardedReview.frameExact' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.fetchIff (v : View) (k : Key) (i : Nat) (t : CRust.ResourceCFG.CInt.Ty) (z : Int) :
+  fetch v k i t = some z ↔
+    access v.child k 0 pinned.targetBytes ∧
+      CRust.ResourceCFG.initializedField v.cells 0 { record := 0, member := i, ty := t } = some { ty := t, z := z } ∧
+        CRust.ResourceCFG.CInt.fits t z = true
+'CRust.ResourceCFG.GuardedReview.fetchIff' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GuardedReview.pointerIff (l : Layout) (v : View) (c : Key) (p : Option Key) :
+  rootRead l v c = some p ↔ l = pinned ∧ access v.root c 1 pinned.connBytes ∧ v.ptr = some p
+'CRust.ResourceCFG.GuardedReview.pointerIff' depends on axioms: [propext]
+CRust.ResourceCFG.GuardedReview.pendingTest (n : Int) :
+  CRust.ResourceCFG.CInt.binary CRust.ResourceCFG.CInt.Op.gt CRust.ResourceCFG.Components.sint
+      { ty := CRust.ResourceCFG.Components.word, z := n } { ty := CRust.ResourceCFG.Components.word, z := 0 } =
+    some (if 0 < n then 1 else 0)
+'CRust.ResourceCFG.GuardedReview.pendingTest' depends on axioms: [propext]
+CRust.ResourceCFG.GuardedReview.pendingOr (flag n : Int) :
+  (if flag ≠ 0 then some 1
+    else
+      CRust.ResourceCFG.CInt.binary CRust.ResourceCFG.CInt.Op.gt CRust.ResourceCFG.Components.sint
+        { ty := CRust.ResourceCFG.Components.word, z := n } { ty := CRust.ResourceCFG.Components.word, z := 0 }) =
+    some (if flag ≠ 0 ∨ 0 < n then 1 else 0)
+'CRust.ResourceCFG.GuardedReview.pendingOr' depends on axioms: [propext]
+CRust.ResourceCFG.GuardedReview.readFrame {l : Layout} {v w : View} {c : Key} {n : Int} {out : Result}
+  (run : eval l v c n = some out) (ptr : rootRead l v c = rootRead l w c)
+  (same : ∀ (k : Key) (i : Nat) (t : CRust.ResourceCFG.CInt.Ty), i ∈ out.snd → fetch v k i t = fetch w k i t) :
+  eval l w c n = some out
+'CRust.ResourceCFG.GuardedReview.readFrame' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.fullSpec (l : Layout) (v : View) (c : Key) (n : Int) (o : Result) :
+  eval l v c n = some o ↔ l = pinned ∧ spec v c n o
+'CRust.ResourceCFG.GuardedReview.fullSpec' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GuardedReview.nullOnly :
+  trial
+      (let __src := ready;
+      { root := __src.root,
+        child :=
+          let __src := ready.child;
+          { key := __src.key, decl := __src.decl, extent := __src.extent, live := false, readable := __src.readable,
+            stable := __src.stable },
+        ptr := some none, cells := __src.cells }) =
+    some (0, [])
+'CRust.ResourceCFG.GuardedReview.nullOnly' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.lazySent : trial (fixture (some 0) none none) = some (0, [9])
+'CRust.ResourceCFG.GuardedReview.lazySent' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.lazyReceived : trial (fixture (some 1) (some (-1)) none) = some (0, [9, 10])
+'CRust.ResourceCFG.GuardedReview.lazyReceived' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.equality : trial ready = some (1, [9, 10, 11])
+'CRust.ResourceCFG.GuardedReview.equality' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.before : eval pinned ready rootKey 6 = some (0, [9, 10, 11])
+'CRust.ResourceCFG.GuardedReview.before' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.afterDeadline : eval pinned ready rootKey 8 = some (1, [9, 10, 11])
+'CRust.ResourceCFG.GuardedReview.afterDeadline' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.uninitializedPointer :
+  trial
+      (let __src := ready;
+      { root := __src.root, child := __src.child, ptr := none, cells := __src.cells }) =
+    none
+'CRust.ResourceCFG.GuardedReview.uninitializedPointer' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.wrongLifetime :
+  trial
+      (let __src := ready;
+      { root := __src.root, child := __src.child, ptr := some (some { addr := 16384, epoch := 2 }),
+        cells := __src.cells }) =
+    none
+'CRust.ResourceCFG.GuardedReview.wrongLifetime' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.expired :
+  trial
+      (let __src := ready;
+      { root := __src.root,
+        child :=
+          let __src := ready.child;
+          { key := __src.key, decl := __src.decl, extent := __src.extent, live := false, readable := __src.readable,
+            stable := __src.stable },
+        ptr := __src.ptr, cells := __src.cells }) =
+    none
+'CRust.ResourceCFG.GuardedReview.expired' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.denied :
+  trial
+      (let __src := ready;
+      { root := __src.root,
+        child :=
+          let __src := ready.child;
+          { key := __src.key, decl := __src.decl, extent := __src.extent, live := __src.live, readable := false,
+            stable := __src.stable },
+        ptr := __src.ptr, cells := __src.cells }) =
+    none
+'CRust.ResourceCFG.GuardedReview.denied' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.unstable :
+  trial
+      (let __src := ready;
+      {
+        root :=
+          let __src := ready.root;
+          { key := __src.key, decl := __src.decl, extent := __src.extent, live := __src.live,
+            readable := __src.readable, stable := false },
+        child := __src.child, ptr := __src.ptr, cells := __src.cells }) =
+    none
+'CRust.ResourceCFG.GuardedReview.unstable' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.missingDeadline : trial (fixture (some 1) (some 0) none) = none
+'CRust.ResourceCFG.GuardedReview.missingDeadline' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.badRepresentation : trial (fixture (some 1) (some 0) (some (-1))) = none
+'CRust.ResourceCFG.GuardedReview.badRepresentation' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GuardedReview.wrongLayout :
+  eval
+      (let __src := pinned;
+      { connBytes := __src.connBytes, targetBytes := __src.targetBytes, ptrMember := __src.ptrMember,
+        ptrOff := __src.ptrOff, sentMember := __src.sentMember, sentOff := __src.sentOff,
+        recvMember := __src.recvMember, recvOff := __src.recvOff, deadlineMember := __src.deadlineMember,
+        deadlineOff := 248 })
+      ready rootKey 7 =
+    none
+'CRust.ResourceCFG.GuardedReview.wrongLayout' depends on axioms: [propext, Quot.sound]

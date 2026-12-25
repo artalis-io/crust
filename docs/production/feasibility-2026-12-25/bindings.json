@@ -1,0 +1,154 @@
+{
+  "source": "4440e960f14c3c92083bbca5c5fa2f847fb5fc7e16f9c73bb8ca9ad130f5b994",
+  "headers": 44,
+  "pin": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+  "clang": "Homebrew clang version 22.1.8",
+  "target": "arm64-apple-darwin25.6.0",
+  "flags": [
+    "-std=c11",
+    "-Xclang",
+    "-ast-dump=json",
+    "-fsyntax-only",
+    "-I",
+    "build/alloc_config/8",
+    "-I",
+    "include",
+    "-I",
+    "src",
+    "-I",
+    "src/protocols/http",
+    "-I",
+    "src/protocols/http2",
+    "-I",
+    "vendor/llhttp",
+    "-I",
+    "src/protocols/websocket"
+  ],
+  "KlWsServerConn": {
+    "config": [
+      0,
+      0,
+      "KlWsServerConfig *"
+    ],
+    "msg_buf": [
+      4,
+      216,
+      "char *"
+    ],
+    "msg_len": [
+      5,
+      224,
+      "unsigned long"
+    ],
+    "msg_cap": [
+      6,
+      232,
+      "unsigned long"
+    ],
+    "close_sent": [
+      9,
+      248,
+      "int"
+    ],
+    "close_received": [
+      10,
+      252,
+      "int"
+    ],
+    "close_deadline_ms": [
+      11,
+      256,
+      "unsigned long long"
+    ],
+    "alloc": [
+      22,
+      456,
+      "KlAllocator *"
+    ],
+    "drain": [
+      23,
+      464,
+      "struct KlDrain"
+    ],
+    "drain_enabled": [
+      24,
+      568,
+      "int"
+    ]
+  },
+  "KlHttpConn": {
+    "comp_tlsq_len": [
+      57,
+      4472,
+      "unsigned long"
+    ],
+    "comp_tlsq_inflight": [
+      62,
+      4512,
+      "int"
+    ],
+    "ws": [
+      85,
+      4632,
+      "KlWsServerConn *"
+    ]
+  },
+  "ws_msg_grow": [
+    {
+      "function": "ws_msg_grow",
+      "signature": "int (KlWsServerConn *, size_t)",
+      "linkage": "internal",
+      "attempt": 18,
+      "lines": [
+        450,
+        470
+      ],
+      "definition_sha256": "3e4d683a693fe3d8e80a2114de74f85ad1a896f36b54b121dcba540067afe8d7",
+      "body_sha256": "4a1620e87a3132e9f4ac7e6dbb7ab5700943dccd147aa73c45f8c7ac2ab8c3dc",
+      "category": "R",
+      "property": "For a null zero-capacity empty buffer or a unique live requested-capacity buffer with initialized logical prefix, preserve length and original logical bytes. Failure returns \u22121 without replacing the allocation or capacity. Success returns zero with capacity at least entry length plus additional and at least entry capacity. On successful growth retire the old live lifetime and install exactly one same-instance result with matching requested extent.",
+      "review": "Use the configured maximum, unsigned multiplication semantics, explicit R5 and the NULL/zero allocation case. The bound check follows doubling. Do not assert unconditional absence of multiplication wrap or initialization of new tail bytes."
+    },
+    {
+      "order": 16,
+      "row": 18,
+      "function": "ws_msg_grow",
+      "category": "R",
+      "property_sha256": "b7186d5bdba070a732267d9433b41c200ffc976f1eb80e4bbc23e3430afdeb1c",
+      "permitted_B": [
+        "B2"
+      ]
+    }
+  ],
+  "kl_ws_server_check_close_timeout": [
+    {
+      "function": "kl_ws_server_check_close_timeout",
+      "signature": "int (const KlHttpConn *, uint64_t)",
+      "linkage": "external",
+      "attempt": 27,
+      "lines": [
+        768,
+        775
+      ],
+      "definition_sha256": "fe9a999fcdaac950f2b2b0e5b986613b512de47be23ad24c8376ce911f3763b5",
+      "body_sha256": "325e0a15f20433a932e5c580b373464018049027c87a75699ee1554f39d0c338",
+      "category": "S",
+      "property": "Return one exactly for a present ws with sent but unreceived close and now at or above its deadline. Otherwise return zero. Preserve the receiver.",
+      "review": "Equality at the deadline is included."
+    },
+    {
+      "order": 18,
+      "row": 27,
+      "function": "kl_ws_server_check_close_timeout",
+      "category": "S",
+      "property_sha256": "fc2149e492fe73a4e35b7c026683fe510bea82ffcfc663a5be6f372453b1fb8e",
+      "permitted_B": []
+    }
+  ],
+  "other sources": {
+    "src/drain.c": "4673980f647fb6035098a0e68fe38672036173ff69d9204813f3636b371c4507",
+    "src/allocator.c": "dffd3741ca82eae4d81cdd11c63b18f74832f3653429717cae47bf156321d40a",
+    "src/protocols/http/http_server_core.c": "6ec39927e8cc3d576802293d0d7bfabbf4ceb64d439399ca4d0dc2e333a46d4f",
+    "include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c"
+  }
+}

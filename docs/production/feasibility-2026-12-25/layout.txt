@@ -1,0 +1,1812 @@
+
+*** Dumping AST Record Layout
+         0 | struct __NSConstantString_tag
+         0 |   const int * isa
+         8 |   int flags
+        16 |   const char * str
+        24 |   long length
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | union (unnamed at /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/arm/_types.h:67:9)
+         0 |   char[128] __mbstate8
+         0 |   long long _mbstateL
+           | [sizeof=128, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct __darwin_pthread_handler_rec
+         0 |   void (*)(void *) __routine
+         8 |   void * __arg
+        16 |   struct __darwin_pthread_handler_rec * __next
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_attr_t
+         0 |   long __sig
+         8 |   char[56] __opaque
+           | [sizeof=64, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_cond_t
+         0 |   long __sig
+         8 |   char[40] __opaque
+           | [sizeof=48, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_condattr_t
+         0 |   long __sig
+         8 |   char[8] __opaque
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_mutex_t
+         0 |   long __sig
+         8 |   char[56] __opaque
+           | [sizeof=64, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_mutexattr_t
+         0 |   long __sig
+         8 |   char[8] __opaque
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_once_t
+         0 |   long __sig
+         8 |   char[8] __opaque
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_rwlock_t
+         0 |   long __sig
+         8 |   char[192] __opaque
+           | [sizeof=200, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_rwlockattr_t
+         0 |   long __sig
+         8 |   char[16] __opaque
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct _opaque_pthread_t
+         0 |   long __sig
+         8 |   struct __darwin_pthread_handler_rec * __cleanup_stack
+        16 |   char[8176] __opaque
+           | [sizeof=8192, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/allocator.h:110:9)
+         0 |   void *(*)(void *, size_t) malloc
+         8 |   void *(*)(void *, void *, size_t, size_t) realloc
+        16 |   void (*)(void *, void *, size_t) free
+        24 |   void * ctx
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/websocket.h:52:9)
+         0 |   KlWsFrameParseState state
+         4 |   uint8_t[14] header_buf
+        24 |   size_t header_len
+        32 |   size_t header_need
+        40 |   int fin
+        44 |   int opcode
+        48 |   int masked
+        52 |   uint8_t[4] mask_key
+        56 |   size_t payload_len
+        64 |   size_t payload_read
+           | [sizeof=72, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/drain.h:37:9)
+         0 |   KlDrainWriteFn write_fn
+         8 |   void * write_ctx
+        16 |   KlDrainCb on_drain
+        24 |   void * drain_ctx
+        32 |   KlAllocator * alloc
+        40 |   char * buf
+        48 |   size_t buf_len
+        56 |   size_t buf_cap
+        64 |   size_t max_size
+        72 |   int error
+        76 |   int prealloc
+        80 |   size_t low_water
+        88 |   KlDrainCb on_writable
+        96 |   void * writable_ctx
+           | [sizeof=104, align=8]
+
+*** Dumping AST Record Layout
+         0 | union (unnamed struct)::(unnamed at include/keel/sockaddr.h:56:5)
+         0 |   uint8_t[16] ip
+         0 |   char[108] path
+           | [sizeof=108, align=1]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/sockaddr.h:51:9)
+         0 |   uint16_t family
+         2 |   uint16_t port
+         4 |   uint32_t scope_id
+         8 |   uint8_t addr_len
+         9 |   union (unnamed struct)::(unnamed at include/keel/sockaddr.h:56:5) u
+         9 |     uint8_t[16] ip
+         9 |     char[108] path
+           | [sizeof=120, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/socket_dgram.h:48:9)
+         0 |   KlSockAddr local
+         0 |     uint16_t family
+         2 |     uint16_t port
+         4 |     uint32_t scope_id
+         8 |     uint8_t addr_len
+         9 |     union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+         9 |       uint8_t[16] ip
+         9 |       char[108] path
+       120 |   int has_local
+       124 |   int gro_seg
+       128 |   int tos
+       132 |   int truncated
+           | [sizeof=136, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/socket_dgram.h:58:9)
+         0 |   const void * data
+         8 |   size_t len
+        16 |   KlSockAddr src
+        16 |     uint16_t family
+        18 |     uint16_t port
+        20 |     uint32_t scope_id
+        24 |     uint8_t addr_len
+        25 |     union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+        25 |       uint8_t[16] ip
+        25 |       char[108] path
+       136 |   KlDgramRxMeta meta
+       136 |     KlSockAddr local
+       136 |       uint16_t family
+       138 |       uint16_t port
+       140 |       uint32_t scope_id
+       144 |       uint8_t addr_len
+       145 |       union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+       145 |         uint8_t[16] ip
+       145 |         char[108] path
+       256 |     int has_local
+       260 |     int gro_seg
+       264 |     int tos
+       268 |     int truncated
+           | [sizeof=272, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/socket_dgram.h:67:9)
+         0 |   const void * data
+         8 |   size_t len
+        16 |   KlSockAddr dest
+        16 |     uint16_t family
+        18 |     uint16_t port
+        20 |     uint32_t scope_id
+        24 |     uint8_t addr_len
+        25 |     union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+        25 |       uint8_t[16] ip
+        25 |       char[108] path
+       136 |   KlSockAddr src
+       136 |     uint16_t family
+       138 |     uint16_t port
+       140 |     uint32_t scope_id
+       144 |     uint8_t addr_len
+       145 |     union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+       145 |       uint8_t[16] ip
+       145 |       char[108] path
+       256 |   int tos
+           | [sizeof=264, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlDatagramOps
+         0 |   kl_ssize_t (*)(void *, KlSocketHandle, const void *, size_t, const KlSockAddr *, const KlSockAddr *, int) send
+         8 |   kl_ssize_t (*)(void *, KlSocketHandle, void *, size_t, KlSockAddr *, KlDgramRxMeta *) recv
+        16 |   kl_ssize_t (*)(void *, KlSocketHandle, const void *, size_t, uint16_t, const KlSockAddr *) send_gso
+        24 |   uint32_t (*)(void *, KlSocketHandle, int, const struct KlDatagramSocketConfig *) configure
+        32 |   int (*)(void *, KlSocketHandle, int, int) set_tos
+        40 |   int (*)(void *, KlSocketHandle, int, const char *, unsigned int, int) mcast_membership
+        48 |   unsigned int (*)(void *, KlSocketHandle) caps
+        56 |   void *(*)(KlAllocator *, int, size_t) rx_batch_new
+        64 |   void *(*)(KlAllocator *, int) tx_batch_new
+        72 |   void (*)(KlAllocator *, void *) rx_batch_free
+        80 |   void (*)(KlAllocator *, void *) tx_batch_free
+        88 |   int (*)(void *, KlSocketHandle, void *, KlDgramRxSlot *, int) recv_batch
+        96 |   int (*)(void *, KlSocketHandle, void *, const KlDgramTxDesc *, int) send_batch
+           | [sizeof=104, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlIoVec
+         0 |   void * base
+         8 |   size_t len
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlSocketOps
+         0 |   int (*)(void *, KlSocketHandle) set_nonblocking
+         8 |   int (*)(void *, KlSocketHandle) set_blocking
+        16 |   void (*)(void *, KlSocketHandle) set_cloexec
+        24 |   void (*)(void *, KlSocketHandle) set_nosigpipe
+        32 |   int (*)(void *, KlSocketHandle, int) set_reuseaddr
+        40 |   int (*)(void *, KlSocketHandle, int) set_reuseport
+        48 |   int (*)(void *, KlSocketHandle, int) set_ipv6only
+        56 |   int (*)(void *, KlSocketHandle, int) set_tcp_nodelay
+        64 |   int (*)(void *, KlSocketHandle, int) set_cork
+        72 |   KlSocketHandle (*)(void *, int, int, int) socket
+        80 |   int (*)(void *, KlSocketHandle, const KlSockAddr *) connect
+        88 |   int (*)(void *, KlSocketHandle, const KlSockAddr *) bind
+        96 |   int (*)(void *, KlSocketHandle, int) listen
+       104 |   KlSocketHandle (*)(void *, KlSocketHandle, KlSockAddr *) accept
+       112 |   int (*)(void *, KlSocketHandle) close
+       120 |   int (*)(void *, KlSocketHandle, KlSockAddr *) get_local_addr
+       128 |   int (*)(void *, KlSocketHandle, int *) get_so_error
+       136 |   kl_ssize_t (*)(void *, KlSocketHandle, const void *, size_t) send
+       144 |   kl_ssize_t (*)(void *, KlSocketHandle, void *, size_t) recv
+       152 |   kl_ssize_t (*)(void *, KlSocketHandle, void *, size_t) recv_peek
+       160 |   kl_ssize_t (*)(void *, KlSocketHandle, const KlIoVec *, int) writev
+       168 |   kl_ssize_t (*)(void *, KlSocketHandle, int, uint64_t *, size_t) sendfile
+       176 |   KlIoStatus (*)(void *) io_status
+       184 |   void (*)(void *) destroy
+       192 |   const char * name
+       200 |   int (*)(void *, KlSocketHandle, KlShutdownHow) shutdown
+           | [sizeof=208, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlSocketProvider
+         0 |   const KlSocketOps * ops
+         8 |   void * context
+        16 |   uint64_t capabilities
+        24 |   const struct KlDatagramOps * dgram
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlCompress
+         0 |   int (*)(KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *) compress
+         8 |   int (*)(KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *) feed
+        16 |   const char *(*)(KlCompress *) encoding
+        24 |   void (*)(KlCompress *) reset
+        32 |   void (*)(KlCompress *) destroy
+        40 |   size_t (*)(KlCompress *, size_t, int) flush_bound
+           | [sizeof=48, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlCompressConfig
+         0 |   KlCompressCtx * ctx
+         8 |   KlCompressFactory factory
+        16 |   void (*)(KlCompressCtx *) ctx_destroy
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/http_request.h:55:9)
+         0 |   const char * name
+         8 |   size_t name_len
+        16 |   const char * value
+        24 |   size_t value_len
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpRequest::(unnamed at include/keel/http_request.h:78:5)
+         0 |   const char * name
+         8 |   size_t name_len
+        16 |   const char * value
+        24 |   size_t value_len
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpRequest
+         0 |   const char * method
+         8 |   size_t method_len
+        16 |   const char * path
+        24 |   size_t path_len
+        32 |   const char * query
+        40 |   size_t query_len
+        48 |   int version_major
+        52 |   int version_minor
+        56 |   int keep_alive
+        64 |   struct (unnamed at include/keel/http_request.h:78:5)[64] headers
+      2112 |   int num_headers
+      2120 |   size_t content_length
+      2128 |   int chunked
+      2136 |   KlHttpBodyReader * body_reader
+      2144 |   void * ctx
+      2152 |   KlHttpParam[16] params
+      2664 |   int num_params
+      2672 |   void * _server_ctx
+           | [sizeof=2680, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttp1RequestParser
+         0 |   KlHttp1ParseResult (*)(KlHttp1RequestParser *, KlHttpRequest *, const char *, size_t, size_t *) parse
+         8 |   void (*)(KlHttp1RequestParser *) reset
+        16 |   void (*)(KlHttp1RequestParser *) destroy
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttp1ResponseParser
+         0 |   KlHttp1ParseResult (*)(KlHttp1ResponseParser *, KlHttpClientResponse *, const char *, size_t, size_t *) parse
+         8 |   void (*)(KlHttp1ResponseParser *) reset
+        16 |   void (*)(KlHttp1ResponseParser *) destroy
+        24 |   KlHttp1ParseResult (*)(KlHttp1ResponseParser *, KlHttpClientResponse *) finish
+        32 |   void (*)(KlHttp1ResponseParser *) expect_no_body
+           | [sizeof=40, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpResponse
+         0 |   KlAllocator * alloc
+         8 |   KlSocketHandle conn_fd
+        16 |   char * hdr_buf
+        24 |   size_t hdr_len
+        32 |   size_t hdr_cap
+        40 |   int status
+        44 |   int headers_sent
+        48 |   KlHttpBodyMode body_mode
+        56 |   const char * body
+        64 |   size_t body_len
+        72 |   char * body_owned
+        80 |   size_t body_owned_size
+        88 |   int file_fd
+        96 |   uint64_t file_size
+       104 |   uint64_t file_offset
+       112 |   int stream_error
+       116 |   int stream_ended
+       120 |   int stream_inflight
+       128 |   KlDrain drain
+       128 |     KlDrainWriteFn write_fn
+       136 |     void * write_ctx
+       144 |     KlDrainCb on_drain
+       152 |     void * drain_ctx
+       160 |     KlAllocator * alloc
+       168 |     char * buf
+       176 |     size_t buf_len
+       184 |     size_t buf_cap
+       192 |     size_t max_size
+       200 |     int error
+       204 |     int prealloc
+       208 |     size_t low_water
+       216 |     KlDrainCb on_writable
+       224 |     void * writable_ctx
+       232 |   int drain_enabled
+       240 |   size_t send_offset
+       248 |   int keep_alive
+       252 |   int head_request
+       256 |   KlTls * tls
+       264 |   struct KlEventCtx * ctx
+       272 |   int close_notice
+       280 |   size_t stream_capacity
+       288 |   int stream_writable_armed
+       296 |   void (*)(void *) stream_writable_fn
+       304 |   void * stream_writable_ctx
+       312 |   const struct KlHttpStreamSink * stream_sink
+       320 |   void * stream_sink_ctx
+       328 |   void (*)(void *, int) stream_close_fn
+       336 |   void * stream_close_ctx
+           | [sizeof=344, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpBodyReader
+         0 |   int (*)(KlHttpBodyReader *, const char *, size_t) on_data
+         8 |   void (*)(KlHttpBodyReader *) on_complete
+        16 |   void (*)(KlHttpBodyReader *) on_error
+        24 |   void (*)(KlHttpBodyReader *) destroy
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/http_body_reader.h:145:9)
+         0 |   struct KlHttpBodyReader base
+         0 |     int (*)(KlHttpBodyReader *, const char *, size_t) on_data
+         8 |     void (*)(KlHttpBodyReader *) on_complete
+        16 |     void (*)(KlHttpBodyReader *) on_error
+        24 |     void (*)(KlHttpBodyReader *) destroy
+        32 |   KlAllocator * alloc
+        40 |   char * data
+        48 |   size_t len
+        56 |   size_t cap
+        64 |   size_t max_size
+           | [sizeof=72, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/http_router.h:26:9)
+         0 |   const char * method
+         8 |   const char * pattern
+        16 |   size_t method_len
+        24 |   size_t pattern_len
+        32 |   KlHttpHandler handler
+        40 |   void * user_data
+        48 |   KlHttpBodyReaderFactory body_reader
+        56 |   KlWsServerConfig * ws_config
+        64 |   int streaming_handler
+        68 |   int streaming_async
+           | [sizeof=72, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpRouter
+         0 |   KlHttpRoute * routes
+         8 |   int count
+        12 |   int capacity
+        16 |   KlHttpMiddlewareEntry * middleware
+        24 |   int mw_count
+        28 |   int mw_capacity
+        32 |   KlHttpMiddlewareEntry * post_middleware
+        40 |   int post_mw_count
+        44 |   int post_mw_capacity
+        48 |   KlAllocator * alloc
+           | [sizeof=56, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/tls.h:51:9)
+         0 |   int verified
+         4 |   char[256] subject_cn
+       260 |   char[512] san
+       772 |   char[256] issuer_cn
+      1028 |   char[65] fingerprint_sha256
+      1096 |   int64_t not_before
+      1104 |   int64_t not_after
+      1112 |   const uint8_t * der
+      1120 |   size_t der_len
+           | [sizeof=1128, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlTls
+         0 |   KlTlsResult (*)(KlTls *, KlSocketHandle) handshake
+         8 |   kl_ssize_t (*)(KlTls *, KlSocketHandle, void *, size_t) read
+        16 |   kl_ssize_t (*)(KlTls *, KlSocketHandle, const void *, size_t) write
+        24 |   KlTlsResult (*)(KlTls *, KlSocketHandle) shutdown
+        32 |   size_t (*)(KlTls *) pending
+        40 |   void (*)(KlTls *) reset
+        48 |   void (*)(KlTls *) destroy
+        56 |   const char *(*)(KlTls *) alpn_protocol
+        64 |   int (*)(KlTls *, const char *) set_hostname
+        72 |   int (*)(KlTls *, KlPeerCert *) peer_cert
+        80 |   int (*)(KlTls *, const void *, size_t) feed_input
+        88 |   kl_ssize_t (*)(KlTls *, void *, size_t) drain_output
+        96 |   void (*)(KlTls *, const struct KlSocketProvider *) set_socket_provider
+       104 |   int (*)(KlTls *) at_eof
+           | [sizeof=112, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/tls.h:268:9)
+         0 |   KlTlsCtx * ctx
+         8 |   KlTlsFactory factory
+        16 |   void (*)(KlTlsCtx *) ctx_destroy
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttp2ServerCallbacks
+         0 |   int (*)(void *, uint32_t, const char *, size_t, const char *, size_t, const char *, size_t, const char **, const char **, const size_t *, const size_t *, int) on_request
+         8 |   int (*)(void *, uint32_t, const char *, size_t) on_data
+        16 |   int (*)(void *, uint32_t) on_stream_end
+        24 |   void (*)(void *, uint32_t, uint32_t) on_stream_reset
+        32 |   kl_ssize_t (*)(void *, const void *, size_t) send
+        40 |   uint32_t max_concurrent_streams
+        44 |   uint32_t initial_window_size
+        48 |   uint32_t max_header_list_size
+        56 |   kl_ssize_t (*)(void *, uint32_t, void *, size_t, int *) read_body
+           | [sizeof=64, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttp2ServerSession
+         0 |   kl_ssize_t (*)(KlHttp2ServerSession *, const void *, size_t) recv
+         8 |   int (*)(KlHttp2ServerSession *, uint32_t, int, const char **, const char **, int, const void *, size_t) submit_response
+        16 |   int (*)(KlHttp2ServerSession *) want_write
+        24 |   int (*)(KlHttp2ServerSession *) flush
+        32 |   int (*)(KlHttp2ServerSession *) shutdown
+        40 |   void (*)(KlHttp2ServerSession *) destroy
+        48 |   int (*)(KlHttp2ServerSession *) want_read
+        56 |   int (*)(KlHttp2ServerSession *, const char *, size_t, int) upgrade
+        64 |   int (*)(KlHttp2ServerSession *, uint32_t, int, const char **, const char **, int) submit_stream_response
+        72 |   int (*)(KlHttp2ServerSession *, uint32_t) resume_body
+        80 |   int (*)(KlHttp2ServerSession *, uint32_t, uint32_t) reset_stream
+        88 |   uint64_t (*)(KlHttp2ServerSession *) stream_activity
+        96 |   uint64_t (*)(KlHttp2ServerSession *) receiving_headers
+           | [sizeof=104, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttp2ServerConfig
+         0 |   KlHttp2ServerSessionFactory factory
+         8 |   int max_concurrent_streams
+        12 |   int initial_window_size
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/http_connection.h:30:9)
+         0 |   KlHttpConn * conns
+         8 |   int capacity
+        12 |   int active_count
+        16 |   int free_credits
+        24 |   KlHttpConn * free_list
+        32 |   KlAllocator * alloc
+           | [sizeof=40, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/event.h:30:9)
+         0 |   void * udata
+         8 |   KlEventMask ready
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/event.h:40:9)
+         0 |   void * _backend
+         8 |   KlAllocator * alloc
+        16 |   const KlEventOps * ops
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlEventOps
+         0 |   int (*)(KlEventLoop *) init
+         8 |   int (*)(KlEventLoop *, KlSocketHandle, KlEventMask, void *) add
+        16 |   int (*)(KlEventLoop *, KlSocketHandle, KlEventMask, void *) mod
+        24 |   int (*)(KlEventLoop *, KlSocketHandle) del
+        32 |   int (*)(KlEventLoop *, KlEvent *, int, int) wait
+        40 |   void (*)(KlEventLoop *) close
+        48 |   unsigned int (*)(const KlEventLoop *) caps
+        56 |   const struct KlSocketProvider *(*)(const KlEventLoop *) native_provider
+        64 |   const void * completion
+           | [sizeof=72, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlEventProvider
+         0 |   const KlEventOps * ops
+         8 |   const char * name
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/file_io.h:16:9)
+         0 |   void * udata
+         8 |   kl_ssize_t result
+        16 |   int zero_copy
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlFileIO
+         0 |   int (*)(KlFileIO *, int, void *, size_t, uint64_t, KlSocketHandle, void *) submit
+         8 |   int (*)(KlFileIO *, KlSocketHandle) cancel
+        16 |   int (*)(KlFileIO *, KlFileIOResult *, int) tick
+        24 |   void (*)(KlFileIO *) destroy
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlEventCtx
+         0 |   KlEventLoop loop
+         0 |     void * _backend
+         8 |     KlAllocator * alloc
+        16 |     const KlEventOps * ops
+        24 |   KlAllocator * alloc
+        32 |   KlWatcher * watchers
+        40 |   int dispatch_dirty
+        44 |   KlError last_error
+        48 |   KlTimerEntry * timers
+        56 |   int timer_count
+        60 |   int timer_cap
+        64 |   int64_t timer_next_id
+        72 |   const struct KlSocketProvider * sockets
+        80 |   void (*)(struct KlEventCtx *, const void *) comp_conn_dispatch
+        88 |   int dispatch_depth
+        96 |   KlWatcher * retired
+       104 |   uint64_t watcher_gen
+       112 |   int rearming
+           | [sizeof=120, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlAsyncToken
+         0 |   const struct KlHttpServer * server
+         8 |   uint64_t gen
+        16 |   uint32_t slot
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlAsyncOp
+         0 |   KlHttpConn * conn
+         8 |   uint64_t deadline_ms
+        16 |   KlAsyncFn on_resume
+        24 |   KlAsyncFn on_deadline
+        32 |   KlAsyncFn on_cancel
+        40 |   void * user_data
+        48 |   struct KlAsyncOp * next
+        56 |   uint64_t _gen
+           | [sizeof=64, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/listener.h:69:9)
+         0 |   KlSlotReleaseFn release
+         8 |   void * release_ctx
+        16 |   const int * alive
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/listener.h:148:9)
+         0 |   KlSlotReserveFn reserve
+         8 |   KlSlotReleaseFn release
+        16 |   void * credit_ctx
+        24 |   const int * liveness
+        32 |   KlListenerArmFn arm_accept
+        40 |   KlListenerDisarmFn disarm_accept
+        48 |   KlListenerCancelFn cancel_accept
+        56 |   KlListenerAcceptFn on_accept
+        64 |   KlListenerDisposeFn dispose_fd
+        72 |   KlListenerCloseFn on_close
+        80 |   KlListenerAcceptObjFn on_accept_obj
+        88 |   KlListenerDisposeObjFn dispose_obj
+           | [sizeof=96, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlListener
+         0 |   int state
+         4 |   int inited
+         8 |   int completion_mode
+        12 |   int detached
+        16 |   int last_error
+        20 |   int window
+        24 |   int inflight
+        28 |   int accept_cancel_requested
+        32 |   int pumping
+        36 |   int pump_pending
+        40 |   int in_start
+        44 |   int in_dispatch
+        48 |   KlSlotReserveFn reserve
+        56 |   KlSlotReleaseFn release
+        64 |   void * credit_ctx
+        72 |   const int * liveness
+        80 |   KlListenerArmFn arm_accept
+        88 |   KlListenerDisarmFn disarm_accept
+        96 |   KlListenerCancelFn cancel_accept
+       104 |   KlListenerAcceptFn on_accept
+       112 |   KlListenerDisposeFn dispose_fd
+       120 |   KlListenerCloseFn on_close
+       128 |   KlListenerAcceptObjFn on_accept_obj
+       136 |   KlListenerDisposeObjFn dispose_obj
+       144 |   void * ctx
+           | [sizeof=152, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/proxy_protocol.h:47:9)
+         0 |   int family
+         4 |   uint8_t[16] addr
+        20 |   int bits
+           | [sizeof=24, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpServerConfig
+         0 |   int port
+         8 |   const char * bind_addr
+        16 |   int max_connections
+        20 |   int read_timeout_ms
+        24 |   int body_timeout_ms
+        32 |   KlAllocator * alloc
+        40 |   KlHttp1ParserFactory parser
+        48 |   KlHttpAccessLogFn access_log
+        56 |   void * access_log_data
+        64 |   KlHttpServerLogFn log_fn
+        72 |   void * log_user_data
+        80 |   int install_signal_handlers
+        84 |   int drain_timeout_ms
+        88 |   KlTlsConfig * tls
+        96 |   KlHttp2ServerConfig * h2
+       104 |   size_t max_body_size
+       112 |   size_t reject_drain_max_bytes
+       120 |   uint32_t reject_drain_timeout_ms
+       128 |   size_t max_header_size
+       136 |   KlCompressConfig * compress
+       144 |   KlHttpServerTransport transport
+       152 |   const char * unix_socket_path
+       160 |   int unix_socket_unlink
+       164 |   unsigned int unix_socket_mode
+       168 |   const char * unix_socket_owner
+       176 |   const char * unix_socket_group
+       184 |   const char * proxy_trusted_cidrs
+       192 |   KlSocketHandle listen_fd
+       200 |   const KlSocketProvider * sockets
+       208 |   const KlEventProvider * event_provider
+       216 |   int reject_drain_disable
+       220 |   KlHttpSuspendHangup suspended_hangup
+       224 |   size_t stream_capacity
+       232 |   int header_timeout_ms
+           | [sizeof=240, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/http_server.h:332:9)
+         0 |   long uid
+         8 |   long gid
+        16 |   long pid
+        24 |   int has_pid
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | union KlHttpServerUnixNode
+         0 |   unsigned char[192] opaque
+         0 |   long double _align_ld
+         0 |   void * _align_p
+         0 |   long long _align_ll
+           | [sizeof=192, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpServer
+         0 |   struct KlHttpServerConfig config
+         0 |     int port
+         8 |     const char * bind_addr
+        16 |     int max_connections
+        20 |     int read_timeout_ms
+        24 |     int body_timeout_ms
+        32 |     KlAllocator * alloc
+        40 |     KlHttp1ParserFactory parser
+        48 |     KlHttpAccessLogFn access_log
+        56 |     void * access_log_data
+        64 |     KlHttpServerLogFn log_fn
+        72 |     void * log_user_data
+        80 |     int install_signal_handlers
+        84 |     int drain_timeout_ms
+        88 |     KlTlsConfig * tls
+        96 |     KlHttp2ServerConfig * h2
+       104 |     size_t max_body_size
+       112 |     size_t reject_drain_max_bytes
+       120 |     uint32_t reject_drain_timeout_ms
+       128 |     size_t max_header_size
+       136 |     KlCompressConfig * compress
+       144 |     KlHttpServerTransport transport
+       152 |     const char * unix_socket_path
+       160 |     int unix_socket_unlink
+       164 |     unsigned int unix_socket_mode
+       168 |     const char * unix_socket_owner
+       176 |     const char * unix_socket_group
+       184 |     const char * proxy_trusted_cidrs
+       192 |     KlSocketHandle listen_fd
+       200 |     const KlSocketProvider * sockets
+       208 |     const KlEventProvider * event_provider
+       216 |     int reject_drain_disable
+       220 |     KlHttpSuspendHangup suspended_hangup
+       224 |     size_t stream_capacity
+       232 |     int header_timeout_ms
+       240 |   KlAllocator alloc_storage
+       240 |     void *(*)(void *, size_t) malloc
+       248 |     void *(*)(void *, void *, size_t, size_t) realloc
+       256 |     void (*)(void *, void *, size_t) free
+       264 |     void * ctx
+       272 |   KlTlsConfig tls_storage
+       272 |     KlTlsCtx * ctx
+       280 |     KlTlsFactory factory
+       288 |     void (*)(KlTlsCtx *) ctx_destroy
+       296 |   struct KlHttp2ServerConfig h2_storage
+       296 |     KlHttp2ServerSessionFactory factory
+       304 |     int max_concurrent_streams
+       308 |     int initial_window_size
+       312 |   struct KlCompressConfig compress_storage
+       312 |     KlCompressCtx * ctx
+       320 |     KlCompressFactory factory
+       328 |     void (*)(KlCompressCtx *) ctx_destroy
+       336 |   struct KlHttpRouter router
+       336 |     KlHttpRoute * routes
+       344 |     int count
+       348 |     int capacity
+       352 |     KlHttpMiddlewareEntry * middleware
+       360 |     int mw_count
+       364 |     int mw_capacity
+       368 |     KlHttpMiddlewareEntry * post_middleware
+       376 |     int post_mw_count
+       380 |     int post_mw_capacity
+       384 |     KlAllocator * alloc
+       392 |   KlHttpConnPool pool
+       392 |     KlHttpConn * conns
+       400 |     int capacity
+       404 |     int active_count
+       408 |     int free_credits
+       416 |     KlHttpConn * free_list
+       424 |     KlAllocator * alloc
+       432 |   struct KlEventCtx ev
+       432 |     KlEventLoop loop
+       432 |       void * _backend
+       440 |       KlAllocator * alloc
+       448 |       const KlEventOps * ops
+       456 |     KlAllocator * alloc
+       464 |     KlWatcher * watchers
+       472 |     int dispatch_dirty
+       476 |     KlError last_error
+       480 |     KlTimerEntry * timers
+       488 |     int timer_count
+       492 |     int timer_cap
+       496 |     int64_t timer_next_id
+       504 |     const struct KlSocketProvider * sockets
+       512 |     void (*)(struct KlEventCtx *, const void *) comp_conn_dispatch
+       520 |     int dispatch_depth
+       528 |     KlWatcher * retired
+       536 |     uint64_t watcher_gen
+       544 |     int rearming
+       552 |   struct KlListener accept_listener
+       552 |     int state
+       556 |     int inited
+       560 |     int completion_mode
+       564 |     int detached
+       568 |     int last_error
+       572 |     int window
+       576 |     int inflight
+       580 |     int accept_cancel_requested
+       584 |     int pumping
+       588 |     int pump_pending
+       592 |     int in_start
+       596 |     int in_dispatch
+       600 |     KlSlotReserveFn reserve
+       608 |     KlSlotReleaseFn release
+       616 |     void * credit_ctx
+       624 |     const int * liveness
+       632 |     KlListenerArmFn arm_accept
+       640 |     KlListenerDisarmFn disarm_accept
+       648 |     KlListenerCancelFn cancel_accept
+       656 |     KlListenerAcceptFn on_accept
+       664 |     KlListenerDisposeFn dispose_fd
+       672 |     KlListenerCloseFn on_close
+       680 |     KlListenerAcceptObjFn on_accept_obj
+       688 |     KlListenerDisposeObjFn dispose_obj
+       696 |     void * ctx
+       704 |   int accept_via_listener
+       708 |   int accept_setup_done
+       712 |   int listen_registered
+       716 |   int accept_alive
+       720 |   KlSockAddr accept_pending_peer
+       720 |     uint16_t family
+       722 |     uint16_t port
+       724 |     uint32_t scope_id
+       728 |     uint8_t addr_len
+       729 |     union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+       729 |       uint8_t[16] ip
+       729 |       char[108] path
+       840 |   KlSocketHandle listen_fd
+       848 |   int bound_port
+       852 |   int unix_socket_owned
+       856 |   union KlHttpServerUnixNode unix_node
+       856 |     unsigned char[192] opaque
+       856 |     long double _align_ld
+       856 |     void * _align_p
+       856 |     long long _align_ll
+      1048 |   KlCidr * proxy_cidrs
+      1056 |   int proxy_cidr_count
+      1060 |   int listen_paused
+      1064 |   int running
+      1068 |   int draining
+      1072 |   uint64_t drain_deadline_ms
+      1080 |   KlSocketHandle stop_wake_rd
+      1088 |   KlSocketHandle stop_wake_wr
+      1096 |   KlAsyncOp * async_ops
+      1104 |   KlFileIO * file_io
+      1112 |   KlError last_error
+      1120 |   uint64_t accept_backoff_until
+      1128 |   int64_t hup_sweep_timer
+      1136 |   int hup_sweep_armed
+      1140 |   int hup_sweep_conns
+      1144 |   KlAsyncOp * deadline_sweep_next
+      1152 |   int drain_listener_closed
+      1156 |   int run_started
+      1160 |   int stop_requested
+      1168 |   uint64_t async_gen_last
+      1176 |   uint64_t exec_owner_tag
+      1184 |   int exec_bound
+      1188 |   int exec_depth
+      1192 |   int freeing
+      1196 |   int carry_due_count
+      1200 |   int carry_pass_running
+      1208 |   uint64_t carry_iter
+           | [sizeof=1216, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpServerExecOwner
+         0 |   uint64_t tag
+         8 |   int depth
+        16 |   void * frame
+        24 |   void * installed
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/http_server.h:773:9)
+         0 |   int active_connections
+         4 |   int max_connections
+         8 |   int async_suspended
+        12 |   int listen_paused
+           | [sizeof=16, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/websocket_server.h:27:9)
+         0 |   void (*)(KlWsServerConn *, void *) on_open
+         8 |   void (*)(KlWsServerConn *, const char *, size_t, int, void *) on_message
+        16 |   void (*)(KlWsServerConn *, uint16_t, const char *, size_t, void *) on_close
+        24 |   void (*)(KlWsServerConn *, const char *, size_t, void *) on_ping
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlWsServerConfig
+         0 |   KlWsServerCallbacks callbacks
+         0 |     void (*)(KlWsServerConn *, void *) on_open
+         8 |     void (*)(KlWsServerConn *, const char *, size_t, int, void *) on_message
+        16 |     void (*)(KlWsServerConn *, uint16_t, const char *, size_t, void *) on_close
+        24 |     void (*)(KlWsServerConn *, const char *, size_t, void *) on_ping
+        32 |   void * user_data
+        40 |   size_t max_message_size
+        48 |   size_t max_frame_size
+        56 |   int close_timeout_ms
+        60 |   int ping_interval_ms
+           | [sizeof=64, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlWsServerConn
+         0 |   KlWsServerConfig * config
+         8 |   KlWsFrameParser frame
+         8 |     KlWsFrameParseState state
+        12 |     uint8_t[14] header_buf
+        32 |     size_t header_len
+        40 |     size_t header_need
+        48 |     int fin
+        52 |     int opcode
+        56 |     int masked
+        60 |     uint8_t[4] mask_key
+        64 |     size_t payload_len
+        72 |     size_t payload_read
+        80 |   uint8_t[125] ctrl_buf
+       208 |   size_t ctrl_len
+       216 |   char * msg_buf
+       224 |   size_t msg_len
+       232 |   size_t msg_cap
+       240 |   int msg_opcode
+       244 |   uint32_t utf8_state
+       248 |   int close_sent
+       252 |   int close_received
+       256 |   uint64_t close_deadline_ms
+       264 |   uint64_t next_ping_ms
+       272 |   int ping_unanswered
+       276 |   int ping_behind
+       280 |   uint64_t ping_progress
+       288 |   uint64_t ping_sent_ms
+       296 |   uint64_t drain_moved
+       304 |   uint8_t[125] pong_buf
+       432 |   size_t pong_len
+       440 |   int pong_owed
+       448 |   KlHttpConn * conn
+       456 |   KlAllocator * alloc
+       464 |   KlDrain drain
+       464 |     KlDrainWriteFn write_fn
+       472 |     void * write_ctx
+       480 |     KlDrainCb on_drain
+       488 |     void * drain_ctx
+       496 |     KlAllocator * alloc
+       504 |     char * buf
+       512 |     size_t buf_len
+       520 |     size_t buf_cap
+       528 |     size_t max_size
+       536 |     int error
+       540 |     int prealloc
+       544 |     size_t low_water
+       552 |     KlDrainCb on_writable
+       560 |     void * writable_ctx
+       568 |   int drain_enabled
+           | [sizeof=576, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct __sbuf
+         0 |   unsigned char * _base
+         8 |   int _size
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct __sFILE
+         0 |   unsigned char * _p
+         8 |   int _r
+        12 |   int _w
+        16 |   short _flags
+        18 |   short _file
+        24 |   struct __sbuf _bf
+        24 |     unsigned char * _base
+        32 |     int _size
+        40 |   int _lbfsize
+        48 |   void * _cookie
+        56 |   int (* _Nullable)(void *) _close
+        64 |   int (* _Nullable)(void *, char *, int) _read
+        72 |   fpos_t (* _Nullable)(void *, fpos_t, int) _seek
+        80 |   int (* _Nullable)(void *, const char *, int) _write
+        88 |   struct __sbuf _ub
+        88 |     unsigned char * _base
+        96 |     int _size
+       104 |   struct __sFILEX * _extra
+       112 |   int _ur
+       116 |   unsigned char[3] _ubuf
+       119 |   unsigned char[1] _nbuf
+       120 |   struct __sbuf _lb
+       120 |     unsigned char * _base
+       128 |     int _size
+       136 |   int _blksize
+       144 |   fpos_t _offset
+           | [sizeof=152, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct (unnamed at include/keel/http1_chunked.h:32:9)
+         0 |   KlHttp1ChunkedState state
+         8 |   size_t chunk_remaining
+        16 |   size_t total_body
+        24 |   size_t size_accum
+        32 |   int size_digits
+        36 |   int trailer_cr
+        40 |   size_t meta_len
+           | [sizeof=48, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlStream
+         0 |   KlSocketHandle fd
+         8 |   KlAllocator * alloc
+        16 |   struct KlEventCtx * ctx
+        24 |   KlSockAddr peer_addr
+        24 |     uint16_t family
+        26 |     uint16_t port
+        28 |     uint32_t scope_id
+        32 |     uint8_t addr_len
+        33 |     union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+        33 |       uint8_t[16] ip
+        33 |       char[108] path
+       144 |   char * read_buf
+       152 |   size_t read_len
+       160 |   size_t read_cap
+       168 |   int read_paused
+       176 |   KlDrain wq
+       176 |     KlDrainWriteFn write_fn
+       184 |     void * write_ctx
+       192 |     KlDrainCb on_drain
+       200 |     void * drain_ctx
+       208 |     KlAllocator * alloc
+       216 |     char * buf
+       224 |     size_t buf_len
+       232 |     size_t buf_cap
+       240 |     size_t max_size
+       248 |     int error
+       252 |     int prealloc
+       256 |     size_t low_water
+       264 |     KlDrainCb on_writable
+       272 |     void * writable_ctx
+       280 |   int wq_inited
+       284 |   int wq_err
+       288 |   int (*)(void *, const char *, size_t) submit_fn
+       296 |   void * submit_ctx
+       304 |   int submit_copying
+       308 |   int send_inflight
+       312 |   size_t inflight_len
+       320 |   int inflight_copying
+       324 |   int submitting
+       328 |   int inline_done
+       332 |   int inline_ok
+       336 |   int wr_blocked
+       340 |   int in_writable
+       344 |   void (*)(void *) on_writable
+       352 |   void * writable_ctx
+       360 |   int wr_defer_armed
+       368 |   int64_t wr_defer_id
+       376 |   void (*)(void *) owner_retain
+       384 |   void (*)(void *) owner_release
+       392 |   void * owner_ctx
+       400 |   void (*)(void *, const char *, size_t, int) read_deliver
+       408 |   int (*)(void *) read_arm
+       416 |   void (*)(void *) read_disarm
+       424 |   void * read_ctx
+       432 |   int read_completion_mode
+       436 |   int read_inited
+       440 |   int recv_inflight
+       444 |   int recv_held
+       448 |   size_t held_len
+       456 |   int held_ok
+       460 |   int read_closed
+       464 |   int arming
+       468 |   int rearm_pending
+       472 |   int completed_inline
+       476 |   int close_state
+       480 |   int close_abort
+       484 |   int in_close_cancel
+       488 |   int close_notified
+       492 |   int close_inited
+       496 |   int wq_closing
+       500 |   int recv_cancel_requested
+       504 |   int send_cancel_requested
+       512 |   void (*)(void *) on_close
+       520 |   void * close_ctx
+       528 |   int (*)(void *) cancel_recv
+       536 |   int (*)(void *) cancel_send
+       544 |   void (*)(struct KlStream *) on_retire
+       552 |   uint64_t send_progress
+           | [sizeof=560, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpConn
+         0 |   struct KlStream stream
+         0 |     KlSocketHandle fd
+         8 |     KlAllocator * alloc
+        16 |     struct KlEventCtx * ctx
+        24 |     KlSockAddr peer_addr
+        24 |       uint16_t family
+        26 |       uint16_t port
+        28 |       uint32_t scope_id
+        32 |       uint8_t addr_len
+        33 |       union KlSockAddr::(unnamed at include/keel/sockaddr.h:56:5) u
+        33 |         uint8_t[16] ip
+        33 |         char[108] path
+       144 |     char * read_buf
+       152 |     size_t read_len
+       160 |     size_t read_cap
+       168 |     int read_paused
+       176 |     KlDrain wq
+       176 |       KlDrainWriteFn write_fn
+       184 |       void * write_ctx
+       192 |       KlDrainCb on_drain
+       200 |       void * drain_ctx
+       208 |       KlAllocator * alloc
+       216 |       char * buf
+       224 |       size_t buf_len
+       232 |       size_t buf_cap
+       240 |       size_t max_size
+       248 |       int error
+       252 |       int prealloc
+       256 |       size_t low_water
+       264 |       KlDrainCb on_writable
+       272 |       void * writable_ctx
+       280 |     int wq_inited
+       284 |     int wq_err
+       288 |     int (*)(void *, const char *, size_t) submit_fn
+       296 |     void * submit_ctx
+       304 |     int submit_copying
+       308 |     int send_inflight
+       312 |     size_t inflight_len
+       320 |     int inflight_copying
+       324 |     int submitting
+       328 |     int inline_done
+       332 |     int inline_ok
+       336 |     int wr_blocked
+       340 |     int in_writable
+       344 |     void (*)(void *) on_writable
+       352 |     void * writable_ctx
+       360 |     int wr_defer_armed
+       368 |     int64_t wr_defer_id
+       376 |     void (*)(void *) owner_retain
+       384 |     void (*)(void *) owner_release
+       392 |     void * owner_ctx
+       400 |     void (*)(void *, const char *, size_t, int) read_deliver
+       408 |     int (*)(void *) read_arm
+       416 |     void (*)(void *) read_disarm
+       424 |     void * read_ctx
+       432 |     int read_completion_mode
+       436 |     int read_inited
+       440 |     int recv_inflight
+       444 |     int recv_held
+       448 |     size_t held_len
+       456 |     int held_ok
+       460 |     int read_closed
+       464 |     int arming
+       468 |     int rearm_pending
+       472 |     int completed_inline
+       476 |     int close_state
+       480 |     int close_abort
+       484 |     int in_close_cancel
+       488 |     int close_notified
+       492 |     int close_inited
+       496 |     int wq_closing
+       500 |     int recv_cancel_requested
+       504 |     int send_cancel_requested
+       512 |     void (*)(void *) on_close
+       520 |     void * close_ctx
+       528 |     int (*)(void *) cancel_recv
+       536 |     int (*)(void *) cancel_send
+       544 |     void (*)(struct KlStream *) on_retire
+       552 |     uint64_t send_progress
+       560 |   KlHttpConnState state
+       564 |   uint8_t peer_source
+       568 |   size_t max_header_size
+       576 |   struct KlHttpRequest req
+       576 |     const char * method
+       584 |     size_t method_len
+       592 |     const char * path
+       600 |     size_t path_len
+       608 |     const char * query
+       616 |     size_t query_len
+       624 |     int version_major
+       628 |     int version_minor
+       632 |     int keep_alive
+       640 |     struct (unnamed at include/keel/http_request.h:78:5)[64] headers
+      2688 |     int num_headers
+      2696 |     size_t content_length
+      2704 |     int chunked
+      2712 |     KlHttpBodyReader * body_reader
+      2720 |     void * ctx
+      2728 |     KlHttpParam[16] params
+      3240 |     int num_params
+      3248 |     void * _server_ctx
+      3256 |   size_t hdr_parsed
+      3264 |   struct KlHttpResponse res
+      3264 |     KlAllocator * alloc
+      3272 |     KlSocketHandle conn_fd
+      3280 |     char * hdr_buf
+      3288 |     size_t hdr_len
+      3296 |     size_t hdr_cap
+      3304 |     int status
+      3308 |     int headers_sent
+      3312 |     KlHttpBodyMode body_mode
+      3320 |     const char * body
+      3328 |     size_t body_len
+      3336 |     char * body_owned
+      3344 |     size_t body_owned_size
+      3352 |     int file_fd
+      3360 |     uint64_t file_size
+      3368 |     uint64_t file_offset
+      3376 |     int stream_error
+      3380 |     int stream_ended
+      3384 |     int stream_inflight
+      3392 |     KlDrain drain
+      3392 |       KlDrainWriteFn write_fn
+      3400 |       void * write_ctx
+      3408 |       KlDrainCb on_drain
+      3416 |       void * drain_ctx
+      3424 |       KlAllocator * alloc
+      3432 |       char * buf
+      3440 |       size_t buf_len
+      3448 |       size_t buf_cap
+      3456 |       size_t max_size
+      3464 |       int error
+      3468 |       int prealloc
+      3472 |       size_t low_water
+      3480 |       KlDrainCb on_writable
+      3488 |       void * writable_ctx
+      3496 |     int drain_enabled
+      3504 |     size_t send_offset
+      3512 |     int keep_alive
+      3516 |     int head_request
+      3520 |     KlTls * tls
+      3528 |     struct KlEventCtx * ctx
+      3536 |     int close_notice
+      3544 |     size_t stream_capacity
+      3552 |     int stream_writable_armed
+      3560 |     void (*)(void *) stream_writable_fn
+      3568 |     void * stream_writable_ctx
+      3576 |     const struct KlHttpStreamSink * stream_sink
+      3584 |     void * stream_sink_ctx
+      3592 |     void (*)(void *, int) stream_close_fn
+      3600 |     void * stream_close_ctx
+      3608 |   KlHttp1Parser * parser
+      3616 |   size_t hdr_sent
+      3624 |   KlHttpRoute * route
+      3632 |   KlHttpParam[16] params
+      4144 |   int num_params
+      4152 |   char * head_copy
+      4160 |   size_t head_copy_len
+      4168 |   int route_result
+      4176 |   uint64_t post_mw_matched
+      4184 |   uint64_t last_active_ms
+      4192 |   uint64_t request_start_ms
+      4200 |   uint64_t body_start_ms
+      4208 |   uint64_t hdr_start_ms
+      4216 |   int request_body_complete
+      4220 |   int request_overrun
+      4224 |   int reject_discard
+      4228 |   int reject_input_done
+      4232 |   int reject_input_eof
+      4236 |   int answer_linger
+      4240 |   int answer_linger_stopped
+      4248 |   uint64_t drain_discarded
+      4256 |   int comp_recv_posted
+      4260 |   int comp_in_body_drive
+      4264 |   int body_cut
+      4268 |   int body_error_status
+      4272 |   int await_refused
+      4276 |   int keepalive_ended
+      4280 |   int drain_framing_usable
+      4284 |   int drain_unframed
+      4288 |   uint64_t request_body_received
+      4296 |   size_t body_kept
+      4304 |   int body_complete_owed
+      4312 |   uint64_t drain_deadline_ms
+      4320 |   uint32_t drain_window_ms
+      4328 |   size_t drain_budget
+      4336 |   size_t reject_drain_max_bytes
+      4344 |   uint32_t reject_drain_timeout_ms
+      4348 |   uint32_t answer_linger_ms
+      4352 |   KlHttp1ChunkedDecoder chunked_dec
+      4352 |     KlHttp1ChunkedState state
+      4360 |     size_t chunk_remaining
+      4368 |     size_t total_body
+      4376 |     size_t size_accum
+      4384 |     int size_digits
+      4388 |     int trailer_cr
+      4392 |     size_t meta_len
+      4400 |   KlTls * tls
+      4408 |   int tls_shutdown_sent
+      4412 |   int tls_shutdown_abandoned
+      4416 |   int tls_shutdown_pending
+      4420 |   int tls_shutdown_tries
+      4424 |   int tls_want
+      4432 |   char * comp_cipher
+      4440 |   size_t comp_cipher_cap
+      4448 |   int comp_driven
+      4456 |   uint64_t comp_progress_seen
+      4464 |   unsigned char * comp_tlsq
+      4472 |   size_t comp_tlsq_len
+      4480 |   size_t comp_tlsq_cap
+      4488 |   size_t comp_tlsq_head
+      4496 |   unsigned char * comp_tlsq_old
+      4504 |   size_t comp_tlsq_old_cap
+      4512 |   int comp_tlsq_inflight
+      4520 |   size_t comp_tlsq_inflight_len
+      4528 |   uint64_t comp_tlsq_appended
+      4536 |   uint64_t comp_tlsq_sent
+      4544 |   uint64_t comp_tlsq_resp_mark
+      4552 |   int comp_tlsq_resp_pending
+      4556 |   int comp_tlsq_then_recv
+      4560 |   int comp_tlsq_then_shutwr
+      4564 |   int comp_tlsq_then_close
+      4568 |   int comp_tlsq_then_send
+      4572 |   int comp_stream_flushing
+      4576 |   unsigned int comp_ws_refused
+      4580 |   int comp_ops
+      4584 |   int comp_closing
+      4588 |   int comp_edge_fired
+      4592 |   unsigned int comp_gen
+      4596 |   int comp_tls_driving
+      4600 |   int comp_tls_redrive
+      4604 |   int comp_drive_head
+      4608 |   int carry_due
+      4612 |   int carry_fired
+      4616 |   uint64_t carry_resume_iter
+      4624 |   int carry_read
+      4632 |   KlWsServerConn * ws
+      4640 |   KlHttp2ServerConn * h2
+      4648 |   KlHttp2ServerConfig * h2_config
+      4656 |   KlHttpRouter * router
+      4664 |   size_t max_body_size
+      4672 |   size_t stream_capacity
+      4680 |   struct KlAsyncOp * async_op
+      4688 |   uint64_t async_gen
+      4696 |   uint32_t pool_slot
+      4704 |   uint64_t suspend_start_ms
+      4712 |   int hup_state
+      4716 |   int stream_write_watched
+      4720 |   struct KlHttpServer * hup_server
+      4728 |   const int * server_draining
+      4736 |   int served_request
+      4740 |   int dispatch_depth
+      4744 |   struct KlHttpConn * frame_top
+      4752 |   struct KlHttpConn * frame_anchor
+      4760 |   KlFileIO * file_io
+      4768 |   int file_io_phase
+      4776 |   size_t file_io_len
+      4784 |   size_t file_io_sent
+      4792 |   void (*)(const KlHttpRequest *, int, size_t, double, void *) access_log
+      4800 |   void * access_log_data
+      4808 |   KlSlotLease slot_lease
+      4808 |     KlSlotReleaseFn release
+      4816 |     void * release_ctx
+      4824 |     const int * alive
+      4832 |   struct KlHttpConn * next_free
+           | [sizeof=4840, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttpFrame
+         0 |   struct KlHttpConn * outer
+         8 |   struct KlHttpConn * outer_pub
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct fd_set
+         0 |   __int32_t[32] fds_bits
+           | [sizeof=128, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct iovec
+         0 |   void * iov_base
+         8 |   size_t iov_len
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct sa_endpoints
+         0 |   unsigned int sae_srcif
+         8 |   const struct sockaddr * sae_srcaddr
+        16 |   socklen_t sae_srcaddrlen
+        24 |   const struct sockaddr * sae_dstaddr
+        32 |   socklen_t sae_dstaddrlen
+           | [sizeof=40, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct linger
+         0 |   int l_onoff
+         4 |   int l_linger
+           | [sizeof=8, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct so_np_extensions
+         0 |   u_int32_t npx_flags
+         4 |   u_int32_t npx_mask
+           | [sizeof=8, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct sockaddr
+         0 |   __uint8_t sa_len
+         1 |   sa_family_t sa_family
+         2 |   char[14] sa_data
+           | [sizeof=16, align=1]
+
+*** Dumping AST Record Layout
+         0 | struct __sockaddr_header
+         0 |   __uint8_t sa_len
+         1 |   sa_family_t sa_family
+           | [sizeof=2, align=1]
+
+*** Dumping AST Record Layout
+         0 | struct sockproto
+         0 |   __uint16_t sp_family
+         2 |   __uint16_t sp_protocol
+           | [sizeof=4, align=2]
+
+*** Dumping AST Record Layout
+         0 | struct sockaddr_storage
+         0 |   __uint8_t ss_len
+         1 |   sa_family_t ss_family
+         2 |   char[6] __ss_pad1
+         8 |   __int64_t __ss_align
+        16 |   char[112] __ss_pad2
+           | [sizeof=128, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct msghdr
+         0 |   void * msg_name
+         8 |   socklen_t msg_namelen
+        16 |   struct iovec * msg_iov
+        24 |   int msg_iovlen
+        32 |   void * msg_control
+        40 |   socklen_t msg_controllen
+        44 |   int msg_flags
+           | [sizeof=48, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct cmsghdr
+         0 |   socklen_t cmsg_len
+         4 |   int cmsg_level
+         8 |   int cmsg_type
+           | [sizeof=12, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct sf_hdtr
+         0 |   struct iovec * headers
+         8 |   int hdr_cnt
+        16 |   struct iovec * trailers
+        24 |   int trl_cnt
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct in_addr
+         0 |   in_addr_t s_addr
+           | [sizeof=4, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct sockaddr_in
+         0 |   __uint8_t sin_len
+         1 |   sa_family_t sin_family
+         2 |   in_port_t sin_port
+         4 |   struct in_addr sin_addr
+         4 |     in_addr_t s_addr
+         8 |   char[8] sin_zero
+           | [sizeof=16, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct ip_opts
+         0 |   struct in_addr ip_dst
+         0 |     in_addr_t s_addr
+         4 |   char[40] ip_opts
+           | [sizeof=44, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct ip_mreq
+         0 |   struct in_addr imr_multiaddr
+         0 |     in_addr_t s_addr
+         4 |   struct in_addr imr_interface
+         4 |     in_addr_t s_addr
+           | [sizeof=8, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct ip_mreqn
+         0 |   struct in_addr imr_multiaddr
+         0 |     in_addr_t s_addr
+         4 |   struct in_addr imr_address
+         4 |     in_addr_t s_addr
+         8 |   int imr_ifindex
+           | [sizeof=12, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct ip_mreq_source
+         0 |   struct in_addr imr_multiaddr
+         0 |     in_addr_t s_addr
+         4 |   struct in_addr imr_sourceaddr
+         4 |     in_addr_t s_addr
+         8 |   struct in_addr imr_interface
+         8 |     in_addr_t s_addr
+           | [sizeof=12, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct group_req
+         0 |   uint32_t gr_interface
+         4 |   struct sockaddr_storage gr_group
+         4 |     __uint8_t ss_len
+         5 |     sa_family_t ss_family
+         6 |     char[6] __ss_pad1
+        12 |     __int64_t __ss_align
+        20 |     char[112] __ss_pad2
+           | [sizeof=132, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct group_source_req
+         0 |   uint32_t gsr_interface
+         4 |   struct sockaddr_storage gsr_group
+         4 |     __uint8_t ss_len
+         5 |     sa_family_t ss_family
+         6 |     char[6] __ss_pad1
+        12 |     __int64_t __ss_align
+        20 |     char[112] __ss_pad2
+       132 |   struct sockaddr_storage gsr_source
+       132 |     __uint8_t ss_len
+       133 |     sa_family_t ss_family
+       134 |     char[6] __ss_pad1
+       140 |     __int64_t __ss_align
+       148 |     char[112] __ss_pad2
+           | [sizeof=260, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct __msfilterreq
+         0 |   uint32_t msfr_ifindex
+         4 |   uint32_t msfr_fmode
+         8 |   uint32_t msfr_nsrcs
+        12 |   uint32_t __msfr_align
+        16 |   struct sockaddr_storage msfr_group
+        16 |     __uint8_t ss_len
+        17 |     sa_family_t ss_family
+        18 |     char[6] __ss_pad1
+        24 |     __int64_t __ss_align
+        32 |     char[112] __ss_pad2
+       144 |   struct sockaddr_storage * msfr_srcs
+           | [sizeof=152, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct in_pktinfo
+         0 |   unsigned int ipi_ifindex
+         4 |   struct in_addr ipi_spec_dst
+         4 |     in_addr_t s_addr
+         8 |   struct in_addr ipi_addr
+         8 |     in_addr_t s_addr
+           | [sizeof=12, align=4]
+
+*** Dumping AST Record Layout
+         0 | union in6_addr::(unnamed at /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/netinet6/in6.h:154:2)
+         0 |   __uint8_t[16] __u6_addr8
+         0 |   __uint16_t[8] __u6_addr16
+         0 |   __uint32_t[4] __u6_addr32
+           | [sizeof=16, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct in6_addr
+         0 |   union in6_addr::(unnamed at /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/netinet6/in6.h:154:2) __u6_addr
+         0 |     __uint8_t[16] __u6_addr8
+         0 |     __uint16_t[8] __u6_addr16
+         0 |     __uint32_t[4] __u6_addr32
+           | [sizeof=16, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct sockaddr_in6
+         0 |   __uint8_t sin6_len
+         1 |   sa_family_t sin6_family
+         2 |   in_port_t sin6_port
+         4 |   __uint32_t sin6_flowinfo
+         8 |   struct in6_addr sin6_addr
+         8 |     union in6_addr::(unnamed at /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/netinet6/in6.h:154:2) __u6_addr
+         8 |       __uint8_t[16] __u6_addr8
+         8 |       __uint16_t[8] __u6_addr16
+         8 |       __uint32_t[4] __u6_addr32
+        24 |   __uint32_t sin6_scope_id
+           | [sizeof=28, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct ipv6_mreq
+         0 |   struct in6_addr ipv6mr_multiaddr
+         0 |     union in6_addr::(unnamed at /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/netinet6/in6.h:154:2) __u6_addr
+         0 |       __uint8_t[16] __u6_addr8
+         0 |       __uint16_t[8] __u6_addr16
+         0 |       __uint32_t[4] __u6_addr32
+        16 |   unsigned int ipv6mr_interface
+           | [sizeof=20, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct in6_pktinfo
+         0 |   struct in6_addr ipi6_addr
+         0 |     union in6_addr::(unnamed at /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/netinet6/in6.h:154:2) __u6_addr
+         0 |       __uint8_t[16] __u6_addr8
+         0 |       __uint16_t[8] __u6_addr16
+         0 |       __uint32_t[4] __u6_addr32
+        16 |   unsigned int ipi6_ifindex
+           | [sizeof=20, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct ip6_mtuinfo
+         0 |   struct sockaddr_in6 ip6m_addr
+         0 |     __uint8_t sin6_len
+         1 |     sa_family_t sin6_family
+         2 |     in_port_t sin6_port
+         4 |     __uint32_t sin6_flowinfo
+         8 |     struct in6_addr sin6_addr
+         8 |       union in6_addr::(unnamed at /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/netinet6/in6.h:154:2) __u6_addr
+         8 |         __uint8_t[16] __u6_addr8
+         8 |         __uint16_t[8] __u6_addr16
+         8 |         __uint32_t[4] __u6_addr32
+        24 |     __uint32_t sin6_scope_id
+        28 |   uint32_t ip6m_mtu
+           | [sizeof=32, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct tcphdr
+         0 |   unsigned short th_sport
+         2 |   unsigned short th_dport
+         4 |   tcp_seq th_seq
+         8 |   tcp_seq th_ack
+    12:0-3 |   unsigned int th_x2
+    12:4-7 |   unsigned int th_off
+        13 |   unsigned char th_flags
+        14 |   unsigned short th_win
+        16 |   unsigned short th_sum
+        18 |   unsigned short th_urp
+           | [sizeof=20, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct tcp_connection_info
+         0 |   u_int8_t tcpi_state
+         1 |   u_int8_t tcpi_snd_wscale
+         2 |   u_int8_t tcpi_rcv_wscale
+         3 |   u_int8_t __pad1
+         4 |   u_int32_t tcpi_options
+         8 |   u_int32_t tcpi_flags
+        12 |   u_int32_t tcpi_rto
+        16 |   u_int32_t tcpi_maxseg
+        20 |   u_int32_t tcpi_snd_ssthresh
+        24 |   u_int32_t tcpi_snd_cwnd
+        28 |   u_int32_t tcpi_snd_wnd
+        32 |   u_int32_t tcpi_snd_sbbytes
+        36 |   u_int32_t tcpi_rcv_wnd
+        40 |   u_int32_t tcpi_rttcur
+        44 |   u_int32_t tcpi_srtt
+        48 |   u_int32_t tcpi_rttvar
+    52:0-0 |   u_int32_t tcpi_tfo_cookie_req
+    52:1-1 |   u_int32_t tcpi_tfo_cookie_rcv
+    52:2-2 |   u_int32_t tcpi_tfo_syn_loss
+    52:3-3 |   u_int32_t tcpi_tfo_syn_data_sent
+    52:4-4 |   u_int32_t tcpi_tfo_syn_data_acked
+    52:5-5 |   u_int32_t tcpi_tfo_syn_data_rcv
+    52:6-6 |   u_int32_t tcpi_tfo_cookie_req_rcv
+    52:7-7 |   u_int32_t tcpi_tfo_cookie_sent
+    53:0-0 |   u_int32_t tcpi_tfo_cookie_invalid
+    53:1-1 |   u_int32_t tcpi_tfo_cookie_wrong
+    53:2-2 |   u_int32_t tcpi_tfo_no_cookie_rcv
+    53:3-3 |   u_int32_t tcpi_tfo_heuristics_disable
+    53:4-4 |   u_int32_t tcpi_tfo_send_blackhole
+    53:5-5 |   u_int32_t tcpi_tfo_recv_blackhole
+    53:6-6 |   u_int32_t tcpi_tfo_onebyte_proxy
+   53:7-23 |   u_int32_t __pad2
+        56 |   u_int64_t tcpi_txpackets
+        64 |   u_int64_t tcpi_txbytes
+        72 |   u_int64_t tcpi_txretransmitbytes
+        80 |   u_int64_t tcpi_rxpackets
+        88 |   u_int64_t tcpi_rxbytes
+        96 |   u_int64_t tcpi_rxoutoforderbytes
+       104 |   u_int64_t tcpi_txretransmitpackets
+           | [sizeof=112, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct hostent
+         0 |   char * h_name
+         8 |   char ** h_aliases
+        16 |   int h_addrtype
+        20 |   int h_length
+        24 |   char ** h_addr_list
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct netent
+         0 |   char * n_name
+         8 |   char ** n_aliases
+        16 |   int n_addrtype
+        20 |   uint32_t n_net
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct servent
+         0 |   char * s_name
+         8 |   char ** s_aliases
+        16 |   int s_port
+        24 |   char * s_proto
+           | [sizeof=32, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct protoent
+         0 |   char * p_name
+         8 |   char ** p_aliases
+        16 |   int p_proto
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct addrinfo
+         0 |   int ai_flags
+         4 |   int ai_family
+         8 |   int ai_socktype
+        12 |   int ai_protocol
+        16 |   socklen_t ai_addrlen
+        24 |   char * ai_canonname
+        32 |   struct sockaddr * ai_addr
+        40 |   struct addrinfo * ai_next
+           | [sizeof=48, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct rpcent
+         0 |   char * r_name
+         8 |   char ** r_aliases
+        16 |   int r_number
+           | [sizeof=24, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct sockaddr_un
+         0 |   unsigned char sun_len
+         1 |   sa_family_t sun_family
+         2 |   char[104] sun_path
+           | [sizeof=106, align=1]
+
+*** Dumping AST Record Layout
+         0 | struct accessx_descriptor
+         0 |   unsigned int ad_name_offset
+         4 |   int ad_flags
+         8 |   int[2] ad_pad
+           | [sizeof=16, align=4]
+
+*** Dumping AST Record Layout
+         0 | struct timespec
+         0 |   __darwin_time_t tv_sec
+         8 |   long tv_nsec
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct timeval
+         0 |   __darwin_time_t tv_sec
+         8 |   __darwin_suseconds_t tv_usec
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlWsServerHooks
+         0 |   int (*)(KlHttpConn *, const char *, size_t) upgrade
+         8 |   int (*)(KlHttpConn *) on_readable
+        16 |   int (*)(KlHttpConn *) on_writable
+        24 |   int (*)(const KlHttpConn *) drain_pending
+        32 |   void (*)(KlHttpConn *) cleanup
+        40 |   int (*)(KlHttpConn *, uint64_t, uint64_t) auto_ping
+        48 |   int (*)(const KlHttpConn *, uint64_t) check_close_timeout
+        56 |   void (*)(KlHttpConn *) drain_close
+           | [sizeof=64, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttp2ServerHooks
+         0 |   int (*)(KlHttpConn *, KlHttpRouter *, KlHttp2ServerConfig *, const char *, size_t) upgrade
+         8 |   int (*)(KlHttpConn *, KlHttpRouter *, KlHttp2ServerConfig *, const char *, size_t) upgrade_from_h1
+        16 |   int (*)(KlHttpConn *) on_readable
+        24 |   int (*)(KlHttpConn *) on_writable
+        32 |   int (*)(const KlHttpConn *) want_write
+        40 |   void (*)(KlHttpConn *) cleanup
+        48 |   void (*)(KlHttpConn *) drain_shutdown
+        56 |   int (*)(KlHttpConn *, uint64_t, uint64_t) idle
+        64 |   int (*)(const KlHttpConn *) done
+        72 |   KlHttpConnState (*)(KlHttpConn *, int) finish
+        80 |   void (*)(KlHttpConn *) settle
+        88 |   int (*)(const KlHttpConn *) settle_due
+        96 |   int (*)(KlHttpConn *, uint64_t, uint64_t, uint64_t) expire
+           | [sizeof=104, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlWsCompHooks
+         0 |   void (*)(struct KlHttpServer *, KlHttpConn *) drive
+           | [sizeof=8, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlHttp2CompHooks
+         0 |   void (*)(struct KlHttpServer *, KlHttpConn *) drive
+         8 |   KlHttpConnState (*)(KlHttpConn *) sent
+           | [sizeof=16, align=8]
+
+*** Dumping AST Record Layout
+         0 | struct KlProxyHooks
+         0 |   KlProxyResult (*)(const uint8_t *, size_t, size_t *, KlSockAddr *) parse
+         8 |   int (*)(const KlCidr *, int, const KlSockAddr *) cidr_match
+           | [sizeof=16, align=8]
