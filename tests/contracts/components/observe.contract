@@ -1,0 +1,32 @@
+[
+  {
+    "function": "observe",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "entry": {
+      "designation": "direct",
+      "container": "Item",
+      "owned": [],
+      "requires": [
+        "live",
+        "aligned",
+        "stable",
+        "compatible"
+      ],
+      "ensures": [
+        "identity",
+        "unchanged"
+      ]
+    },
+    "effects": [],
+    "result": {
+      "void": true
+    }
+  }
+]

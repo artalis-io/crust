@@ -1,0 +1,42 @@
+[
+  {
+    "function": "ws_max_message",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "entry": {
+      "designation": "direct",
+      "container": "KlWsServerConfig",
+      "owned": [],
+      "requires": [
+        "live",
+        "aligned",
+        "stable",
+        "compatible"
+      ],
+      "ensures": [
+        "identity",
+        "unchanged"
+      ],
+      "initialized": {
+        "member": "max_message_size",
+        "type": "u64"
+      }
+    },
+    "effects": [
+      {
+        "read": "max_message_size"
+      }
+    ],
+    "result": {
+      "nonzero": "max_message_size",
+      "type": "u64",
+      "else": 1048576
+    }
+  }
+]

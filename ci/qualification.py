@@ -364,6 +364,12 @@ def inventory():
                   "comparison; designation, scope, const, release, child-identity and bypass controls refused by "
                   "both routes; out-of-subset graph and contract corruptions refused by both checkers with identical "
                   "traces; synthetic, not production evidence"),
+        dict(id="platform/childless-loans", tier="platform", group="production",
+             evidence="production-function", needs=["lean", "build", "llvm", "keel-alignment"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/components/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --keel {keel_alignment} --system {system} --results {results}/components",
+             note="Shared and exclusive loans, initialized field selections, proof audit and paired refusals."),
         dict(id="platform/l1-append", tier="platform", group="production",
              evidence="production-resource-loop", needs=["lean", "build", "llvm", "keel-alignment"],
              platforms=["Darwin"],

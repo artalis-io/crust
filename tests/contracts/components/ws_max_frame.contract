@@ -1,0 +1,42 @@
+[
+  {
+    "function": "ws_max_frame",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "entry": {
+      "designation": "direct",
+      "container": "KlWsServerConfig",
+      "owned": [],
+      "requires": [
+        "live",
+        "aligned",
+        "stable",
+        "compatible"
+      ],
+      "ensures": [
+        "identity",
+        "unchanged"
+      ],
+      "initialized": {
+        "member": "max_frame_size",
+        "type": "u64"
+      }
+    },
+    "effects": [
+      {
+        "read": "max_frame_size"
+      }
+    ],
+    "result": {
+      "nonzero": "max_frame_size",
+      "type": "u64",
+      "else": 65536
+    }
+  }
+]

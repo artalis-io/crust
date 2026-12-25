@@ -1,0 +1,32 @@
+[
+  {
+    "function": "reserve",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "exclusive"
+      }
+    ],
+    "entry": {
+      "designation": "direct",
+      "container": "Item",
+      "owned": [],
+      "requires": [
+        "live",
+        "aligned",
+        "stable",
+        "compatible"
+      ],
+      "ensures": [
+        "identity",
+        "unchanged"
+      ]
+    },
+    "effects": [],
+    "result": {
+      "void": true
+    }
+  }
+]
