@@ -1,0 +1,53 @@
+hdr_append unsupported unsupported executable statement in closed invocation
+kl_http_response_status unsupported no allocator-instance, factory or consumed-record provider contract for kl_http_response_status (outside the native conf
+status_line_for unsupported no allocator-instance, factory or consumed-record provider contract for status_line_for (outside the native configured r
+seam_writev unsupported no allocator-instance, factory or consumed-record provider contract for seam_writev (outside the native configured route
+kl_http_response_init unsupported contract declaration binding failed for kl_http_response_init
+kl_http_response_header unsupported provider formal name outside its admitted use (line 290) on kl_http_response_header
+format_uint unsupported no allocator-instance, factory or consumed-record provider contract for format_uint (outside the native configured route
+try_writev unsupported no allocator-instance, factory or consumed-record provider contract for try_writev (outside the native configured route)
+kl_http_response_reset unsupported unsupported scalar condition operands
+kl_http_response_stream_begun unsupported record provider returns only integer literals
+res_file_size_ok unsupported no allocator-instance, factory or consumed-record provider contract for res_file_size_ok (outside the native configured 
+stream_writev_sent unsupported no allocator-instance, factory or consumed-record provider contract for stream_writev_sent (outside the native configure
+kl_http_response_free unsupported unsupported scalar condition operands
+kl_http_response_body_borrow unsupported provider formal data outside its admitted use (line 314) on kl_http_response_body_borrow
+format_content_length unsupported no allocator-instance, factory or consumed-record provider contract for format_content_length (outside the native config
+stream_writev_all unsupported no allocator-instance, factory or consumed-record provider contract for stream_writev_all (outside the native configured
+kl_http_response_body_copy unsupported provider formal data outside its admitted use (line 322) on kl_http_response_body_copy
+kl_http_response_file unsupported provider signature differs from its contract on kl_http_response_file
+format_chunk_hdr unsupported no allocator-instance, factory or consumed-record provider contract for format_chunk_hdr (outside the native configured 
+kl_http_response_build_iovec unsupported provider signature differs from its contract on kl_http_response_build_iovec
+kl_http_response_enable_drain unsupported provider signature differs from its contract on kl_http_response_enable_drain
+kl_http_response_json unsupported provider signature differs from its contract on kl_http_response_json
+contains_crlf unsupported no allocator-instance, factory or consumed-record provider contract for contains_crlf (outside the native configured rou
+kl_http_response_send unsupported unsupported scalar condition operands
+kl_http_response_error unsupported provider signature differs from its contract on kl_http_response_error
+chunk_framed_len unsupported no allocator-instance, factory or consumed-record provider contract for chunk_framed_len (outside the native configured 
+kl_http_response_send_driven unsupported unsupported scalar condition operands
+res_provider unsupported provider signature differs from its contract on res_provider
+stream_room_for unsupported unsupported size_t local initializer
+response_drain_writer unsupported no allocator-instance, factory or consumed-record provider contract for response_drain_writer (outside the native config
+res_has_wire unsupported record provider returns only integer literals
+drain_writev_coalesced unsupported no allocator-instance, factory or consumed-record provider contract for drain_writev_coalesced (outside the native confi
+res_connection_header unsupported expected plain initialized automatic declaration
+kl_http_response_stream_writev unsupported array declarator without an admitted explicit literal bound while auditing kl_http_response_stream_writev
+res_close_notice unsupported record provider returns only integer literals
+kl_http_response_stream_write unsupported no allocator-instance, factory or consumed-record provider contract for kl_http_response_stream_write (outside the nativ
+res_head_app_close unsupported unsupported scalar condition operands
+kl_http_response_stream_try_writev unsupported adjusted or variably modified parameter while auditing kl_http_response_stream_try_writev
+kl_http_response_stream_open unsupported record provider returns only integer literals
+kl_http_response_stream_try_write unsupported provider signature differs from its contract on kl_http_response_stream_try_write
+kl_http_response_stream_capacity unsupported provider signature differs from its contract on kl_http_response_stream_capacity
+kl_http_response_stream_admit unsupported adjusted or variably modified parameter while auditing kl_http_response_stream_admit
+kl_http_response_stream_pending unsupported provider signature differs from its contract on kl_http_response_stream_pending
+kl_http_response_begin_stream unsupported provider signature differs from its contract on kl_http_response_begin_stream
+kl_http_response_stream_on_writable unsupported provider signature differs from its contract on kl_http_response_stream_on_writable
+kl_http_response_end_stream unsupported unsupported scalar condition operands
+kl_http_response_stream_on_close unsupported provider signature differs from its contract on kl_http_response_stream_on_close
+kl_http_response_stream_closed unsupported provider signature differs from its contract on kl_http_response_stream_closed
+kl_http_response_stream_abort unsupported unsupported scalar condition operands
+kl_http_response_stream_fail unsupported unsupported scalar condition operands
+kl_http_response_stream_progress unsupported unsupported scalar condition operands
+kl_http_response_stream_can_begin unsupported record provider returns only integer literals
+B1 {"form_admission": 36, "receiver_admission": 36, "signature_admission": 17, "lowering": 0, "resource_verification": 0, "registered_property": 0}

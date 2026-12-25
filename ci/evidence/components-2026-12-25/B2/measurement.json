@@ -1,0 +1,1936 @@
+{
+  "http": {
+    "form_admission": 36,
+    "lowering": 0,
+    "receiver_admission": 36,
+    "registered_property": 0,
+    "resource_verification": 0,
+    "signature_admission": 17
+  },
+  "http_all_rows_identical": true,
+  "http_layout": 17,
+  "stage": "B2",
+  "ws_A": {
+    "form": 4,
+    "layout": 4,
+    "lowering": 3,
+    "receiver": 4,
+    "signature": 4
+  },
+  "ws_best": {
+    "form": 15,
+    "layout": 7,
+    "lowering": 3,
+    "receiver": 7,
+    "signature": 7
+  },
+  "ws_checked_transitions": 0,
+  "ws_incremental_B": 0,
+  "ws_invocations": [
+    {
+      "function": "kl_ws_server_enable_drain",
+      "input": "458abcafb84cafc35ba9b7dd3a2ba09498f99696afc5a29ffa2066bd03776706",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_enable_drain (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3246251250093337
+    },
+    {
+      "function": "kl_ws_server_enable_drain",
+      "input": "458abcafb84cafc35ba9b7dd3a2ba09498f99696afc5a29ffa2066bd03776706",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_enable_drain\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.5593945420114323
+    },
+    {
+      "function": "kl_ws_server_enable_drain",
+      "input": "ae89aa5dc4c737a7f66793990bffdd9b495285f5cf74570f3988148ef54727d2",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:109:5: error: CR851: unsupported call effect\n  109 | int kl_ws_server_enable_drain(KlWsServerConn *ws, size_t max_size) {\n      |     ^\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.2803072909882758
+    },
+    {
+      "function": "kl_ws_server_enable_drain",
+      "input": "ae89aa5dc4c737a7f66793990bffdd9b495285f5cf74570f3988148ef54727d2",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:109:5: error: CR851: unsupported call effect\n  109 | int kl_ws_server_enable_drain(KlWsServerConn *ws, size_t max_size) {\n      |     ^\n1 error generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 2.174137374997372
+    },
+    {
+      "function": "kl_ws_server_config_init",
+      "input": "629efe097035722f53c568a8b7575c419011136449809effb0d133b2ac43a025",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_config_init (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3123359589953907
+    },
+    {
+      "function": "kl_ws_server_config_init",
+      "input": "629efe097035722f53c568a8b7575c419011136449809effb0d133b2ac43a025",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_config_init\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.227126750018215
+    },
+    {
+      "function": "ws_max_message",
+      "input": "6e0691e7fa11dff9d0249af97d119d621e4c2b5f87d04aa3130721e34d535f01",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.32472025000606664
+    },
+    {
+      "function": "ws_max_message",
+      "input": "6e0691e7fa11dff9d0249af97d119d621e4c2b5f87d04aa3130721e34d535f01",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8833953749854118
+    },
+    {
+      "function": "ws_unmask",
+      "input": "3e917159a9c4fda7f892831444ac6878721defe54e9ebb2690fcad12fc83d5e0",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_unmask (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3212722919997759
+    },
+    {
+      "function": "ws_unmask",
+      "input": "3e917159a9c4fda7f892831444ac6878721defe54e9ebb2690fcad12fc83d5e0",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:57:64: error: CR851: adjusted or variably modified parameter while auditing ws_unmask\n   57 | static void ws_unmask(uint8_t *data, size_t len, const uint8_t mask[4],\n      |                                                                ^\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.0197759999718983
+    },
+    {
+      "function": "ws_drain_writer",
+      "input": "f42301133ae18c992ad310746fd4c13c550deaf7efc9cd03eb95bc58104505c9",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_drain_writer (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.32952470899908803
+    },
+    {
+      "function": "ws_drain_writer",
+      "input": "f42301133ae18c992ad310746fd4c13c550deaf7efc9cd03eb95bc58104505c9",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_drain_writer\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.1166447080031503
+    },
+    {
+      "function": "ws_drain_backlog",
+      "input": "d56ecb936651177cd512c7f05b6e8a81045d2fe12eca589e79cb53d1a165e7fb",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_drain_backlog (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31612529198173434
+    },
+    {
+      "function": "ws_drain_backlog",
+      "input": "d56ecb936651177cd512c7f05b6e8a81045d2fe12eca589e79cb53d1a165e7fb",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_drain_backlog\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.0027860830014106
+    },
+    {
+      "function": "ws_drain_backlog",
+      "input": "97efdb71f396e7d7c33f3ebd7405eceb89747b7304fd4e90ccb5edf7994f3b50",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:135:12: error: CR851: unsupported size_t local initializer\n  135 | static int ws_drain_backlog(KlWsServerConn *ws) {\n      |            ^\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.3618742499966174
+    },
+    {
+      "function": "ws_drain_backlog",
+      "input": "97efdb71f396e7d7c33f3ebd7405eceb89747b7304fd4e90ccb5edf7994f3b50",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:135:12: error: CR851: unsupported size_t local initializer\n  135 | static int ws_drain_backlog(KlWsServerConn *ws) {\n      |            ^\n1 error generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 2.8935044160170946
+    },
+    {
+      "function": "kl_ws_server_peer_cred",
+      "input": "fdc07c5b7d2bebe6ca0c98244cafde52f025dd5e83894c44bda9794f2cbae179",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.34255237501929514
+    },
+    {
+      "function": "kl_ws_server_peer_cred",
+      "input": "fdc07c5b7d2bebe6ca0c98244cafde52f025dd5e83894c44bda9794f2cbae179",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.350363167002797
+    },
+    {
+      "function": "kl_ws_server_peer_cred",
+      "input": "5ff684989ed313642cd1e5e05176b23cde8b42513dffed939721d5bb247296f9",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:103:5: error: CR851: provider signature differs from its contract on kl_ws_server_peer_cred\n  103 | int kl_ws_server_peer_cred(const KlWsServerConn *ws, KlPeerCred *out) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_peer_cred\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.5529395829944406
+    },
+    {
+      "function": "kl_ws_server_peer_cred",
+      "input": "5ff684989ed313642cd1e5e05176b23cde8b42513dffed939721d5bb247296f9",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:103:5: error: CR851: provider signature differs from its contract on kl_ws_server_peer_cred\n  103 | int kl_ws_server_peer_cred(const KlWsServerConn *ws, KlPeerCred *out) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_peer_cred\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 3.2075902079814114
+    },
+    {
+      "function": "ws_max_frame",
+      "input": "f65e3da1212a8faa8101ef85f3297ac12e4c9aa202d2be286fb70a03279991b1",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3121976249967702
+    },
+    {
+      "function": "ws_max_frame",
+      "input": "f65e3da1212a8faa8101ef85f3297ac12e4c9aa202d2be286fb70a03279991b1",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.6996282500040252
+    },
+    {
+      "function": "ws_send_frame",
+      "input": "17650b95b54b0f62057eee2d25117000fa99a7b7a6d5376565f2c0399b20cc9e",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_send_frame (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.33910658399690874
+    },
+    {
+      "function": "ws_send_frame",
+      "input": "17650b95b54b0f62057eee2d25117000fa99a7b7a6d5376565f2c0399b20cc9e",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_send_frame\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.726682875014376
+    },
+    {
+      "function": "ws_send_frame",
+      "input": "629e8fb4c73087fa761060464b69d2ccc3ed97959a38023e00cdd6912b104475",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:150:12: error: CR851: provider signature differs from its contract on ws_send_frame\n  150 | static int ws_send_frame(KlWsServerConn *ws, int opcode, const char *data,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_send_frame\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.448056584020378
+    },
+    {
+      "function": "ws_send_frame",
+      "input": "629e8fb4c73087fa761060464b69d2ccc3ed97959a38023e00cdd6912b104475",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:150:12: error: CR851: provider signature differs from its contract on ws_send_frame\n  150 | static int ws_send_frame(KlWsServerConn *ws, int opcode, const char *data,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_send_frame\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 2.3442032499879133
+    },
+    {
+      "function": "kl_ws_server_send_text",
+      "input": "a979801a9ca4e75b6a5aa19d1a4192c5f3c2557b5de18665fb4d349484cfc997",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_text (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3153431660030037
+    },
+    {
+      "function": "kl_ws_server_send_text",
+      "input": "a979801a9ca4e75b6a5aa19d1a4192c5f3c2557b5de18665fb4d349484cfc997",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_send_text\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 2.1015792499820236
+    },
+    {
+      "function": "kl_ws_server_send_text",
+      "input": "af666dad3876a18ff7080171b78c0f14d64b4e923f0a0fa1717caf5a7337c4ce",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:222:5: error: CR851: provider formal data outside its admitted use (line 223) on kl_ws_server_send_text\n  222 | int kl_ws_server_send_text(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_text\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.407960832992103
+    },
+    {
+      "function": "kl_ws_server_send_text",
+      "input": "af666dad3876a18ff7080171b78c0f14d64b4e923f0a0fa1717caf5a7337c4ce",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:222:5: error: CR851: provider formal data outside its admitted use (line 223) on kl_ws_server_send_text\n  222 | int kl_ws_server_send_text(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_text\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 1.9744644160091411
+    },
+    {
+      "function": "kl_ws_server_upgrade",
+      "input": "50a7a52f3320d51f75f399153ee9e2f3d2b2e7338c2808f698aed9c7ede107c7",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_upgrade (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3210501660068985
+    },
+    {
+      "function": "kl_ws_server_upgrade",
+      "input": "50a7a52f3320d51f75f399153ee9e2f3d2b2e7338c2808f698aed9c7ede107c7",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:360:5: error: CR851: array declarator without an admitted explicit literal bound while auditing kl_ws_server_upgrade\n  360 |     char concat[60 + 1];  /* 24 + 36 + null */\n      |     ^\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.9547754579980392
+    },
+    {
+      "function": "ws_deliver_message",
+      "input": "080a81e8edc7b8d73b7cfb2c268587f51f939067735218f32e8fbb6d9d71b980",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_deliver_message (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31695037498138845
+    },
+    {
+      "function": "ws_deliver_message",
+      "input": "080a81e8edc7b8d73b7cfb2c268587f51f939067735218f32e8fbb6d9d71b980",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_deliver_message\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.864379332982935
+    },
+    {
+      "function": "ws_deliver_message",
+      "input": "2095bcd5b6ab079edeb78b6dcee781d3eef431d7cf43213e94505100f109aa86",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:424:12: error: CR851: unsupported scalar initializer\n  424 | static int ws_deliver_message(KlWsServerConn *ws) {\n      |            ^\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.2689537089900114
+    },
+    {
+      "function": "ws_deliver_message",
+      "input": "2095bcd5b6ab079edeb78b6dcee781d3eef431d7cf43213e94505100f109aa86",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:424:12: error: CR851: unsupported scalar initializer\n  424 | static int ws_deliver_message(KlWsServerConn *ws) {\n      |            ^\n1 error generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 2.069548208004562
+    },
+    {
+      "function": "ws_close_timeout",
+      "input": "2c10debb83e61c8d036672a6903c339e7c3cbd5af3fcb7505feacb37cd207d52",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3169003340008203
+    },
+    {
+      "function": "ws_close_timeout",
+      "input": "2c10debb83e61c8d036672a6903c339e7c3cbd5af3fcb7505feacb37cd207d52",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.5356546250113752
+    },
+    {
+      "function": "kl_ws_server_close",
+      "input": "a53b14130310e10744230e0762095c5cab44e2ca54c19005fa71e091be7a29c2",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_close (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3180790829937905
+    },
+    {
+      "function": "kl_ws_server_close",
+      "input": "a53b14130310e10744230e0762095c5cab44e2ca54c19005fa71e091be7a29c2",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_close\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8314095420064405
+    },
+    {
+      "function": "kl_ws_server_close",
+      "input": "618a0113a4e321f051b777c038319bc713e729b39cb11e67159355faf04d50ca",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:241:5: error: CR851: provider signature differs from its contract on kl_ws_server_close\n  241 | int kl_ws_server_close(KlWsServerConn *ws, uint16_t code, const char *reason,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_close\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.24988283298444
+    },
+    {
+      "function": "kl_ws_server_close",
+      "input": "618a0113a4e321f051b777c038319bc713e729b39cb11e67159355faf04d50ca",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:241:5: error: CR851: provider signature differs from its contract on kl_ws_server_close\n  241 | int kl_ws_server_close(KlWsServerConn *ws, uint16_t code, const char *reason,\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_close\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 1.8560674999898765
+    },
+    {
+      "function": "kl_ws_server_send_binary",
+      "input": "8c1f93755d781f8ae93c9a4d797883a4828fd03cc673006753386f4d103056f0",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_binary (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3163898750208318
+    },
+    {
+      "function": "kl_ws_server_send_binary",
+      "input": "8c1f93755d781f8ae93c9a4d797883a4828fd03cc673006753386f4d103056f0",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_send_binary\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.821154834004119
+    },
+    {
+      "function": "kl_ws_server_send_binary",
+      "input": "6b5f6aff16d4b8b2d5fa6fc538ab3823c9cba7f2fd44755225f8dd88307c548d",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:228:5: error: CR851: provider formal data outside its admitted use (line 229) on kl_ws_server_send_binary\n  228 | int kl_ws_server_send_binary(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_binary\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.263633916998515
+    },
+    {
+      "function": "kl_ws_server_send_binary",
+      "input": "6b5f6aff16d4b8b2d5fa6fc538ab3823c9cba7f2fd44755225f8dd88307c548d",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:228:5: error: CR851: provider formal data outside its admitted use (line 229) on kl_ws_server_send_binary\n  228 | int kl_ws_server_send_binary(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_binary\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 1.8314220839820337
+    },
+    {
+      "function": "ws_msg_grow",
+      "input": "f6faf2bfcf7ac6337b9713ba0d4e2affc54c67f73304995ba660227e2ff7ad18",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:450:12: error: CR851: unsupported scalar comparison operand\n  450 | static int ws_msg_grow(KlWsServerConn *ws, size_t additional) {\n      |            ^\n",
+      "route": "native",
+      "track": "A",
+      "wall": 1.2511417079949751
+    },
+    {
+      "function": "ws_msg_grow",
+      "input": "f6faf2bfcf7ac6337b9713ba0d4e2affc54c67f73304995ba660227e2ff7ad18",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:450:12: error: CR851: unsupported scalar comparison operand\n  450 | static int ws_msg_grow(KlWsServerConn *ws, size_t additional) {\n      |            ^\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.823350750026293
+    },
+    {
+      "function": "kl_ws_server_drain_pending",
+      "input": "de33b6b3f10d2903cbe30451e8d5acc480e86f9583a3bda72656aeb292f6adbb",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31323866700404324
+    },
+    {
+      "function": "kl_ws_server_drain_pending",
+      "input": "de33b6b3f10d2903cbe30451e8d5acc480e86f9583a3bda72656aeb292f6adbb",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.5633199169824366
+    },
+    {
+      "function": "kl_ws_server_check_close_timeout",
+      "input": "fe87a660dd055ee41dce9cadf693f3f4c7f746da43377d766bae108617e86edd",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31906700000399724
+    },
+    {
+      "function": "kl_ws_server_check_close_timeout",
+      "input": "fe87a660dd055ee41dce9cadf693f3f4c7f746da43377d766bae108617e86edd",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.5506802080199122
+    },
+    {
+      "function": "connection_has_upgrade",
+      "input": "1146ddd135c3b00d4deef761ec98ee396e3c7682fba9bb7549305b2b994bad67",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31793350001680665
+    },
+    {
+      "function": "connection_has_upgrade",
+      "input": "1146ddd135c3b00d4deef761ec98ee396e3c7682fba9bb7549305b2b994bad67",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.6471740000124555
+    },
+    {
+      "function": "kl_ws_server_send_ping",
+      "input": "d7ebc518a4f0fb60a39e9e87a715e7692b26f02578f8ba544e46b99a8267ca0b",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_ping (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3118269160040654
+    },
+    {
+      "function": "kl_ws_server_send_ping",
+      "input": "d7ebc518a4f0fb60a39e9e87a715e7692b26f02578f8ba544e46b99a8267ca0b",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_send_ping\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.9538848749944009
+    },
+    {
+      "function": "kl_ws_server_send_ping",
+      "input": "3319ba678ee7820e5840f642e20d334b01d056f76ba085337912dc8711dd4cd7",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:234:5: error: CR851: provider formal data outside its admitted use (line 235) on kl_ws_server_send_ping\n  234 | int kl_ws_server_send_ping(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_ping\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.263357542018639
+    },
+    {
+      "function": "kl_ws_server_send_ping",
+      "input": "3319ba678ee7820e5840f642e20d334b01d056f76ba085337912dc8711dd4cd7",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:234:5: error: CR851: provider formal data outside its admitted use (line 235) on kl_ws_server_send_ping\n  234 | int kl_ws_server_send_ping(KlWsServerConn *ws, const char *data, size_t len) {\n      |     ^\nerror: CR851: contract declaration binding failed for kl_ws_server_send_ping\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 1.8671161659876816
+    },
+    {
+      "function": "kl_ws_server_on_readable_data",
+      "input": "546064aea3de379fe0abf36aef8fac6a9f4b25a16644e10c0307725b2ff0ab33",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable_data (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3232600000046659
+    },
+    {
+      "function": "kl_ws_server_on_readable_data",
+      "input": "546064aea3de379fe0abf36aef8fac6a9f4b25a16644e10c0307725b2ff0ab33",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:57:64: error: CR851: adjusted or variably modified parameter while auditing kl_ws_server_on_readable_data\n   57 | static void ws_unmask(uint8_t *data, size_t len, const uint8_t mask[4],\n      |                                                                ^\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8482325419900008
+    },
+    {
+      "function": "kl_ws_server_auto_ping",
+      "input": "2f14066fb8f92a02ad6189dd350c2b43421e2fd261962f6535723bd584a13911",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_auto_ping (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3302652910060715
+    },
+    {
+      "function": "kl_ws_server_auto_ping",
+      "input": "2f14066fb8f92a02ad6189dd350c2b43421e2fd261962f6535723bd584a13911",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_auto_ping\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.88201879200642
+    },
+    {
+      "function": "ws_out_progress",
+      "input": "a52ef1921dbefe177b1c4b36eba4c7b3bddbd8ca6062a06821256af931873a7f",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3193907079985365
+    },
+    {
+      "function": "ws_out_progress",
+      "input": "a52ef1921dbefe177b1c4b36eba4c7b3bddbd8ca6062a06821256af931873a7f",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.5525919159990735
+    },
+    {
+      "function": "ws_handle_close",
+      "input": "38928d445877004163fc73cb51e54b056552b4ec8c5fd2db0b0d47e92dff9e25",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_handle_close (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3098864589992445
+    },
+    {
+      "function": "ws_handle_close",
+      "input": "38928d445877004163fc73cb51e54b056552b4ec8c5fd2db0b0d47e92dff9e25",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_handle_close\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8296333749894984
+    },
+    {
+      "function": "ws_handle_close",
+      "input": "0dbc6238f313f6006bb8c7527ed5541a67744736c12e902767c6fa349205b68a",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:474:12: error: CR851: provider formal payload outside its admitted use (line 481) on ws_handle_close\n  474 | static int ws_handle_close(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_close\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.275562541995896
+    },
+    {
+      "function": "ws_handle_close",
+      "input": "0dbc6238f313f6006bb8c7527ed5541a67744736c12e902767c6fa349205b68a",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:474:12: error: CR851: provider formal payload outside its admitted use (line 481) on ws_handle_close\n  474 | static int ws_handle_close(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_close\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 1.7788370419875719
+    },
+    {
+      "function": "kl_ws_server_on_writable",
+      "input": "53bbfa5122b9c396c2cc2157b1433c330267003d7020b63ce142735de808e75b",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_writable (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.32014537500799634
+    },
+    {
+      "function": "kl_ws_server_on_writable",
+      "input": "53bbfa5122b9c396c2cc2157b1433c330267003d7020b63ce142735de808e75b",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_on_writable\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8412555410177447
+    },
+    {
+      "function": "kl_ws_server_cleanup",
+      "input": "796cb76b3b0afbf58e9c91a73594ce38459a69ebe4d889a816662f89c4036e1b",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_cleanup (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3154088750015944
+    },
+    {
+      "function": "kl_ws_server_cleanup",
+      "input": "796cb76b3b0afbf58e9c91a73594ce38459a69ebe4d889a816662f89c4036e1b",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_cleanup\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8544188330124598
+    },
+    {
+      "function": "kl_http_server_ws_upgrade",
+      "input": "e477f0febfc33a26aa10e38c6017cc229cf7469ba963efb1b746ab9ee4cd4bbd",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_http_server_ws_upgrade (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3181407499941997
+    },
+    {
+      "function": "kl_http_server_ws_upgrade",
+      "input": "e477f0febfc33a26aa10e38c6017cc229cf7469ba963efb1b746ab9ee4cd4bbd",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_http_server_ws_upgrade\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8308671249833424
+    },
+    {
+      "function": "ws_out_pending",
+      "input": "0948c0f9b7c976a8d0294fcece183eacc5eb8947cedd3e9a41de4a3d3983b7fd",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31885745900217444
+    },
+    {
+      "function": "ws_out_pending",
+      "input": "0948c0f9b7c976a8d0294fcece183eacc5eb8947cedd3e9a41de4a3d3983b7fd",
+      "reason": "unsupported result or outgoing resource effect",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.5578212090185843
+    },
+    {
+      "function": "ws_handle_ping",
+      "input": "ce262fed20127c6db06bda801d70b4dafa7456517dabee4fbf295dfcc375678d",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_handle_ping (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.3206126670120284
+    },
+    {
+      "function": "ws_handle_ping",
+      "input": "ce262fed20127c6db06bda801d70b4dafa7456517dabee4fbf295dfcc375678d",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_handle_ping\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.9169091670191847
+    },
+    {
+      "function": "ws_handle_ping",
+      "input": "f57469a6abcf9190dda036b2580a249cf4d2332ae53b0d9fe033e5e92f84e3b5",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:508:12: error: CR851: provider formal payload outside its admitted use (line 511) on ws_handle_ping\n  508 | static int ws_handle_ping(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_ping\n",
+      "route": "native",
+      "track": "B",
+      "wall": 1.2820105840219185
+    },
+    {
+      "function": "ws_handle_ping",
+      "input": "f57469a6abcf9190dda036b2580a249cf4d2332ae53b0d9fe033e5e92f84e3b5",
+      "reason": "Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_server_ws.c:508:12: error: CR851: provider formal payload outside its admitted use (line 511) on ws_handle_ping\n  508 | static int ws_handle_ping(KlWsServerConn *ws, const uint8_t *payload,\n      |            ^\nerror: CR851: contract declaration binding failed for ws_handle_ping\n2 errors generated.\n",
+      "route": "reference",
+      "track": "B",
+      "wall": 1.8875281249929685
+    },
+    {
+      "function": "kl_ws_server_drain_close",
+      "input": "32dd00ae324f5feee71581d70f0ad142d4eeb06e6435feabb590ceb0f84799cb",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_drain_close (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31727691600099206
+    },
+    {
+      "function": "kl_ws_server_drain_close",
+      "input": "32dd00ae324f5feee71581d70f0ad142d4eeb06e6435feabb590ceb0f84799cb",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_drain_close\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8856931669870391
+    },
+    {
+      "function": "kl_ws_server_on_readable",
+      "input": "00e6d59305163f2d1d3ed42370c2f63ff448ab5145242f3509d8801111e40e23",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31923308299155906
+    },
+    {
+      "function": "kl_ws_server_on_readable",
+      "input": "00e6d59305163f2d1d3ed42370c2f63ff448ab5145242f3509d8801111e40e23",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_ws_server_on_readable\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.82228141601081
+    },
+    {
+      "function": "kl_ws_server_hooks_install",
+      "input": "3b215528e13fad78fe7c081160fc95e40707f6a6d82bd8f0b8e755e61a741917",
+      "reason": "unsupported outgoing owner frame",
+      "route": "native",
+      "track": "A",
+      "wall": 0.31142300000647083
+    },
+    {
+      "function": "kl_ws_server_hooks_install",
+      "input": "3b215528e13fad78fe7c081160fc95e40707f6a6d82bd8f0b8e755e61a741917",
+      "reason": "unsupported outgoing owner frame",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.5377492499828804
+    },
+    {
+      "function": "ws_route_not_upgraded",
+      "input": "bbc500711e36d059ba821f7c6922867f7431fd84511aae59ef9cccf10fe7a871",
+      "reason": "no allocator-instance, factory or consumed-record provider contract for ws_route_not_upgraded (outside the native configured route)",
+      "route": "native",
+      "track": "A",
+      "wall": 0.324825082992902
+    },
+    {
+      "function": "ws_route_not_upgraded",
+      "input": "bbc500711e36d059ba821f7c6922867f7431fd84511aae59ef9cccf10fe7a871",
+      "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for ws_route_not_upgraded\n1 error generated.\n",
+      "route": "reference",
+      "track": "A",
+      "wall": 1.8250441669952124
+    }
+  ],
+  "ws_original_all_reasons_identical": true,
+  "ws_original_invocations": 88,
+  "ws_original_seconds": 112.44574216703768,
+  "ws_partial": 0,
+  "ws_rows": [
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "discharged": false,
+      "function": "kl_ws_server_enable_drain",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "5ac3527f0c19a33564f931c19bc38d0791b77c8a5eb3bea27c6983056897d7da",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_config_init",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "7583c8bdaca2e295a2513eabfc64df1c4c5af87c69fa0bd18d42f512251fe00c",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": true,
+        "layout": true,
+        "lowering": true,
+        "receiver": true,
+        "resource": true,
+        "signature": true
+      },
+      "best": {
+        "form": true,
+        "layout": true,
+        "lowering": true,
+        "receiver": true,
+        "resource": true,
+        "signature": true
+      },
+      "discharged": false,
+      "function": "ws_max_message",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [
+        {
+          "parameter": 0,
+          "permission": "shared"
+        },
+        "live",
+        "aligned",
+        "stable",
+        "compatible",
+        {
+          "member": "max_message_size",
+          "type": "u64"
+        }
+      ],
+      "property_sha256": "7b60bda44822e9a690dd42c05db81443606f83b3d163ee9009077d5964b5279d",
+      "verified_B_including_reuse": true,
+      "verified_original_under_registered_access": true
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_unmask",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "b18c6236fb56b1315a1603b2af2a6d8c29a4e937355925fb615d3861dd8c9f9a",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_drain_writer",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "093f59cac741db60e0bc15f8188934a5803941b9dcdd2f0556f6750a6c521ce5",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "discharged": false,
+      "function": "ws_drain_backlog",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "4deef3ff048d17c12778aaaf09f4ce548c0cdd85e3dee84bca710594329d34b0",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_peer_cred",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "a06121999a8ba18882663c1747a92025f3069549e856bcbe365a615889a7f537",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": true,
+        "layout": true,
+        "lowering": true,
+        "receiver": true,
+        "resource": true,
+        "signature": true
+      },
+      "best": {
+        "form": true,
+        "layout": true,
+        "lowering": true,
+        "receiver": true,
+        "resource": true,
+        "signature": true
+      },
+      "discharged": false,
+      "function": "ws_max_frame",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [
+        {
+          "parameter": 0,
+          "permission": "shared"
+        },
+        "live",
+        "aligned",
+        "stable",
+        "compatible",
+        {
+          "member": "max_frame_size",
+          "type": "u64"
+        }
+      ],
+      "property_sha256": "8aa2cab3aa3be63b565e8e43a8d8e11bc6cf42f399d2eac50ca89515f691fc9c",
+      "verified_B_including_reuse": true,
+      "verified_original_under_registered_access": true
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_send_frame",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "dad6677255d691998034fac32928fb8a34460a8d064b30f1d12db55fca9e1f8a",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_send_text",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "d794c214c39adc4194d4d68fed1b45439c1c78e7c1253ae4689fc5df610ab1d1",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_upgrade",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "f57d22a35de404d5be6c0ff04fbe21287bbfdebca26522c3b84c8707700109eb",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "discharged": false,
+      "function": "ws_deliver_message",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "776e208c5acd7e0b491fb740611ae3e1a858c62742888b9d1d35636a038a70ca",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": true,
+        "layout": true,
+        "lowering": true,
+        "receiver": true,
+        "resource": true,
+        "signature": true
+      },
+      "best": {
+        "form": true,
+        "layout": true,
+        "lowering": true,
+        "receiver": true,
+        "resource": true,
+        "signature": true
+      },
+      "discharged": false,
+      "function": "ws_close_timeout",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [
+        {
+          "parameter": 0,
+          "permission": "shared"
+        },
+        "live",
+        "aligned",
+        "stable",
+        "compatible",
+        {
+          "member": "close_timeout_ms",
+          "type": "i32"
+        }
+      ],
+      "property_sha256": "5ae2ac6cda42f51f29f7bbc2d7422e81ec903f9113a78ce5192a8447c29387b9",
+      "verified_B_including_reuse": true,
+      "verified_original_under_registered_access": true
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_close",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "97912ba0de496b3b016991de99bb5b76ce6fda5100d9b38cbdd3a14e51e160a9",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_send_binary",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "728a96674f09b0093c633e9a795b6ba4019c520da90bfe1fa5f04cfee61f02dc",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "best": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "discharged": false,
+      "function": "ws_msg_grow",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": true,
+        "lowering": false,
+        "receiver": true,
+        "resource": "not reached",
+        "signature": true
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "b7186d5bdba070a732267d9433b41c200ffc976f1eb80e4bbc23e3430afdeb1c",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_drain_pending",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "05a20631a38666f7b4101638fcb26de61041106f4bfb285f9d7ac8ab323a1814",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_check_close_timeout",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "fc2149e492fe73a4e35b7c026683fe510bea82ffcfc663a5be6f372453b1fb8e",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "connection_has_upgrade",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "782e6d6ae7274f1b8891c572939500d3c8de65db8a46d4de3c805b4dfb006795",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_send_ping",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "8fadd0717e09ddca006b15bec5699edca979203b5220b886f36ea910a1c87b67",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_on_readable_data",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "94446caaed7770f8f8799d0f84a4ff5bec4f3cbcbb1c0cc389c0c05ed9470ab9",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_auto_ping",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "266d2d48e6ef24f2f700a5031eb0f1d38db30af811140d7b80f4cf0a4ddce679",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_out_progress",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "816300529bfc7f8bb7affbdcf87ff4f6fe8f7cf6bbacc069ec1d3ece9f463134",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_handle_close",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "eadbebc05e7882e00aa6f5b99811608605c38173777eed4a32b8858da5353080",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_on_writable",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "1b29612b4de692e9fccf04880b706503baa347653b39e7b872a22405157bcd8e",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_cleanup",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "8e800a7d338bc81ebd352f0563e2f18a8528d68c5b9cf86486e384badb5cd739",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_http_server_ws_upgrade",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "c9c0c8f2130de8e6172e218694900b7eec9847d6ab158a4c11f0407985bfb496",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_out_pending",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "2e118b8a8dccdba50d4b110bc4dfa86cce279e926e8477b4f65c03074e5c1625",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_handle_ping",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": true,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "b8433d10eedfd93a357e31bfd0913c3e6da02b3ea74df92b89736f0f2ddf10c4",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_drain_close",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "dac3ba0c8e8f7427800abfdd293b86889b8da9ba7d4426163edde272a052bf47",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_on_readable",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "eebac3131d606e232a118656db0b414eaa321bac1f1bc28ebd93157424b5b4a3",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "kl_ws_server_hooks_install",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": null,
+        "lowering": false,
+        "receiver": null,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "b6e7e5bfacc68dd15f60311b8f20aaf9a91b0cdb4ff35a65e93f1504fb046dbd",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    },
+    {
+      "A": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "best": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "discharged": false,
+      "function": "ws_route_not_upgraded",
+      "incremental_B": false,
+      "meaningful_transition": false,
+      "original_submission": {
+        "form": false,
+        "layout": false,
+        "lowering": false,
+        "receiver": false,
+        "resource": "not reached",
+        "signature": false
+      },
+      "partial": false,
+      "premises": [],
+      "property_sha256": "3239e224423096455fb25fc3b842d3112d4d5959e0f8ef70542e5e194368dbca",
+      "verified_B_including_reuse": false,
+      "verified_original_under_registered_access": false
+    }
+  ],
+  "ws_verified_under_registered_access": 3
+}

@@ -1,0 +1,2569 @@
+{
+ "baseline": "1886137a1d9473e04f47ec14fe791809d73d8022cb2086c7579b89ec8797a828",
+ "rows": 365,
+ "by_effect": {
+  "allocator_acquire": 87,
+  "allocator_release": 87,
+  "scalar_function": 46,
+  "allocator_resize": 84,
+  "borrowed_record": 15,
+  "refused": 46
+ },
+ "audit": [
+  {
+   "path": "tests/contracts/allocator_instances/bitnet/bitnet_interface.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "73969888060a110be0013c292c409fe8dd0ee873fe5056aa4ecf05105e116a19",
+   "normalized": "73969888060a110be0013c292c409fe8dd0ee873fe5056aa4ecf05105e116a19"
+  },
+  {
+   "path": "tests/contracts/allocator_instances/bitnet/bitnet_interface.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "2db20e1959a92b3c9365d587d78c8a3b66b4fce7e8372ca140e934dce4d9ada4",
+   "normalized": "2db20e1959a92b3c9365d587d78c8a3b66b4fce7e8372ca140e934dce4d9ada4"
+  },
+  {
+   "path": "tests/contracts/allocator_instances/keel_interface.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/contracts/allocator_instances/keel_interface.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/contracts/local_calls/snapshots.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "96cdc8f2b7bd2e0d6349587cbda55ae7b040b4c38316c91407e809accfcae7d3",
+   "normalized": "96cdc8f2b7bd2e0d6349587cbda55ae7b040b4c38316c91407e809accfcae7d3"
+  },
+  {
+   "path": "tests/contracts/mutable_receiver/contracts.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "06b5c8ceeee41564c492d9920eb33ebde9b4b78b07ee9681166bd75ade9bd9ce",
+   "normalized": "5a8ba683c3d95b39808db69820683d4e339b920e9fb5632491e77af5345e4480"
+  },
+  {
+   "path": "tests/contracts/mutable_receiver/contracts.json",
+   "row": 1,
+   "effect": "scalar_function",
+   "original": "d33a62f082513129fbcd5138e39db0dbb15531a8ecc22eace16fd262c7de0deb",
+   "normalized": "e2a65394d920aa192175044f110828da35fb4aa819f5b12185218d72b463c6ca"
+  },
+  {
+   "path": "tests/contracts/mutable_receiver/void.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "06b5c8ceeee41564c492d9920eb33ebde9b4b78b07ee9681166bd75ade9bd9ce",
+   "normalized": "5a8ba683c3d95b39808db69820683d4e339b920e9fb5632491e77af5345e4480"
+  },
+  {
+   "path": "tests/contracts/mutable_receiver/void.json",
+   "row": 1,
+   "effect": "scalar_function",
+   "original": "941093b3efdebe0dc514420fd36430b0b462d5d15f18d5811e41dbe3f3ecab25",
+   "normalized": "9f745efcd3783a7d2f3437eab0158010dbeed00bb5dec6307d80a902a76225c8"
+  },
+  {
+   "path": "tests/contracts/owned_children/caller.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "626001f2f90809e6e9463274da3932e71046175e694d709dabbee1eb49b853e6",
+   "normalized": "fb95d3fdc0c21ebbdb876e80f1dbe7c55462f40adfd75a3b07d21eb0e21547b9"
+  },
+  {
+   "path": "tests/contracts/owned_children/caller.json",
+   "row": 1,
+   "effect": "scalar_function",
+   "original": "5a8ba683c3d95b39808db69820683d4e339b920e9fb5632491e77af5345e4480",
+   "normalized": "5a8ba683c3d95b39808db69820683d4e339b920e9fb5632491e77af5345e4480"
+  },
+  {
+   "path": "tests/contracts/owned_children/provider.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "626001f2f90809e6e9463274da3932e71046175e694d709dabbee1eb49b853e6",
+   "normalized": "fb95d3fdc0c21ebbdb876e80f1dbe7c55462f40adfd75a3b07d21eb0e21547b9"
+  },
+  {
+   "path": "tests/contracts/sizeof_extents/interface.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "ec1fcc3e51f27e8f7d269cff5094b2b1cf3187732dafd650fc66929ab5dba1b2",
+   "normalized": "ec1fcc3e51f27e8f7d269cff5094b2b1cf3187732dafd650fc66929ab5dba1b2"
+  },
+  {
+   "path": "tests/contracts/sizeof_extents/interface.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b1f9b920aa1adb3801306766258fb1bb4e6e5169d1fcd8c70e9567a6189109e5",
+   "normalized": "b1f9b920aa1adb3801306766258fb1bb4e6e5169d1fcd8c70e9567a6189109e5"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/begun.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/begun.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/begun.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/begun.contract.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "fc25e75ab45d206fa12d88cd6e2dc275419feb65bdc6724022c12d34ed10371c",
+   "normalized": "4151947cb8fdcb9f442e521da9b2868da2d62bdd735a5b0d7c9cab2c43a246d9"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/can_begin.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/can_begin.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/can_begin.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/can_begin.contract.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "e607bedce6fc49ad20f28b16bc773f4d37caf362f1f3ca220ba4bca392ba4394",
+   "normalized": "1c2f5d9447afcd4cfdfee21281eeb95ac2c4834e211ffbc7edce829b5d37f454"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/open.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/open.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/open.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/scalar-fields-2026-12-22/open.contract.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "86f44fa3d715767392dab964c6f003c806d363c2a035ceff0268a1d231cb6031",
+   "normalized": "dd8dd0f695e357b6fea9949e3b2a1a4f64f1898947de371675929ccca6975980"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/01-hdr_append/prep-hdr_append.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/01-hdr_append/prep-hdr_append.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/01-hdr_append/prep-hdr_append.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/01-hdr_append/prep-hdr_append.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "eee21bab646147d47dd7e45926a26ae0bdb0f42ef42d81851c5cc8648344274c",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/02-kl_http_response_status/prep-kl_http_response_status.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "f90d27c472ba96135634bd1ef22a14d9d895fe7864f268201803f75764e38d2b",
+   "normalized": "f9370a2d2a7b965df4895e2a2096dcf85b36b92385418490e48df945add82fc3"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/03-status_line_for/prep-status_line_for.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "7ce219a6b11e89baca2e1c1ffeb1d9f7c00e08fb82783c4830d00bdd00c07fa1",
+   "normalized": "b3a711e1af08d068eabf4830b058974359422998ea70ed09fe9dc6adc80685de"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/04-seam_writev/prep-seam_writev.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "9f99b27735a895fe825aeac1310a6904127e90d7ed2b4efb546cd8fb3c00e9d7",
+   "normalized": "e5ef90310f277af95a5d7fb79cc8a562a97a3db50a6250a848f3a0d462b1e6ce"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/05-kl_http_response_init/prep-kl_http_response_init.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/05-kl_http_response_init/prep-kl_http_response_init.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/05-kl_http_response_init/prep-kl_http_response_init.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/05-kl_http_response_init/prep-kl_http_response_init.contract.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "76e16c7dfd6085529dbd94e48809073a930cc531ef4aa00a329503fd11c43da7",
+   "normalized": "76e16c7dfd6085529dbd94e48809073a930cc531ef4aa00a329503fd11c43da7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/06-kl_http_response_header/prep-kl_http_response_header.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/06-kl_http_response_header/prep-kl_http_response_header.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/06-kl_http_response_header/prep-kl_http_response_header.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/06-kl_http_response_header/prep-kl_http_response_header.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "397a912920db0d1758b302ac84b53bfb738df7a820dded80a62cc08a714e20b6",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/07-format_uint/prep-format_uint.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "2df29a63296b73d9ed1f8fe82ebf8f714baff3c738ead97141bd6f3b964bb5f1",
+   "normalized": "f1de65a7b43fcbb8454655d34ae18e8e934e0f862d0ac38a4b7d9f37af454d32"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/08-try_writev/prep-try_writev.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "1771f62088d97d67df74efe37d25d38fbcd234e4fc6b6c8fb85a82c1379b0f5b",
+   "normalized": "dd80f6dcc225715e323c545e02fabf354cdc9253d8fc481bc533a547dd7eb8b4"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/09-kl_http_response_reset/prep-kl_http_response_reset.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/09-kl_http_response_reset/prep-kl_http_response_reset.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/09-kl_http_response_reset/prep-kl_http_response_reset.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/09-kl_http_response_reset/prep-kl_http_response_reset.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "85972dc465a82305bba7643983b94b1754f5aa6a498e973323f28b7e6ee5eb4c",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/10-kl_http_response_stream_begun/prep-kl_http_response_stream_begun.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/10-kl_http_response_stream_begun/prep-kl_http_response_stream_begun.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/10-kl_http_response_stream_begun/prep-kl_http_response_stream_begun.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/10-kl_http_response_stream_begun/prep-kl_http_response_stream_begun.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "3406c2f125b890e9e8fc31889899f05b8f0517bc451e1dc115e75789eef26e36",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/11-res_file_size_ok/prep-res_file_size_ok.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "c99734dcdf6b53279809a0985407e0838bb840b7e3d2e03839acc083e85e0877",
+   "normalized": "befc1ab170e21b4b0e301d85b03737d1a7c0260f4883b1bb3da91b92df7bdb68"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/12-stream_writev_sent/prep-stream_writev_sent.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "c886b324e51c930ac39cf335534c89420e540ce2552c1b403de14cf0d20ab279",
+   "normalized": "a1dd178e7d397d6619584d164720bcfd07961b6c2ebc934cabc0fa86c8ff76de"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/13-kl_http_response_free/prep-kl_http_response_free.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/13-kl_http_response_free/prep-kl_http_response_free.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/13-kl_http_response_free/prep-kl_http_response_free.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/13-kl_http_response_free/prep-kl_http_response_free.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "16f710d20775fe5fb854104ee7c622f095865ba162158ca347685a5dc3f2b746",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/14-kl_http_response_body_borrow/prep-kl_http_response_body_borrow.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/14-kl_http_response_body_borrow/prep-kl_http_response_body_borrow.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/14-kl_http_response_body_borrow/prep-kl_http_response_body_borrow.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/14-kl_http_response_body_borrow/prep-kl_http_response_body_borrow.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "1c3e938101fe6363ed3889c071c92c04a94bd653b7a58ac6e5c1c5a58185d96b",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/15-format_content_length/prep-format_content_length.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "93cbe9a3b6a05a0924cbfbcf2c315d0f43a8555b802dd54a9fb77db04c98e38b",
+   "normalized": "ec59fa7e18cf345387c65771d39e28828e883e1b05e372d80673807270aac007"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/16-stream_writev_all/prep-stream_writev_all.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "98b41a7dc5d66b9d63e4d92e75ae8016717f18ba4d7454f4bde1a27fb4f1c36b",
+   "normalized": "3372411ac4c763ae1e5ab51c392b38d55d871e2d1e9897a89b041107fdaafeb1"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/17-kl_http_response_body_copy/prep-kl_http_response_body_copy.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/17-kl_http_response_body_copy/prep-kl_http_response_body_copy.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/17-kl_http_response_body_copy/prep-kl_http_response_body_copy.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/17-kl_http_response_body_copy/prep-kl_http_response_body_copy.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "f1a50296eccd07fdde3ff2b928126c2ce92d4d4bebb24692ebcca940ca3665d2",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/18-kl_http_response_file/prep-kl_http_response_file.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/18-kl_http_response_file/prep-kl_http_response_file.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/18-kl_http_response_file/prep-kl_http_response_file.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/18-kl_http_response_file/prep-kl_http_response_file.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "aa908fcd47061ae9861ae0bd5ec13854443dec2d3913d6d287689004e53cf13d",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/19-format_chunk_hdr/prep-format_chunk_hdr.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "51d35e2d7ad2673fb3813c578986690c30f70cd65b440ccf0305b52eaeabdb77",
+   "normalized": "fb9b7671ac55bce1853f4be22fa882c01ece910aa78f962241b5904f52fe71c7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/20-kl_http_response_build_iovec/prep-kl_http_response_build_iovec.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/20-kl_http_response_build_iovec/prep-kl_http_response_build_iovec.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/20-kl_http_response_build_iovec/prep-kl_http_response_build_iovec.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/20-kl_http_response_build_iovec/prep-kl_http_response_build_iovec.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "c9f9e5baa0a1ec46f9fbe6678fa1f395b3582efad7b70ea3ac5859deee0f4b39",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/21-kl_http_response_enable_drain/prep-kl_http_response_enable_drain.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/21-kl_http_response_enable_drain/prep-kl_http_response_enable_drain.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/21-kl_http_response_enable_drain/prep-kl_http_response_enable_drain.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/21-kl_http_response_enable_drain/prep-kl_http_response_enable_drain.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "6df54e4f66e89ca166729921286a268cf51094501ae54cb0872ee4539ebdb2b5",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/22-kl_http_response_json/prep-kl_http_response_json.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/22-kl_http_response_json/prep-kl_http_response_json.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/22-kl_http_response_json/prep-kl_http_response_json.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/22-kl_http_response_json/prep-kl_http_response_json.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "d9a966cf674b7678e59741a1281e09b56468e9647afbe7746851a9b130d255ec",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/23-contains_crlf/prep-contains_crlf.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "012bbf6c09b53a37ae856b05f3b53038d7ccf776fb051e3b85d0cf2e9f026db8",
+   "normalized": "5556f3606f398d88e7f7fc82606644e742cf3a6ce24c803e7784800c9a472de4"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/24-kl_http_response_send/prep-kl_http_response_send.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/24-kl_http_response_send/prep-kl_http_response_send.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/24-kl_http_response_send/prep-kl_http_response_send.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/24-kl_http_response_send/prep-kl_http_response_send.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "7f612912a4b9ed6d12bcfb941174021e759ecc9523fc04924bf1739416bb3379",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/25-kl_http_response_error/prep-kl_http_response_error.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/25-kl_http_response_error/prep-kl_http_response_error.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/25-kl_http_response_error/prep-kl_http_response_error.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/25-kl_http_response_error/prep-kl_http_response_error.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "d6d86553195262e000d748f2dc13696811475982713daaf1553019dad126d190",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/26-chunk_framed_len/prep-chunk_framed_len.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "766c34526c165dc17121e3683536a08d1d9f57bbdb79c9bfc6e8310c94e4a862",
+   "normalized": "b62f8b790def6ce748327d0392eb51511f25ef5e8546d659fe8499d313b00c4d"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/27-kl_http_response_send_driven/prep-kl_http_response_send_driven.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/27-kl_http_response_send_driven/prep-kl_http_response_send_driven.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/27-kl_http_response_send_driven/prep-kl_http_response_send_driven.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/27-kl_http_response_send_driven/prep-kl_http_response_send_driven.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "16eb9c22f2efa5771ae154297e3abeec8f271215c7edd0e42471e62fe2473fae",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/28-res_provider/prep-res_provider.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/28-res_provider/prep-res_provider.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/28-res_provider/prep-res_provider.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/28-res_provider/prep-res_provider.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "620ae374b7e73eea3d749966cb145d9d1951047b080dfb137ea4f5de6e1ebdc9",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/29-stream_room_for/prep-stream_room_for.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/29-stream_room_for/prep-stream_room_for.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/29-stream_room_for/prep-stream_room_for.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/29-stream_room_for/prep-stream_room_for.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "150e3e229ccb4d981c3b026921b2e44531d7e4641dfbcfcb9ccaddd912257c18",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/30-response_drain_writer/prep-response_drain_writer.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "80636263c310a9996883c4e79e31cb88f602b59a9626c34fd63b804bd44b4d85",
+   "normalized": "b17c72a5321581b2c6691208972367bfab4311c6103a9b5e235caec162a58059"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/31-res_has_wire/prep-res_has_wire.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/31-res_has_wire/prep-res_has_wire.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/31-res_has_wire/prep-res_has_wire.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/31-res_has_wire/prep-res_has_wire.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "99c082d5e2c787688bde6f90ef4439bb6c5b77dda08928fe349ce1c3b3562e30",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/32-drain_writev_coalesced/prep-drain_writev_coalesced.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "06d1421ea7b51db18bc92f1253046b2d6c831de8d29c11a0c2d77be6eed66a2f",
+   "normalized": "b3a43c79b12473ee96b95f76e6e4c3670da10992d088b8a165fc03888de83d57"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/33-res_connection_header/prep-res_connection_header.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/33-res_connection_header/prep-res_connection_header.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/33-res_connection_header/prep-res_connection_header.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/33-res_connection_header/prep-res_connection_header.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "7d8f5b81602e72e4f08e9a70d41610d3412a53b071bc623c031f1726b9b65e2a",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/34-kl_http_response_stream_writev/prep-kl_http_response_stream_writev.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/34-kl_http_response_stream_writev/prep-kl_http_response_stream_writev.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/34-kl_http_response_stream_writev/prep-kl_http_response_stream_writev.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/34-kl_http_response_stream_writev/prep-kl_http_response_stream_writev.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "331e2713a53f2a868fa6b1e1647735277456652f2686a697c26be437397b1275",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/35-res_close_notice/prep-res_close_notice.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/35-res_close_notice/prep-res_close_notice.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/35-res_close_notice/prep-res_close_notice.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/35-res_close_notice/prep-res_close_notice.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "6054e03252c88c08c3eb55cd6a57710dcb90bf1245ff77bf3cd112f38996637a",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/36-kl_http_response_stream_write/prep-kl_http_response_stream_write.contract.json",
+   "row": 0,
+   "effect": "scalar_function",
+   "original": "2cbd5c5cd9b35ed4ead01777fcc131b33dd3db759688957be526c090b83cd173",
+   "normalized": "511388fec41420333e4eb66696c88d4781cfaf78ad6174b772dede4dbb979397"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/37-res_head_app_close/prep-res_head_app_close.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/37-res_head_app_close/prep-res_head_app_close.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/37-res_head_app_close/prep-res_head_app_close.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/37-res_head_app_close/prep-res_head_app_close.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "ff19f6d47ecea66ddb57b839efaf6c87d3182ac05c4a595149be0914f1599a50",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/38-kl_http_response_stream_try_writev/prep-kl_http_response_stream_try_writev.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/38-kl_http_response_stream_try_writev/prep-kl_http_response_stream_try_writev.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/38-kl_http_response_stream_try_writev/prep-kl_http_response_stream_try_writev.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/38-kl_http_response_stream_try_writev/prep-kl_http_response_stream_try_writev.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "d8568799ad6b79fd24ad18e0b001e2254cdef70aa9538301abc0a322e8439bfc",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/39-kl_http_response_stream_open/prep-kl_http_response_stream_open.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/39-kl_http_response_stream_open/prep-kl_http_response_stream_open.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/39-kl_http_response_stream_open/prep-kl_http_response_stream_open.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/39-kl_http_response_stream_open/prep-kl_http_response_stream_open.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "2799dd72ead9247f9b04452bd2531b74ab152544969ab2ff2507380d9b77f192",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/40-kl_http_response_stream_try_write/prep-kl_http_response_stream_try_write.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/40-kl_http_response_stream_try_write/prep-kl_http_response_stream_try_write.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/40-kl_http_response_stream_try_write/prep-kl_http_response_stream_try_write.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/40-kl_http_response_stream_try_write/prep-kl_http_response_stream_try_write.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "03572cb2582887ff02047faccce28a74aefaa611a9c20a06d95a1f77bd388866",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/41-kl_http_response_stream_capacity/prep-kl_http_response_stream_capacity.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/41-kl_http_response_stream_capacity/prep-kl_http_response_stream_capacity.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/41-kl_http_response_stream_capacity/prep-kl_http_response_stream_capacity.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/41-kl_http_response_stream_capacity/prep-kl_http_response_stream_capacity.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "225e476550447d4e4b8d046ef8e5611833a3a023d9f5464dc3bc64ca1b04da7a",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/42-kl_http_response_stream_admit/prep-kl_http_response_stream_admit.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/42-kl_http_response_stream_admit/prep-kl_http_response_stream_admit.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/42-kl_http_response_stream_admit/prep-kl_http_response_stream_admit.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/42-kl_http_response_stream_admit/prep-kl_http_response_stream_admit.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "4ff90bf966a3361a3373f91f1d0d686f0af8f0b167096fcc570bcf9ba1502662",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/43-kl_http_response_stream_pending/prep-kl_http_response_stream_pending.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/43-kl_http_response_stream_pending/prep-kl_http_response_stream_pending.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/43-kl_http_response_stream_pending/prep-kl_http_response_stream_pending.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/43-kl_http_response_stream_pending/prep-kl_http_response_stream_pending.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "b37fc1eca9eeb03b7e784d7ccd68244c7a4c9f92c6ce6fa3bd8f40a692266232",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/44-kl_http_response_begin_stream/prep-kl_http_response_begin_stream.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/44-kl_http_response_begin_stream/prep-kl_http_response_begin_stream.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/44-kl_http_response_begin_stream/prep-kl_http_response_begin_stream.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/44-kl_http_response_begin_stream/prep-kl_http_response_begin_stream.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "93bd0bde6e713c99bcaea71d61cacac6d9475b6e1f9a8a1b17636d8bfbf31097",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/45-kl_http_response_stream_on_writable/prep-kl_http_response_stream_on_writable.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/45-kl_http_response_stream_on_writable/prep-kl_http_response_stream_on_writable.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/45-kl_http_response_stream_on_writable/prep-kl_http_response_stream_on_writable.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/45-kl_http_response_stream_on_writable/prep-kl_http_response_stream_on_writable.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "b95ca1b45c4a9db6dc34d5716951f3dcdc69701c3f30f8dc9ada956cd72e9682",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/46-kl_http_response_end_stream/prep-kl_http_response_end_stream.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/46-kl_http_response_end_stream/prep-kl_http_response_end_stream.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/46-kl_http_response_end_stream/prep-kl_http_response_end_stream.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/46-kl_http_response_end_stream/prep-kl_http_response_end_stream.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "7288a4328996f7db3400d11cac1fcaa262ed5d864f929133479030d292afb27c",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/47-kl_http_response_stream_on_close/prep-kl_http_response_stream_on_close.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/47-kl_http_response_stream_on_close/prep-kl_http_response_stream_on_close.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/47-kl_http_response_stream_on_close/prep-kl_http_response_stream_on_close.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/47-kl_http_response_stream_on_close/prep-kl_http_response_stream_on_close.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "a28b4a64a70301436c8d993209109c2f97eacf2e21fcb679571e0df3d67faed7",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/48-kl_http_response_stream_closed/prep-kl_http_response_stream_closed.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/48-kl_http_response_stream_closed/prep-kl_http_response_stream_closed.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/48-kl_http_response_stream_closed/prep-kl_http_response_stream_closed.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/48-kl_http_response_stream_closed/prep-kl_http_response_stream_closed.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "7d9765cf77d031bc8f6dbdeb3803ed292d341e54ad0bb0d8ae3613f099ee0c98",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/49-kl_http_response_stream_abort/prep-kl_http_response_stream_abort.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/49-kl_http_response_stream_abort/prep-kl_http_response_stream_abort.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/49-kl_http_response_stream_abort/prep-kl_http_response_stream_abort.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/49-kl_http_response_stream_abort/prep-kl_http_response_stream_abort.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "fb06926f0e47625fe0e7d898c072030c944aad37f30935b60ee1340dba26991a",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/50-kl_http_response_stream_fail/prep-kl_http_response_stream_fail.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/50-kl_http_response_stream_fail/prep-kl_http_response_stream_fail.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/50-kl_http_response_stream_fail/prep-kl_http_response_stream_fail.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/50-kl_http_response_stream_fail/prep-kl_http_response_stream_fail.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "d229c519dcf5a1efc8f895aa2ad281bc8e0a855c8213b64d25e1b7a8a37429aa",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/51-kl_http_response_stream_progress/prep-kl_http_response_stream_progress.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/51-kl_http_response_stream_progress/prep-kl_http_response_stream_progress.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/51-kl_http_response_stream_progress/prep-kl_http_response_stream_progress.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/51-kl_http_response_stream_progress/prep-kl_http_response_stream_progress.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "c17a6a46b5430cc751cce11c4552b98a967fc9f6ee29023999f1a57019566e9c",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/52-kl_http_response_stream_can_begin/prep-kl_http_response_stream_can_begin.contract.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/52-kl_http_response_stream_can_begin/prep-kl_http_response_stream_can_begin.contract.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/52-kl_http_response_stream_can_begin/prep-kl_http_response_stream_can_begin.contract.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "tests/ownership_adoption/generality/attempts/52-kl_http_response_stream_can_begin/prep-kl_http_response_stream_can_begin.contract.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "611e4effb451cc45b3575211329f0206f8291f432f6df037fe9b7f4f1cb9d5dc",
+   "normalized": "0088585ff01680e2d4bf28da67272c564fe9930aea98fa2a37b3cb825e52d829"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "083c750efd7099071fcbd6fc3531c0f31c4d92a21c37e1f5ad0c7103d1112592",
+   "normalized": "ae45554704a45ed5f9d2d7e7012457da4897791c499e2ea24dc61c97a158a1e7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/01-kl_ws_server_enable_drain/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "1fc3bee43231c12ee9d4ca89e040f41c4c4304bca97cadde067fcdbbde0f4666",
+   "normalized": "fea90a0414b1dfef5d104905514ae466335e86efb85fa2659f27ed1a1291d53c"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/02-kl_ws_server_config_init/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/02-kl_ws_server_config_init/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/02-kl_ws_server_config_init/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/02-kl_ws_server_config_init/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "37c97c16deb3859d0f4957d04a278c27394c20d520435e55a4b176cc097532a4",
+   "normalized": "e54d45aeba3a92043ed93f92b4f7a4fd3e223a5511558185d68b06324950ecca"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/03-ws_max_message/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/03-ws_max_message/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/03-ws_max_message/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/03-ws_max_message/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "c0dad30eaedf8c994dfac81d0cec7a36b9066c260a756d0a15ef42a320be5bc1",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/04-ws_unmask/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/04-ws_unmask/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/04-ws_unmask/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/04-ws_unmask/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "1dc886f2b214a2d00f8c7a6651add9a8b1baa95482e56f8b27b6ca90b4c505fb",
+   "normalized": "b607ae02fb965b8b090d6292d4714465918e8d5f82cacea7ce84b2607e915473"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/05-ws_drain_writer/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/05-ws_drain_writer/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/05-ws_drain_writer/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/05-ws_drain_writer/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "c3c0ef92af64ec41486e1947ac591b27db1ab80639c935124cf1638b6c94877b",
+   "normalized": "79a42a7fddaf89456cd93c7961b562ec20711d846c8fcfc821ee3f489b6768a5"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "290bd54d9e29afcbe48ef679e604f14cc93f8642ee8fa378334868a0de4a4437",
+   "normalized": "315d13eab190e24880ef35c6da818319132dd3b74cfc18d7f5da48bd0eeb3206"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/06-ws_drain_backlog/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "7213a849127db9016d4be551fe5d1804c0ba111747a293b33fe146708928f929",
+   "normalized": "6f19041077de2179194f6fc1783a540fe97424911324dbd453161425a5f236df"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "3bd97626db4fb4363f01045088726a9bb66a303357c4a51cffac3715c22998f0",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/07-kl_ws_server_peer_cred/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "ad126af1f422c3f285804924d01ab9dcaa854213bd5c4ce80b03ec406ab00fc2",
+   "normalized": "22dee08016c303f22635ab0e4f91b23f1b12822616c8ecc3ba510d3b9440a07b"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/08-ws_max_frame/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/08-ws_max_frame/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/08-ws_max_frame/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/08-ws_max_frame/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "2743bf5a29200ce05bc13ebe4eec4fab9adfc4937b4bbf507a7e1b3dfc658e5b",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "6b8bb67f70385289d435ebe8bbb01ef5c665c954480930b6359cc209c7073583",
+   "normalized": "9a6fe9a0d845b4c67151a2f55b0708fb3ec7a2a915267432c08f6ce49e16ba8b"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/09-ws_send_frame/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "996b72bb1b9513bc94fb90df3804dc51bca8d9064536d7e55e9c44a37d90e42c",
+   "normalized": "328e5bd47a6f5a045faf1c05b6c4774a326c672b236c1f4834422f9b960846d0"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "65cb3bc2c2f1bc0ccf628a784debe39456eeb17335252af68cf80fa3921fe5cf",
+   "normalized": "9677f9afe20b53e7b42abbc7759d06cddebfec3dc306cd6dedca96524d06178e"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/10-kl_ws_server_send_text/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "0d98f3ddb28f00a2a8915da032612d7eb8f338271cd7301779ba94cc1c6236c0",
+   "normalized": "b34e2ea1fea5d5da56416c22c4e92d365a4980120a37c7c54aa2432851cf8d10"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/11-kl_ws_server_upgrade/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/11-kl_ws_server_upgrade/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/11-kl_ws_server_upgrade/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/11-kl_ws_server_upgrade/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "31b527777804e59081d51b205110f22acfe39baf56a7e584a41e70c3fa3e71b4",
+   "normalized": "a8f7dc762b2f62b1d168d1d239f8d4e3be3302962780ea51d42d4b060c709e40"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "b47e06dbc460158a57d5a514b40717ff1aae36c329ed7e4f9421d393fa1a8072",
+   "normalized": "e0d13d9284a6745aa10cf30e34a242bba09a052eb603f818cf466d2e771a02c9"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/12-ws_deliver_message/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "2d7277a57c997aae6c9eedab9464e8c004b4142d9497d518886076b6b6bccee2",
+   "normalized": "b0adad4bfde61486fc9277bccb869ef56262eccc19905dfd00c8c1957cfd358f"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/13-ws_close_timeout/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/13-ws_close_timeout/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/13-ws_close_timeout/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/13-ws_close_timeout/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "da5c47fdd45d691889f7aafd49fd71be3ea0a3deb47a7d3bd2a5d2fcddd4b63c",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "cd1ec5e2e8220b9e50a1d5d0b73f4b2889ca32e09e6fb109ba6668c5f5f9e400",
+   "normalized": "6495b75b2d5b42999d8028158fb053cdc69f5a9dbf63c87e88174acac8167288"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/14-kl_ws_server_close/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "65b27603fbee6587545296bf182c02b03a306ba98f288743626413d05daf67d5",
+   "normalized": "7145804eaf0b77f0bd9502bc9cab99b4d13a8a7ee87ed8ab8c3e566dd30ea858"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "ee64e7d24ef6dee1606d4ad54b4e018e163164cd96c4d00b0bd7e478836d624f",
+   "normalized": "d3968b6137ca40c598acb2f06772bba311ebad7135064a7053cecaebe66dbd49"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/15-kl_ws_server_send_binary/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "d3281d8d790b15bca7676cd4e692cb2f125196b2217419eb7326817218118d3b",
+   "normalized": "e706fa40bb6d7734830de7b4c2d55965210c8f64e54485de7deb7023daccd4d6"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/16-ws_msg_grow/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/16-ws_msg_grow/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/16-ws_msg_grow/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/16-ws_msg_grow/A.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "655230f16bffbf6393c7d8a690ad100df513343d3562857f244c4932c008943e",
+   "normalized": "c28ac3a0ba9fda928531a9a93c64d1e1b2c700b4b15cc0b308c6dab607010525"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/17-kl_ws_server_drain_pending/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/17-kl_ws_server_drain_pending/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/17-kl_ws_server_drain_pending/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/17-kl_ws_server_drain_pending/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "b5782775f93f46c5c446d8b5bb842bf0429fe7b38e0463049169b561855454da",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/18-kl_ws_server_check_close_timeout/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/18-kl_ws_server_check_close_timeout/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/18-kl_ws_server_check_close_timeout/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/18-kl_ws_server_check_close_timeout/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "219ab7da80dc9f34b64e1ed3b59ba2d918d40407e57293ad60cdcbaf2fb586c2",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/19-connection_has_upgrade/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/19-connection_has_upgrade/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/19-connection_has_upgrade/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/19-connection_has_upgrade/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "bdfef54a1f8a14674a75d1ef07d5977e758f5d0000bbd0d7a42a33c2003608d4",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "e764f6b36d1163e29e82409d405f3ad46d5fec1846335f99d8ffd7a567758ee4",
+   "normalized": "4cdc17ceb037a2d4146f2ca02694799c2e88bc97f1e4571fa6210c4659ab45fb"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/20-kl_ws_server_send_ping/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "bf9f14177ea63ab3e7c3aa2e4f5c1592cd01f6c4c1366dac1817d26646c4f73c",
+   "normalized": "89b7bf8cfa99fdddb6f1a654db89ad2d7bbc36d5ab607aec7d71fe164b33ee10"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/21-kl_ws_server_on_readable_data/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/21-kl_ws_server_on_readable_data/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/21-kl_ws_server_on_readable_data/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/21-kl_ws_server_on_readable_data/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "772102969d4d147e2cfdb76a87230cc18e6e2236f1feb955c6472be4f71019f5",
+   "normalized": "9f19301e36552ccc9ccaa67683028833e4ee1d3c3a4cfb5c23987ee9cf545257"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/22-kl_ws_server_auto_ping/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/22-kl_ws_server_auto_ping/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/22-kl_ws_server_auto_ping/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/22-kl_ws_server_auto_ping/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "2600dda6cb349f5f73f6d2e35006caaee1f876686e59c753a4690b3948c6d3cb",
+   "normalized": "3e155126984273b7d0c12b7329b9beb4519e98122049f1be068d091e8ea4b7cf"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/23-ws_out_progress/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/23-ws_out_progress/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/23-ws_out_progress/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/23-ws_out_progress/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "0424cc3c24dce6a08a1069a154ba6560094d2dad1bfdc27c96e2f3b42b0ad799",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "4d49028ddeb3f07e346a020e6c1dca7d8ab549726bfa309524c176f2dea2f397",
+   "normalized": "8e99f5861bc60da53d8991ea69b7188d1b38f440df4ff6839dbbedf6592e05d1"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/24-ws_handle_close/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "67ea3f69c882ee34e5a175efdbe9dd1829d3dface59d691ae62c9b4b182a5e3c",
+   "normalized": "750a06954fbbf637f6397e4868a8fe9792fb050a54ab2049f00eb55e5a27ed20"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/25-kl_ws_server_on_writable/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/25-kl_ws_server_on_writable/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/25-kl_ws_server_on_writable/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/25-kl_ws_server_on_writable/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "6a495fa13a2190ede4e1ca419df73fcb419d5e89fadd208410d0d53adaf5cf5e",
+   "normalized": "ccf2bef1ecea5c897d05e9ca700d8b3fbb3d30c05ca78812ab3b3a48ee6ec256"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/26-kl_ws_server_cleanup/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/26-kl_ws_server_cleanup/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/26-kl_ws_server_cleanup/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/26-kl_ws_server_cleanup/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "4305ba8dd9c4bc07ab84cede6e3ffa8e925d25e3646544dd3febaf864087073e",
+   "normalized": "7d906075e86c603b5fc452c4a169999700deea34953ae2c20e4c82a7dcce128a"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/27-kl_http_server_ws_upgrade/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/27-kl_http_server_ws_upgrade/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/27-kl_http_server_ws_upgrade/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/27-kl_http_server_ws_upgrade/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "30082a08c8629a1988845468d3c85aa2c9872b7a595d7faab41ff099271cdeb3",
+   "normalized": "e4daca3e67be900a76b484d6d7892fdd301d4c85ccaf7a0182191c809547b823"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/28-ws_out_pending/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/28-ws_out_pending/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/28-ws_out_pending/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/28-ws_out_pending/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "c46a37e83cdbf15e3927d161218e3dcb4a51cf280bcbbc7de64dfee64813ac5b",
+   "normalized": "a1a74403b1ae4fd3018f84c788742e0154c9f81a07240ccbded60978311b8214"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "7c77d09d83cb7577817a3cdf6c81cd3f3cce9281b2beb754213e7a1926c210ed",
+   "normalized": "e3a25c74cdaa6bd7db97ae1bab2ccd1223fdf23a8e05f594302706daad5654bc"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/B.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/B.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/B.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/29-ws_handle_ping/B.json",
+   "row": 3,
+   "effect": "borrowed_record",
+   "original": "f0675413344b4a8d5aa44cc2fd91609208c4178758f25dbe8c5885add6078743",
+   "normalized": "10c0cc78c3998b5200d18fd5014f3f50699ffa889e2d909617219bf69edbfcd7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/30-kl_ws_server_drain_close/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/30-kl_ws_server_drain_close/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/30-kl_ws_server_drain_close/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/30-kl_ws_server_drain_close/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "39ae5bf19202c5e7157126c43f096bda913c2eb5c8ad2b38c74f79f4738bb7e5",
+   "normalized": "890d9b195632f5b7ffdea1d5d25ce5567b77af98348453c3f994f8c0acde2098"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/31-kl_ws_server_on_readable/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/31-kl_ws_server_on_readable/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/31-kl_ws_server_on_readable/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/31-kl_ws_server_on_readable/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "3ddc7ad316980c35f90102794c5a232225a6662c11cf0e52172c713098839f96",
+   "normalized": "8c0024806ed4c1c1ce5acc306d635d1ba55ea394911d05b518a8bd5c1185a12f"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/32-kl_ws_server_hooks_install/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/32-kl_ws_server_hooks_install/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/32-kl_ws_server_hooks_install/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/32-kl_ws_server_hooks_install/A.json",
+   "row": 3,
+   "effect": "refused",
+   "original": "722dd819fdcf031a68de6e85feeb9b8137ee16fb40fe8d751d0bc68958ad43d3",
+   "normalized": "efa6d34ba431bccb945fe6c0b2a0dabef21f9fa64beb60d3196d9b90d16012c7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/33-ws_route_not_upgraded/A.json",
+   "row": 0,
+   "effect": "allocator_acquire",
+   "original": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8",
+   "normalized": "dc8cdc2f5f3d9196741d2355d19414784532aec13b8900afa707925d0f56fda8"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/33-ws_route_not_upgraded/A.json",
+   "row": 1,
+   "effect": "allocator_release",
+   "original": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7",
+   "normalized": "b556db33291bb7f5a9a3bf6be12471384c64d4228e6179af3a9e8a5f5355dbf7"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/33-ws_route_not_upgraded/A.json",
+   "row": 2,
+   "effect": "allocator_resize",
+   "original": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad",
+   "normalized": "a72b4243aa876a97a013fa0347d38ee93db9b0241e972f2d2e756c9bc508a9ad"
+  },
+  {
+   "path": "ci/evidence/websocket-server-2026-12-24/attempts/33-ws_route_not_upgraded/A.json",
+   "row": 3,
+   "effect": "scalar_function",
+   "original": "2be60fd13345b2c1be832ab7b18e1619cd3dd6d9b25c085a6a70d37c12d3a28f",
+   "normalized": "09ade26795b2104c4ea7c22936eb69f6e5d5ccbfc64be32361acb3a595fb8fc8"
+  }
+ ]
+}

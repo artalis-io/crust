@@ -1,0 +1,765 @@
+diff --git a/src/contracts/check.py b/src/contracts/check.py
+index 89eb1ad..a8165af 100644
+--- a/src/contracts/check.py
++++ b/src/contracts/check.py
+@@ -358,6 +358,10 @@ def main():
+                     with args.contracts.open("rb") as stream:
+                         contract_bytes = stream.read(65537)
+                     need(len(contract_bytes) <= 65536, "contract exceeds size budget")
++                    if contract_bytes.startswith(b"components "):
++                        import components
++                        print(json.dumps(components.verify(tx,args,source,contract_bytes,token_digest),sort_keys=True))
++                        return 0
+                     from function_effects import normalize
+                     supplied_contract = contract_bytes
+                     rows = json.loads(contract_bytes, object_pairs_hook=object_fields)
+diff --git a/src/frontend/CMakeLists.txt b/src/frontend/CMakeLists.txt
+index 0d0587f..0af2b04 100644
+--- a/src/frontend/CMakeLists.txt
++++ b/src/frontend/CMakeLists.txt
+@@ -31,7 +31,7 @@ include(${PROJECT_SOURCE_DIR}/cmake/LLVMRuntime.cmake)
+ # for qualification only: a hook can omit recording one verification phase, for the
+ # controls showing that native_verified then cannot be issued.
+ function(crust_native_route_executable name)
+-  add_executable(${name} frontend.cpp database.cpp headers.cpp native_route.cpp combine.cpp l0.cpp l1.cpp)
++  add_executable(${name} frontend.cpp database.cpp headers.cpp native_route.cpp combine.cpp l0.cpp l1.cpp components.cpp)
+   target_compile_definitions(${name} PRIVATE
+     CRUST_CLANG_RESOURCE_DIR="${_crust_resource_dir}"
+     CRUST_EXPECTED_CLANG_CPP_SHA256="${_crust_clang_cpp_sha256}"
+diff --git a/src/frontend/frontend.cpp b/src/frontend/frontend.cpp
+index 915d204..5840aaf 100644
+--- a/src/frontend/frontend.cpp
++++ b/src/frontend/frontend.cpp
+@@ -4,7 +4,7 @@ using namespace crust::frontend;
+ int main(int argc, char **argv) {
+   if (argc > 1 && std::string(argv[1]) == "classify-premises") return classifyPremisesCommand(argc, argv);
+   if (argc > 1 && std::string(argv[1]) == "combine") return combineCommand(argc, argv);  // increment D
+-  if (argc > 1 && (std::string(argv[1]) == "check-l1" || std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "verify" || std::string(argv[1]) == "verify-l0" || std::string(argv[1]) == "compose" ||
++  if (argc > 1 && (std::string(argv[1]) == "check-components" || std::string(argv[1]) == "check-l1" || std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "verify" || std::string(argv[1]) == "verify-l0" || std::string(argv[1]) == "compose" ||
+                    std::string(argv[1]) == "closure" ||
+                    std::string(argv[1]) == "correspond")) {
+     // The native configured route has its own options and receipt.
+diff --git a/src/frontend/native_route.cpp b/src/frontend/native_route.cpp
+index b98aaa1..19fe1e6 100644
+--- a/src/frontend/native_route.cpp
++++ b/src/frontend/native_route.cpp
+@@ -38,6 +38,7 @@
+ #include "../kernel/reader.hpp"
+ #include "l0.hpp"
+ #include "l1.hpp"
++#include "components.hpp"
+ #include "llvm/ADT/ScopeExit.h"
+ #include "llvm/Support/Chrono.h"
+ #include "llvm/Support/FormatVariadic.h"
+@@ -1351,6 +1352,10 @@ const char *ensuresFor(const std::string &effect, unsigned line, bool shared = f
+ 
+ int crust::frontend::runNativeRoute(int argc, char **argv) {
+   const bool resourceLoop = std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l1";
++  if (std::string(argv[1]) == "check-components") {
++    const auto input = argc == 3 ? readFile(argv[2],4096) : std::nullopt;
++    return input && checkLoanGraph(*input) ? 0 : 2;
++  }
+   if (std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "check-l1") {
+     // Standalone cut qualification. No source or function verdict.
+     const auto input = argc == 3 ? readFile(argv[2],4096) : std::nullopt;
+@@ -1419,10 +1424,14 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
+       composing ? llvm::json::Value(llvm::json::Array{o.functions[0], o.functions[1]}) : llvm::json::Value(o.functions[0]);
+   const auto supplied = readFile(o.contracts, 65536);
+   if (!supplied) return unsupported({"contract file unreadable or exceeds size budget", "configuration"});
+-  const bool loop = resourceLoop || std::string(argv[1]) == "verify-l0";
++  const bool component = std::string(argv[1]) == "verify" && supplied->rfind("components ",0) == 0;
++  components::Contract spec;
++  if (component && (!components::parse(*supplied,spec) || spec.function != o.functions.front()))
++    return unsupported({"invalid component contract or function", ""});
++  const bool loop = component || resourceLoop || std::string(argv[1]) == "verify-l0";
+   if (loop && (!o.providers.empty() || !o.tracePath.empty() || !o.bindingPath.empty() ||
+                o.target || !o.defines.empty() || !o.cflags.empty()))
+-    return unsupported({resourceLoop ? "unsupported L1 configuration" : "unsupported L0 configuration", "configuration"});
++    return unsupported({component ? "unsupported component configuration" : resourceLoop ? "unsupported L1 configuration" : "unsupported L0 configuration", "configuration"});
+   if (!loop && !integralNumbersOnly(*supplied)) return unsupported({"contract numbers must be integers", ""});
+   auto parsed = llvm::json::parse(loop ? "[]" : *supplied);
+   if (!parsed) {
+@@ -1479,7 +1488,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
+                 (*e == "scalar_function" && list && !list->empty())))
+         effect = e->str();
+     }
+-    if (loop) effect = resourceLoop ? "l1" : "l0";
++    if (loop) effect = component ? "components" : resourceLoop ? "l1" : "l0";
+     if (effect.empty())
+       return unsupported({"no allocator-instance, factory or consumed-record provider contract for " + f +
+                               " (outside the native configured route)", "configuration"});
+@@ -1615,43 +1624,50 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
+     l1::Spec binding;
+     if (resourceLoop && !l1::parse(*supplied,binding)) return unsupported({"unsupported L1 binding",""});
+     receipt.erase("normalized_contracts");
+-    receipt["engine"] = resourceLoop ? "CRust L1 checked append" : "CRust L0 checked unsigned doubling";
++    receipt["engine"] = component ? "CRust component checked loan" : resourceLoop ? "CRust L1 checked append" : "CRust L0 checked unsigned doubling";
+     auto syntax = args;
+     syntax.push_back("-fsyntax-only");
+     syntax.push_back(*source);
+     std::string graph;
+     auto first = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
+-      graph = (resourceLoop ? l1::lower : l0::lower)(ctx,o.functions.front(),*supplied);
++      graph = component ? components::lower(ctx,spec) : (resourceLoop ? l1::lower : l0::lower)(ctx,o.functions.front(),*supplied);
+     }),fs);
+     if (!first.ok || (graph.empty() && o.graphPath.empty()) || !fs->refusal.empty())
+-      return unsupported({(resourceLoop ? "outside L1 source fragment: " : "outside L0 source fragment: ") + first.diagnostics.substr(0,512), ""});
++      return unsupported({(component ? "outside component source fragment: " : resourceLoop ? "outside L1 source fragment: " : "outside L0 source fragment: ") + first.diagnostics.substr(0,512), ""});
+     // With a supplied graph, exercise independent correspondence even
+     // when the lowerer refuses. Both checks are required for acceptance.
+     if (!graph.empty()) completed("lowering");
+     const auto candidate = o.graphPath.empty() ? std::optional<std::string>(graph) : readFile(o.graphPath,4096);
+-    if (!candidate) return unsupported({(resourceLoop ? "cannot read L1 graph" : "cannot read L0 graph"),"configuration"});
++    if (!candidate) return unsupported({(component ? "cannot read component graph" : resourceLoop ? "cannot read L1 graph" : "cannot read L0 graph"),"configuration"});
+     bool matched = false;
+     auto second = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
+-      matched = resourceLoop ? l1::corresponds(ctx,o.functions.front(),*candidate,binding)
++      matched = component ? components::corresponds(ctx,spec,*candidate) : resourceLoop ? l1::corresponds(ctx,o.functions.front(),*candidate,binding)
+                              : l0::corresponds(ctx,o.functions.front(),*candidate);
+     }),fs);
+     if (!second.ok || !fs->refusal.empty())
+-      return unsupported({(resourceLoop ? "L1 second parse refused" : "L0 second parse refused"),""});
+-    if (!matched) return unsupported({(resourceLoop ? "independent L1 correspondence refused" : "independent L0 correspondence refused"),""});
++      return unsupported({(component ? "component second parse refused" : resourceLoop ? "L1 second parse refused" : "L0 second parse refused"),""});
++    if (!matched) return unsupported({(component ? "independent component correspondence refused" : resourceLoop ? "independent L1 correspondence refused" : "independent L0 correspondence refused"),""});
+     if (graph.empty() || graph != *candidate)
+-      return unsupported({(resourceLoop ? "L1 source, contract or cut mismatch" : "L0 source, contract or cut mismatch"),""});
++      return unsupported({(component ? "component source, contract or loan mismatch" : resourceLoop ? "L1 source, contract or cut mismatch" : "L0 source, contract or cut mismatch"),""});
+     completed("correspondence");
+-    if (!(resourceLoop ? l1::check : l0::check)(graph)) return unsupported({(resourceLoop ? "L1 cut obligations failed" : "L0 cut obligations failed"),""});
+-    completed("cut");
+-    for (const char *key : {"configuration","compiler_identity","source_snapshot","lowering","correspondence","cut"})
+-      if (!phases.get(key)) return unsupported({(resourceLoop ? "missing L1 phase" : "missing L0 phase"),"internal"});
+-    if (!fs->digests.count(*source)) return unsupported({(resourceLoop ? "missing L1 source identity" : "missing L0 source identity"),"internal"});
++    if (!(component ? checkLoanGraph(graph) : (resourceLoop ? l1::check : l0::check)(graph))) return unsupported({(component ? "component loan obligations failed" : resourceLoop ? "L1 cut obligations failed" : "L0 cut obligations failed"),""});
++    completed(component ? "loan" : "cut");
++    for (const char *key : {"configuration","compiler_identity","source_snapshot","lowering","correspondence",component ? "loan" : "cut"})
++      if (!phases.get(key)) return unsupported({(component ? "missing component phase" : resourceLoop ? "missing L1 phase" : "missing L0 phase"),"internal"});
++    if (!fs->digests.count(*source)) return unsupported({(component ? "missing component source identity" : resourceLoop ? "missing L1 source identity" : "missing L0 source identity"),"internal"});
+     llvm::json::Object deps;
+     for (const auto &[file,digest] : fs->digests) deps[file] = digest;
+     receipt["dependencies"] = std::move(deps);
+     receipt["source_sha256"] = fs->digests.at(*source);
+     receipt["graph"] = graph;
+     receipt["graph_sha256"] = sha(graph);
++    if (component) {
++      receipt["assurance"] = llvm::json::Object{{"source_correspondence","independent configured parse"},
++          {"kernel","closed loan graph and checked selection"},{"lean_replay","separate reference route"}};
++      receipt["contract"] = spec.text();
++      receipt["evidence_class"] = "conditional finite normal returns";
++      return finish("components_native_verified",0);
++    }
+     if (resourceLoop) {
+       if (fs->digests.at(*source) != binding.unit)
+         return unsupported({"unregistered L1 source",""});
+diff --git a/src/kernel/kernel.cpp b/src/kernel/kernel.cpp
+index d97c960..731fbb7 100644
+--- a/src/kernel/kernel.cpp
++++ b/src/kernel/kernel.cpp
+@@ -3339,6 +3339,41 @@ static Result analyze(const Program& p, std::string* witness, std::optional<std:
+     return {};
+ }
+ 
++// A caller-owned place is already present. No allocator, allocation record,
++// aggregate or child is constructed. Only borrow/read/end can be decoded.
++bool checkLoanGraph(const std::string& wire) {
++    std::istringstream input(wire);
++    std::string tag, mode, type;
++    unsigned bytes, align, member, offset, fallback;
++    if (!(input >> tag >> mode >> type >> bytes >> align >> member >> offset >> fallback) ||
++        (mode != "shared" && mode != "exclusive") || !bytes || bytes > 65536 ||
++        !align || align > 16 || (align & (align-1)) || bytes % align) return false;
++    const bool read = type != "void";
++    const unsigned width = type == "i32" ? 4 : 8;
++    if (read ? (mode != "shared" || (type != "i32" && type != "u64") ||
++                member > offset || align < width || offset % width || offset > bytes ||
++                width > bytes-offset || fallback > 2147483647u)
++             : (member || offset || fallback)) return false;
++    std::ostringstream canonical;
++    canonical << "loan1 " << mode << ' ' << type << ' ' << bytes << ' ' << align << ' '
++              << member << ' ' << offset << ' ' << fallback << "\nborrow 0 1 "
++              << (read ? "read nz reread else checked_int" : "skip") << " finish 1 frame 0\n";
++    if (wire != canonical.str()) return false;
++    Program p{};
++    p.slots = {{"caller",Kind::Owner},{"receiver",Kind::Loan}};
++    auto state = entryState(p);
++    state.bindings[0] = owning;
++    const auto entry = state.bindings;
++    if (!step(p,{mode == "shared" ? Op::Shared : Op::Exclusive,0,1},state).code.empty())
++        return false;
++    // The test always reads. The true edge repeats the same stable read.
++    if (read && !step(p,{Op::Read,1},state).code.empty()) return false;
++    auto nonzero = state;
++    if (read && (!step(p,{Op::Read,1},nonzero).code.empty() ||
++                 !step(p,{Op::End,1},nonzero).code.empty() || nonzero.bindings != entry)) return false;
++    return step(p,{Op::End,1},state).code.empty() && state.bindings == entry;
++}
++
+ Result verifyOwnership(const Program& p) {
+     return analyze(p, nullptr);
+ }
+diff --git a/src/kernel/kernel.hpp b/src/kernel/kernel.hpp
+index 34df337..594744e 100644
+--- a/src/kernel/kernel.hpp
++++ b/src/kernel/kernel.hpp
+@@ -10,6 +10,7 @@
+ #include <vector>
+ 
+ namespace crust {
++bool checkLoanGraph(const std::string& wire);
+ enum class Kind { Owner, Loan, Region, Child, Allocator, Symbol, Extent, View, Facts };
+ struct Slot { std::string name; Kind kind; };
+ // A projection names a record in the function's bound declaration environment.
+diff --git a/formal/lean/Components.lean b/formal/lean/Components.lean
+new file mode 100644
+index 0000000..6f67657
+--- /dev/null
++++ b/formal/lean/Components.lean
+@@ -0,0 +1,155 @@
++import ResourceCFG
++
++namespace CRust.ResourceCFG.Components
++
++-- Only the caller's ownership permission and a fresh loan slot are in scope.
++-- No allocation history, instance, owned projection or acquisition is created.
++def pg : Program := {slots := [.owner, .loan], shape := none, blocks := []}
++def base (a : Family) : Store := [.owner a, .empty]
++def lent (a : Family) (m : Mode) : Store := [.owner a, .loan m 0]
++
++theorem enter (a : Family) (m : Mode) :
++    apply pg (base a) (.borrow m 0 1) = some (lent a m) := by cases m <;> rfl
++
++theorem leave (a : Family) (m : Mode) :
++    apply pg (lent a m) (.finish 1) = some (base a) := by cases m <;> rfl
++
++theorem noEscalation (a : Family) :
++    apply pg (lent a .shared) (.access 1 true) = none ∧
++    apply pg (lent a .shared) (.access 0 true) = none ∧
++    apply pg (lent a .exclusive) (.access 0 false) = none := by exact ⟨rfl,rfl,rfl⟩
++
++def frame (m : Mode) : Bool :=
++  apply pg (base none) (.borrow m 0 1) == some (lent none m) &&
++  apply pg (lent none m) (.finish 1) == some (base none)
++
++structure Graph where
++  mode : Mode
++  ty : Option CInt.Ty
++  bytes : Nat
++  alignment : Nat
++  member : Nat
++  offset : Nat
++  fallback : Nat
++  deriving Repr
++
++def word : CInt.Ty := ⟨false,64,4⟩
++def sint : CInt.Ty := ⟨true,32,3⟩
++
++def valid (g : Graph) : Bool :=
++  frame g.mode && g.bytes > 0 && g.bytes ≤ 65536 && [1,2,4,8,16].contains g.alignment &&
++  g.bytes % g.alignment == 0 &&
++  match g.ty with
++  | none => g.member == 0 && g.offset == 0 && g.fallback == 0
++  | some t =>
++    let width := t.bits / 8
++    g.mode == .shared && (t == word || t == sint) && g.member ≤ g.offset &&
++    g.alignment ≥ width && g.offset % width == 0 && g.offset + width ≤ g.bytes &&
++    CInt.fits sint g.fallback && CInt.fits t g.fallback
++
++def wire (g : Graph) : String :=
++  let m := if g.mode == .shared then "shared" else "exclusive"
++  let ty := match g.ty with
++    | none => "void"
++    | some t => if t == word then "u64" else "i32"
++  let op := if g.ty.isSome then "read nz reread else checked_int" else "skip"
++  s!"loan1 {m} {ty} {g.bytes} {g.alignment} {g.member} {g.offset} {g.fallback}\nborrow 0 1 {op} finish 1 frame 0\n"
++
++private def parse (s : String) : Option Graph := do
++  let [hdr,_,_] := s.splitOn "\n" | none
++  let [_,m,t,b,a,i,o,d] := hdr.splitOn " " | none
++  let g : Graph := ⟨if m == "shared" then .shared else .exclusive,
++    if t == "void" then none else some (if t == "u64" then word else sint),
++    ← b.toNat?, ← a.toNat?, ← i.toNat?, ← o.toNat?, ← d.toNat?⟩
++  return g
++
++def decode (s : String) : Option Graph := do
++  let g ← parse s
++  guard (wire g == s && valid g)
++  return g
++
++def accept (s : String) := (decode s).isSome
++
++theorem checked (s : String) (ok : accept s = true) :
++    ∃ g, decode s = some g ∧ wire g = s ∧ valid g = true := by
++  obtain ⟨g,hg⟩ := Option.isSome_iff_exists.mp ok
++  refine ⟨g,hg,?_⟩
++  unfold decode at hg
++  cases h : parse s with
++  | none => simp [h] at hg
++  | some x =>
++    by_cases okx : wire x = s ∧ valid x = true
++    · simp [h,okx.1,okx.2,guard] at hg
++      exact hg ▸ okx
++    · simp [h,guard,okx,failure,Option.bind] at hg
++
++theorem sharedWitness : valid ⟨.shared,none,4,4,0,0,0⟩ = true := by decide
++theorem exclusiveWitness : valid ⟨.exclusive,none,4,4,0,0,0⟩ = true := by decide
++
++def field (g : Graph) (t : CInt.Ty) : ScalarPlace := ⟨0,g.member,t⟩
++
++def run (g : Graph) (a : Family) (h : InitializedFields) : Option (Store × Option CInt.Val) := do
++  let st ← apply pg (base a) (.borrow g.mode 0 1)
++  let result : Option CInt.Val ← match g.ty with
++    | none => pure none
++    | some t => do
++      let test ← loadSharedField pg st h 1 (field g t)
++      if test.z = 0 then
++        let z ← CInt.checked sint g.fallback
++        pure (some (CInt.Val.mk t (← CInt.convert t z)))
++      else pure (some (← loadSharedField pg st h 1 (field g t)))
++  return (← apply pg st (.finish 1), result)
++
++theorem noEffect (g : Graph) (a : Family) (h : InitializedFields) (ht : g.ty = none) :
++    run g a h = some (base a, none) := by
++  simp [run, ht, enter, leave]
++
++theorem selected (g : Graph) (a : Family) (h : InitializedFields) (t : CInt.Ty)
++    (ok : valid g = true) (ht : g.ty = some t)
++    (pre : SatisfiesField pg (lent a .shared) h 1 ⟨0,field g t,0⟩ (.present 0 v)) :
++    run g a h = some (base a, some (if v.z = 0 then ⟨t,g.fallback⟩ else v)) := by
++  simp only [valid,ht,Bool.and_eq_true] at ok
++  have mode : g.mode = .shared := by
++    cases hm : g.mode <;> simp [hm] at ok ⊢
++  have live := fieldReturn_of_entry pre
++  change returnSharedField pg (lent a .shared) h 1 (field g t) (field g t) 0 = some v at live
++  have read : loadSharedField pg (lent a .shared) h 1 (field g t) = some v := by
++    simpa [returnSharedField,lent,guard] using live
++  have cast := CInt.representable_cast ok.2.2
++  split <;> simp_all [run, enter, leave, CInt.checked]
++
++theorem integrated (s : String) (ok : accept s = true) :
++    ∃ g, wire g = s ∧ valid g = true ∧
++      (∀ a h, g.ty = none → run g a h = some (base a,none)) ∧
++      (∀ a h t v, g.ty = some t →
++        SatisfiesField pg (lent a .shared) h 1 ⟨0,field g t,0⟩ (.present 0 v) →
++        run g a h = some (base a,some (if v.z = 0 then ⟨t,g.fallback⟩ else v))) := by
++  obtain ⟨g,_,w,good⟩ := checked s ok
++  exact ⟨g,w,good,noEffect g,fun a h t _ => selected g a h t good⟩
++
++def incoming (v : CInt.Val) : InitializedFields :=
++  fun i => if i = 0 then some ⟨0,[some (.int v)]⟩ else none
++
++def sample (t : CInt.Ty) (d : Nat) : Graph := ⟨.shared,some t,8,8,0,0,d⟩
++
++theorem presentWitness (t : CInt.Ty) (z : Int) (fits : CInt.fits t z = true) :
++    SatisfiesField pg (lent none .shared) (incoming ⟨t,z⟩) 1 ⟨0,⟨0,0,t⟩,0⟩ (.present 0 ⟨t,z⟩) :=
++  .present rfl rfl rfl rfl rfl rfl fits
++
++theorem negative :
++    run (sample sint 5000) none (incoming ⟨sint,-7⟩) = some (base none,some ⟨sint,-7⟩) :=
++  selected (sample sint 5000) none _ sint (by decide) rfl (presentWitness sint (-7) (by decide))
++
++theorem fallback :
++    run (sample word 1048576) none (incoming ⟨word,0⟩) = some (base none,some ⟨word,1048576⟩) :=
++  selected (sample word 1048576) none _ word (by decide) rfl (presentWitness word 0 (by decide))
++
++theorem high :
++    run (sample word 65536) none (incoming ⟨word,18446744073709551615⟩) =
++      some (base none,some ⟨word,18446744073709551615⟩) :=
++  selected (sample word 65536) none _ word (by decide) rfl (presentWitness word 18446744073709551615 (by decide))
++
++theorem badConversion : valid (sample word 2147483648) = false := by decide
++theorem incompatible : valid {sample sint 3 with mode := .exclusive} = false := by decide
++
++end CRust.ResourceCFG.Components
+diff --git a/src/contracts/components.py b/src/contracts/components.py
+new file mode 100644
+index 0000000..12f97f5
+--- /dev/null
++++ b/src/contracts/components.py
+@@ -0,0 +1,111 @@
++"""Checked translations for a single childless loan. No allocator declaration."""
++import hashlib
++import os
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++from lean_model import model_directory
++from schema import need
++
++ROOT = Path(__file__).resolve().parents[2]
++
++
++def digest(raw):
++    return hashlib.sha256(raw).hexdigest()
++
++
++def normalize(raw, name):
++    lines = raw.decode('ascii').split('\n')
++    need(lines[0] == 'components 1 ' + name and re.fullmatch(r'[A-Za-z_]\w*', name, re.ASCII),
++         'component identity')
++    match = re.fullmatch(r'parameter 0 direct ([A-Za-z_]\w*) (shared|exclusive)', lines[1], re.ASCII)
++    need(match and lines[2:4] == ['owned 0','requires live aligned stable no_loans'] and
++         lines[-2:] == ['ensures identity unchanged',''], 'unsupported loan or frame')
++    record, mode = match.groups()
++    if lines[4:-2] == ['effects none','result void']:
++        return record, mode, None, 'void', 0
++    pre, effect, result = lines[4:-2]
++    initialized = re.fullmatch(r'requires initialized ([A-Za-z_]\w*) (u64|i32)', pre, re.ASCII)
++    need(mode == 'shared' and initialized, 'typed read requires initialized shared field')
++    member, ty = initialized.groups()
++    default = int(result.split()[-1])
++    need(effect == 'effects read ' + member and 0 <= default < 2**31 and
++         result == f'result {ty} nonzero {member} else {default}', 'read or result mismatch')
++    return record, mode, member, ty, default
++
++
++def correspondence(ast, layouts, profile, name, spec):
++    record, mode, member, ty, default = spec
++    fn, = [x for x in ast['inner'] if x.get('name') == name and x['kind']=='FunctionDecl']
++    obj, = [x for x in ast['inner'] if x.get('name') == record and x['kind']=='RecordDecl'
++            and x.get('completeDefinition')]
++    aliases = [x for x in ast['inner'] if x['kind']=='TypedefDecl' and x.get('name')==record]
++    need(aliases and all(x['type']['qualType']=='struct '+record for x in aliases), 'record identity')
++    need(fn.get('storageClass')=='static' and 'includedFrom' not in fn['loc'] and
++         not fn.get('variadic') and obj.get('tagUsed')=='struct', 'function or struct binding')
++    fields = [x for x in obj['inner'] if x['kind'] == 'FieldDecl']
++    need(all(x['kind'] in ('FieldDecl','FullComment') for x in obj['inner']) and
++         all(x.get('name') and not x.get('isBitfield') and '[]' not in x['type']['qualType']
++             and all(c['kind']=='FullComment' for c in x.get('inner',[])) for x in fields), 'member layout')
++    (bits,alignment,offsets), = layouts['struct '+record]
++    need(len(offsets)==len(fields) and all(z%8==0 for z in [bits,alignment,*offsets]), 'layout')
++    param, body = [x for x in fn['inner'] if x['kind']!='FullComment']
++    pointer = ('const ' if mode=='shared' else '') + record + ' *'
++    result = {'void':'void','i32':'int','u64':'size_t'}[ty]
++    need(fn['type']['qualType']==f'{result} ({pointer})' and param['kind']=='ParmVarDecl' and
++         not param.get('inner') and param['type']['qualType']==pointer and body['kind']=='CompoundStmt',
++         'receiver or signature')
++    index = offset = 0
++    op = 'skip'
++    need(member is None and not body.get('inner'), 'outside loan body')
++    return (f'loan1 {mode} {ty} {bits//8} {alignment//8} {index} {offset} {default}\n'
++            f'borrow 0 1 {op} finish 1 frame 0\n')
++
++
++def replay(lean, graphs, audit=None):
++    with tempfile.TemporaryDirectory() as tmp:
++        work = Path(tmp).resolve()
++        model = model_directory(lean, ('L0Accept',), scratch=work)
++        env = dict(PATH='/usr/bin:/bin', LC_ALL='C', TMPDIR=str(work),
++                   LEAN_PATH=os.pathsep.join([str(model.path),str(work)]))
++        src = (ROOT/'formal/lean/Components.lean').read_bytes()
++        (work/'Components.lean').write_bytes(src)
++        def run(*cmd):
++            p = subprocess.run([lean,*cmd],cwd=work,env=env,capture_output=True,timeout=120)
++            need(not p.returncode and not p.stderr, 'component replay failed '+(p.stdout+p.stderr)[-500:].decode())
++            return p.stdout
++        need(not run('-o','Components.olean','Components.lean'), 'unexpected compiler output')
++        names = ['CRust.ResourceCFG.Components.'+s for s in re.findall(r'^theorem (\w+)',src.decode(),re.M)]
++        (work/'Audit.lean').write_text('import Components\n'+''.join(f'#check {n}\n#print axioms {n}\n' for n in names))
++        statements = run('Audit.lean')
++        if audit:
++            audit.write_bytes(statements)
++        need(statements == (ROOT/'tests/contracts/components/statements.txt').read_bytes(), 'formal audit drift')
++        need(all('\0' not in g for g in graphs), 'invalid wire')
++        (work/'graphs').write_bytes('\0'.join(graphs).encode('ascii'))
++        (work/'Replay.lean').write_text('''import Components
++#eval show IO Unit from do
++  for s in (← IO.FS.readFile "graphs").splitOn "\\x00" do
++    IO.println (CRust.ResourceCFG.Components.accept s)
++''')
++        answers = run('Replay.lean').decode().splitlines()
++        need(len(answers)==len(graphs) and set(answers)<={'true','false'}, 'missing decision')
++        return [s=='true' for s in answers], dict(base_model=model.receipt(),source=digest(src),
++            artifact=digest((work/'Components.olean').read_bytes()),audit=digest(statements),
++            theorem='CRust.ResourceCFG.Components.integrated')
++
++
++def verify(tx, args, source, raw, tokens):
++    need(not (args.target or args.define or args.cflag or args.provider or args.expect_return is not None),
++         'unsupported component configuration')
++    name = args.admit_function
++    spec = normalize(raw, name)
++    ast, deps = tx.parse(source,args.audit,[name])
++    graph = correspondence(ast,tx.record_layouts(source),tx.integer_profile(),name,spec)
++    answers, proof = replay(args.lean.resolve(strict=True),[graph])
++    need(answers==[True], 'loan graph refused')
++    return dict(status='components_reference_verified',function=name,contract=raw.decode(),
++                contracts_sha256=digest(raw),graph=graph,graph_sha256=digest(graph.encode()),
++                dependencies=deps,source_sha256=deps[str(source)],production_analysis_tokens_sha256=tokens,
++                proof=proof,evidence_class='conditional finite normal returns')
+diff --git a/src/frontend/components.cpp b/src/frontend/components.cpp
+new file mode 100644
+index 0000000..be75713
+--- /dev/null
++++ b/src/frontend/components.cpp
+@@ -0,0 +1,102 @@
++#include "components.hpp"
++#include "clang/AST/ASTContext.h"
++#include "clang/AST/Expr.h"
++#include "clang/AST/RecordLayout.h"
++#include "clang/Basic/SourceManager.h"
++#include <sstream>
++
++namespace crust::components {
++using namespace clang;
++
++std::string Contract::text() const {
++  return "components 1 " + function + "\nparameter 0 direct " + record + " " + mode +
++    "\nowned 0\nrequires live aligned stable no_loans\n" +
++    (reads() ? "requires initialized " + member + " " + type + "\neffects read " + member +
++     "\nresult " + type + " nonzero " + member + " else " + std::to_string(fallback) :
++     "effects none\nresult void") + "\nensures identity unchanged\n";
++}
++
++bool parse(const std::string &text, Contract &b) {
++  std::istringstream in(text);
++  std::string x;
++  if (!(in >> x >> x >> b.function >> x >> x >> x >> b.record >> b.mode >>
++        x >> x >> x >> x >> x >> x >> x >> x)) return false;
++  if (x == "requires") {
++    if (!(in >> x >> b.member >> b.type >> x >> x >> x >> x >> x >> x >> x >> x >> b.fallback) ||
++        b.mode != "shared" || (b.type != "u64" && b.type != "i32") ||
++        b.fallback > 2147483647u) return false;
++  } else b.type = "void";
++  return (b.mode == "shared" || b.mode == "exclusive") && text == b.text();
++}
++
++// Natural complete structs only. Unselected members retain their configured
++// footprint. No source operation can observe them in this subset.
++static std::string packet(const Contract &b, unsigned bytes, unsigned align, unsigned i, unsigned off) {
++  std::ostringstream s;
++  s << "loan1 " << b.mode << ' ' << b.type << ' ' << bytes << ' ' << align << ' '
++    << i << ' ' << off << ' ' << b.fallback << "\nborrow 0 1 "
++    << (b.reads() ? "read nz reread else checked_int" : "skip") << " finish 1 frame 0\n";
++  return s.str();
++}
++
++std::string lower(ASTContext &ctx, const Contract &b) {
++  const FunctionDecl *fn = nullptr;
++  for (auto *d : ctx.getTranslationUnitDecl()->decls())
++    if (auto *f = dyn_cast<FunctionDecl>(d); f && f->getName() == b.function && f->doesThisDeclarationHaveABody()) {
++      if (fn) return {};
++      fn = f;
++    }
++  if (!fn || !ctx.getSourceManager().isWrittenInMainFile(fn->getLocation()) ||
++      fn->getStorageClass()!=SC_Static || fn->hasAttrs() || fn->getNumParams()!=1 || fn->isVariadic() ||
++      !fn->getType()->isFunctionProtoType() || ctx.getCharWidth()!=8) return {};
++  auto *arg = fn->getParamDecl(0);
++  auto t = arg->getOriginalType();
++  if (arg->hasAttrs() || !t->isPointerType() || t.hasQualifiers()) return {};
++  auto obj = t->getPointeeType();
++  auto *r = obj->getAsRecordDecl();
++  if (obj.getCVRQualifiers() != (b.mode=="shared" ? unsigned(Qualifiers::Const) : 0u) ||
++      !r || !(r=r->getDefinition()) || !r->isStruct() || r->getName()!=b.record ||
++      r->hasAttrs() || r->hasFlexibleArrayMember() || ctx.getTypeSize(obj)>65536*8) return {};
++  for (auto *f : r->fields())
++    if (f->isBitField() || f->hasAttrs() || !f->getIdentifier()) return {};
++  auto *body = dyn_cast<CompoundStmt>(fn->getBody());
++  if (!body) return {};
++  unsigned index=0, offset=0;
++  if (!b.reads()) {
++    if (!fn->getReturnType()->isVoidType() || !body->body_empty()) return {};
++  } else return {};
++  return packet(b,ctx.getTypeSize(obj)/8,ctx.getTypeAlign(obj)/8,index,offset);
++}
++
++bool corresponds(ASTContext &ctx, const Contract &b, const std::string &wire) {
++  unsigned definitions=0;
++  for (const auto *d : ctx.getTranslationUnitDecl()->decls()) {
++    const auto *f=dyn_cast<FunctionDecl>(d);
++    if (!f || f->getName()!=b.function || !f->doesThisDeclarationHaveABody()) continue;
++    if (++definitions!=1 || !ctx.getSourceManager().isWrittenInMainFile(f->getLocation()) ||
++        f->hasAttrs() || f->getStorageClass()!=SC_Static || !f->getType()->isFunctionProtoType() ||
++        f->isVariadic() || f->param_size()!=1 || ctx.getCharWidth()!=8) return false;
++    const auto *p=f->getParamDecl(0);
++    const auto ptr=p->getOriginalType().getCanonicalType();
++    if (p->hasAttrs() || ptr.hasQualifiers() || !ptr->isPointerType()) return false;
++    const auto qt=ptr->getPointeeType();
++    const auto *rd=qt->getAsRecordDecl();
++    if (!rd || !(rd=rd->getDefinition()) || rd->hasAttrs() || !rd->isStruct() ||
++        rd->getName()!=b.record || rd->hasFlexibleArrayMember() || qt.isVolatileQualified() ||
++        qt.isRestrictQualified() || qt.isConstQualified()!=(b.mode=="shared")) return false;
++    const auto &layout=ctx.getASTRecordLayout(rd);
++    if (layout.getSize().getQuantity()>65536) return false;
++    for (auto *m : rd->fields())
++      if (m->hasAttrs() || !m->getIdentifier() || m->isBitField()) return false;
++    const auto *body=dyn_cast<CompoundStmt>(f->getBody());
++    if (!body) return false;
++    unsigned ordinal=0, position=0;
++    if (!b.reads()) {
++      if (body->size()!=0 || !f->getReturnType()->isVoidType()) return false;
++    } else return false;
++    if (packet(b,layout.getSize().getQuantity(),layout.getAlignment().getQuantity(),ordinal,position)!=wire)
++      return false;
++  }
++  return definitions==1;
++}
++}
+diff --git a/src/frontend/components.hpp b/src/frontend/components.hpp
+new file mode 100644
+index 0000000..286da51
+--- /dev/null
++++ b/src/frontend/components.hpp
+@@ -0,0 +1,14 @@
++#pragma once
++#include <string>
++namespace clang { class ASTContext; }
++namespace crust::components {
++struct Contract {
++  std::string function, record, mode, member, type;
++  unsigned fallback = 0;
++  bool reads() const { return type != "void"; }
++  std::string text() const;
++};
++bool parse(const std::string &, Contract &);
++std::string lower(clang::ASTContext &, const Contract &);
++bool corresponds(clang::ASTContext &, const Contract &, const std::string &);
++}
+diff --git a/tests/contracts/components/loan.c b/tests/contracts/components/loan.c
+new file mode 100644
+index 0000000..cfcd002
+--- /dev/null
++++ b/tests/contracts/components/loan.c
+@@ -0,0 +1,3 @@
++typedef struct Item { int count; } Item;
++static void observe(const Item *x) {}
++static void reserve(Item *x) {}
+diff --git a/tests/contracts/components/observe.contract b/tests/contracts/components/observe.contract
+new file mode 100644
+index 0000000..97d8409
+--- /dev/null
++++ b/tests/contracts/components/observe.contract
+@@ -0,0 +1,7 @@
++components 1 observe
++parameter 0 direct Item shared
++owned 0
++requires live aligned stable no_loans
++effects none
++result void
++ensures identity unchanged
+diff --git a/tests/contracts/components/reserve.contract b/tests/contracts/components/reserve.contract
+new file mode 100644
+index 0000000..bc79c91
+--- /dev/null
++++ b/tests/contracts/components/reserve.contract
+@@ -0,0 +1,7 @@
++components 1 reserve
++parameter 0 direct Item exclusive
++owned 0
++requires live aligned stable no_loans
++effects none
++result void
++ensures identity unchanged
+diff --git a/tests/contracts/components/statements.txt b/tests/contracts/components/statements.txt
+new file mode 100644
+index 0000000..4144824
+--- /dev/null
++++ b/tests/contracts/components/statements.txt
+@@ -0,0 +1,106 @@
++CRust.ResourceCFG.Components.enter (a : CRust.ResourceCFG.Family) (m : CRust.Mode) :
++  CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.base a)
++      (CRust.ResourceCFG.Effect.borrow m 0 1) =
++    some (CRust.ResourceCFG.Components.lent a m)
++'CRust.ResourceCFG.Components.enter' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.leave (a : CRust.ResourceCFG.Family) (m : CRust.Mode) :
++  CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a m)
++      (CRust.ResourceCFG.Effect.finish 1) =
++    some (CRust.ResourceCFG.Components.base a)
++'CRust.ResourceCFG.Components.leave' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.noEscalation (a : CRust.ResourceCFG.Family) :
++  CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a CRust.Mode.shared)
++        (CRust.ResourceCFG.Effect.access 1 true) =
++      none ∧
++    CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a CRust.Mode.shared)
++          (CRust.ResourceCFG.Effect.access 0 true) =
++        none ∧
++      CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a CRust.Mode.exclusive)
++          (CRust.ResourceCFG.Effect.access 0 false) =
++        none
++'CRust.ResourceCFG.Components.noEscalation' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.checked (s : String) (ok : CRust.ResourceCFG.Components.accept s = true) :
++  ∃ g,
++    CRust.ResourceCFG.Components.decode s = some g ∧
++      CRust.ResourceCFG.Components.wire g = s ∧ CRust.ResourceCFG.Components.valid g = true
++'CRust.ResourceCFG.Components.checked' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.sharedWitness :
++  CRust.ResourceCFG.Components.valid
++      { mode := CRust.Mode.shared, ty := none, bytes := 4, alignment := 4, member := 0, offset := 0, fallback := 0 } =
++    true
++'CRust.ResourceCFG.Components.sharedWitness' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.exclusiveWitness :
++  CRust.ResourceCFG.Components.valid
++      { mode := CRust.Mode.exclusive, ty := none, bytes := 4, alignment := 4, member := 0, offset := 0,
++        fallback := 0 } =
++    true
++'CRust.ResourceCFG.Components.exclusiveWitness' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.noEffect (g : CRust.ResourceCFG.Components.Graph) (a : CRust.ResourceCFG.Family)
++  (h : CRust.ResourceCFG.InitializedFields) (ht : g.ty = none) :
++  CRust.ResourceCFG.Components.run g a h = some (CRust.ResourceCFG.Components.base a, none)
++'CRust.ResourceCFG.Components.noEffect' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.selected {v : CRust.ResourceCFG.CInt.Val} (g : CRust.ResourceCFG.Components.Graph)
++  (a : CRust.ResourceCFG.Family) (h : CRust.ResourceCFG.InitializedFields) (t : CRust.ResourceCFG.CInt.Ty)
++  (ok : CRust.ResourceCFG.Components.valid g = true) (ht : g.ty = some t)
++  (pre :
++    CRust.ResourceCFG.SatisfiesField CRust.ResourceCFG.Components.pg
++      (CRust.ResourceCFG.Components.lent a CRust.Mode.shared) h 1
++      { parameter := 0, place := CRust.ResourceCFG.Components.field g t, onNull := 0 }
++      (CRust.ResourceCFG.FieldArgument.present 0 v)) :
++  CRust.ResourceCFG.Components.run g a h =
++    some (CRust.ResourceCFG.Components.base a, some (if v.z = 0 then { ty := t, z := ↑g.fallback } else v))
++'CRust.ResourceCFG.Components.selected' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.integrated (s : String) (ok : CRust.ResourceCFG.Components.accept s = true) :
++  ∃ g,
++    CRust.ResourceCFG.Components.wire g = s ∧
++      CRust.ResourceCFG.Components.valid g = true ∧
++        (∀ (a : CRust.ResourceCFG.Family) (h : CRust.ResourceCFG.InitializedFields),
++            g.ty = none → CRust.ResourceCFG.Components.run g a h = some (CRust.ResourceCFG.Components.base a, none)) ∧
++          ∀ (a : CRust.ResourceCFG.Family) (h : CRust.ResourceCFG.InitializedFields) (t : CRust.ResourceCFG.CInt.Ty)
++            (v : CRust.ResourceCFG.CInt.Val),
++            g.ty = some t →
++              CRust.ResourceCFG.SatisfiesField CRust.ResourceCFG.Components.pg
++                  (CRust.ResourceCFG.Components.lent a CRust.Mode.shared) h 1
++                  { parameter := 0, place := CRust.ResourceCFG.Components.field g t, onNull := 0 }
++                  (CRust.ResourceCFG.FieldArgument.present 0 v) →
++                CRust.ResourceCFG.Components.run g a h =
++                  some
++                    (CRust.ResourceCFG.Components.base a, some (if v.z = 0 then { ty := t, z := ↑g.fallback } else v))
++'CRust.ResourceCFG.Components.integrated' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.presentWitness (t : CRust.ResourceCFG.CInt.Ty) (z : Int)
++  (fits : CRust.ResourceCFG.CInt.fits t z = true) :
++  CRust.ResourceCFG.SatisfiesField CRust.ResourceCFG.Components.pg
++    (CRust.ResourceCFG.Components.lent none CRust.Mode.shared)
++    (CRust.ResourceCFG.Components.incoming { ty := t, z := z }) 1
++    { parameter := 0, place := { record := 0, member := 0, ty := t }, onNull := 0 }
++    (CRust.ResourceCFG.FieldArgument.present 0 { ty := t, z := z })
++'CRust.ResourceCFG.Components.presentWitness' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.negative :
++  CRust.ResourceCFG.Components.run (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.sint 5000) none
++      (CRust.ResourceCFG.Components.incoming { ty := CRust.ResourceCFG.Components.sint, z := -7 }) =
++    some (CRust.ResourceCFG.Components.base none, some { ty := CRust.ResourceCFG.Components.sint, z := -7 })
++'CRust.ResourceCFG.Components.negative' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.fallback :
++  CRust.ResourceCFG.Components.run (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.word 1048576) none
++      (CRust.ResourceCFG.Components.incoming { ty := CRust.ResourceCFG.Components.word, z := 0 }) =
++    some (CRust.ResourceCFG.Components.base none, some { ty := CRust.ResourceCFG.Components.word, z := 1048576 })
++'CRust.ResourceCFG.Components.fallback' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.high :
++  CRust.ResourceCFG.Components.run (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.word 65536) none
++      (CRust.ResourceCFG.Components.incoming { ty := CRust.ResourceCFG.Components.word, z := 18446744073709551615 }) =
++    some
++      (CRust.ResourceCFG.Components.base none,
++        some { ty := CRust.ResourceCFG.Components.word, z := 18446744073709551615 })
++'CRust.ResourceCFG.Components.high' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.badConversion :
++  CRust.ResourceCFG.Components.valid
++      (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.word 2147483648) =
++    false
++'CRust.ResourceCFG.Components.badConversion' depends on axioms: [propext, Quot.sound]
++CRust.ResourceCFG.Components.incompatible :
++  CRust.ResourceCFG.Components.valid
++      (let __src := CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.sint 3;
++      { mode := CRust.Mode.exclusive, ty := __src.ty, bytes := __src.bytes, alignment := __src.alignment,
++        member := __src.member, offset := __src.offset, fallback := __src.fallback }) =
++    false
++'CRust.ResourceCFG.Components.incompatible' depends on axioms: [propext, Quot.sound]

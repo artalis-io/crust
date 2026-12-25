@@ -1,0 +1,43 @@
+registration True
+observe True
+reserve True
+target ws_max_message True
+ws_max_message True
+target ws_max_frame True
+ws_max_frame True
+target ws_close_timeout True
+ws_close_timeout True
+projection True
+claim child True
+permission True
+signedness True
+width True
+wrong result True
+overflow contract True
+mutation True
+missing validity True
+weaker frame True
+hidden effect True
+nullability True
+normalized bypass True
+second load True
+unauthorized write True
+volatile True
+atomic True
+bad cast True
+overflow expression True
+different width True
+forged fallback True
+coordinated True
+graph result True
+audit True
+graph ownership True
+graph extra write True
+graph wrong mode True
+graph extent True
+graph wrong finish True
+graph stale frame True
+graph unchecked True
+graph changed edge True
+graph bad default True
+graph untyped True

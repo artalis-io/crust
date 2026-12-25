@@ -1,0 +1,135 @@
+CRust.ResourceCFG.Components.enter (a : CRust.ResourceCFG.Family) (m : CRust.Mode) :
+  CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.base a)
+      (CRust.ResourceCFG.Effect.borrow m 0 1) =
+    some (CRust.ResourceCFG.Components.lent a m)
+'CRust.ResourceCFG.Components.enter' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.leave (a : CRust.ResourceCFG.Family) (m : CRust.Mode) :
+  CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a m)
+      (CRust.ResourceCFG.Effect.finish 1) =
+    some (CRust.ResourceCFG.Components.base a)
+'CRust.ResourceCFG.Components.leave' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.noEscalation (a : CRust.ResourceCFG.Family) :
+  CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a CRust.Mode.shared)
+        (CRust.ResourceCFG.Effect.access 1 true) =
+      none ∧
+    CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a CRust.Mode.shared)
+          (CRust.ResourceCFG.Effect.access 0 true) =
+        none ∧
+      CRust.ResourceCFG.apply CRust.ResourceCFG.Components.pg (CRust.ResourceCFG.Components.lent a CRust.Mode.exclusive)
+          (CRust.ResourceCFG.Effect.access 0 false) =
+        none
+'CRust.ResourceCFG.Components.noEscalation' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.checked (s : String) (ok : CRust.ResourceCFG.Components.accept s = true) :
+  ∃ g,
+    CRust.ResourceCFG.Components.decode s = some g ∧
+      CRust.ResourceCFG.Components.wire g = s ∧ CRust.ResourceCFG.Components.valid g = true
+'CRust.ResourceCFG.Components.checked' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.sharedWitness :
+  CRust.ResourceCFG.Components.valid
+      { mode := CRust.Mode.shared, ty := none, bytes := 4, alignment := 4, member := 0, offset := 0, fallback := 0 } =
+    true
+'CRust.ResourceCFG.Components.sharedWitness' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.exclusiveWitness :
+  CRust.ResourceCFG.Components.valid
+      { mode := CRust.Mode.exclusive, ty := none, bytes := 4, alignment := 4, member := 0, offset := 0,
+        fallback := 0 } =
+    true
+'CRust.ResourceCFG.Components.exclusiveWitness' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.noEffect (g : CRust.ResourceCFG.Components.Graph) (a : CRust.ResourceCFG.Family)
+  (h : CRust.ResourceCFG.InitializedFields) (ht : g.ty = none) :
+  CRust.ResourceCFG.Components.run g a h = some (CRust.ResourceCFG.Components.base a, none)
+'CRust.ResourceCFG.Components.noEffect' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.selected {v : CRust.ResourceCFG.CInt.Val} (g : CRust.ResourceCFG.Components.Graph)
+  (a : CRust.ResourceCFG.Family) (h : CRust.ResourceCFG.InitializedFields) (t : CRust.ResourceCFG.CInt.Ty)
+  (ok : CRust.ResourceCFG.Components.valid g = true) (ht : g.ty = some t)
+  (pre :
+    CRust.ResourceCFG.SatisfiesField CRust.ResourceCFG.Components.pg
+      (CRust.ResourceCFG.Components.lent a CRust.Mode.shared) h 1
+      { parameter := 0, place := CRust.ResourceCFG.Components.field g t, onNull := 0 }
+      (CRust.ResourceCFG.FieldArgument.present 0 v)) :
+  CRust.ResourceCFG.Components.run g a h =
+    some (CRust.ResourceCFG.Components.base a, some (if v.z = 0 then { ty := t, z := ↑g.fallback } else v))
+'CRust.ResourceCFG.Components.selected' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.integrated (s : String) (ok : CRust.ResourceCFG.Components.accept s = true) :
+  ∃ g,
+    CRust.ResourceCFG.Components.wire g = s ∧
+      CRust.ResourceCFG.Components.valid g = true ∧
+        (∀ (a : CRust.ResourceCFG.Family) (h : CRust.ResourceCFG.InitializedFields),
+            g.ty = none → CRust.ResourceCFG.Components.run g a h = some (CRust.ResourceCFG.Components.base a, none)) ∧
+          ∀ (a : CRust.ResourceCFG.Family) (h : CRust.ResourceCFG.InitializedFields) (t : CRust.ResourceCFG.CInt.Ty)
+            (v : CRust.ResourceCFG.CInt.Val),
+            g.ty = some t →
+              CRust.ResourceCFG.SatisfiesField CRust.ResourceCFG.Components.pg
+                  (CRust.ResourceCFG.Components.lent a CRust.Mode.shared) h 1
+                  { parameter := 0, place := CRust.ResourceCFG.Components.field g t, onNull := 0 }
+                  (CRust.ResourceCFG.FieldArgument.present 0 v) →
+                CRust.ResourceCFG.Components.run g a h =
+                  some
+                    (CRust.ResourceCFG.Components.base a, some (if v.z = 0 then { ty := t, z := ↑g.fallback } else v))
+'CRust.ResourceCFG.Components.integrated' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.presentWitness (t : CRust.ResourceCFG.CInt.Ty) (z : Int)
+  (fits : CRust.ResourceCFG.CInt.fits t z = true) :
+  CRust.ResourceCFG.SatisfiesField CRust.ResourceCFG.Components.pg
+    (CRust.ResourceCFG.Components.lent none CRust.Mode.shared)
+    (CRust.ResourceCFG.Components.incoming { ty := t, z := z }) 1
+    { parameter := 0, place := { record := 0, member := 0, ty := t }, onNull := 0 }
+    (CRust.ResourceCFG.FieldArgument.present 0 { ty := t, z := z })
+'CRust.ResourceCFG.Components.presentWitness' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.negative :
+  CRust.ResourceCFG.Components.run (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.sint 5000) none
+      (CRust.ResourceCFG.Components.incoming { ty := CRust.ResourceCFG.Components.sint, z := -7 }) =
+    some (CRust.ResourceCFG.Components.base none, some { ty := CRust.ResourceCFG.Components.sint, z := -7 })
+'CRust.ResourceCFG.Components.negative' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.fallback :
+  CRust.ResourceCFG.Components.run (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.word 1048576) none
+      (CRust.ResourceCFG.Components.incoming { ty := CRust.ResourceCFG.Components.word, z := 0 }) =
+    some (CRust.ResourceCFG.Components.base none, some { ty := CRust.ResourceCFG.Components.word, z := 1048576 })
+'CRust.ResourceCFG.Components.fallback' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.high :
+  CRust.ResourceCFG.Components.run (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.word 65536) none
+      (CRust.ResourceCFG.Components.incoming { ty := CRust.ResourceCFG.Components.word, z := 18446744073709551615 }) =
+    some
+      (CRust.ResourceCFG.Components.base none,
+        some { ty := CRust.ResourceCFG.Components.word, z := 18446744073709551615 })
+'CRust.ResourceCFG.Components.high' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.badConversion :
+  CRust.ResourceCFG.Components.valid
+      (CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.word 2147483648) =
+    false
+'CRust.ResourceCFG.Components.badConversion' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.incompatible :
+  CRust.ResourceCFG.Components.valid
+      (let __src := CRust.ResourceCFG.Components.sample CRust.ResourceCFG.Components.sint 3;
+      { mode := CRust.Mode.exclusive, ty := __src.ty, bytes := __src.bytes, alignment := __src.alignment,
+        member := __src.member, offset := __src.offset, fallback := __src.fallback }) =
+    false
+'CRust.ResourceCFG.Components.incompatible' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.input {z : Int} (t : CRust.ResourceCFG.CInt.Ty) (a : CRust.ResourceCFG.Family)
+  (h : CRust.ResourceCFG.InitializedFields) (i : Nat)
+  (cell : CRust.ResourceCFG.initializedField h 0 { record := 0, member := i, ty := t } = some { ty := t, z := z })
+  (fits : CRust.ResourceCFG.CInt.fits t z = true) :
+  CRust.ResourceCFG.SatisfiesField CRust.ResourceCFG.Components.pg
+    (CRust.ResourceCFG.Components.lent a CRust.Mode.shared) h 1
+    { parameter := 0, place := { record := 0, member := i, ty := t }, onNull := 0 }
+    (CRust.ResourceCFG.FieldArgument.present 0 { ty := t, z := z })
+'CRust.ResourceCFG.Components.input' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.product (x y : Nat)
+  (ok : CRust.ResourceCFG.CInt.fits CRust.ResourceCFG.Components.sint ↑(x * y) = true) :
+  CRust.ResourceCFG.CInt.checked CRust.ResourceCFG.Components.sint (↑x * ↑y) = some (Int.ofNat (x * y))
+'CRust.ResourceCFG.Components.product' depends on axioms: [propext]
+CRust.ResourceCFG.Components.sharedPacket :
+  CRust.ResourceCFG.Components.accept "loan1 shared void 4 4 0 0 0\nborrow 0 1 skip finish 1 frame 0\n" = true
+'CRust.ResourceCFG.Components.sharedPacket' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.exclusivePacket :
+  CRust.ResourceCFG.Components.accept "loan1 exclusive void 4 4 0 0 0\nborrow 0 1 skip finish 1 frame 0\n" = true
+'CRust.ResourceCFG.Components.exclusivePacket' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.sizePacket :
+  CRust.ResourceCFG.Components.accept
+      "loan1 shared u64 64 8 2 40 1048576\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n" =
+    true
+'CRust.ResourceCFG.Components.sizePacket' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Components.signedPacket :
+  CRust.ResourceCFG.Components.accept
+      "loan1 shared i32 64 8 4 56 5000\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n" =
+    true
+'CRust.ResourceCFG.Components.signedPacket' depends on axioms: [propext, Quot.sound]

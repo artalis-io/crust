@@ -1,0 +1,44 @@
+1 A kl_ws_server_enable_drain unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_enable_drain (outside the
+1 B kl_ws_server_enable_drain unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+2 A kl_ws_server_config_init unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_config_init (outside the 
+3 A ws_max_message unsupported unsupported unsupported result or outgoing resource effect
+4 A ws_unmask unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_unmask (outside the native configur
+5 A ws_drain_writer unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_drain_writer (outside the native co
+6 A ws_drain_backlog unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_drain_backlog (outside the native c
+6 B ws_drain_backlog unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+7 A kl_ws_server_peer_cred unsupported unsupported unsupported result or outgoing resource effect
+7 B kl_ws_server_peer_cred unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+8 A ws_max_frame unsupported unsupported unsupported result or outgoing resource effect
+9 A ws_send_frame unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_send_frame (outside the native conf
+9 B ws_send_frame unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+10 A kl_ws_server_send_text unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_text (outside the na
+10 B kl_ws_server_send_text unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+11 A kl_ws_server_upgrade unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_upgrade (outside the nati
+12 A ws_deliver_message unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_deliver_message (outside the native
+12 B ws_deliver_message unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+13 A ws_close_timeout unsupported unsupported unsupported result or outgoing resource effect
+14 A kl_ws_server_close unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_close (outside the native
+14 B kl_ws_server_close unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+15 A kl_ws_server_send_binary unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_binary (outside the 
+15 B kl_ws_server_send_binary unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+16 A ws_msg_grow unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+17 A kl_ws_server_drain_pending unsupported unsupported unsupported result or outgoing resource effect
+18 A kl_ws_server_check_close_timeout unsupported unsupported unsupported result or outgoing resource effect
+19 A connection_has_upgrade unsupported unsupported unsupported result or outgoing resource effect
+20 A kl_ws_server_send_ping unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_send_ping (outside the na
+20 B kl_ws_server_send_ping unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+21 A kl_ws_server_on_readable_data unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable_data (outside
+22 A kl_ws_server_auto_ping unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_auto_ping (outside the na
+23 A ws_out_progress unsupported unsupported unsupported result or outgoing resource effect
+24 A ws_handle_close unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_handle_close (outside the native co
+24 B ws_handle_close unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+25 A kl_ws_server_on_writable unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_writable (outside the 
+26 A kl_ws_server_cleanup unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_cleanup (outside the nati
+27 A kl_http_server_ws_upgrade unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_http_server_ws_upgrade (outside the
+28 A ws_out_pending unsupported unsupported unsupported result or outgoing resource effect
+29 A ws_handle_ping unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_handle_ping (outside the native con
+29 B ws_handle_ping unsupported unsupported Clang rejected production TU: /private/tmp/crust-c9-review.km9Rq3/bench-keel/src/protocols/websocket/http_serv
+30 A kl_ws_server_drain_close unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_drain_close (outside the 
+31 A kl_ws_server_on_readable unsupported unsupported no allocator-instance, factory or consumed-record provider contract for kl_ws_server_on_readable (outside the 
+32 A kl_ws_server_hooks_install unsupported unsupported unsupported outgoing owner frame
+33 A ws_route_not_upgraded unsupported unsupported no allocator-instance, factory or consumed-record provider contract for ws_route_not_upgraded (outside the nat

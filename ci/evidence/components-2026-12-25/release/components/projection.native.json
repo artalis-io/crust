@@ -1,0 +1,114 @@
+{
+  "assurance": {
+    "kernel": "closed loan graph and checked selection",
+    "lean_replay": "separate reference route",
+    "source_correspondence": "independent configured parse"
+  },
+  "compiler": {
+    "build_provenance": "Clang 22.1.8, LLVM_DIR=/opt/homebrew/Cellar/llvm/22.1.8/lib/cmake/llvm",
+    "builtin_headers_sha256": "7b3c53a97c3e5e8d77e7e0f438a827f7a2f72d966c135b6ac4d25fd321ef1729",
+    "clang_version": "Homebrew clang version 22.1.8",
+    "compiled_target": "arm64-apple-macosx26.0.0",
+    "compiler": "in-process Clang (libclang-cpp), no external compiler process",
+    "effective_target": "arm64-apple-darwin25.6.0",
+    "libclang_cpp": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libclang-cpp.dylib",
+      "sha256": "4d96f4796e4e901d0d99929705982499889c1426316972243a244469b50e0f24"
+    },
+    "libllvm": {
+      "path": "/opt/homebrew/Cellar/llvm/22.1.8/lib/libLLVM.dylib",
+      "sha256": "b502b2e9e95c1f32c54c4fa3a977b339bb14855747eae27859f588739d205a0b"
+    },
+    "linkage": "identity bound to the libraries and headers recorded when this executable was built",
+    "llvm_version": "22.1.8",
+    "resource_dir": "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22"
+  },
+  "contract": {
+    "effects": [
+      {
+        "read": "item"
+      }
+    ],
+    "entry": {
+      "container": "Box",
+      "designation": "direct",
+      "ensures": [
+        "identity",
+        "unchanged"
+      ],
+      "initialized": {
+        "member": "item",
+        "type": "i32"
+      },
+      "owned": [],
+      "requires": [
+        "live",
+        "aligned",
+        "stable",
+        "compatible"
+      ]
+    },
+    "evidence": "definition",
+    "function": "pick",
+    "linkage": "internal",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "result": {
+      "else": 17,
+      "nonzero": "item",
+      "type": "i32"
+    }
+  },
+  "contracts_sha256": "a09d3c04548e16bda0cdd1b56ee77896aae940cf49fc52287b89f72ed0daed33",
+  "dependencies": {
+    "/private/tmp/crust-components.I9QB3t/release/results/results/components/probe.c": "8750b7b48cb3c7dea9121d180d16c60ad6a1615e9050e46904d2b60cd3519b5f"
+  },
+  "engine": "CRust component checked loan",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "conditional finite normal returns",
+  "function": "pick",
+  "graph": "loan1 shared i32 8 4 1 4 17\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n",
+  "graph_sha256": "d0018c6c1e0f79f0b8fbbe947c7f3abb9adbb0d9c64cfbbe82dbdde1a3538a38",
+  "phases": {
+    "admission": "completed",
+    "compiler_identity": "completed",
+    "configuration": "completed",
+    "correspondence": "completed",
+    "loan": "completed",
+    "lowering": "completed",
+    "source_snapshot": "completed"
+  },
+  "production_analysis_tokens_sha256": "8750b7b48cb3c7dea9121d180d16c60ad6a1615e9050e46904d2b60cd3519b5f",
+  "profile": {
+    "absent_include_dirs": [],
+    "environment": "fixed native C11",
+    "flags": [
+      "--no-default-config",
+      "-std=c11",
+      "-nostdinc",
+      "-fno-modules",
+      "-pedantic-errors",
+      "-Werror",
+      "-Wno-gnu-zero-variadic-macro-arguments"
+    ],
+    "include_dirs": [],
+    "system_dirs": [
+      "/opt/homebrew/Cellar/llvm/22.1.8/lib/clang/22/include",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include"
+    ],
+    "target": "arm64-apple-darwin25.6.0"
+  },
+  "source": "/private/tmp/crust-components.I9QB3t/release/results/results/components/probe.c",
+  "source_sha256": "8750b7b48cb3c7dea9121d180d16c60ad6a1615e9050e46904d2b60cd3519b5f",
+  "status": "components_native_verified",
+  "timings_ms": {
+    "compiler_identity": 591.32354199999997,
+    "configuration_and_contracts": 1.6682079999999999,
+    "end_to_end": 623.43237499999998,
+    "token_digest": 12.747999999999999
+  }
+}

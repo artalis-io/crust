@@ -1,0 +1,7 @@
+set -eu
+mkdir -p $out/ws
+sed "s/04a19e5e5d5082194a564d1038515da66f054ada/3b8f701a26b908dd0fb66bfe25db698055ea3447/" $WS/run.py >$out/replay.py
+shasum -a 256 $R/src/frontend/crust $R/src/admission/libcrust-admission-audit.so $R/src/contracts/crust-contracts $R/src/kernel/crust-ir >$out/binaries.sha256
+python3 $G/rerun.py --root $K --crust $R/src/frontend/crust --driver $R/src/contracts/crust-contracts --lean $L --system $SYS --label $stage --out $out/http >$out/http.log 2>&1
+python3 $out/replay.py $K $R $L $SYS $out/ws 33 >$out/ws.log 2>&1
+shasum -a 256 -c $out/binaries.sha256

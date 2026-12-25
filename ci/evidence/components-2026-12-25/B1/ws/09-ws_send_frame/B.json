@@ -1,0 +1,82 @@
+[
+  {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "kl_malloc",
+    "linkage": "external",
+    "parameter": {
+      "copy": "same_instance",
+      "descriptor": 0,
+      "size": 1
+    }
+  },
+  {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "kl_free",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "size": 2
+    }
+  },
+  {
+    "effect": "allocator_resize",
+    "evidence": "assumed",
+    "function": "kl_realloc",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "new_size": 3,
+      "old_size": 2,
+      "preserves": "prefix"
+    }
+  },
+  {
+    "function": "ws_send_frame",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "exclusive"
+      }
+    ],
+    "effects": [],
+    "result": {
+      "scalar": true
+    },
+    "entry": {
+      "designation": "direct",
+      "container": "KlWsServerConn",
+      "alignment": 8,
+      "descriptor": "alloc",
+      "owned": "msg_buf",
+      "nullable": true,
+      "extent": "msg_cap",
+      "scalars": [
+        "msg_len",
+        "msg_cap"
+      ],
+      "relations": [
+        {
+          "le": [
+            "msg_len",
+            "msg_cap"
+          ]
+        }
+      ],
+      "initialized": "msg_len",
+      "exit_relations": [
+        {
+          "le": [
+            "msg_len",
+            "msg_cap"
+          ]
+        }
+      ]
+    }
+  }
+]

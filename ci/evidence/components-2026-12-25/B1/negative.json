@@ -1,0 +1,26 @@
+{
+  "implied ownership": [
+    "invalid component contract or function",
+    "unsupported loan or frame"
+  ],
+  "mutation": [
+    "outside component source fragment: ",
+    "outside loan body"
+  ],
+  "exclusive const": [
+    "outside component source fragment: ",
+    "receiver or signature"
+  ],
+  "missing frame": [
+    "invalid component contract or function",
+    "unsupported loan or frame"
+  ],
+  "acquire": [
+    "invalid component contract or function",
+    "not enough values to unpack (expected 3, got 2)"
+  ],
+  "null domain": [
+    "invalid component contract or function",
+    "unsupported loan or frame"
+  ]
+}
