@@ -1,0 +1,494 @@
+CRust.ResourceCFG.First.layoutOK : CRust.ResourceCFG.First.recLayout.valid = true
+'CRust.ResourceCFG.First.layoutOK' does not depend on any axioms
+CRust.ResourceCFG.First.empty :
+  (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null)[1]? = some CRust.ResourceCFG.Binding.null ∧
+    CRust.ResourceCFG.First.emptyH.live 1 = none ∧
+      CRust.ResourceCFG.First.emptyH.installed 1 = none ∧
+        CRust.ResourceCFG.First.emptyH.related 1 = none ∧
+          CRust.ResourceCFG.First.emptyH.pending = none ∧
+            CRust.ResourceCFG.designated (CRust.ResourceCFG.First.pg 1)
+                  (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null) 3 =
+                some 3 ∧
+              CRust.ResourceCFG.permitted (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null) 0 false = true
+'CRust.ResourceCFG.First.empty' does not depend on any axioms
+CRust.ResourceCFG.First.firstBranches (n : Nat) (pos : 0 < n) :
+  CRust.ResourceCFG.frameTargets (CRust.ResourceCFG.First.pg n)
+      (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null)
+        CRust.ResourceCFG.First.emptyH)
+      CRust.ResourceCFG.First.create =
+    some
+      [{ pc := 1, store := CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB },
+        { pc := 2, store := CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null }]
+'CRust.ResourceCFG.First.firstBranches' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.occupied (n : Nat) :
+  CRust.ResourceCFG.frameTargets (CRust.ResourceCFG.First.pg n) (CRust.ResourceCFG.First.ready n)
+      CRust.ResourceCFG.First.create =
+    none
+'CRust.ResourceCFG.First.occupied' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.failed (n : Nat) :
+  CRust.ResourceCFG.First.emptyH.afterEdge (CRust.ResourceCFG.First.pg n) 1 CRust.ResourceCFG.First.create =
+    CRust.ResourceCFG.First.emptyH
+'CRust.ResourceCFG.First.failed' does not depend on any axioms
+CRust.ResourceCFG.First.created (n : Nat) :
+  (CRust.ResourceCFG.First.newH n).live 1 =
+      some
+        { identity := CRust.ResourceCFG.AllocationName.created 0, object := none,
+          evidence := some { allocator := 3, extent := n, alignment := some 8 } } ∧
+    (CRust.ResourceCFG.First.newH n).installed 1 =
+        some
+          (CRust.ResourceCFG.AllocationName.incoming 0, { record := 0, member := 0 },
+            CRust.ResourceCFG.AllocationName.created 0) ∧
+      (CRust.ResourceCFG.First.newH n).related 1 = none ∧
+        (CRust.ResourceCFG.First.newH n).next = 1 ∧ (CRust.ResourceCFG.First.newH n).pending = none
+'CRust.ResourceCFG.First.created' does not depend on any axioms
+CRust.ResourceCFG.First.writes (n : Nat) :
+  CRust.ResourceCFG.First.stored n =
+    some (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB, CRust.ResourceCFG.First.post n)
+'CRust.ResourceCFG.First.writes' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.current (n : Nat) :
+  (CRust.ResourceCFG.First.post n).fieldEnv 0 = some (CRust.ResourceCFG.First.cells 6) ∧
+    (CRust.ResourceCFG.First.post n).related 1 = some (CRust.ResourceCFG.AllocationName.incoming 0, 2) ∧
+      (CRust.ResourceCFG.First.post n).installed 1 =
+          some
+            (CRust.ResourceCFG.AllocationName.incoming 0, { record := 0, member := 0 },
+              CRust.ResourceCFG.AllocationName.created 0) ∧
+        (CRust.ResourceCFG.First.post n).live 1 =
+            some
+              { identity := CRust.ResourceCFG.AllocationName.created 0, object := none,
+                evidence := some { allocator := 3, extent := n, alignment := some 8 } } ∧
+          CRust.ResourceCFG.borrowChildCurrent (CRust.ResourceCFG.First.pg n)
+              (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB)
+                (CRust.ResourceCFG.First.post n))
+              CRust.ResourceCFG.First.ent =
+            true
+'CRust.ResourceCFG.First.current' does not depend on any axioms
+CRust.ResourceCFG.First.notAdmitted :
+  CRust.ResourceCFG.entryComposes (CRust.ResourceCFG.First.pg 16) = false ∧
+    CRust.ResourceCFG.exportComposes (CRust.ResourceCFG.First.pg 16) = false
+'CRust.ResourceCFG.First.notAdmitted' depends on axioms: [propext]
+CRust.ResourceCFG.First.freshFrame {h : CRust.ResourceCFG.AllocationHistory} {r c : CRust.Slot}
+  {root : CRust.ResourceCFG.LiveAllocation} (vac : h.live c = none) (hr : h.live r = some root) (u : h.Unique)
+  (b : h.Bounded) (proj : CRust.ResourceCFG.OwnedProjection) (ev : CRust.ResourceCFG.AllocationEvidence) :
+  let a := h.fresh c (some ev) (some (r, proj));
+  a.Unique ∧
+    a.Bounded ∧
+      a.live c =
+          some { identity := CRust.ResourceCFG.AllocationName.created h.next, object := none, evidence := some ev } ∧
+        a.installed c = some (root.identity, proj, CRust.ResourceCFG.AllocationName.created h.next) ∧
+          (∀ (i : CRust.Slot) (x : CRust.ResourceCFG.LiveAllocation),
+              h.live i = some x → a.live i = some x ∧ x.identity ≠ CRust.ResourceCFG.AllocationName.created h.next) ∧
+            (∀ (name : CRust.ResourceCFG.AllocationName), h.Retired name → a.Retired name) ∧
+              ∀ (i : CRust.Slot), i ≠ c → a.installed i = h.installed i ∧ a.related i = h.related i
+'CRust.ResourceCFG.First.freshFrame' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.completeFork (n : Nat) (pos : 0 < n) :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.pg n) CRust.ResourceCFG.First.start =
+    some
+      [{ pc := 1, visit := 1, store := CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB,
+          history := CRust.ResourceCFG.First.newH n, definitions := [], invocation := 0 },
+        { pc := 2, visit := 1, store := CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null,
+          history := CRust.ResourceCFG.First.emptyH, definitions := [], invocation := 0 }]
+'CRust.ResourceCFG.First.completeFork' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.positiveOnly :
+  CRust.ResourceCFG.frameTargets (CRust.ResourceCFG.First.pg 0)
+      (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null)
+        CRust.ResourceCFG.First.emptyH)
+      CRust.ResourceCFG.First.create =
+    none
+'CRust.ResourceCFG.First.positiveOnly' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.inventory (n : Nat) (i : CRust.Slot) :
+  (CRust.ResourceCFG.First.post n).live i =
+    if i = 0 then
+      some
+        { identity := CRust.ResourceCFG.AllocationName.incoming 0,
+          object := some (CRust.ResourceCFG.TypedObject.record (CRust.ResourceCFG.First.cells 6)),
+          evidence := some { allocator := 3, extent := 576, alignment := some 8 } }
+    else
+      if i = 1 then
+        some
+          { identity := CRust.ResourceCFG.AllocationName.created 0, object := none,
+            evidence := some { allocator := 3, extent := n, alignment := some 8 } }
+      else none
+'CRust.ResourceCFG.First.inventory' does not depend on any axioms
+CRust.ResourceCFG.First.soleOwner (n : Nat) :
+  (CRust.ResourceCFG.First.post n).Unique ∧
+    (CRust.ResourceCFG.First.post n).Bounded ∧
+      ∀ (i : CRust.Slot) (a : CRust.ResourceCFG.LiveAllocation),
+        (CRust.ResourceCFG.First.post n).live i = some a →
+          a.identity = CRust.ResourceCFG.AllocationName.created 0 → i = 1
+'CRust.ResourceCFG.First.soleOwner' depends on axioms: [propext]
+CRust.ResourceCFG.First.unchanged (n : Nat) :
+  (CRust.ResourceCFG.First.post n).pending = none ∧
+    (CRust.ResourceCFG.First.post n).next = 1 ∧
+      (∀ (i : CRust.Slot),
+          i ≠ 0 →
+            i ≠ 1 →
+              (CRust.ResourceCFG.First.post n).live i = CRust.ResourceCFG.First.emptyH.live i ∧
+                (CRust.ResourceCFG.First.post n).installed i = CRust.ResourceCFG.First.emptyH.installed i ∧
+                  (CRust.ResourceCFG.First.post n).related i = CRust.ResourceCFG.First.emptyH.related i) ∧
+        ∀ (j : Nat), j ≠ 2 → (CRust.ResourceCFG.First.cells 6).cells[j]? = (CRust.ResourceCFG.First.cells 5).cells[j]?
+'CRust.ResourceCFG.First.unchanged' does not depend on any axioms
+CRust.ResourceCFG.First.zeroOnly (n : Nat) :
+  (CRust.ResourceCFG.First.post n).prefixBounds (CRust.ResourceCFG.AllocationName.created 0) = none ∧
+    (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB)[4]? = some (CRust.ResourceCFG.Binding.range 0 0) ∧
+      (CRust.ResourceCFG.First.seed n).prefixBounds (CRust.ResourceCFG.AllocationName.created 0) = some [4] ∧
+        (CRust.ResourceCFG.First.seed n).live = (CRust.ResourceCFG.First.post n).live ∧
+          (CRust.ResourceCFG.First.seed n).related = (CRust.ResourceCFG.First.post n).related ∧
+            (CRust.ResourceCFG.First.seed n).installed = (CRust.ResourceCFG.First.post n).installed
+'CRust.ResourceCFG.First.zeroOnly' does not depend on any axioms
+CRust.ResourceCFG.First.finalFrame (n : Nat) :
+  CRust.ResourceCFG.borrowHoldsReplacing (CRust.ResourceCFG.First.pg n)
+        (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB)
+          (CRust.ResourceCFG.First.seed n)) =
+      true ∧
+    CRust.ResourceCFG.borrowHoldsReplacing (CRust.ResourceCFG.First.pg n)
+        (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null)
+          CRust.ResourceCFG.First.emptyH) =
+      true
+'CRust.ResourceCFG.First.finalFrame' does not depend on any axioms
+CRust.ResourceCFG.First.covered (q : CRust.ResourceCFG.ExecutionPoint)
+  (ok : (CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.First.nextPg q).isSome = true) (pc : q.pc = 0) :
+  ∃ ns,
+    CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.First.nextPg q = some ns ∧ List.map (fun x => x.pc) ns = [1, 2]
+'CRust.ResourceCFG.First.covered' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.noAutomaticPrefix :
+  CRust.ResourceCFG.childBounds CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB)
+        (CRust.ResourceCFG.First.post 16))
+      { slot := 1, cap := 2, nullable := true } =
+    none
+'CRust.ResourceCFG.First.noAutomaticPrefix' does not depend on any axioms
+CRust.ResourceCFG.First.noLegacyInstall :
+  CRust.ResourceCFG.borrowHoldsLegacy (CRust.ResourceCFG.First.pg 16)
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.first) =
+    false
+'CRust.ResourceCFG.First.noLegacyInstall' does not depend on any axioms
+CRust.ResourceCFG.First.afterFirst : CRust.ResourceCFG.First.installed CRust.ResourceCFG.First.first = true
+'CRust.ResourceCFG.First.afterFirst' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.afterFailure : CRust.ResourceCFG.First.preserved CRust.ResourceCFG.First.first = true
+'CRust.ResourceCFG.First.afterFailure' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.zeroStillLive :
+  CRust.ResourceCFG.First.liveZero.store[5]? = some (CRust.ResourceCFG.Binding.range 0 0) ∧
+    CRust.ResourceCFG.First.liveZero.store[1]? = some (CRust.ResourceCFG.Binding.owner (some 3)) ∧
+      CRust.ResourceCFG.First.liveZero.history.live 1 =
+          some { identity := CRust.ResourceCFG.AllocationName.incoming 1, object := none } ∧
+        CRust.ResourceCFG.resizeChildAdmitted CRust.ResourceCFG.First.nextPg
+              (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.liveZero) 1 7 =
+            true ∧
+          CRust.ResourceCFG.childPositive CRust.ResourceCFG.First.nextPg
+              (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.liveZero) 1 true =
+            true
+'CRust.ResourceCFG.First.zeroStillLive' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.zeroSuccess : CRust.ResourceCFG.First.installed CRust.ResourceCFG.First.liveZero = true
+'CRust.ResourceCFG.First.zeroSuccess' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.zeroFailure : CRust.ResourceCFG.First.preserved CRust.ResourceCFG.First.liveZero = true
+'CRust.ResourceCFG.First.zeroFailure' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.wrongInstance :
+  CRust.ResourceCFG.frameTargets CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.first)
+      (CRust.ResourceCFG.Term.resizeChild 1 2 0 7 11 1 2) =
+    none
+'CRust.ResourceCFG.First.wrongInstance' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.wrongOldSymbol :
+  CRust.ResourceCFG.frameTargets CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.first)
+      (CRust.ResourceCFG.Term.resizeChild 1 2 3 11 11 1 2) =
+    none
+'CRust.ResourceCFG.First.wrongOldSymbol' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.wrongProjection :
+  CRust.ResourceCFG.successors (CRust.ResourceCFG.First.pg 16)
+      (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null)
+      (CRust.ResourceCFG.Term.createSized 1 3 6 1 2 (some (0, { record := 0, member := 2 }))) =
+    none
+'CRust.ResourceCFG.First.wrongProjection' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.wrongCapacity :
+  Option.any
+      (fun p =>
+        !CRust.ResourceCFG.borrowChildCurrent (CRust.ResourceCFG.First.pg 16)
+            (CRust.ResourceCFG.First.frame p.fst p.snd) CRust.ResourceCFG.First.ent)
+      (CRust.ResourceCFG.resourceTransition (CRust.ResourceCFG.First.pg 16) (CRust.ResourceCFG.First.ready 16)
+        (CRust.ResourceCFG.Effect.storeValue 0 0 2 11)) =
+    true
+'CRust.ResourceCFG.First.wrongCapacity' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.lost :
+  CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.frame
+        (List.set (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB) 1 CRust.ResourceCFG.Binding.empty)
+        (CRust.ResourceCFG.First.seed 16)) =
+    false
+'CRust.ResourceCFG.First.lost' does not depend on any axioms
+CRust.ResourceCFG.First.duplicate :
+  CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.frame
+        (List.set (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB) 2 CRust.ResourceCFG.First.liveB)
+        (CRust.ResourceCFG.First.seed 16)) =
+    false
+'CRust.ResourceCFG.First.duplicate' does not depend on any axioms
+CRust.ResourceCFG.First.clobbered :
+  CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.frame
+        (List.set (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB) 3 (CRust.ResourceCFG.Binding.designates 0))
+        (CRust.ResourceCFG.First.seed 16)) =
+    false
+'CRust.ResourceCFG.First.clobbered' does not depend on any axioms
+CRust.ResourceCFG.First.pendingRetirement :
+  Option.any
+      (fun u =>
+        (u.history.live 1).isNone &&
+            decide
+              (Option.map (fun x => x.identity) (u.history.live 2) =
+                some (CRust.ResourceCFG.AllocationName.created 1)) &&
+          decide
+            (u.history.pending =
+              some
+                { receiver := CRust.ResourceCFG.AllocationName.incoming 0, child := 1,
+                  retired := CRust.ResourceCFG.AllocationName.created 0,
+                  replacement := CRust.ResourceCFG.AllocationName.created 1, inst := 3 }))
+      (CRust.ResourceCFG.First.step CRust.ResourceCFG.First.first 0) =
+    true
+'CRust.ResourceCFG.First.pendingRetirement' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.firstExit :
+  CRust.ResourceCFG.borrowedExit CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.first) =
+    true
+'CRust.ResourceCFG.First.firstExit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.emptyExit :
+  CRust.ResourceCFG.borrowedExit CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.start) =
+    true
+'CRust.ResourceCFG.First.emptyExit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.zeroExit :
+  CRust.ResourceCFG.borrowedExit CRust.ResourceCFG.First.nextPg
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.liveZero) =
+    true
+'CRust.ResourceCFG.First.zeroExit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.secondExit :
+  Option.any (CRust.ResourceCFG.borrowedExit CRust.ResourceCFG.First.nextPg)
+      (CRust.ResourceCFG.First.success CRust.ResourceCFG.First.first) =
+    true
+'CRust.ResourceCFG.First.secondExit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.pinnedReader :
+  CRust.ResourceCFG.Components.wire CRust.ResourceCFG.First.reader =
+      "loan1 shared u64 64 8 2 40 1048576\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n" ∧
+    CRust.ResourceCFG.Components.valid CRust.ResourceCFG.First.reader = true
+'CRust.ResourceCFG.First.pinnedReader' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.query {h : CRust.ResourceCFG.InitializedFields} {x : Nat}
+  (init :
+    CRust.ResourceCFG.initializedField h 0 { record := 0, member := 2, ty := CRust.ResourceCFG.Components.word } =
+      some { ty := CRust.ResourceCFG.Components.word, z := ↑x })
+  (width : x ≤ CRust.ResourceCFG.L1.maxSize) :
+  CRust.ResourceCFG.Components.run CRust.ResourceCFG.First.reader none h =
+    some
+      (CRust.ResourceCFG.Components.base none,
+        some { ty := CRust.ResourceCFG.Components.word, z := ↑(CRust.ResourceCFG.First.limit x) })
+'CRust.ResourceCFG.First.query' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.First.unsignedDouble (c : Nat) :
+  CRust.ResourceCFG.CInt.convert CRust.ResourceCFG.Components.word (↑c * 2) = some ↑(c * 2 % 2 ^ 64)
+'CRust.ResourceCFG.First.unsignedDouble' depends on axioms: [propext]
+CRust.ResourceCFG.First.typedRaw (c : Nat) :
+  (if c = 0 then CRust.ResourceCFG.CInt.convert CRust.ResourceCFG.Components.word 4096
+    else CRust.ResourceCFG.CInt.convert CRust.ResourceCFG.Components.word (↑c * 2)) =
+    some ↑(CRust.ResourceCFG.GrowthReview.raw c)
+'CRust.ResourceCFG.First.typedRaw' depends on axioms: [propext]
+CRust.ResourceCFG.First.clamp (c n m : Nat) :
+  let raised := if CRust.ResourceCFG.GrowthReview.raw c < n then n else CRust.ResourceCFG.GrowthReview.raw c;
+  (if raised > m then m else raised) = CRust.ResourceCFG.GrowthReview.request c n m
+'CRust.ResourceCFG.First.clamp' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.wrapRefused {l a c m : Nat} (branch : c < l + a) (wrap : 2 ^ 64 ≤ c * 2) :
+  CRust.ResourceCFG.First.plan l a c m = CRust.ResourceCFG.First.Plan.refuse
+'CRust.ResourceCFG.First.wrapRefused' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.First.allocateIff (l a c m d : Nat) :
+  CRust.ResourceCFG.First.plan l a c m = CRust.ResourceCFG.First.Plan.allocate d ↔
+    a ≤ CRust.ResourceCFG.L1.maxSize - l ∧
+      l + a ≤ m ∧
+        c < l + a ∧
+          CRust.ResourceCFG.GrowthReview.request c (l + a) m ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧
+            CRust.ResourceCFG.GrowthReview.request c (l + a) m = d
+'CRust.ResourceCFG.First.allocateIff' depends on axioms: [propext]
+CRust.ResourceCFG.First.connects {l a c m d : Nat} (width : l ≤ CRust.ResourceCFG.L1.maxSize)
+  (go : CRust.ResourceCFG.First.plan l a c m = CRust.ResourceCFG.First.Plan.allocate d) :
+  l + a ≤ CRust.ResourceCFG.L1.maxSize ∧
+    c * 2 < 2 ^ 64 ∧
+      l + a ≤ d ∧
+        c < d ∧
+          d ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧
+            CRust.ResourceCFG.frameTargets (CRust.ResourceCFG.First.pg d)
+                (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null)
+                  CRust.ResourceCFG.First.emptyH)
+                CRust.ResourceCFG.First.create =
+              some
+                [{ pc := 1, store := CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB },
+                  { pc := 2, store := CRust.ResourceCFG.First.st CRust.ResourceCFG.Binding.null }]
+'CRust.ResourceCFG.First.connects' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.First.concreteWrap :
+  CRust.ResourceCFG.CInt.convert CRust.ResourceCFG.Components.word (2 ^ 63 * 2) = some 0 ∧
+    CRust.ResourceCFG.CInt.binary CRust.ResourceCFG.CInt.Op.mul CRust.ResourceCFG.Components.word
+          { ty := CRust.ResourceCFG.Components.word, z := 2 ^ 63 } { ty := CRust.ResourceCFG.Components.word, z := 2 } =
+        none ∧
+      CRust.ResourceCFG.First.plan 0 (2 ^ 63 + 1) (2 ^ 63) CRust.ResourceCFG.L1.maxSize =
+        CRust.ResourceCFG.First.Plan.refuse
+'CRust.ResourceCFG.First.concreteWrap' does not depend on any axioms
+CRust.ResourceCFG.First.skipHigh :
+  CRust.ResourceCFG.First.plan 0 0 (2 ^ 63) CRust.ResourceCFG.L1.maxSize = CRust.ResourceCFG.First.Plan.unchanged
+'CRust.ResourceCFG.First.skipHigh' does not depend on any axioms
+CRust.ResourceCFG.First.zeroPlan :
+  CRust.ResourceCFG.First.plan 0 1 0 16 = CRust.ResourceCFG.First.Plan.allocate 16 ∧
+    CRust.ResourceCFG.First.plan 0 17 16 32 = CRust.ResourceCFG.First.Plan.allocate 32
+'CRust.ResourceCFG.First.zeroPlan' does not depend on any axioms
+CRust.ResourceCFG.First.concreteFork (n : Nat) (pos : 0 < n) :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.guarded n) CRust.ResourceCFG.First.start =
+    some [CRust.ResourceCFG.First.made n, CRust.ResourceCFG.First.refused]
+'CRust.ResourceCFG.First.concreteFork' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.boundCapacity (n : Nat) :
+  CRust.ResourceCFG.evaluateEffects (CRust.ResourceCFG.First.guarded n) (CRust.ResourceCFG.First.made n)
+      [CRust.ResourceCFG.First.capWrite] =
+    some
+      { store := CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB, history := CRust.ResourceCFG.First.post n,
+        definitions := [], cursor := 2, visit := 1, pc := 1, invocation := 0 }
+'CRust.ResourceCFG.First.boundCapacity' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.descriptorMismatch (n : Nat) :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.guarded n)
+      (let __src := CRust.ResourceCFG.First.start;
+      { pc := __src.pc, visit := __src.visit,
+        store := List.set CRust.ResourceCFG.First.start.store 3 (CRust.ResourceCFG.Binding.designates 42),
+        history := __src.history, definitions := __src.definitions, invocation := __src.invocation }) =
+    none
+'CRust.ResourceCFG.First.descriptorMismatch' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.noOverwrite (n : Nat) :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.guarded n) CRust.ResourceCFG.First.first = none ∧
+    CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.guarded n) CRust.ResourceCFG.First.liveZero = none
+'CRust.ResourceCFG.First.noOverwrite' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.firstComplete {a m n : Nat}
+  (go : CRust.ResourceCFG.First.plan 0 a 0 m = CRust.ResourceCFG.First.Plan.allocate n) :
+  0 < n ∧
+    a ≤ n ∧
+      n ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧
+        CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.guarded n) CRust.ResourceCFG.First.start =
+            some [CRust.ResourceCFG.First.made n, CRust.ResourceCFG.First.refused] ∧
+          CRust.ResourceCFG.First.refused.history = CRust.ResourceCFG.First.start.history ∧
+            CRust.ResourceCFG.First.refused.store = CRust.ResourceCFG.First.start.store ∧
+              CRust.ResourceCFG.evaluateEffects (CRust.ResourceCFG.First.guarded n) (CRust.ResourceCFG.First.made n)
+                    [CRust.ResourceCFG.First.capWrite] =
+                  some
+                    { store := CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB,
+                      history := CRust.ResourceCFG.First.post n, definitions := [], cursor := 2, visit := 1, pc := 1,
+                      invocation := 0 } ∧
+                (CRust.ResourceCFG.First.post n).live 1 =
+                    some
+                      { identity := CRust.ResourceCFG.AllocationName.created 0, object := none,
+                        evidence := some { allocator := 3, extent := n, alignment := some 8 } } ∧
+                  (CRust.ResourceCFG.First.post n).installed 1 =
+                      some
+                        (CRust.ResourceCFG.AllocationName.incoming 0, { record := 0, member := 0 },
+                          CRust.ResourceCFG.AllocationName.created 0) ∧
+                    (CRust.ResourceCFG.First.post n).related 1 = some (CRust.ResourceCFG.AllocationName.incoming 0, 2) ∧
+                      (CRust.ResourceCFG.First.post n).fieldEnv 0 = some (CRust.ResourceCFG.First.cells 6) ∧
+                        (CRust.ResourceCFG.First.post n).Unique ∧
+                          (CRust.ResourceCFG.First.post n).Bounded ∧
+                            (∀ (i : CRust.Slot) (x : CRust.ResourceCFG.LiveAllocation),
+                                (CRust.ResourceCFG.First.post n).live i = some x →
+                                  x.identity = CRust.ResourceCFG.AllocationName.created 0 → i = 1) ∧
+                              CRust.ResourceCFG.borrowHoldsReplacing (CRust.ResourceCFG.First.guarded n)
+                                  (CRust.ResourceCFG.First.frame
+                                    (CRust.ResourceCFG.First.st CRust.ResourceCFG.First.liveB)
+                                    (CRust.ResourceCFG.First.post n)) =
+                                true
+'CRust.ResourceCFG.First.firstComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.First.firstWitness :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.guarded 16) CRust.ResourceCFG.First.start =
+    some [CRust.ResourceCFG.First.made 16, CRust.ResourceCFG.First.refused]
+'CRust.ResourceCFG.First.firstWitness' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.First.unrelatedNotExit :
+  CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.First.nextPg (CRust.ResourceCFG.First.ready 16) = false
+'CRust.ResourceCFG.First.unrelatedNotExit' does not depend on any axioms
+CRust.ResourceCFG.First.noUncheckedAdmission :
+  CRust.ResourceCFG.entryComposes (CRust.ResourceCFG.First.guarded 16) = false ∧
+    CRust.ResourceCFG.exportComposes (CRust.ResourceCFG.First.guarded 16) = false ∧
+      CRust.ResourceCFG.borrowedExit (CRust.ResourceCFG.First.guarded 16)
+          (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.first) =
+        false
+'CRust.ResourceCFG.First.noUncheckedAdmission' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.positiveShortcut :
+  CRust.ResourceCFG.childPositive CRust.ResourceCFG.First.nextPg
+        (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.liveZero) 1 false =
+      true ∧
+    CRust.ResourceCFG.First.liveZero.store[5]? = some (CRust.ResourceCFG.Binding.range 0 0) ∧
+      CRust.ResourceCFG.childOutcomeAt CRust.ResourceCFG.First.nextPg
+            (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.liveZero) =
+          some CRust.ResourceCFG.ChildOutcome.preserve ∧
+        CRust.ResourceCFG.childOutcomeAt CRust.ResourceCFG.First.nextPg
+            (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.First.start) =
+          some CRust.ResourceCFG.ChildOutcome.null
+'CRust.ResourceCFG.First.positiveShortcut' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.logical {k d l : Nat} {old new : CRust.ResourceCFG.L1.Bytes}
+  (law : CRust.ResourceCFG.First.transfer k d old new) (init : l ≤ k) (g : k ≤ d) : List.take l new = List.take l old
+'CRust.ResourceCFG.First.logical' depends on axioms: [propext]
+CRust.ResourceCFG.First.badCopy :
+  [7].length = 1 ∧ [9, 0].length = 2 ∧ ¬CRust.ResourceCFG.First.transfer 1 2 [7] [9, 0] ∧ List.take 1 [9, 0] ≠ [7]
+'CRust.ResourceCFG.First.badCopy' depends on axioms: [propext]
+CRust.ResourceCFG.First.goodCopy :
+  CRust.ResourceCFG.First.transfer 1 2 [7] [7, 9] ∧ CRust.ResourceCFG.First.transfer 0 2 [] [8, 9]
+'CRust.ResourceCFG.First.goodCopy' depends on axioms: [propext]
+CRust.ResourceCFG.First.secondSlots (i : Nat) :
+  Option.map CRust.ResourceCFG.LiveAllocation.identity (CRust.ResourceCFG.First.second.history.live i) =
+    if i = 0 then some (CRust.ResourceCFG.AllocationName.incoming 0)
+    else if i = 1 then some (CRust.ResourceCFG.AllocationName.created 1) else none
+'CRust.ResourceCFG.First.secondSlots' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.retired :
+  CRust.ResourceCFG.First.second.history.Retired (CRust.ResourceCFG.AllocationName.created 0)
+'CRust.ResourceCFG.First.retired' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.reuse :
+  4096 % 8 = 0 ∧
+    CRust.ResourceCFG.First.located CRust.ResourceCFG.First.first.history 4096 =
+        some (4096, CRust.ResourceCFG.AllocationName.created 0) ∧
+      CRust.ResourceCFG.First.located CRust.ResourceCFG.First.second.history 4096 =
+          some (4096, CRust.ResourceCFG.AllocationName.created 1) ∧
+        CRust.ResourceCFG.First.second.history.Retired (CRust.ResourceCFG.AllocationName.created 0)
+'CRust.ResourceCFG.First.reuse' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.failureHistory :
+  Option.map (fun x => x.history) (CRust.ResourceCFG.First.step CRust.ResourceCFG.First.first 1) =
+      some CRust.ResourceCFG.First.first.history ∧
+    Option.map (fun x => x.history) (CRust.ResourceCFG.First.step CRust.ResourceCFG.First.liveZero 1) =
+      some CRust.ResourceCFG.First.liveZero.history
+'CRust.ResourceCFG.First.failureHistory' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.zeroDomain :
+  CRust.ResourceCFG.First.incoming CRust.ResourceCFG.First.liveZero 3 0 ∧
+    ¬CRust.ResourceCFG.First.legacyInput CRust.ResourceCFG.First.liveZero 3 0 ∧
+      ¬CRust.ResourceCFG.First.incoming CRust.ResourceCFG.First.start 3 0 ∧
+        ¬CRust.ResourceCFG.First.incoming CRust.ResourceCFG.First.liveZero 2 0 ∧
+          ¬CRust.ResourceCFG.First.incoming CRust.ResourceCFG.First.liveZero 3 1
+'CRust.ResourceCFG.First.zeroDomain' depends on axioms: [propext]
+CRust.ResourceCFG.First.exportGuard {q : CRust.ResourceCFG.ExecutionPoint} {a k : Nat}
+  (h : CRust.ResourceCFG.First.incoming q a k) : CRust.ResourceCFG.First.legacyInput q a k ↔ 1 ≤ k
+'CRust.ResourceCFG.First.exportGuard' does not depend on any axioms
+CRust.ResourceCFG.First.positiveDomain :
+  CRust.ResourceCFG.First.legacyInput
+    (let __src := CRust.ResourceCFG.First.liveZero;
+    { pc := __src.pc, visit := __src.visit,
+      store := List.set CRust.ResourceCFG.First.liveZero.store 5 (CRust.ResourceCFG.Binding.range 16 16),
+      history := __src.history, definitions := __src.definitions, invocation := __src.invocation })
+    3 16
+'CRust.ResourceCFG.First.positiveDomain' does not depend on any axioms
+CRust.ResourceCFG.First.zeroRetires :
+  CRust.ResourceCFG.First.fromZero.history.Retired (CRust.ResourceCFG.AllocationName.incoming 1) ∧
+    Option.map CRust.ResourceCFG.LiveAllocation.identity (CRust.ResourceCFG.First.fromZero.history.live 1) =
+        some (CRust.ResourceCFG.AllocationName.created 0) ∧
+      Option.any (fun u => decide (u.store[1]? = some (CRust.ResourceCFG.Binding.owner (some 3))))
+          (CRust.ResourceCFG.First.step CRust.ResourceCFG.First.liveZero 1) =
+        true
+'CRust.ResourceCFG.First.zeroRetires' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.First.wrongExtent :
+  (CRust.ResourceCFG.First.post 16).live 1 ≠
+      some
+        { identity := CRust.ResourceCFG.AllocationName.created 0, object := none,
+          evidence := some { allocator := 3, extent := 32, alignment := some 8 } } ∧
+    (CRust.ResourceCFG.First.post 16).live 1 ≠
+      some
+        { identity := CRust.ResourceCFG.AllocationName.created 0, object := none,
+          evidence := some { allocator := 3, extent := 16, alignment := some 16 } }
+'CRust.ResourceCFG.First.wrongExtent' depends on axioms: [propext]
+CRust.ResourceCFG.First.growthContents {l a k m d : Nat} {old new : CRust.ResourceCFG.L1.Bytes} (init : l ≤ k)
+  (width : k ≤ CRust.ResourceCFG.L1.maxSize)
+  (growth : CRust.ResourceCFG.First.plan l a k m = CRust.ResourceCFG.First.Plan.allocate d)
+  (r5 : CRust.ResourceCFG.First.transfer k d old new) :
+  l + a ≤ d ∧ k < d ∧ 0 < d ∧ d ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧ List.take l new = List.take l old
+'CRust.ResourceCFG.First.growthContents' depends on axioms: [propext, Classical.choice, Quot.sound]

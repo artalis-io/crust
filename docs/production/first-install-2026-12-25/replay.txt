@@ -1,0 +1,17 @@
+Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)
+L1 OK
+Components OK
+Growth OK
+Guarded OK
+Install OK
+Inventory OK
+Next OK
+Exits OK
+Arithmetic OK
+Composition OK
+Content OK
+Domain OK
+Guarded accepted statements and dependencies unchanged
+Growth accepted statements and dependencies unchanged
+New statements and dependencies identical on replay
+fbb817bdc58b85a305029206e368844ecdc188266bee276f0a4aa5f72d3480b9  statements.txt
