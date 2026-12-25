@@ -1,0 +1,36 @@
+CRust.ResourceCFG.GrowthReview.addition {l extra : Nat} (ok : extra ≤ CRust.ResourceCFG.L1.maxSize - l)
+  (width : l ≤ CRust.ResourceCFG.L1.maxSize) : l + extra ≤ CRust.ResourceCFG.L1.maxSize
+'CRust.ResourceCFG.GrowthReview.addition' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthReview.noGrowth {l extra c : Nat} (skip : l + extra ≤ c) : l ≤ c ∧ l + extra ≤ c
+'CRust.ResourceCFG.GrowthReview.noGrowth' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthReview.bounds {c n limit : Nat} (growArm : c < n) (allowed : n ≤ limit) :
+  0 < request c n limit ∧ c < request c n limit ∧ n ≤ request c n limit ∧ request c n limit ≤ limit
+'CRust.ResourceCFG.GrowthReview.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthReview.wrapFails {c n limit : Nat} (wrap : 2 ^ 64 ≤ c * 2) (growArm : c < n)
+  (allowed : n ≤ limit) : CRust.ResourceCFG.L1.maxSize / 2 < request c n limit
+'CRust.ResourceCFG.GrowthReview.wrapFails' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthReview.reachesAllocator {c n limit : Nat} (growArm : c < n) (allowed : n ≤ limit)
+  (last : request c n limit ≤ CRust.ResourceCFG.L1.maxSize / 2) :
+  c * 2 < 2 ^ 64 ∧ 0 < request c n limit ∧ n ≤ request c n limit
+'CRust.ResourceCFG.GrowthReview.reachesAllocator' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthReview.liveTransfer {s : CRust.ResourceCFG.L1.State} {extra limit addr : Nat}
+  {bytes : CRust.ResourceCFG.L1.Bytes} {alloc : CRust.ResourceCFG.L1.Success} (law : CRust.ResourceCFG.L1.R5 alloc)
+  (v : CRust.ResourceCFG.L1.Valid s) (more : s.cap < s.len + extra) (ok : s.len + extra ≤ limit)
+  (call : alloc s (request s.cap (s.len + extra) limit) addr bytes) :
+  List.take s.len bytes = s.content ∧ s.len ≤ min s.init (request s.cap (s.len + extra) limit)
+'CRust.ResourceCFG.GrowthReview.liveTransfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthReview.nullRefusal {p : CRust.ResourceCFG.Program} {s : CRust.ResourceCFG.Store}
+  {c : CRust.Slot} (h : s[c]? = some CRust.ResourceCFG.Binding.null) (t a old new : CRust.Slot) :
+  CRust.ResourceCFG.resizeChildStores p s c t a old new = none
+'CRust.ResourceCFG.GrowthReview.nullRefusal' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthReview.absentHistory {p : CRust.ResourceCFG.Program} {f : CRust.ResourceCFG.BlockValues}
+  {c : CRust.Slot} (h : f.history.live c = none) (old : CRust.Slot) :
+  CRust.ResourceCFG.resizeChildAdmitted p f c old = false
+'CRust.ResourceCFG.GrowthReview.absentHistory' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthReview.wrapWitness :
+  raw (2 ^ 63) = 0 ∧ request (2 ^ 63) (2 ^ 63 + 1) CRust.ResourceCFG.L1.maxSize = 2 ^ 63 + 1
+'CRust.ResourceCFG.GrowthReview.wrapWitness' does not depend on any axioms
+CRust.ResourceCFG.GrowthReview.emptyClamp : request 0 1 32 = 32
+'CRust.ResourceCFG.GrowthReview.emptyClamp' does not depend on any axioms
+CRust.ResourceCFG.GrowthReview.nonDoubling : request 8 19 24 = 19
+'CRust.ResourceCFG.GrowthReview.nonDoubling' does not depend on any axioms
