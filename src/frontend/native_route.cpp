@@ -38,6 +38,7 @@
 #include "../kernel/reader.hpp"
 #include "l0.hpp"
 #include "l1.hpp"
+#include "components.hpp"
 #include "llvm/ADT/ScopeExit.h"
 #include "llvm/Support/Chrono.h"
 #include "llvm/Support/FormatVariadic.h"
@@ -462,7 +463,7 @@ bool entryScalarsValid(const llvm::json::Object &entry) {
 
 // A port of `function_effects.normalize` (src/contracts/function_effects.py):
 // standalone permission/result clauses become the existing checked effects.
-std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value &out) {
+std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value &out, crust::components::Contract &loan) {
   auto fail = [](const char *message) { return Refusal{message, ""}; };
   const auto *o = row.getAsObject();
   if (!o || !o->get("permissions")) { out = row; return std::nullopt; }
@@ -477,6 +478,43 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
   const auto evidenceDefinition = o->getString("evidence") && *o->getString("evidence") == "definition";
   if (const auto *entryValue = o->get("entry")) {
     const auto *suppliedEntry = entryValue->getAsObject();
+    // Empty ownership is an explicit cardinality. A missing child clause on a
+    // legacy row is still an error. Reconstruct the complete supported product.
+    if (suppliedEntry && suppliedEntry->getArray("owned")) {
+      using namespace llvm::json;
+      const auto *rights = premises->getAsArray();
+      const auto *right = rights && rights->size()==1 ? rights->front().getAsObject() : nullptr;
+      const auto *ret = result->getAsObject();
+      if (!right || !ret || !right->getString("permission") || !suppliedEntry->getString("container") ||
+          !o->getString("function")) return fail("component signature");
+      loan.function = o->getString("function")->str();
+      loan.mode = right->getString("permission")->str();
+      loan.record = suppliedEntry->getString("container")->str();
+      loan.type = "void";
+      Object entry{{"designation","direct"},{"container",loan.record},{"owned",Array{}},
+                   {"requires",Array{"live","aligned","stable","compatible"}}};
+      Array ops;
+      Object post{{"void",true}};
+      if (auto t = ret->getString("type")) {
+        const auto d = ret->getInteger("else");
+        if (loan.mode!="shared" || (*t!="i32" && *t!="u64") || !d || *d<0 || *d>2147483647 ||
+            !ret->getString("nonzero")) return fail("component selection");
+        loan.type = t->str();
+        loan.member = ret->getString("nonzero")->str();
+        loan.fallback = static_cast<unsigned>(*d);
+        entry["initialized"] = Object{{"member",loan.member},{"type",loan.type}};
+        ops.push_back(Object{{"read",loan.member}});
+        post = Object{{"type",loan.type},{"nonzero",loan.member},{"else",*d}};
+      }
+      entry["ensures"] = Array{"identity","unchanged"};
+      const Value expected = Object{{"function",loan.function},{"linkage","internal"},{"evidence","definition"},
+        {"permissions",Array{Object{{"parameter",0},{"permission",loan.mode}}}},
+        {"entry",std::move(entry)},{"effects",std::move(ops)},{"result",std::move(post)}};
+      if ((loan.mode!="shared" && loan.mode!="exclusive") || row!=expected)
+        return fail("unsupported loan components");
+      out = row;
+      return std::nullopt;
+    }
     // DC1/DC2 (function_effects.normalize): a direct record, the receiver the record itself; a borrowed receiver
     // only; no clause outside the formally covered subset (DirectRecord.lean).
     const bool direct = suppliedEntry && suppliedEntry->get("designation");
@@ -1351,6 +1389,10 @@ const char *ensuresFor(const std::string &effect, unsigned line, bool shared = f
 
 int crust::frontend::runNativeRoute(int argc, char **argv) {
   const bool resourceLoop = std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l1";
+  if (std::string(argv[1]) == "check-components") {
+    const auto input = argc == 3 ? readFile(argv[2],4096) : std::nullopt;
+    return input && checkLoanGraph(*input) ? 0 : 2;
+  }
   if (std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "check-l1") {
     // Standalone cut qualification. No source or function verdict.
     const auto input = argc == 3 ? readFile(argv[2],4096) : std::nullopt;
@@ -1419,10 +1461,8 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       composing ? llvm::json::Value(llvm::json::Array{o.functions[0], o.functions[1]}) : llvm::json::Value(o.functions[0]);
   const auto supplied = readFile(o.contracts, 65536);
   if (!supplied) return unsupported({"contract file unreadable or exceeds size budget", "configuration"});
+  components::Contract spec;
   const bool loop = resourceLoop || std::string(argv[1]) == "verify-l0";
-  if (loop && (!o.providers.empty() || !o.tracePath.empty() || !o.bindingPath.empty() ||
-               o.target || !o.defines.empty() || !o.cflags.empty()))
-    return unsupported({resourceLoop ? "unsupported L1 configuration" : "unsupported L0 configuration", "configuration"});
   if (!loop && !integralNumbersOnly(*supplied)) return unsupported({"contract numbers must be integers", ""});
   auto parsed = llvm::json::parse(loop ? "[]" : *supplied);
   if (!parsed) {
@@ -1434,10 +1474,21 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   llvm::json::Array normalized;
   for (const auto &row : *rows) {
     llvm::json::Value out = nullptr;
-    if (auto r = normalize(row, out)) return unsupported(*r);
+    if (auto r = normalize(row, out, spec)) return unsupported(*r);
     normalized.push_back(std::move(out));
   }
+  const bool component = !spec.mode.empty();
+  if ((loop || component) && (!o.providers.empty() || !o.tracePath.empty() || !o.bindingPath.empty() ||
+               o.target || !o.defines.empty() || !o.cflags.empty()))
+    return unsupported({component ? "unsupported component configuration" : resourceLoop ? "unsupported L1 configuration" : "unsupported L0 configuration", "configuration"});
   std::string normalizedText = llvm::formatv("{0}", llvm::json::Value(llvm::json::Array(normalized))).str();
+  // Every key and value in the loan grammar is a checked identifier, fixed
+  // token or integer. Extra key separators indicate a duplicate input key.
+  if (component && (std::string(argv[1]) != "verify" || rows->size()!=1 ||
+                    spec.function!=o.functions.front() ||
+                    std::count(supplied->begin(),supplied->end(),':')!=
+                    std::count(normalizedText.begin(),normalizedText.end(),':')))
+    return unsupported({"invalid component binding or duplicate fields",""});
   // L3c: unit scoping. A function pinned as a dispatch provider is defined in its own unit: its row binds
   // only in that unit's run, and the rows that pin providers bind only outside it.
   std::set<std::string> pinnedProviders;
@@ -1479,7 +1530,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
                 (*e == "scalar_function" && list && !list->empty())))
         effect = e->str();
     }
-    if (loop) effect = resourceLoop ? "l1" : "l0";
+    if (loop || component) effect = component ? "components" : resourceLoop ? "l1" : "l0";
     if (effect.empty())
       return unsupported({"no allocator-instance, factory or consumed-record provider contract for " + f +
                               " (outside the native configured route)", "configuration"});
@@ -1611,47 +1662,71 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   timings["token_digest"] = since(phase);
   completed("source_snapshot");  // the frozen snapshot and its production-token digest
 
-  if (loop) {
+  if (loop || component) {
     l1::Spec binding;
     if (resourceLoop && !l1::parse(*supplied,binding)) return unsupported({"unsupported L1 binding",""});
     receipt.erase("normalized_contracts");
-    receipt["engine"] = resourceLoop ? "CRust L1 checked append" : "CRust L0 checked unsigned doubling";
+    receipt["engine"] = component ? "CRust component checked loan" : resourceLoop ? "CRust L1 checked append" : "CRust L0 checked unsigned doubling";
     auto syntax = args;
     syntax.push_back("-fsyntax-only");
     syntax.push_back(*source);
+    if (component) {
+      const auto path = (scratch + "/component-audit.json").str();
+      std::string triple;
+      std::set<std::string> opts{spec.function,"--scoped-admission"};
+      auto audit = compile(syntax,std::make_unique<AuditAction>(path,opts,&triple),fs);
+      if (!audit.ok || !fs->refusal.empty())
+        return unsupported({"component declaration audit: " + audit.diagnostics.substr(0,512),""});
+      auto data = readFile(path,256u*1024u*1024u);
+      if (!data) return unsupported({"missing component audit","internal"});
+      auto result = llvm::json::parse(*data);
+      if (!result) { llvm::consumeError(result.takeError()); return unsupported({"invalid audit","internal"}); }
+      auto *events = result->getAsObject() ? result->getAsObject()->getObject("events") : nullptr;
+      if (!events || !events->get(spec.function)) return unsupported({"unbound loan",""});
+      completed("admission");
+      if (!phases.get("admission")) return unsupported({"missing admission","internal"});
+      if (auto *compiler = receipt.getObject("compiler")) (*compiler)["compiled_target"] = triple;
+    }
     std::string graph;
     auto first = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
-      graph = (resourceLoop ? l1::lower : l0::lower)(ctx,o.functions.front(),*supplied);
+      graph = component ? components::lower(ctx,spec) : (resourceLoop ? l1::lower : l0::lower)(ctx,o.functions.front(),*supplied);
     }),fs);
     if (!first.ok || (graph.empty() && o.graphPath.empty()) || !fs->refusal.empty())
-      return unsupported({(resourceLoop ? "outside L1 source fragment: " : "outside L0 source fragment: ") + first.diagnostics.substr(0,512), ""});
+      return unsupported({(component ? "outside component source fragment: " : resourceLoop ? "outside L1 source fragment: " : "outside L0 source fragment: ") + first.diagnostics.substr(0,512), ""});
     // With a supplied graph, exercise independent correspondence even
     // when the lowerer refuses. Both checks are required for acceptance.
     if (!graph.empty()) completed("lowering");
     const auto candidate = o.graphPath.empty() ? std::optional<std::string>(graph) : readFile(o.graphPath,4096);
-    if (!candidate) return unsupported({(resourceLoop ? "cannot read L1 graph" : "cannot read L0 graph"),"configuration"});
+    if (!candidate) return unsupported({(component ? "cannot read component graph" : resourceLoop ? "cannot read L1 graph" : "cannot read L0 graph"),"configuration"});
     bool matched = false;
     auto second = compile(syntax,std::make_unique<CorrespondenceAction>([&](ASTContext &ctx, const Preprocessor &) {
-      matched = resourceLoop ? l1::corresponds(ctx,o.functions.front(),*candidate,binding)
+      matched = component ? components::corresponds(ctx,spec,*candidate) : resourceLoop ? l1::corresponds(ctx,o.functions.front(),*candidate,binding)
                              : l0::corresponds(ctx,o.functions.front(),*candidate);
     }),fs);
     if (!second.ok || !fs->refusal.empty())
-      return unsupported({(resourceLoop ? "L1 second parse refused" : "L0 second parse refused"),""});
-    if (!matched) return unsupported({(resourceLoop ? "independent L1 correspondence refused" : "independent L0 correspondence refused"),""});
+      return unsupported({(component ? "component second parse refused" : resourceLoop ? "L1 second parse refused" : "L0 second parse refused"),""});
+    if (!matched) return unsupported({(component ? "independent component correspondence refused" : resourceLoop ? "independent L1 correspondence refused" : "independent L0 correspondence refused"),""});
     if (graph.empty() || graph != *candidate)
-      return unsupported({(resourceLoop ? "L1 source, contract or cut mismatch" : "L0 source, contract or cut mismatch"),""});
+      return unsupported({(component ? "component source, contract or loan mismatch" : resourceLoop ? "L1 source, contract or cut mismatch" : "L0 source, contract or cut mismatch"),""});
     completed("correspondence");
-    if (!(resourceLoop ? l1::check : l0::check)(graph)) return unsupported({(resourceLoop ? "L1 cut obligations failed" : "L0 cut obligations failed"),""});
-    completed("cut");
-    for (const char *key : {"configuration","compiler_identity","source_snapshot","lowering","correspondence","cut"})
-      if (!phases.get(key)) return unsupported({(resourceLoop ? "missing L1 phase" : "missing L0 phase"),"internal"});
-    if (!fs->digests.count(*source)) return unsupported({(resourceLoop ? "missing L1 source identity" : "missing L0 source identity"),"internal"});
+    if (!(component ? checkLoanGraph(graph) : (resourceLoop ? l1::check : l0::check)(graph))) return unsupported({(component ? "component loan obligations failed" : resourceLoop ? "L1 cut obligations failed" : "L0 cut obligations failed"),""});
+    completed(component ? "loan" : "cut");
+    for (const char *key : {"configuration","compiler_identity","source_snapshot","lowering","correspondence",component ? "loan" : "cut"})
+      if (!phases.get(key)) return unsupported({(component ? "missing component phase" : resourceLoop ? "missing L1 phase" : "missing L0 phase"),"internal"});
+    if (!fs->digests.count(*source)) return unsupported({(component ? "missing component source identity" : resourceLoop ? "missing L1 source identity" : "missing L0 source identity"),"internal"});
     llvm::json::Object deps;
     for (const auto &[file,digest] : fs->digests) deps[file] = digest;
     receipt["dependencies"] = std::move(deps);
     receipt["source_sha256"] = fs->digests.at(*source);
     receipt["graph"] = graph;
     receipt["graph_sha256"] = sha(graph);
+    if (component) {
+      receipt["assurance"] = llvm::json::Object{{"source_correspondence","independent configured parse"},
+          {"kernel","closed loan graph and checked selection"},{"lean_replay","separate reference route"}};
+      receipt["contract"] = normalized.front();
+      receipt["evidence_class"] = "conditional finite normal returns";
+      return finish("components_native_verified",0);
+    }
     if (resourceLoop) {
       if (fs->digests.at(*source) != binding.unit)
         return unsupported({"unregistered L1 source",""});

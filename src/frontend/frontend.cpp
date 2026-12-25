@@ -4,7 +4,7 @@ using namespace crust::frontend;
 int main(int argc, char **argv) {
   if (argc > 1 && std::string(argv[1]) == "classify-premises") return classifyPremisesCommand(argc, argv);
   if (argc > 1 && std::string(argv[1]) == "combine") return combineCommand(argc, argv);  // increment D
-  if (argc > 1 && (std::string(argv[1]) == "check-l1" || std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "verify" || std::string(argv[1]) == "verify-l0" || std::string(argv[1]) == "compose" ||
+  if (argc > 1 && (std::string(argv[1]) == "check-components" || std::string(argv[1]) == "check-l1" || std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "verify" || std::string(argv[1]) == "verify-l0" || std::string(argv[1]) == "compose" ||
                    std::string(argv[1]) == "closure" ||
                    std::string(argv[1]) == "correspond")) {
     // The native configured route has its own options and receipt.

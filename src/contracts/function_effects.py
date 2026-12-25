@@ -173,6 +173,27 @@ def normalize(row):
         # A consumed-record provider: the standalone consume clause for one owned
         # receiver, plus the entry premises E1-E7 that describe the record it owns.
         entry = row["entry"]
+        if isinstance(entry,dict) and isinstance(entry.get("owned"),list):
+            need(isinstance(premises,list) and len(premises)==1 and isinstance(premises[0],dict) and
+                 type(premises[0].get("parameter")) is int and isinstance(result,dict), "loan signature")
+            mode = premises[0].get("permission")
+            name, record = ident(row["function"]),ident(entry["container"])
+            obj = dict(designation="direct",container=record,owned=[],
+                       requires=["live","aligned","stable","compatible"],ensures=["identity","unchanged"])
+            ops, post = [], {"void":True}
+            if "type" in result:
+                member, ty, default = ident(result["nonzero"]), result["type"], result["else"]
+                need(mode=="shared" and ty in ("u64","i32") and type(default) is int and
+                     0<=default<2**31, "scalar selection")
+                obj["initialized"] = dict(member=member,type=ty)
+                ops = [dict(read=member)]
+                post = {"nonzero":member,"type":ty,"else":default}
+            else:
+                need(result.get("void") is True,"void frame")
+            canonical = dict(function=name,linkage="internal",evidence="definition",
+                             permissions=[dict(parameter=0,permission=mode)],entry=obj,effects=ops,result=post)
+            need(mode in ("shared","exclusive") and canonical==row, "unsupported component combination")
+            return canonical
         # DC1/DC2: a direct record. The receiver is the record itself (no embedded first member); only a
         # borrowed (shared or exclusive) receiver; none of the clauses outside the formally covered subset
         # (DirectRecord.lean: no interface or dispatch, no calls, no access path or entry condition).

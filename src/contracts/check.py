@@ -363,6 +363,12 @@ def main():
                     rows = json.loads(contract_bytes, object_pairs_hook=object_fields)
                     need(isinstance(rows,list), "expected standalone declarations")
                     normalized_rows = [normalize(row) for row in rows]
+                    if any(isinstance(r,dict) and "permissions" in r for r in normalized_rows):
+                        import components
+                        need(len(normalized_rows)==1,"one loan contract required")
+                        result = components.verify(tx,args,source,contract_bytes,token_digest,normalized_rows[0])
+                        print(json.dumps(result,sort_keys=True))
+                        return 0
                     all_normalized_rows = normalized_rows  # M1: the direct callees' rows (before unit scoping)
                     import dispatch_binding
                     normalized_rows = dispatch_binding.in_unit_of(normalized_rows, args.admit_function)
