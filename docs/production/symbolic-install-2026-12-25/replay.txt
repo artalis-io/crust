@@ -1,0 +1,28 @@
+Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)
+L1 OK
+Components OK
+Growth OK
+Guarded OK
+Install OK
+Inventory OK
+Next OK
+Exits OK
+Arithmetic OK
+Composition OK
+Content OK
+Domain OK
+Symbolic OK
+Window OK
+Path OK
+Policy OK
+Provider OK
+Link OK
+Boundary OK
+Guarded accepted statements and dependencies unchanged
+Growth accepted statements and dependencies unchanged
+70 accepted first-install statements and dependencies unchanged
+Symbolic statements and dependencies identical on replay
+db0e6cb044f5c253acccc48a1ab6e12c9480159a2c60c55a99e85bf4329a5f57  Guarded.txt
+12d2ee169d2cb9ecf4a297350c33a848835132b784627f75808fa2616530e4fd  Growth.txt
+fbb817bdc58b85a305029206e368844ecdc188266bee276f0a4aa5f72d3480b9  statements.txt
+1c4bfd72ef2eff54ad026d3bf0d77e054cf823cf091d61a26c4802e75a1ecdc5  symbolic.txt

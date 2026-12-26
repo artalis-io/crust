@@ -1,0 +1,59 @@
+{
+  "receipts": [
+    {
+      "file": "ci/evidence/components-2026-12-25/release/components/ws_max_message.native.json",
+      "sha256": "2bffd93bf47e9babe21151fa2fdeab26a8efa908552dee0eeb5aae02d8f815ce",
+      "status": "components_native_verified"
+    },
+    {
+      "file": "ci/evidence/components-2026-12-25/release/components/ws_max_message.reference.json",
+      "sha256": "280f7a0ed4091edb37dc88275814e8efe5816ca991618533769f0cadb0c24180",
+      "status": "components_reference_verified"
+    }
+  ],
+  "contract": {
+    "effects": [
+      {
+        "read": "max_message_size"
+      }
+    ],
+    "entry": {
+      "container": "KlWsServerConfig",
+      "designation": "direct",
+      "ensures": [
+        "identity",
+        "unchanged"
+      ],
+      "initialized": {
+        "member": "max_message_size",
+        "type": "u64"
+      },
+      "owned": [],
+      "requires": [
+        "live",
+        "aligned",
+        "stable",
+        "compatible"
+      ]
+    },
+    "evidence": "definition",
+    "function": "ws_max_message",
+    "linkage": "internal",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "result": {
+      "else": 1048576,
+      "nonzero": "max_message_size",
+      "type": "u64"
+    }
+  },
+  "graph": "loan1 shared u64 64 8 2 40 1048576\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\n",
+  "contracts_sha256": "124f60dc91c8aa3424fcba8961a530c1e6e1bf6a0712839fa8eb5ba8ef7d86e9",
+  "graph_sha256": "65cba29259426c647729d5e564fded9a43f545e94f74a237643ee84721544027",
+  "production_analysis_tokens_sha256": "305c09363f97fe35aedaff7e7ce9f76724302e1d7061ce76d462f4f05dc98d22",
+  "source_sha256": "4440e960f14c3c92083bbca5c5fa2f847fb5fc7e16f9c73bb8ca9ad130f5b994"
+}

@@ -1,0 +1,649 @@
+CRust.ResourceCFG.Symbolic.entries :
+  CRust.ResourceCFG.entryStarts CRust.ResourceCFG.Symbolic.p =
+    [CRust.ResourceCFG.Symbolic.live, CRust.ResourceCFG.Symbolic.absent]
+'CRust.ResourceCFG.Symbolic.entries' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.fork :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.before =
+    some [CRust.ResourceCFG.Symbolic.hold, CRust.ResourceCFG.Symbolic.denied]
+'CRust.ResourceCFG.Symbolic.fork' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.noPositive :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.p
+      (CRust.ResourceCFG.Symbolic.narrowed 0 CRust.ResourceCFG.L1.maxSize) =
+    none
+'CRust.ResourceCFG.Symbolic.noPositive' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.symbol :
+  List.lookup 6 CRust.ResourceCFG.Symbolic.p.literals = none ∧
+    CRust.ResourceCFG.localSymbol CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.before.store 7 = some 6 ∧
+      CRust.ResourceCFG.positiveKey CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.before.store 6 = true ∧
+        List.lookup 3 CRust.ResourceCFG.Symbolic.p.allocatorAlignments = some 8 ∧
+          CRust.ResourceCFG.designated CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.before.store 3 = some 3
+'CRust.ResourceCFG.Symbolic.symbol' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.missing :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.p
+      (let __src := CRust.ResourceCFG.Symbolic.before;
+      { pc := __src.pc, visit := __src.visit,
+        store := List.set CRust.ResourceCFG.Symbolic.before.store 3 CRust.ResourceCFG.Binding.null,
+        history := __src.history, definitions := __src.definitions, invocation := __src.invocation }) =
+    none
+'CRust.ResourceCFG.Symbolic.missing' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.refused :
+  CRust.ResourceCFG.entryComposes CRust.ResourceCFG.Symbolic.p = false ∧
+    CRust.ResourceCFG.exportComposes CRust.ResourceCFG.Symbolic.p = false
+'CRust.ResourceCFG.Symbolic.refused' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.moveOk :
+  CRust.ResourceCFG.resourceTransition CRust.ResourceCFG.Symbolic.p
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.hold) (CRust.ResourceCFG.Effect.move 2 1) =
+    some (CRust.ResourceCFG.Symbolic.movedS, CRust.ResourceCFG.Symbolic.movedH)
+'CRust.ResourceCFG.Symbolic.moveOk' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.primitiveGap :
+  CRust.ResourceCFG.Symbolic.movedH.installed 1 = none ∧
+    CRust.ResourceCFG.Symbolic.movedH.pending = none ∧
+      Option.map CRust.ResourceCFG.LiveAllocation.evidence (CRust.ResourceCFG.Symbolic.movedH.live 1) = some none
+'CRust.ResourceCFG.Symbolic.primitiveGap' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.fusion :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.Symbolic.project CRust.ResourceCFG.Symbolic.direct)
+      CRust.ResourceCFG.Symbolic.before =
+    some
+      [{ pc := 1, visit := 1, store := CRust.ResourceCFG.Symbolic.movedS, history := CRust.ResourceCFG.Symbolic.bound,
+          definitions := [], invocation := 0 },
+        { pc := 2, visit := 1, store := CRust.ResourceCFG.Symbolic.before.store,
+          history := CRust.ResourceCFG.First.emptyH, definitions := [], invocation := 0 }]
+'CRust.ResourceCFG.Symbolic.fusion' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.sameOwner (i : Nat) :
+  CRust.ResourceCFG.Symbolic.movedH.live i = CRust.ResourceCFG.Symbolic.bound.live i
+'CRust.ResourceCFG.Symbolic.sameOwner' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.capacity :
+  CRust.ResourceCFG.resourceTransition CRust.ResourceCFG.Symbolic.p
+      (CRust.ResourceCFG.First.frame CRust.ResourceCFG.Symbolic.movedS CRust.ResourceCFG.Symbolic.bound)
+      CRust.ResourceCFG.First.capWrite =
+    some (CRust.ResourceCFG.Symbolic.movedS, CRust.ResourceCFG.Symbolic.doneH)
+'CRust.ResourceCFG.Symbolic.capacity' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.linked :
+  CRust.ResourceCFG.Symbolic.doneH.installed 1 =
+      some
+        (CRust.ResourceCFG.AllocationName.incoming 0, { record := 0, member := 0 },
+          CRust.ResourceCFG.AllocationName.created 0) ∧
+    CRust.ResourceCFG.Symbolic.doneH.related 1 = some (CRust.ResourceCFG.AllocationName.incoming 0, 2) ∧
+      CRust.ResourceCFG.Symbolic.doneH.fieldEnv 0 = some (CRust.ResourceCFG.First.cells 6) ∧
+        CRust.ResourceCFG.borrowChildCurrent CRust.ResourceCFG.Symbolic.p
+            (CRust.ResourceCFG.First.frame CRust.ResourceCFG.Symbolic.movedS CRust.ResourceCFG.Symbolic.doneH)
+            CRust.ResourceCFG.First.ent =
+          true
+'CRust.ResourceCFG.Symbolic.linked' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.zeroSeed :
+  CRust.ResourceCFG.Symbolic.doneH.prefixBounds (CRust.ResourceCFG.AllocationName.created 0) = none ∧
+    CRust.ResourceCFG.Symbolic.finished.store[4]? = some (CRust.ResourceCFG.Binding.range 0 0) ∧
+      CRust.ResourceCFG.Symbolic.finished.store[1]? = some (CRust.ResourceCFG.Binding.bytes (some 3) 6 0) ∧
+        CRust.ResourceCFG.Symbolic.sealedH.prefixBounds (CRust.ResourceCFG.AllocationName.created 0) = some [4] ∧
+          CRust.ResourceCFG.Symbolic.sealedH.live = CRust.ResourceCFG.Symbolic.doneH.live ∧
+            CRust.ResourceCFG.Symbolic.sealedH.related = CRust.ResourceCFG.Symbolic.doneH.related ∧
+              CRust.ResourceCFG.Symbolic.sealedH.installed = CRust.ResourceCFG.Symbolic.doneH.installed
+'CRust.ResourceCFG.Symbolic.zeroSeed' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.pendingOwner :
+  CRust.ResourceCFG.Symbolic.issued.live 1 = none ∧
+    CRust.ResourceCFG.Symbolic.issued.live 2 =
+        some { identity := CRust.ResourceCFG.AllocationName.created 0, object := none } ∧
+      CRust.ResourceCFG.Symbolic.issued.next = 1 ∧
+        CRust.ResourceCFG.Symbolic.issued.installed 1 = none ∧
+          CRust.ResourceCFG.Symbolic.hold.store[1]? = some CRust.ResourceCFG.Binding.null ∧
+            CRust.ResourceCFG.Symbolic.hold.store[2]? = some (CRust.ResourceCFG.Binding.bytes (some 3) 6 0) ∧
+              CRust.ResourceCFG.permitted CRust.ResourceCFG.Symbolic.hold.store 2 false = true ∧
+                CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.Symbolic.p
+                    (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.hold) =
+                  false
+'CRust.ResourceCFG.Symbolic.pendingOwner' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.count {h : CRust.ResourceCFG.AllocationHistory} {s : Nat} (n : h.next = 1)
+  (ids :
+    ∀ (i : CRust.Slot),
+      Option.map CRust.ResourceCFG.LiveAllocation.identity (h.live i) =
+        if i = 0 then some (CRust.ResourceCFG.AllocationName.incoming 0)
+        else if i = s then some (CRust.ResourceCFG.AllocationName.created 0) else none) :
+  CRust.ResourceCFG.Symbolic.sole h s
+'CRust.ResourceCFG.Symbolic.count' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.linear :
+  CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.issued 2 ∧
+    CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.movedH 1 ∧
+      CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.bound 1 ∧
+        CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.sealedH 1
+'CRust.ResourceCFG.Symbolic.linear' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.metadata :
+  CRust.ResourceCFG.Symbolic.movedH.next = CRust.ResourceCFG.Symbolic.bound.next ∧
+    CRust.ResourceCFG.Symbolic.movedH.pending = CRust.ResourceCFG.Symbolic.bound.pending ∧
+      CRust.ResourceCFG.Symbolic.movedH.prefixBounds = CRust.ResourceCFG.Symbolic.bound.prefixBounds ∧
+        CRust.ResourceCFG.Symbolic.movedH.contentEpoch = CRust.ResourceCFG.Symbolic.bound.contentEpoch ∧
+          (∀ (i : CRust.Slot),
+              CRust.ResourceCFG.Symbolic.movedH.related i = CRust.ResourceCFG.Symbolic.bound.related i) ∧
+            ∀ (i : CRust.Slot),
+              i ≠ 1 → CRust.ResourceCFG.Symbolic.movedH.installed i = CRust.ResourceCFG.Symbolic.bound.installed i
+'CRust.ResourceCFG.Symbolic.metadata' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.complete :
+  CRust.ResourceCFG.Symbolic.Completes CRust.ResourceCFG.Symbolic.hold
+    [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] CRust.ResourceCFG.Symbolic.finished
+'CRust.ResourceCFG.Symbolic.complete' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.strict {q : CRust.ResourceCFG.ExecutionPoint} {trace : List CRust.ResourceCFG.Symbolic.Event}
+  {f : CRust.ResourceCFG.BlockValues} (h : CRust.ResourceCFG.Symbolic.Completes q trace f) :
+  q = CRust.ResourceCFG.Symbolic.hold ∧
+    trace = [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] ∧
+      f = CRust.ResourceCFG.Symbolic.finished ∧
+        CRust.ResourceCFG.Symbolic.sole f.history 1 ∧
+          f.history.installed 1 =
+              some
+                (CRust.ResourceCFG.AllocationName.incoming 0, { record := 0, member := 0 },
+                  CRust.ResourceCFG.AllocationName.created 0) ∧
+            f.history.related 1 = some (CRust.ResourceCFG.AllocationName.incoming 0, 2) ∧
+              f.history.fieldEnv 0 = some (CRust.ResourceCFG.First.cells 6)
+'CRust.ResourceCFG.Symbolic.strict' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.wrongTrace {t : List CRust.ResourceCFG.Symbolic.Event}
+  (ne : t ≠ [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap]) : CRust.ResourceCFG.Symbolic.rejected t
+'CRust.ResourceCFG.Symbolic.wrongTrace' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.controls :
+  CRust.ResourceCFG.Symbolic.rejected
+      [CRust.ResourceCFG.Symbolic.Event.put 0 1 2 1 (CRust.ResourceCFG.AllocationName.created 0),
+        CRust.ResourceCFG.Symbolic.cap] ∧
+    CRust.ResourceCFG.Symbolic.rejected [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.Event.cap 2 5] ∧
+      CRust.ResourceCFG.Symbolic.rejected
+          [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.Event.other, CRust.ResourceCFG.Symbolic.cap] ∧
+        CRust.ResourceCFG.Symbolic.rejected [CRust.ResourceCFG.Symbolic.Event.leave] ∧
+          CRust.ResourceCFG.Symbolic.rejected [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.Event.leave] ∧
+            CRust.ResourceCFG.Symbolic.rejected
+                [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] ∧
+              CRust.ResourceCFG.Symbolic.rejected
+                  [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.Event.give] ∧
+                CRust.ResourceCFG.Symbolic.rejected
+                  [CRust.ResourceCFG.Symbolic.Event.put 0 0 2 1 (CRust.ResourceCFG.AllocationName.incoming 1),
+                    CRust.ResourceCFG.Symbolic.cap]
+'CRust.ResourceCFG.Symbolic.controls' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.badStates :
+  CRust.ResourceCFG.resourceTransition CRust.ResourceCFG.Symbolic.p
+        (CRust.ResourceCFG.First.frame
+          (CRust.ResourceCFG.Symbolic.takeS.set 1 (CRust.ResourceCFG.Binding.owner (some 3)))
+          CRust.ResourceCFG.Symbolic.issued)
+        (CRust.ResourceCFG.Effect.move 2 1) =
+      none ∧
+    CRust.ResourceCFG.resourceTransition CRust.ResourceCFG.Symbolic.p
+          (CRust.ResourceCFG.First.frame
+            (CRust.ResourceCFG.Symbolic.takeS.set 8 (CRust.ResourceCFG.Binding.loan CRust.Mode.shared 2))
+            CRust.ResourceCFG.Symbolic.issued)
+          (CRust.ResourceCFG.Effect.move 2 1) =
+        none ∧
+      CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.Symbolic.p
+            (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.Symbolic.movedS.set 1 CRust.ResourceCFG.Binding.empty)
+              CRust.ResourceCFG.Symbolic.sealedH) =
+          false ∧
+        CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.Symbolic.p
+              (CRust.ResourceCFG.First.frame (CRust.ResourceCFG.Symbolic.movedS.set 2 CRust.ResourceCFG.First.liveB)
+                CRust.ResourceCFG.Symbolic.sealedH) =
+            false ∧
+          CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.Symbolic.p
+              (CRust.ResourceCFG.First.frame
+                (CRust.ResourceCFG.Symbolic.movedS.set 3 (CRust.ResourceCFG.Binding.designates 42))
+                CRust.ResourceCFG.Symbolic.sealedH) =
+            false
+'CRust.ResourceCFG.Symbolic.badStates' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.refinePositive :
+  CRust.ResourceCFG.compareTargets CRust.ResourceCFG.Symbolic.ranges CRust.ResourceCFG.Symbolic.evaluated.store
+      CRust.ResourceCFG.Cmp.gt (CRust.ResourceCFG.Operand.value 7) (CRust.ResourceCFG.Operand.const 0) 3 4 =
+    some
+      [{ pc := 3, store := CRust.ResourceCFG.Symbolic.pos.store },
+        { pc := 4, store := (CRust.ResourceCFG.Symbolic.narrowed 0 0).store }]
+'CRust.ResourceCFG.Symbolic.refinePositive' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.refineLimit :
+  CRust.ResourceCFG.compareTargets CRust.ResourceCFG.Symbolic.ranges CRust.ResourceCFG.Symbolic.pos.store
+      CRust.ResourceCFG.Cmp.gt (CRust.ResourceCFG.Operand.value 7)
+      (CRust.ResourceCFG.Operand.const (CRust.ResourceCFG.L1.maxSize / 2)) 4 0 =
+    some
+      [{ pc := 4, store := CRust.ResourceCFG.Symbolic.high.store },
+        { pc := 0, store := CRust.ResourceCFG.Symbolic.before.store }]
+'CRust.ResourceCFG.Symbolic.refineLimit' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.fit (lo hi n : Nat) :
+  CRust.ResourceCFG.Symbolic.contains (CRust.ResourceCFG.Symbolic.narrowed lo hi).store 6 n ↔ lo ≤ n ∧ n ≤ hi
+'CRust.ResourceCFG.Symbolic.fit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.reachIff (l a c m d : Nat) :
+  CRust.ResourceCFG.Symbolic.Reach l a c m d ↔
+    CRust.ResourceCFG.First.plan l a c m = CRust.ResourceCFG.First.Plan.allocate d
+'CRust.ResourceCFG.Symbolic.reachIff' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.wrapExit {l a c m : Nat} (branch : c < l + a) (wrap : 2 ^ 64 ≤ c * 2) (allowed : l + a ≤ m)
+  (width : m ≤ CRust.ResourceCFG.L1.maxSize) :
+  CRust.ResourceCFG.First.plan l a c m = CRust.ResourceCFG.First.Plan.refuse ∧
+    (∀ (d : Nat), ¬CRust.ResourceCFG.Symbolic.Reach l a c m d) ∧
+      CRust.ResourceCFG.Symbolic.contains CRust.ResourceCFG.Symbolic.high.store 6
+          (CRust.ResourceCFG.GrowthReview.request c (l + a) m) ∧
+        ¬CRust.ResourceCFG.Symbolic.contains CRust.ResourceCFG.Symbolic.before.store 6
+            (CRust.ResourceCFG.GrowthReview.request c (l + a) m)
+'CRust.ResourceCFG.Symbolic.wrapExit' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.interpreted {d : Nat} (ok : 1 ≤ d ∧ d ≤ CRust.ResourceCFG.L1.maxSize / 2) :
+  CRust.ResourceCFG.Symbolic.denotes CRust.ResourceCFG.Symbolic.finished d
+'CRust.ResourceCFG.Symbolic.interpreted' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.failureFrame :
+  CRust.ResourceCFG.Symbolic.denied.history = CRust.ResourceCFG.Symbolic.absent.history ∧
+    CRust.ResourceCFG.Symbolic.denied.store[1]? = some CRust.ResourceCFG.Binding.null ∧
+      (∀ (i : Nat), i ≠ 2 → CRust.ResourceCFG.Symbolic.denied.store[i]? = CRust.ResourceCFG.Symbolic.before.store[i]?) ∧
+        CRust.ResourceCFG.borrowHoldsReplacing CRust.ResourceCFG.Symbolic.p
+            (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.denied) =
+          true
+'CRust.ResourceCFG.Symbolic.failureFrame' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.integrated {a m d : Nat} (h : CRust.ResourceCFG.Symbolic.Reach 0 a 0 m d) :
+  a ≤ d ∧
+    d ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧
+      CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.before =
+          some [CRust.ResourceCFG.Symbolic.hold, CRust.ResourceCFG.Symbolic.denied] ∧
+        CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.hold.history 2 ∧
+          CRust.ResourceCFG.Symbolic.Completes CRust.ResourceCFG.Symbolic.hold
+              [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] CRust.ResourceCFG.Symbolic.finished ∧
+            CRust.ResourceCFG.Symbolic.denotes CRust.ResourceCFG.Symbolic.finished d ∧
+              CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.finished.history 1 ∧
+                CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.First.guarded d) CRust.ResourceCFG.First.start =
+                    some [CRust.ResourceCFG.First.made d, CRust.ResourceCFG.First.refused] ∧
+                  CRust.ResourceCFG.Symbolic.denied.history = CRust.ResourceCFG.First.refused.history
+'CRust.ResourceCFG.Symbolic.integrated' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.positiveExample :
+  CRust.ResourceCFG.Symbolic.Reach 0 1 0 16 16 ∧
+    CRust.ResourceCFG.Symbolic.denotes CRust.ResourceCFG.Symbolic.finished 16
+'CRust.ResourceCFG.Symbolic.positiveExample' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.wrongSymbol :
+  ¬CRust.ResourceCFG.Symbolic.denotes
+      (let __src := CRust.ResourceCFG.Symbolic.finished;
+      { store := CRust.ResourceCFG.Symbolic.movedS.set 7 (CRust.ResourceCFG.Binding.value 5), history := __src.history,
+        definitions := __src.definitions, cursor := __src.cursor, visit := __src.visit, pc := __src.pc,
+        invocation := __src.invocation })
+      16
+'CRust.ResourceCFG.Symbolic.wrongSymbol' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.impossibleSize : ¬CRust.ResourceCFG.Symbolic.Reach 0 1 0 16 15
+'CRust.ResourceCFG.Symbolic.impossibleSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.entrySplit :
+  CRust.ResourceCFG.entryStarts CRust.ResourceCFG.Symbolic.loan =
+      [CRust.ResourceCFG.Symbolic.live, CRust.ResourceCFG.Symbolic.absent] ∧
+    CRust.ResourceCFG.Symbolic.liveAt 0 CRust.ResourceCFG.L1.maxSize = CRust.ResourceCFG.Symbolic.live ∧
+      CRust.ResourceCFG.Symbolic.nullAt.history.live 1 = none ∧
+        CRust.ResourceCFG.Symbolic.nullAt.store[4]? = some (CRust.ResourceCFG.Binding.range 0 0) ∧
+          CRust.ResourceCFG.Symbolic.nullAt.store[5]? = some (CRust.ResourceCFG.Binding.range 0 0)
+'CRust.ResourceCFG.Symbolic.entrySplit' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.liveSplit {k l : Nat} (width : k ≤ CRust.ResourceCFG.L1.maxSize) (len : l ≤ k) :
+  CRust.ResourceCFG.First.incoming (CRust.ResourceCFG.Symbolic.liveAt k k) 3 k ∧
+    CRust.ResourceCFG.Symbolic.contains CRust.ResourceCFG.Symbolic.live.store 5 k ∧
+      (k = 0 ∧ l = 0 ∨ 1 ≤ k ∧ CRust.ResourceCFG.First.legacyInput (CRust.ResourceCFG.Symbolic.liveAt k k) 3 k)
+'CRust.ResourceCFG.Symbolic.liveSplit' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.exportSound {q : CRust.ResourceCFG.ExecutionPoint}
+  {rows : List CRust.ResourceCFG.GraphArithmetic.Row} {env : Nat → Int}
+  (ok : CRust.ResourceCFG.Symbolic.exportOK q = true)
+  (prem : CRust.ResourceCFG.ExitPremises CRust.ResourceCFG.Symbolic.loan q.store rows env) : 1 ≤ env 5
+'CRust.ResourceCFG.Symbolic.exportSound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.exportRange {lo hi k : Nat}
+  (ok : CRust.ResourceCFG.Symbolic.exportOK (CRust.ResourceCFG.Symbolic.liveAt lo hi) = true) (sub : lo ≤ k) :
+  CRust.ResourceCFG.First.legacyInput (CRust.ResourceCFG.Symbolic.liveAt k k) 3 k
+'CRust.ResourceCFG.Symbolic.exportRange' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.exportTests :
+  CRust.ResourceCFG.childPositive CRust.ResourceCFG.Symbolic.loan
+        (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.live) 1 false =
+      true ∧
+    CRust.ResourceCFG.Symbolic.exportOK CRust.ResourceCFG.Symbolic.live = false ∧
+      CRust.ResourceCFG.Symbolic.exportOK CRust.ResourceCFG.Symbolic.nullAt = false ∧
+        CRust.ResourceCFG.Symbolic.exportOK (CRust.ResourceCFG.Symbolic.liveAt 0 0) = false ∧
+          CRust.ResourceCFG.Symbolic.exportOK (CRust.ResourceCFG.Symbolic.liveAt 1 CRust.ResourceCFG.L1.maxSize) =
+              true ∧
+            CRust.ResourceCFG.Symbolic.exportOK (CRust.ResourceCFG.Symbolic.liveAt 16 16) = true
+'CRust.ResourceCFG.Symbolic.exportTests' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.zeroGrowth :
+  CRust.ResourceCFG.Symbolic.setup CRust.ResourceCFG.Symbolic.zeroIn = CRust.ResourceCFG.First.liveZero ∧
+    CRust.ResourceCFG.First.installed (CRust.ResourceCFG.Symbolic.setup CRust.ResourceCFG.Symbolic.zeroIn) = true ∧
+      CRust.ResourceCFG.First.preserved (CRust.ResourceCFG.Symbolic.setup CRust.ResourceCFG.Symbolic.zeroIn) = true ∧
+        Option.map (fun x => x.history)
+              (CRust.ResourceCFG.First.step (CRust.ResourceCFG.Symbolic.setup CRust.ResourceCFG.Symbolic.zeroIn) 1) =
+            some CRust.ResourceCFG.Symbolic.zeroIn.history ∧
+          CRust.ResourceCFG.First.fromZero.history.Retired (CRust.ResourceCFG.AllocationName.incoming 1) ∧
+            CRust.ResourceCFG.First.second.history.Retired (CRust.ResourceCFG.AllocationName.created 0)
+'CRust.ResourceCFG.Symbolic.zeroGrowth' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.needsR5 (k d : Nat) (old new : CRust.ResourceCFG.L1.Bytes) :
+  ¬CRust.ResourceCFG.Symbolic.contentOK false k d old new
+'CRust.ResourceCFG.Symbolic.needsR5' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.liveContent {l a k m d : Nat} {old new : CRust.ResourceCFG.L1.Bytes} {flag : Bool}
+  (init : l ≤ k) (width : k ≤ CRust.ResourceCFG.L1.maxSize) (h : CRust.ResourceCFG.Symbolic.Reach l a k m d)
+  (compliant : CRust.ResourceCFG.Symbolic.contentOK flag k d old new) :
+  flag = true ∧ k < d ∧ List.take l new = List.take l old
+'CRust.ResourceCFG.Symbolic.liveContent' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.substCell (c : CRust.ResourceCFG.Symbolic.Context) (obj : Nat)
+  (place : CRust.ResourceCFG.ScalarPlace) :
+  CRust.ResourceCFG.initializedField (CRust.ResourceCFG.Symbolic.projectFields c obj) 0 place =
+    CRust.ResourceCFG.initializedField c.fields obj place
+'CRust.ResourceCFG.Symbolic.substCell' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.projection {g : CRust.ResourceCFG.Components.Graph} {c : CRust.ResourceCFG.Symbolic.Context}
+  {obj : Nat} {ty : CRust.ResourceCFG.CInt.Ty} {z : Int} (ok : CRust.ResourceCFG.Components.valid g = true)
+  (t : g.ty = some ty) (caller : CRust.ResourceCFG.Symbolic.Obligations c obj g ty z)
+  (f : CRust.ResourceCFG.BlockValues) :
+  CRust.ResourceCFG.Symbolic.liftRead g c obj f =
+    some
+      (f, CRust.ResourceCFG.Components.base none,
+        some (if z = 0 then { ty := ty, z := ↑g.fallback } else { ty := ty, z := z }))
+'CRust.ResourceCFG.Symbolic.projection' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.applicationSound {e s : CRust.ResourceCFG.Symbolic.Provenance} {packet : String}
+  {g : CRust.ResourceCFG.Components.Graph} {c : CRust.ResourceCFG.Symbolic.Context} {r i o : Nat}
+  {t : CRust.ResourceCFG.CInt.Ty} {z : Int} {f y : CRust.ResourceCFG.BlockValues} {v : CRust.ResourceCFG.CInt.Val}
+  (h : CRust.ResourceCFG.Symbolic.Application e s packet g c r i o t z f y v) :
+  s = e ∧
+    c.pointer r i = some o ∧
+      CRust.ResourceCFG.Symbolic.Obligations c o g t z ∧
+        y = f ∧ v = if z = 0 then { ty := t, z := ↑g.fallback } else { ty := t, z := z }
+'CRust.ResourceCFG.Symbolic.applicationSound' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.readerDecode :
+  CRust.ResourceCFG.Components.decode (CRust.ResourceCFG.Components.wire CRust.ResourceCFG.First.reader) =
+    some CRust.ResourceCFG.First.reader
+'CRust.ResourceCFG.Symbolic.readerDecode' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.readerApplies {c : CRust.ResourceCFG.Symbolic.Context} {o x : Nat}
+  (arg : c.pointer 0 0 = some o)
+  (caller :
+    CRust.ResourceCFG.Symbolic.Obligations c o CRust.ResourceCFG.First.reader CRust.ResourceCFG.Components.word ↑x)
+  (f : CRust.ResourceCFG.BlockValues) :
+  CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 c o x f f
+    { ty := CRust.ResourceCFG.Components.word, z := ↑(CRust.ResourceCFG.First.limit x) }
+'CRust.ResourceCFG.Symbolic.readerApplies' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.repeatRead {c : CRust.ResourceCFG.Symbolic.Context} {o x o' x' : Nat}
+  {f f' f'' : CRust.ResourceCFG.BlockValues} {u v : CRust.ResourceCFG.CInt.Val}
+  (a : CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 c o x f f' u)
+  (b : CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 c o' x' f' f'' v) : o = o' ∧ x = x' ∧ u = v ∧ f'' = f
+'CRust.ResourceCFG.Symbolic.repeatRead' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.defaults :
+  CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 (CRust.ResourceCFG.Symbolic.exampleCtx 0) 9 0
+    CRust.ResourceCFG.Symbolic.finished CRust.ResourceCFG.Symbolic.finished
+    { ty := CRust.ResourceCFG.Components.word, z := 1048576 }
+'CRust.ResourceCFG.Symbolic.defaults' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.configured :
+  CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 (CRust.ResourceCFG.Symbolic.exampleCtx 16) 9 16
+    CRust.ResourceCFG.Symbolic.finished CRust.ResourceCFG.Symbolic.finished
+    { ty := CRust.ResourceCFG.Components.word, z := 16 }
+'CRust.ResourceCFG.Symbolic.configured' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.missingPremise {c : CRust.ResourceCFG.Symbolic.Context} {o x : Nat}
+  {f y : CRust.ResourceCFG.BlockValues} {v : CRust.ResourceCFG.CInt.Val}
+  (h :
+    ¬CRust.ResourceCFG.Symbolic.Obligations c o CRust.ResourceCFG.First.reader CRust.ResourceCFG.Components.word ↑x) :
+  ¬CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 c o x f y v
+'CRust.ResourceCFG.Symbolic.missingPremise' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.unstable {f y : CRust.ResourceCFG.BlockValues} {v : CRust.ResourceCFG.CInt.Val} :
+  ¬CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2
+      (let __src := CRust.ResourceCFG.Symbolic.exampleCtx 16;
+      { pointer := __src.pointer, live := __src.live, aligned := __src.aligned, stable := fun x x => False,
+        compatible := __src.compatible, shared := __src.shared, fields := __src.fields })
+      9 16 f y v
+'CRust.ResourceCFG.Symbolic.unstable' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.wrongReturn :
+  ¬CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 (CRust.ResourceCFG.Symbolic.exampleCtx 0) 9 0
+      CRust.ResourceCFG.Symbolic.finished CRust.ResourceCFG.Symbolic.finished
+      { ty := CRust.ResourceCFG.Components.word, z := 0 }
+'CRust.ResourceCFG.Symbolic.wrongReturn' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.wrongSource {c : CRust.ResourceCFG.Symbolic.Context} {o x : Nat}
+  {f y : CRust.ResourceCFG.BlockValues} {v : CRust.ResourceCFG.CInt.Val} :
+  ¬CRust.ResourceCFG.Symbolic.W2
+      (let __src := CRust.ResourceCFG.Symbolic.w2;
+      { definition := __src.definition, source := "", configured := __src.configured, contract := __src.contract,
+        graph := __src.graph, nativeReceipt := __src.nativeReceipt, referenceReceipt := __src.referenceReceipt })
+      c o x f y v
+'CRust.ResourceCFG.Symbolic.wrongSource' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.concreteEdges :
+  CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.fragment
+        (CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.evaluated 5 0) =
+      some
+        [CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.pos 3 1,
+          CRust.ResourceCFG.Symbolic.atPC (CRust.ResourceCFG.Symbolic.narrowed 0 0) 4 1] ∧
+    CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.fragment
+          (CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.pos 3 1) =
+        some
+          [CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.high 4 2,
+            CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.before 0 2] ∧
+      CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.fragment
+          (CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.before 0 2) =
+        some
+          [CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.hold 1 3,
+            CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.denied 2 3]
+'CRust.ResourceCFG.Symbolic.concreteEdges' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.actualRow :
+  ∃ yes,
+    CRust.ResourceCFG.compareTargets CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.evaluated.store
+        CRust.ResourceCFG.Cmp.gt (CRust.ResourceCFG.Operand.value 7)
+        (CRust.ResourceCFG.Operand.const (CRust.ResourceCFG.L1.maxSize / 2)) 4 0 =
+      some
+        [yes,
+          { pc := 0,
+            store :=
+              List.set CRust.ResourceCFG.Symbolic.evaluated.store 9
+                (CRust.ResourceCFG.Binding.facts [CRust.ResourceCFG.Symbolic.ceilingRow]) }]
+'CRust.ResourceCFG.Symbolic.actualRow' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.rowMeaning (env : Nat → Int) :
+  CRust.ResourceCFG.GraphArithmetic.value CRust.ResourceCFG.Symbolic.ceilingRow env ≤ 0 ↔
+    env 6 ≤ ↑(CRust.ResourceCFG.L1.maxSize / 2)
+'CRust.ResourceCFG.Symbolic.rowMeaning' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.wrappingImpossible {l a c m : Nat} {env : Nat → Int} (branch : c < l + a)
+  (wrap : 2 ^ 64 ≤ c * 2) (allowed : l + a ≤ m)
+  (bound : env 6 = ↑(CRust.ResourceCFG.GrowthReview.request c (l + a) m)) :
+  ¬CRust.ResourceCFG.GraphArithmetic.Holds [CRust.ResourceCFG.Symbolic.ceilingRow] env
+'CRust.ResourceCFG.Symbolic.wrappingImpossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.frameExact :
+  Option.map CRust.ResourceCFG.LiveAllocation.identity (CRust.ResourceCFG.Symbolic.sealedH.live 0) =
+      some (CRust.ResourceCFG.AllocationName.incoming 0) ∧
+    (∀ (i : Nat), i ≠ 1 → CRust.ResourceCFG.Symbolic.movedS[i]? = CRust.ResourceCFG.Symbolic.before.store[i]?) ∧
+      (∀ (j : Nat), j ≠ 2 → (CRust.ResourceCFG.First.cells 6).cells[j]? = (CRust.ResourceCFG.First.cells 5).cells[j]?) ∧
+        ∀ (i : CRust.Slot),
+          i ≠ 0 →
+            i ≠ 1 →
+              CRust.ResourceCFG.Symbolic.sealedH.live i = CRust.ResourceCFG.First.emptyH.live i ∧
+                CRust.ResourceCFG.Symbolic.sealedH.installed i = CRust.ResourceCFG.First.emptyH.installed i ∧
+                  CRust.ResourceCFG.Symbolic.sealedH.related i = CRust.ResourceCFG.First.emptyH.related i
+'CRust.ResourceCFG.Symbolic.frameExact' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.covers {a m d : Nat}
+  (go : CRust.ResourceCFG.First.plan 0 a 0 m = CRust.ResourceCFG.First.Plan.allocate d) (env : Nat → Int)
+  (l : env 4 = 0) (k : env 5 = 0) (actual : env 10 = ↑a) :
+  let env' := fun i => if i = 6 then ↑d else env i;
+  CRust.ResourceCFG.Symbolic.Binds env' a m d ∧
+    (∀ (i : Nat), i ≠ 6 → env' i = env i) ∧
+      CRust.ResourceCFG.Symbolic.contains CRust.ResourceCFG.Symbolic.absent.store 10 a ∧
+        CRust.ResourceCFG.Symbolic.contains CRust.ResourceCFG.Symbolic.evaluated.store 6 d ∧
+          CRust.ResourceCFG.Symbolic.contains CRust.ResourceCFG.Symbolic.pos.store 6 d ∧
+            CRust.ResourceCFG.Symbolic.contains CRust.ResourceCFG.Symbolic.before.store 6 d ∧
+              CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.fragment
+                    (CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.before 0 2) =
+                  some
+                    [CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.hold 1 3,
+                      CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.denied 2 3] ∧
+                CRust.ResourceCFG.Symbolic.Completes CRust.ResourceCFG.Symbolic.hold
+                  [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] CRust.ResourceCFG.Symbolic.finished
+'CRust.ResourceCFG.Symbolic.covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.coupled {c : CRust.ResourceCFG.Symbolic.Context} {o x : Nat}
+  {f : CRust.ResourceCFG.BlockValues} {v : CRust.ResourceCFG.CInt.Val} {a d : Nat}
+  (call :
+    CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 c o x
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.nullAt) f v)
+  (go : CRust.ResourceCFG.First.plan 0 a 0 v.z.toNat = CRust.ResourceCFG.First.Plan.allocate d) :
+  f = CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.nullAt ∧
+    v = { ty := CRust.ResourceCFG.Components.word, z := ↑(CRust.ResourceCFG.First.limit x) } ∧
+      CRust.ResourceCFG.Symbolic.Reach 0 a 0 (CRust.ResourceCFG.First.limit x) d ∧
+        CRust.ResourceCFG.Symbolic.denotes CRust.ResourceCFG.Symbolic.finished d ∧
+          CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.issued 2 ∧
+            CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.sealedH 1 ∧
+              CRust.ResourceCFG.Symbolic.denied.history = CRust.ResourceCFG.Symbolic.nullAt.history
+'CRust.ResourceCFG.Symbolic.coupled' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.Symbolic.counterSize {env : Nat → Int} : ¬CRust.ResourceCFG.Symbolic.Binds env 1 16 15
+'CRust.ResourceCFG.Symbolic.counterSize' does not depend on any axioms
+CRust.ResourceCFG.Symbolic.admittedEntry :
+  CRust.ResourceCFG.entryComposes CRust.ResourceCFG.Symbolic.skeleton = true ∧
+    CRust.ResourceCFG.exportComposes CRust.ResourceCFG.Symbolic.skeleton = true ∧
+      CRust.ResourceCFG.entryStarts CRust.ResourceCFG.Symbolic.skeleton =
+        CRust.ResourceCFG.entryStarts CRust.ResourceCFG.Symbolic.p
+'CRust.ResourceCFG.Symbolic.admittedEntry' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.barriers :
+  CRust.ResourceCFG.entryComposes
+        (let __src := CRust.ResourceCFG.Symbolic.skeleton;
+        { slots := __src.slots, shape := __src.shape, blocks := __src.blocks, localStorage := __src.localStorage,
+          intent := __src.intent, relations := __src.relations, sizeBits := __src.sizeBits, literals := __src.literals,
+          initializedThrough := __src.initializedThrough, resizeSizes := __src.resizeSizes,
+          viewIndices := __src.viewIndices, metadataResults := __src.metadataResults, prefixes := __src.prefixes,
+          windows := __src.windows, projection := __src.projection, firstMember := __src.firstMember,
+          scalarHeader := __src.scalarHeader, scalarBranches := __src.scalarBranches,
+          scalarRequests := __src.scalarRequests, scalarCreations := __src.scalarCreations,
+          ownedProjections := __src.ownedProjections, consumedChildren := __src.consumedChildren,
+          boundChild := __src.boundChild, voidEntries := __src.voidEntries, localEntries := __src.localEntries,
+          integerRecord := __src.integerRecord, allocatorAlignments := [(3, 8)],
+          allocatorInstances := __src.allocatorInstances, sharedFormal := __src.sharedFormal,
+          scalarSignature := __src.scalarSignature, voidResult := __src.voidResult, entryRecord := __src.entryRecord,
+          borrowShape := __src.borrowShape, receiver := __src.receiver, providerInputs := __src.providerInputs,
+          factsSlot := __src.factsSlot, inputValues := __src.inputValues, sourceRegions := __src.sourceRegions,
+          sourceDisjoint := __src.sourceDisjoint, sourceUnshared := __src.sourceUnshared,
+          interfaceTable := __src.interfaceTable, entryInterface := __src.entryInterface,
+          pointerResult := __src.pointerResult, tokens := __src.tokens, ownedExtents := __src.ownedExtents,
+          exitRecord := __src.exitRecord, designators := __src.designators, dispatchTargets := __src.dispatchTargets,
+          directTargets := __src.directTargets, nullableTargets := __src.nullableTargets,
+          entryRootNullable := __src.entryRootNullable }) =
+      false ∧
+    CRust.ResourceCFG.entryComposes
+          (let __src := CRust.ResourceCFG.Symbolic.skeleton;
+          { slots := __src.slots, shape := __src.shape,
+            blocks := [{ ops := [CRust.ResourceCFG.Effect.move 2 1], term := CRust.ResourceCFG.Term.edges [] }],
+            localStorage := __src.localStorage, intent := __src.intent, relations := __src.relations,
+            sizeBits := __src.sizeBits, literals := __src.literals, initializedThrough := __src.initializedThrough,
+            resizeSizes := __src.resizeSizes, viewIndices := __src.viewIndices,
+            metadataResults := __src.metadataResults, prefixes := __src.prefixes, windows := __src.windows,
+            projection := __src.projection, firstMember := __src.firstMember, scalarHeader := __src.scalarHeader,
+            scalarBranches := __src.scalarBranches, scalarRequests := __src.scalarRequests,
+            scalarCreations := __src.scalarCreations, ownedProjections := __src.ownedProjections,
+            consumedChildren := __src.consumedChildren, boundChild := __src.boundChild,
+            voidEntries := __src.voidEntries, localEntries := __src.localEntries, integerRecord := __src.integerRecord,
+            allocatorAlignments := __src.allocatorAlignments, allocatorInstances := __src.allocatorInstances,
+            sharedFormal := __src.sharedFormal, scalarSignature := __src.scalarSignature,
+            voidResult := __src.voidResult, entryRecord := __src.entryRecord, borrowShape := __src.borrowShape,
+            receiver := __src.receiver, providerInputs := __src.providerInputs, factsSlot := __src.factsSlot,
+            inputValues := __src.inputValues, sourceRegions := __src.sourceRegions,
+            sourceDisjoint := __src.sourceDisjoint, sourceUnshared := __src.sourceUnshared,
+            interfaceTable := __src.interfaceTable, entryInterface := __src.entryInterface,
+            pointerResult := __src.pointerResult, tokens := __src.tokens, ownedExtents := __src.ownedExtents,
+            exitRecord := __src.exitRecord, designators := __src.designators, dispatchTargets := __src.dispatchTargets,
+            directTargets := __src.directTargets, nullableTargets := __src.nullableTargets,
+            entryRootNullable := __src.entryRootNullable }) =
+        false ∧
+      CRust.ResourceCFG.exportComposes
+            (let __src := CRust.ResourceCFG.Symbolic.skeleton;
+            { slots := __src.slots, shape := __src.shape, blocks := __src.blocks, localStorage := __src.localStorage,
+              intent := __src.intent, relations := __src.relations, sizeBits := __src.sizeBits,
+              literals := __src.literals, initializedThrough := __src.initializedThrough,
+              resizeSizes := __src.resizeSizes, viewIndices := __src.viewIndices,
+              metadataResults := __src.metadataResults, prefixes := __src.prefixes, windows := __src.windows,
+              projection := __src.projection, firstMember := __src.firstMember, scalarHeader := __src.scalarHeader,
+              scalarBranches := __src.scalarBranches, scalarRequests := __src.scalarRequests,
+              scalarCreations := __src.scalarCreations, ownedProjections := __src.ownedProjections,
+              consumedChildren := __src.consumedChildren, boundChild := __src.boundChild,
+              voidEntries := __src.voidEntries, localEntries := __src.localEntries,
+              integerRecord := __src.integerRecord, allocatorAlignments := __src.allocatorAlignments,
+              allocatorInstances := __src.allocatorInstances, sharedFormal := __src.sharedFormal,
+              scalarSignature := __src.scalarSignature, voidResult := __src.voidResult,
+              entryRecord := __src.entryRecord, borrowShape := __src.borrowShape, receiver := __src.receiver,
+              providerInputs := __src.providerInputs, factsSlot := __src.factsSlot, inputValues := __src.inputValues,
+              sourceRegions := __src.sourceRegions, sourceDisjoint := __src.sourceDisjoint,
+              sourceUnshared := __src.sourceUnshared, interfaceTable := __src.interfaceTable,
+              entryInterface := __src.entryInterface, pointerResult := __src.pointerResult, tokens := __src.tokens,
+              ownedExtents := [(1, 0, 2)], exitRecord := __src.exitRecord, designators := __src.designators,
+              dispatchTargets := __src.dispatchTargets, directTargets := __src.directTargets,
+              nullableTargets := __src.nullableTargets, entryRootNullable := __src.entryRootNullable }) =
+          false ∧
+        CRust.ResourceCFG.exportComposes
+              (let __src := CRust.ResourceCFG.Symbolic.skeleton;
+              { slots := __src.slots, shape := __src.shape,
+                blocks := [{ ops := [], term := CRust.ResourceCFG.Symbolic.acquire }],
+                localStorage := __src.localStorage, intent := __src.intent, relations := __src.relations,
+                sizeBits := __src.sizeBits, literals := __src.literals, initializedThrough := __src.initializedThrough,
+                resizeSizes := __src.resizeSizes, viewIndices := __src.viewIndices,
+                metadataResults := __src.metadataResults, prefixes := __src.prefixes, windows := __src.windows,
+                projection := __src.projection, firstMember := __src.firstMember, scalarHeader := __src.scalarHeader,
+                scalarBranches := __src.scalarBranches, scalarRequests := __src.scalarRequests,
+                scalarCreations := __src.scalarCreations, ownedProjections := __src.ownedProjections,
+                consumedChildren := __src.consumedChildren, boundChild := __src.boundChild,
+                voidEntries := __src.voidEntries, localEntries := __src.localEntries,
+                integerRecord := __src.integerRecord, allocatorAlignments := __src.allocatorAlignments,
+                allocatorInstances := __src.allocatorInstances, sharedFormal := __src.sharedFormal,
+                scalarSignature := __src.scalarSignature, voidResult := __src.voidResult,
+                entryRecord := __src.entryRecord, borrowShape := __src.borrowShape, receiver := __src.receiver,
+                providerInputs := __src.providerInputs, factsSlot := __src.factsSlot, inputValues := __src.inputValues,
+                sourceRegions := __src.sourceRegions, sourceDisjoint := __src.sourceDisjoint,
+                sourceUnshared := __src.sourceUnshared, interfaceTable := __src.interfaceTable,
+                entryInterface := __src.entryInterface, pointerResult := __src.pointerResult, tokens := __src.tokens,
+                ownedExtents := __src.ownedExtents, exitRecord := __src.exitRecord, designators := __src.designators,
+                dispatchTargets := __src.dispatchTargets, directTargets := __src.directTargets,
+                nullableTargets := __src.nullableTargets, entryRootNullable := __src.entryRootNullable }) =
+            false ∧
+          CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.loan CRust.ResourceCFG.Symbolic.before = none
+'CRust.ResourceCFG.Symbolic.barriers' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.rawGap :
+  CRust.ResourceCFG.evaluateEffects CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.hold
+        [CRust.ResourceCFG.Effect.move 2 1, CRust.ResourceCFG.First.capWrite] =
+      some
+        { store := CRust.ResourceCFG.Symbolic.movedS, history := CRust.ResourceCFG.Symbolic.rawH, definitions := [],
+          cursor := 3, visit := 1, pc := 1, invocation := 0 } ∧
+    CRust.ResourceCFG.Symbolic.rawH.related 1 = none ∧
+      CRust.ResourceCFG.Symbolic.rawH.installed 1 = none ∧
+        CRust.ResourceCFG.borrowChildCurrent CRust.ResourceCFG.Symbolic.p
+            (CRust.ResourceCFG.First.frame CRust.ResourceCFG.Symbolic.movedS CRust.ResourceCFG.Symbolic.rawH)
+            CRust.ResourceCFG.First.ent =
+          false
+'CRust.ResourceCFG.Symbolic.rawGap' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.projectedCases :
+  CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.Symbolic.project CRust.ResourceCFG.Symbolic.direct)
+        (let __src := CRust.ResourceCFG.Symbolic.before;
+        { pc := __src.pc, visit := __src.visit,
+          store := List.set CRust.ResourceCFG.Symbolic.before.store 1 (CRust.ResourceCFG.Binding.owner (some 3)),
+          history := __src.history, definitions := __src.definitions, invocation := __src.invocation }) =
+      none ∧
+    CRust.ResourceCFG.allNextPoints (CRust.ResourceCFG.Symbolic.project CRust.ResourceCFG.Symbolic.direct)
+          (let __src := CRust.ResourceCFG.Symbolic.before;
+          { pc := __src.pc, visit := __src.visit,
+            store :=
+              List.set CRust.ResourceCFG.Symbolic.before.store 8 (CRust.ResourceCFG.Binding.loan CRust.Mode.shared 0),
+            history := __src.history, definitions := __src.definitions, invocation := __src.invocation }) =
+        none ∧
+      CRust.ResourceCFG.allNextPoints
+            (CRust.ResourceCFG.Symbolic.project
+              (CRust.ResourceCFG.Term.createValue 1 3 7 1 2 (some (0, { record := 0, member := 1 }))))
+            CRust.ResourceCFG.Symbolic.before =
+          none ∧
+        CRust.ResourceCFG.resourceTransition CRust.ResourceCFG.Symbolic.p
+              (CRust.ResourceCFG.First.frame CRust.ResourceCFG.Symbolic.movedS CRust.ResourceCFG.Symbolic.bound)
+              (CRust.ResourceCFG.Effect.storeValue 0 0 2 11) =
+            some
+              (CRust.ResourceCFG.Symbolic.movedS,
+                CRust.ResourceCFG.relateExtent CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.movedS
+                  (CRust.ResourceCFG.storeHistory CRust.ResourceCFG.Symbolic.bound 0 2
+                    (CRust.ResourceCFG.First.cells 10))
+                  0 0 2 10) ∧
+          (CRust.ResourceCFG.relateExtent CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.movedS
+                  (CRust.ResourceCFG.storeHistory CRust.ResourceCFG.Symbolic.bound 0 2
+                    (CRust.ResourceCFG.First.cells 10))
+                  0 0 2 10).related
+              1 =
+            none
+'CRust.ResourceCFG.Symbolic.projectedCases' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.positiveLiveCoverage :
+  CRust.ResourceCFG.First.installed CRust.ResourceCFG.First.first = true ∧
+    CRust.ResourceCFG.First.preserved CRust.ResourceCFG.First.first = true ∧
+      CRust.ResourceCFG.First.located CRust.ResourceCFG.First.first.history 4096 =
+          some (4096, CRust.ResourceCFG.AllocationName.created 0) ∧
+        CRust.ResourceCFG.First.located CRust.ResourceCFG.First.second.history 4096 =
+            some (4096, CRust.ResourceCFG.AllocationName.created 1) ∧
+          CRust.ResourceCFG.First.second.history.Retired (CRust.ResourceCFG.AllocationName.created 0)
+'CRust.ResourceCFG.Symbolic.positiveLiveCoverage' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.missingR5Example :
+  CRust.ResourceCFG.First.transfer 1 2 [7] [7, 9] ∧ ¬CRust.ResourceCFG.Symbolic.contentOK false 1 2 [7] [7, 9]
+'CRust.ResourceCFG.Symbolic.missingR5Example' depends on axioms: [propext]
+CRust.ResourceCFG.Symbolic.frameChange :
+  ¬CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 (CRust.ResourceCFG.Symbolic.exampleCtx 16) 9 16
+      CRust.ResourceCFG.Symbolic.finished (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.denied)
+      { ty := CRust.ResourceCFG.Components.word, z := 16 }
+'CRust.ResourceCFG.Symbolic.frameChange' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.Symbolic.queryFirst :
+  CRust.ResourceCFG.Symbolic.W2 CRust.ResourceCFG.Symbolic.w2 (CRust.ResourceCFG.Symbolic.exampleCtx 16) 9 16
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.nullAt)
+      (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.Symbolic.nullAt)
+      { ty := CRust.ResourceCFG.Components.word, z := 16 } ∧
+    CRust.ResourceCFG.Symbolic.Reach 0 1 0 16 16 ∧
+      CRust.ResourceCFG.Symbolic.Completes CRust.ResourceCFG.Symbolic.hold
+          [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] CRust.ResourceCFG.Symbolic.finished ∧
+        CRust.ResourceCFG.Symbolic.Binds (fun i => if i = 6 then 16 else if i = 10 then 1 else 0) 1 16 16 ∧
+          CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.fragment
+              (CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.before 0 2) =
+            some
+              [CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.hold 1 3,
+                CRust.ResourceCFG.Symbolic.atPC CRust.ResourceCFG.Symbolic.denied 2 3]
+'CRust.ResourceCFG.Symbolic.queryFirst' depends on axioms: [propext, Classical.choice, Quot.sound]
