@@ -490,6 +490,66 @@ std::optional<Refusal> normalize(const llvm::json::Value &row, llvm::json::Value
       loan.function = o->getString("function")->str();
       loan.mode = right->getString("permission")->str();
       loan.record = suppliedEntry->getString("container")->str();
+      if (!suppliedEntry->getArray("owned")->empty()) {
+        auto list=effects->getAsArray();
+        const auto *q=list && list->size()==2 ? list->front().getAsObject() : nullptr;
+        auto provider=q ? q->get("provider") : nullptr;
+        auto providerEntry=provider && provider->getAsObject() ? provider->getAsObject()->getObject("entry") : nullptr;
+        if (!providerEntry || !providerEntry->getArray("owned") || !providerEntry->getArray("owned")->empty())
+          return fail("expected childless provider");
+        Value projection=nullptr;
+        crust::components::Contract nested;
+        if (normalize(*provider,projection,nested) || nested.type!="u64" || nested.function==loan.function)
+          return fail("projected provider identity or type");
+        auto text=[](const Object& obj,const char *name) {return obj.getString(name).value_or("").str();};
+        loan.config=text(*q,"read");
+        loan.descriptor=text(*suppliedEntry,"descriptor");
+        loan.length=text(*suppliedEntry,"length");
+        loan.capacity=text(*suppliedEntry,"capacity");
+        loan.child=suppliedEntry->getArray("owned")->front().getAsString().value_or("").str();
+        std::set<std::string> fields{loan.config,loan.descriptor,loan.length,loan.capacity,loan.child};
+        if (fields.size()!=5 || fields.count("")) return fail("growth member identity");
+        loan.query=nested.function;
+        loan.configRecord=nested.record;
+        loan.member=nested.member;
+        loan.type="i32";
+        loan.fallback=nested.fallback;
+        Object state{{"designation","direct"},{"container",loan.record},{"owned",Array{loan.child}},
+          {"descriptor",loan.descriptor},{"length",loan.length},{"capacity",loan.capacity},
+          {"requires",Array{"live","aligned","exclusive","stable","separate","initialized-sizes",
+            "null-empty-or-unique-live","nonnegative-extent","initialized-prefix","valid-allocator","R5"}}};
+        Object query{{"when","query-reached"},{"read",loan.config},{"provider",std::move(projection)},
+          {"requires",Array{"initialized-projection","live","aligned","stable","compatible","shared","initialized-u64"}}};
+        const auto *external=list->back().getAsObject();
+        auto *pins=external ? external->getObject("headers") : nullptr;
+        if (!pins || pins->size()!=2) return fail("expected allocator and configuration pins");
+        loan.resize=text(*external,"resize");
+        loan.allocator=text(*external,"allocator");
+        static const std::regex symbol("[A-Za-z_][A-Za-z0-9_]*");
+        static const std::regex suffix("[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\\.h");
+        static const std::regex digest("[0-9a-f]{64}");
+        if (!std::regex_match(loan.resize,symbol) || !std::regex_match(loan.allocator,symbol) ||
+            loan.resize==loan.function || loan.resize==loan.query) return fail("invalid external role");
+        Object headers;
+        for (const auto& pin : *pins) {
+          auto path=pin.first.str(), hash=pin.second.getAsString().value_or("").str();
+          if (!std::regex_match(path,suffix) || path.find("..")!=std::string::npos ||
+              !std::regex_match(hash,digest)) return fail("allocator header identity");
+          loan.headers.emplace(path,hash);
+          headers[path]=hash;
+        }
+        Object allocator{{"resize",loan.resize},{"allocator",loan.allocator},{"headers",std::move(headers)}};
+        Object post{{"type","i32"},{"success","zero-monotone-enough-fresh-on-growth"},
+                    {"failure","minus-one-preserve-owner-capacity"},{"both","identity-length-content"}};
+        Value expected=Object{{"function",loan.function},{"linkage","internal"},{"evidence","definition"},
+          {"permissions",Array{Object{{"parameter",0},{"permission","exclusive"}}}},
+          {"entry",std::move(state)},{"inputs",Array{Object{{"parameter",1},{"type","u64"}}}},
+          {"effects",Array{std::move(query),std::move(allocator)}},{"result",std::move(post)}};
+        if (loan.mode!="exclusive" || loan.query.empty() || row!=expected)
+          return fail("incompatible projected growth contract");
+        out=row;
+        return std::nullopt;
+      }
       loan.type = "void";
       Object entry{{"designation","direct"},{"container",loan.record},{"owned",Array{}},
                    {"requires",Array{"live","aligned","stable","compatible"}}};
@@ -1391,7 +1451,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
   const bool resourceLoop = std::string(argv[1]) == "verify-l1" || std::string(argv[1]) == "check-l1";
   if (std::string(argv[1]) == "check-components") {
     const auto input = argc == 3 ? readFile(argv[2],4096) : std::nullopt;
-    return input && checkLoanGraph(*input) ? 0 : 2;
+    return input && (checkLoanGraph(*input) || checkGrowthGraph(*input)) ? 0 : 2;
   }
   if (std::string(argv[1]) == "check-l0" || std::string(argv[1]) == "check-l1") {
     // Standalone cut qualification. No source or function verdict.
@@ -1674,6 +1734,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       const auto path = (scratch + "/component-audit.json").str();
       std::string triple;
       std::set<std::string> opts{spec.function,"--scoped-admission"};
+      if (spec.grows()) opts.insert(spec.query);
       auto audit = compile(syntax,std::make_unique<AuditAction>(path,opts,&triple),fs);
       if (!audit.ok || !fs->refusal.empty())
         return unsupported({"component declaration audit: " + audit.diagnostics.substr(0,512),""});
@@ -1682,7 +1743,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
       auto result = llvm::json::parse(*data);
       if (!result) { llvm::consumeError(result.takeError()); return unsupported({"invalid audit","internal"}); }
       auto *events = result->getAsObject() ? result->getAsObject()->getObject("events") : nullptr;
-      if (!events || !events->get(spec.function)) return unsupported({"unbound loan",""});
+      if (!events || !events->get(spec.function) || (spec.grows() && !events->get(spec.query))) return unsupported({"unbound loan",""});
       completed("admission");
       if (!phases.get("admission")) return unsupported({"missing admission","internal"});
       if (auto *compiler = receipt.getObject("compiler")) (*compiler)["compiled_target"] = triple;
@@ -1709,7 +1770,7 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     if (graph.empty() || graph != *candidate)
       return unsupported({(component ? "component source, contract or loan mismatch" : resourceLoop ? "L1 source, contract or cut mismatch" : "L0 source, contract or cut mismatch"),""});
     completed("correspondence");
-    if (!(component ? checkLoanGraph(graph) : (resourceLoop ? l1::check : l0::check)(graph))) return unsupported({(component ? "component loan obligations failed" : resourceLoop ? "L1 cut obligations failed" : "L0 cut obligations failed"),""});
+    if (!(component ? (spec.grows() ? checkGrowthGraph(graph) : checkLoanGraph(graph)) : (resourceLoop ? l1::check : l0::check)(graph))) return unsupported({(component ? "component loan obligations failed" : resourceLoop ? "L1 cut obligations failed" : "L0 cut obligations failed"),""});
     completed(component ? "loan" : "cut");
     for (const char *key : {"configuration","compiler_identity","source_snapshot","lowering","correspondence",component ? "loan" : "cut"})
       if (!phases.get(key)) return unsupported({(component ? "missing component phase" : resourceLoop ? "missing L1 phase" : "missing L0 phase"),"internal"});
@@ -1723,8 +1784,26 @@ int crust::frontend::runNativeRoute(int argc, char **argv) {
     if (component) {
       receipt["assurance"] = llvm::json::Object{{"source_correspondence","independent configured parse"},
           {"kernel","closed loan graph and checked selection"},{"lean_replay","separate reference route"}};
+      if (spec.grows()) {
+        for (const auto& [suffix,expected] : spec.headers) {
+          unsigned n=0;
+          for (const auto& [path,h] : fs->digests)
+            if (llvm::StringRef(path).ends_with("/"+suffix)) {
+              if (h!=expected) return unsupported({"growth allocator identity",""});
+              ++n;
+            }
+          if (n!=1) return unsupported({"growth allocator header",""});
+        }
+        auto begin=graph.find("loan1 ");
+        auto provider=graph.substr(begin,graph.find("checked remaining",begin)-begin);
+        receipt["projected_provider"]=llvm::json::Object{{"function",spec.query},{"graph",provider},
+          {"graph_sha256",sha(provider)},{"evidence","same frozen translation, rechecked definition and component contract"}};
+        (*receipt.getObject("assurance"))["kernel"]="checked acquisition, replacement and conditional growth";
+      }
       receipt["contract"] = normalized.front();
-      receipt["evidence_class"] = "conditional finite normal returns";
+      receipt["evidence_class"] = spec.grows() ?
+          "conditional finite normal returns, caller and external allocator obligations undischarged" :
+          "conditional finite normal returns";
       return finish("components_native_verified",0);
     }
     if (resourceLoop) {

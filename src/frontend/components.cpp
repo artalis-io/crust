@@ -19,6 +19,7 @@ static std::string packet(const Contract &b, unsigned bytes, unsigned align, uns
 }
 
 std::string lower(ASTContext &ctx, const Contract &b) {
+  if (b.grows()) return lowerGrowth(ctx,b);
   const FunctionDecl *fn = nullptr;
   for (auto *d : ctx.getTranslationUnitDecl()->decls())
     if (auto *f = dyn_cast<FunctionDecl>(d); f && f->getName() == b.function && f->doesThisDeclarationHaveABody()) {
@@ -92,6 +93,7 @@ std::string lower(ASTContext &ctx, const Contract &b) {
 }
 
 bool corresponds(ASTContext &ctx, const Contract &b, const std::string &wire) {
+  if (b.grows()) return matchGrowth(ctx,b,wire);
   unsigned definitions=0;
   for (const auto *d : ctx.getTranslationUnitDecl()->decls()) {
     const auto *f=dyn_cast<FunctionDecl>(d);
