@@ -124,6 +124,9 @@ def replay(lean, graphs, audit=None):
 
 
 def verify(tx, args, source, raw, tokens, row):
+    if row["entry"]["owned"]:
+        import growth
+        return growth.verify(tx,args,source,raw,tokens,row)
     need(not (args.target or args.define or args.cflag or args.provider or args.expect_return is not None),
          'unsupported component configuration')
     name = args.admit_function

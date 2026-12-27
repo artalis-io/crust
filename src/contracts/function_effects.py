@@ -174,6 +174,9 @@ def normalize(row):
         # receiver, plus the entry premises E1-E7 that describe the record it owns.
         entry = row["entry"]
         if isinstance(entry,dict) and isinstance(entry.get("owned"),list):
+            if entry["owned"]:
+                import growth
+                return growth.normalize(row)
             need(isinstance(premises,list) and len(premises)==1 and isinstance(premises[0],dict) and
                  type(premises[0].get("parameter")) is int and isinstance(result,dict), "loan signature")
             mode = premises[0].get("permission")
