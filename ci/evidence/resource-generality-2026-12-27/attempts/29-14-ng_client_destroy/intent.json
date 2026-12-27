@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.019672541006002575,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "b6ec1229adb29c14d3192ea291332053782dfa40b1873d3687f5273569969783",
+  "contract_machine_s": 0.00011262501357123256,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Otherwise dispose of the native session if present, drain the remaining live stream list via the client unlink routine and release the concrete session exactly once.",
+    "claim_sha256": "6e7677a38dd0e12da9476786d4aba037361b0a0623ff6628b47e8e04253718a9",
+    "end": 312,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "ng_client_destroy",
+    "id": 14,
+    "order": 29,
+    "sha256": "97acea5d7d3a07f719ef6e260d9329e576b2945e72db825a4449a2d125b8c468",
+    "sites": [
+      [
+        311,
+        "free"
+      ]
+    ],
+    "start": 304
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "static void ng_client_destroy(KlHttp2ClientSession *self)",
+  "track": "A"
+}

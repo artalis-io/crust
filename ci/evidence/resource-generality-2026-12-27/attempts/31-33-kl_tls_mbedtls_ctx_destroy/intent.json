@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.027351875032763928,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "9facbfce4adad2e3dce469149ebd610494a7628354f96da92abeaa52c01485bb",
+  "contract_machine_s": 0.00015770795289427042,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Dispose of configuration, certificate, key, CA, DRBG and entropy before releasing the full context through its recorded allocator.",
+    "claim_sha256": "a5c4ac9f8261efe237fbf4e095b85b1a24a5da340ae8cdf41aad9033e424126d",
+    "end": 966,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "kl_tls_mbedtls_ctx_destroy",
+    "id": 33,
+    "order": 31,
+    "sha256": "2daa3157bfca6f014af603be06e369721014686a0f9983ca51037c35a6db805f",
+    "sites": [
+      [
+        965,
+        "free"
+      ]
+    ],
+    "start": 951
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "void kl_tls_mbedtls_ctx_destroy(KlTlsCtx *raw_ctx)",
+  "track": "A"
+}

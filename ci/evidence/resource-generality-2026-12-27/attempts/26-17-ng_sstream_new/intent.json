@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.05342887504957616,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "b0bd8f5664da09fbe8ccc94afd627ba0e7e1b4ea8b7a242aa042413f20ab6ebe",
+  "contract_machine_s": 0.0001397909945808351,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "install",
+    "claim": "Failure returns NULL with list unchanged. Otherwise install a zero-filled stream as head with matching allocator, session, old head as next and repaired back link. Return that same stream.",
+    "claim_sha256": "17feba86da83730782a1e10139c2bfc208fad416533ee4b1dc3e776ae592a48f",
+    "end": 89,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "ng_sstream_new",
+    "id": 17,
+    "order": 26,
+    "sha256": "248688f9c81c30ec1b01c7565e330581b5530d0b819ee654b9aace0e42b60ac7",
+    "sites": [
+      [
+        80,
+        "malloc"
+      ]
+    ],
+    "start": 79
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "write",
+  "signature": "static NgServerStream *ng_sstream_new(NgServerSession *s)",
+  "track": "A"
+}

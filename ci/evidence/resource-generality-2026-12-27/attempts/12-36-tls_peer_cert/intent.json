@@ -1,0 +1,36 @@
+{
+  "binding_machine_s": 0.02213433396536857,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "4698e1a574baa97f15a4c2a0fde6977bfd8e01b9bfab9e660a1b45c7df504ff0",
+  "contract_machine_s": 0.00021041597938165069,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L",
+      "O"
+    ],
+    "category": "install",
+    "claim": "Reject absent output, incomplete handshake or missing certificate with \u22121. Release any acquired certificate reference exactly once. On 0 return a borrowed DER slice only after a positive in-bounds encode. Grow only if needed, binding the exact requested size on success and retaining prior storage on allocation failure. Missing DER is compatible with 0. No promise to restore bytes after failed encoding.",
+    "claim_sha256": "9e6b6b0ad3e68f876a7e79f0021530a2114be0cba5712bf1b6e42d1faa438746",
+    "end": 776,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "tls_peer_cert",
+    "id": 36,
+    "order": 12,
+    "sha256": "04437900138ae9b2f82fc6eb5e73e7bd6733f4bb5f29ee4dc49f0af7b476ca91",
+    "sites": [
+      [
+        742,
+        "realloc"
+      ]
+    ],
+    "start": 706
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "borrowed-record",
+  "signature": "static int tls_peer_cert(KlTls *self, KlPeerCert *out)",
+  "track": "A"
+}

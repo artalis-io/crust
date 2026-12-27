@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.03905866597779095,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "3422848b7b092687909cf8388bbdb6af5c32c799a74f337eae2970f33be24c52",
+  "contract_machine_s": 0.00017258396837860346,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "cleanup",
+    "claim": "Missing allocator or CA path, or failed read, returns NULL. Otherwise propagate the client memory constructor result, freeing the temporary CA at its terminator-inclusive length on either outcome.",
+    "claim_sha256": "75426b335ab52cfbf13e0654f02aa69a2fb18a48e00d0c830a611a9ddfd5f32d",
+    "end": 931,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "kl_tls_mbedtls_client_ctx_create",
+    "id": 32,
+    "order": 27,
+    "sha256": "f9a93037d45d0a8f9f4810562e78c9cb34793f8390ef2ec58af4572dbdaa4215",
+    "sites": [
+      [
+        929,
+        "free"
+      ]
+    ],
+    "start": 914
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlTlsCtx *kl_tls_mbedtls_client_ctx_create(const char *ca_path, KlAllocator *alloc)",
+  "track": "A"
+}

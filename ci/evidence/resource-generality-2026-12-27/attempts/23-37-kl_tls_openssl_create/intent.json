@@ -1,0 +1,43 @@
+{
+  "binding_machine_s": 0.02406829094979912,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "4d592d876ce2083d4a5a4680cd7b0fac7a423178a48c74da7d34b391e10d2fa7",
+  "contract_machine_s": 0.00020212499657645822,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Reject absent context, allocator or BIO method. Transfer a fresh TLS base with empty buffers, borrowed context, SSL object and a single BIO attached for both directions. On failure return NULL and release acquired SSL and wrapper ownership.",
+    "claim_sha256": "e0208767941b733963296e74480e3ca3e001c245c3739a09e0ac81d2c0161f32",
+    "end": 851,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "kl_tls_openssl_create",
+    "id": 37,
+    "order": 23,
+    "sha256": "3c32829b5fdff92429397cde404ff44bc2b649325fa81883c5728dee2da5d73c",
+    "sites": [
+      [
+        798,
+        "malloc"
+      ],
+      [
+        828,
+        "free"
+      ],
+      [
+        843,
+        "free"
+      ]
+    ],
+    "start": 787
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlTls *kl_tls_openssl_create(KlTlsCtx *ctx, KlAllocator *alloc)",
+  "track": "A"
+}

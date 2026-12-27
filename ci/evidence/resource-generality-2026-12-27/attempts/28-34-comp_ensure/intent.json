@@ -1,0 +1,36 @@
+{
+  "binding_machine_s": 0.0232882919954136,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "45a2d1c813fe0daa0af3f41531fe375089f93a25788fbcba8ba68e5dca2a2c26",
+  "contract_machine_s": 0.0001907499972730875,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I",
+      "O"
+    ],
+    "category": "resize",
+    "claim": "If need fits return 0 unchanged. Otherwise reject need above 262144 with \u22121. Start at capacity or 4096 and double with saturation at 262144. On allocation failure preserve pointer, capacity and bytes. On 0 install the exact request with fresh lifetime and retain the old initialized prefix under R5. Include absent and live-zero buffers.",
+    "claim_sha256": "404dae13a96ebe34884681bfefc52a2241d66a400e7664b22d84b23b36ae2d64",
+    "end": 123,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "comp_ensure",
+    "id": 34,
+    "order": 28,
+    "sha256": "641b58ad6971f856594c3647a277337df4b9b04e5f47349eba3aa528990e54fe",
+    "sites": [
+      [
+        117,
+        "realloc"
+      ]
+    ],
+    "start": 109
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static int comp_ensure(unsigned char **buf, size_t *cap, size_t need, KlAllocator *alloc)",
+  "track": "A"
+}

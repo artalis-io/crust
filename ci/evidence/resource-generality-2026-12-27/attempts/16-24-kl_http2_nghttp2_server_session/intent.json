@@ -1,0 +1,47 @@
+{
+  "binding_machine_s": 0.028050458000507206,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "cb4d7491ae164f49aad34fe2dcf720333d0e39ac38cd643f81fabf7a571cd129",
+  "contract_machine_s": 0.00016783300088718534,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Reject NULL callbacks. On success transfer a fresh server base with borrowed callbacks and user data, allocator, dispatch entries, native session and submitted two or three settings. Dispose of temporary callbacks. On failure return NULL and release acquired resources.",
+    "claim_sha256": "42dd7ac3e6b6dc80d49d6269b6f6f7a83e7cdc369806afc0c275b9cd90cfa169",
+    "end": 683,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "kl_http2_nghttp2_server_session",
+    "id": 24,
+    "order": 16,
+    "sha256": "e52cc9a689d21223c9caf763a9fe7009cbeed33d0f6f873fd7547feb87f8d408",
+    "sites": [
+      [
+        617,
+        "malloc"
+      ],
+      [
+        639,
+        "free"
+      ],
+      [
+        659,
+        "free"
+      ],
+      [
+        679,
+        "free"
+      ]
+    ],
+    "start": 613
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlHttp2ServerSession *kl_http2_nghttp2_server_session(KlAllocator *alloc, KlHttp2ServerCallbacks *callbacks, void *user_data)",
+  "track": "A"
+}

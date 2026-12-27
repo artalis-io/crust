@@ -1,0 +1,294 @@
+{
+  "B_attempts": 0,
+  "additional_B": 0,
+  "alignments": {
+    "native": 17,
+    "reference": 19
+  },
+  "by_action": {
+    "cleanup": {
+      "binding": 4,
+      "setup": 1
+    },
+    "copy": {
+      "binding": 2,
+      "setup": 3
+    },
+    "create": {
+      "binding": 6,
+      "setup": 5
+    },
+    "destroy": {
+      "lowering": 2,
+      "route": 2,
+      "setup": 7
+    },
+    "install": {
+      "binding": 1,
+      "setup": 2
+    },
+    "resize": {
+      "binding": 2,
+      "setup": 3
+    },
+    "transfer": {
+      "setup": 3
+    }
+  },
+  "by_adapter": {
+    "OpenSSL": {
+      "adapter": {
+        "OpenSSL": 10
+      },
+      "category": {
+        "cleanup": 2,
+        "copy": 1,
+        "create": 3,
+        "destroy": 2,
+        "install": 1,
+        "resize": 1
+      },
+      "native": {
+        "descriptor": 7,
+        "guard": 1,
+        "route": 1,
+        "signature": 1
+      },
+      "outcome": {
+        "binding": 8,
+        "lowering": 1,
+        "route": 1
+      },
+      "reference": {
+        "descriptor": 7,
+        "guard": 1,
+        "handle": 1,
+        "signature": 1
+      },
+      "role": {
+        "borrowed-record": 1,
+        "consume": 1,
+        "consumed-record": 1,
+        "descriptor": 7
+      }
+    },
+    "mbedTLS": {
+      "adapter": {
+        "mbedTLS": 9
+      },
+      "category": {
+        "cleanup": 2,
+        "copy": 1,
+        "create": 3,
+        "destroy": 2,
+        "resize": 1
+      },
+      "native": {
+        "descriptor": 7,
+        "effect": 1,
+        "route": 1
+      },
+      "outcome": {
+        "binding": 7,
+        "lowering": 1,
+        "route": 1
+      },
+      "reference": {
+        "descriptor": 7,
+        "effect": 1,
+        "handle": 1
+      },
+      "role": {
+        "consume": 1,
+        "consumed-record": 1,
+        "descriptor": 7
+      }
+    },
+    "miniz": {
+      "adapter": {
+        "miniz": 8
+      },
+      "category": {
+        "copy": 1,
+        "create": 3,
+        "destroy": 3,
+        "resize": 1
+      },
+      "native": {
+        "fortify": 5,
+        "route": 3
+      },
+      "outcome": {
+        "setup": 8
+      },
+      "reference": {
+        "fortify": 8
+      },
+      "role": {
+        "consume": 3,
+        "descriptor": 5
+      }
+    },
+    "nghttp2": {
+      "adapter": {
+        "nghttp2": 16
+      },
+      "category": {
+        "cleanup": 1,
+        "copy": 2,
+        "create": 2,
+        "destroy": 4,
+        "install": 2,
+        "resize": 2,
+        "transfer": 3
+      },
+      "native": {
+        "default_source": 4,
+        "route": 12
+      },
+      "outcome": {
+        "setup": 16
+      },
+      "reference": {
+        "default_source": 16
+      },
+      "role": {
+        "callback": 1,
+        "consume": 4,
+        "descriptor": 4,
+        "write": 7
+      }
+    }
+  },
+  "checklist": {
+    "domain": 645,
+    "external": 249
+  },
+  "clock": {
+    "binding": 11.054,
+    "contract-preparation": 40.804,
+    "diagnosis": 64.74,
+    "machine": 407.924,
+    "reporting": 307.675,
+    "revision": 0,
+    "setup": 172.925
+  },
+  "definitions": {
+    "adapter": {
+      "OpenSSL": 10,
+      "mbedTLS": 9,
+      "miniz": 8,
+      "nghttp2": 16
+    },
+    "category": {
+      "cleanup": 5,
+      "copy": 5,
+      "create": 11,
+      "destroy": 11,
+      "install": 3,
+      "resize": 5,
+      "transfer": 3
+    },
+    "native": {
+      "default_source": 4,
+      "descriptor": 14,
+      "effect": 1,
+      "fortify": 5,
+      "guard": 1,
+      "route": 17,
+      "signature": 1
+    },
+    "outcome": {
+      "binding": 15,
+      "lowering": 2,
+      "route": 2,
+      "setup": 24
+    },
+    "reference": {
+      "default_source": 16,
+      "descriptor": 14,
+      "effect": 1,
+      "fortify": 8,
+      "guard": 1,
+      "handle": 2,
+      "signature": 1
+    },
+    "role": {
+      "borrowed-record": 1,
+      "callback": 1,
+      "consume": 9,
+      "consumed-record": 2,
+      "descriptor": 23,
+      "write": 7
+    }
+  },
+  "distinct": {
+    "category": {
+      "cleanup": 5,
+      "copy": 4,
+      "create": 11,
+      "destroy": 11,
+      "install": 3,
+      "resize": 4,
+      "transfer": 3
+    },
+    "native": {
+      "default_source": 3,
+      "descriptor": 13,
+      "effect": 1,
+      "fortify": 5,
+      "guard": 1,
+      "route": 17,
+      "signature": 1
+    },
+    "outcome": {
+      "binding": 14,
+      "lowering": 2,
+      "route": 2,
+      "setup": 23
+    },
+    "reference": {
+      "default_source": 15,
+      "descriptor": 13,
+      "effect": 1,
+      "fortify": 8,
+      "guard": 1,
+      "handle": 2,
+      "signature": 1
+    },
+    "role": {
+      "borrowed-record": 1,
+      "callback": 1,
+      "consume": 9,
+      "consumed-record": 2,
+      "descriptor": 21,
+      "write": 7
+    }
+  },
+  "elapsed_by_stage": {
+    "binding_machine_s": 1.109378790075425,
+    "contract_machine_s": 0.007148288830649108
+  },
+  "leaf_rows": 894,
+  "machine": {
+    "native_cpu_s": 47.46919,
+    "native_wall_s": 205.62802837300114,
+    "reference_cpu_s": 64.14991399999998,
+    "reference_wall_s": 186.71042920998298
+  },
+  "paired": {
+    "lowered": 0,
+    "native_route": 26,
+    "paired_form": 17,
+    "paired_signature": 2,
+    "resource_checked": 0
+  },
+  "partial": 0,
+  "registered_successes": 0,
+  "sites": {
+    "free": 93,
+    "malloc": 31,
+    "realloc": 4
+  },
+  "verified_sites": 0
+}

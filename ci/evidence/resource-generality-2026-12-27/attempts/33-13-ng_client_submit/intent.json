@@ -1,0 +1,48 @@
+{
+  "binding_machine_s": 0.02489629201591015,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "186db493e4f9d59f294fd9ecc06d79e9dd5e1709db3876bcfd13091a98ede17f",
+  "contract_machine_s": 0.0001242499565705657,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I",
+      "L"
+    ],
+    "category": "transfer",
+    "claim": "Reject the listed invalid arguments with \u22121 before acquisition. Link one new stream, copy a nonempty body exactly, stage n+4 name/value entries and free the vector after submission. On error unwind any linked stream and body. On success return the nonnegative stream ID and retain the stream on the session list.",
+    "claim_sha256": "4c9631920d9462e9b42ead6a8996cbf94d6dc348500f6a17937e97e4b46ef693",
+    "end": 302,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "ng_client_submit",
+    "id": 13,
+    "order": 33,
+    "sha256": "f2a17949d937ba6628e1c648336cd448b66a14965a7bbb5772bcf988921ad514",
+    "sites": [
+      [
+        251,
+        "malloc"
+      ],
+      [
+        260,
+        "malloc"
+      ],
+      [
+        271,
+        "malloc"
+      ],
+      [
+        299,
+        "free"
+      ]
+    ],
+    "start": 240
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "write",
+  "signature": "static int32_t ng_client_submit(KlHttp2ClientSession *self, const char *method, const char *path, const char *authority, const KlHttp2ClientHeader *hdrs, int n, const char *body, size_t body_len)",
+  "track": "A"
+}

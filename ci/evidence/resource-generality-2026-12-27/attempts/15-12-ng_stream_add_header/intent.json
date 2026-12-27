@@ -1,0 +1,44 @@
+{
+  "binding_machine_s": 0.03960604197345674,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "ad9b12f7aae37b13f83cf3e6282ac22e23ff6a3cacbdfc48fb70c718a99df3f1",
+  "contract_machine_s": 9.395804954692721e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I",
+      "L"
+    ],
+    "category": "resize",
+    "claim": "For the client bounded table, grow only when full, to eight or twice the capacity, preserving prior entries under R5. Append two independent terminated byte copies and increase count once on 0. On \u22121 destroy any unpaired copies and preserve old logical entries and count. Successful capacity growth may persist.",
+    "claim_sha256": "618295ee0c7407583a728a76f54fa236f8103063423e35831e83255d802e46c5",
+    "end": 121,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "ng_stream_add_header",
+    "id": 12,
+    "order": 15,
+    "sha256": "32f66ceb1107e241833b76a78f9aefd1fd030a5a6d6cd3ddce8470fc2705285b",
+    "sites": [
+      [
+        103,
+        "realloc"
+      ],
+      [
+        113,
+        "free"
+      ],
+      [
+        114,
+        "free"
+      ]
+    ],
+    "start": 97
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "write",
+  "signature": "static int ng_stream_add_header(NgClientStream *st, const uint8_t *name, size_t namelen, const uint8_t *value, size_t valuelen)",
+  "track": "A"
+}

@@ -1,0 +1,43 @@
+{
+  "binding_machine_s": 0.023036625003442168,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "dfd061ec20ab4cf7a7fa073080195d33cca46c4f061fbc49f5586981658aaba6",
+  "contract_machine_s": 0.00016258301911875606,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "transfer",
+    "claim": "For ordinary HTTP status validate counts and headers, stage status and headers in a checked array, supply the streaming provider with NULL source, free the array on all post-allocation exits, return 0 for successful submission and \u22121 otherwise.",
+    "claim_sha256": "8d654d8c682497cc5fe7f5ff5423bced3640ee91dfe36fdc1e006e9c37418cc5",
+    "end": 489,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "ng_server_submit_stream_response",
+    "id": 22,
+    "order": 34,
+    "sha256": "d8f56df245061702083baff8b39c1d66274fb6d5a13a418ee4de75379b8069be",
+    "sites": [
+      [
+        469,
+        "malloc"
+      ],
+      [
+        473,
+        "free"
+      ],
+      [
+        487,
+        "free"
+      ]
+    ],
+    "start": 459
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "write",
+  "signature": "static int ng_server_submit_stream_response(KlHttp2ServerSession *self, uint32_t stream_id, int status, const char **hdr_names, const char **hdr_values, int num_headers)",
+  "track": "A"
+}

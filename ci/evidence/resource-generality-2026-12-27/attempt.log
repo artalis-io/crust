@@ -1,0 +1,43 @@
+1 3 unsupported configuration macro: _FORTIFY_SOURCE=3 unsupported configuration macro: _FORTIFY_SOURCE=3
+2 8 unsupported configuration macro: _FORTIFY_SOURCE=3 unsupported configuration macro: _FORTIFY_SOURCE=3
+3 10 no allocator-instance, factory or consumed-record provider contract for ng_stream_free (outsi unsupported configuration macro: _DEFAULT_SOURCE
+4 16 unsupported configuration macro: _DEFAULT_SOURCE unsupported configuration macro: _DEFAULT_SOURCE
+5 30 Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mb Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mb
+6 40 Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_op Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_op
+7 5 unsupported configuration macro: _FORTIFY_SOURCE=3 unsupported configuration macro: _FORTIFY_SOURCE=3
+8 6 unsupported configuration macro: _FORTIFY_SOURCE=3 unsupported configuration macro: _FORTIFY_SOURCE=3
+9 15 unsupported configuration macro: _DEFAULT_SOURCE unsupported configuration macro: _DEFAULT_SOURCE
+10 18 no allocator-instance, factory or consumed-record provider contract for ng_sstream_free (outs unsupported configuration macro: _DEFAULT_SOURCE
+11 28 Clang rejected production TU: error: CR851: contract declaration binding failed for read_file Clang rejected production TU: error: CR851: contract declaration binding failed for read_file
+12 36 Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl
+13 2 no allocator-instance, factory or consumed-record provider contract for miniz_destroy (outsid unsupported configuration macro: _FORTIFY_SOURCE=3
+14 7 no allocator-instance, factory or consumed-record provider contract for miniz_decomp_destroy  unsupported configuration macro: _FORTIFY_SOURCE=3
+15 12 no allocator-instance, factory or consumed-record provider contract for ng_stream_add_header  unsupported configuration macro: _DEFAULT_SOURCE
+16 24 unsupported configuration macro: _DEFAULT_SOURCE unsupported configuration macro: _DEFAULT_SOURCE
+17 26 Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls
+18 38 Clang rejected production TU: error: CR851: contract declaration binding failed for read_file Clang rejected production TU: error: CR851: contract declaration binding failed for read_file
+19 4 no allocator-instance, factory or consumed-record provider contract for kl_compress_miniz_ctx unsupported configuration macro: _FORTIFY_SOURCE=3
+20 11 no allocator-instance, factory or consumed-record provider contract for ng_stream_clear_heade unsupported configuration macro: _DEFAULT_SOURCE
+21 21 no allocator-instance, factory or consumed-record provider contract for ng_server_submit_resp unsupported configuration macro: _DEFAULT_SOURCE
+22 25 Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensu Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensu
+23 37 Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_op Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_op
+24 1 unsupported configuration macro: _FORTIFY_SOURCE=3 unsupported configuration macro: _FORTIFY_SOURCE=3
+25 9 unsupported configuration macro: _DEFAULT_SOURCE unsupported configuration macro: _DEFAULT_SOURCE
+26 17 no allocator-instance, factory or consumed-record provider contract for ng_sstream_new (outsi unsupported configuration macro: _DEFAULT_SOURCE
+27 32 Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mb Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mb
+28 34 Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensu Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensu
+29 14 no allocator-instance, factory or consumed-record provider contract for ng_client_destroy (ou unsupported configuration macro: _DEFAULT_SOURCE
+30 23 no allocator-instance, factory or consumed-record provider contract for ng_server_destroy (ou unsupported configuration macro: _DEFAULT_SOURCE
+31 33 no allocator-instance, factory or consumed-record provider contract for kl_tls_mbedtls_ctx_de Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls
+32 42 Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_op Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_op
+33 13 no allocator-instance, factory or consumed-record provider contract for ng_client_submit (out unsupported configuration macro: _DEFAULT_SOURCE
+34 22 no allocator-instance, factory or consumed-record provider contract for ng_server_submit_stre unsupported configuration macro: _DEFAULT_SOURCE
+35 27 Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mb Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mb
+36 39 Clang rejected production TU: error: CR851: contract declaration binding failed for server_ct Clang rejected production TU: error: CR851: contract declaration binding failed for server_ct
+37 20 no allocator-instance, factory or consumed-record provider contract for ng_on_header_cb (outs unsupported configuration macro: _DEFAULT_SOURCE
+38 29 Clang rejected production TU: error: CR851: contract declaration binding failed for server_ct Clang rejected production TU: error: CR851: contract declaration binding failed for server_ct
+39 41 Clang rejected production TU: error: CR851: contract declaration binding failed for client_ct Clang rejected production TU: error: CR851: contract declaration binding failed for client_ct
+40 19 no allocator-instance, factory or consumed-record provider contract for ng_sstream_grow (outs unsupported configuration macro: _DEFAULT_SOURCE
+41 31 Clang rejected production TU: error: CR851: contract declaration binding failed for client_ct Clang rejected production TU: error: CR851: contract declaration binding failed for client_ct
+42 35 Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl
+43 43 no allocator-instance, factory or consumed-record provider contract for kl_tls_openssl_ctx_de Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl

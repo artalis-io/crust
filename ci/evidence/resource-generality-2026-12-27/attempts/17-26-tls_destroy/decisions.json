@@ -1,0 +1,16 @@
+{
+  "native": {
+    "code": 2,
+    "failure": null,
+    "reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:366:13: error: CR851: unsupported call effect\n  366 | static void tls_destroy(KlTls *self)\n      |             ^\n",
+    "status": "unsupported",
+    "timeout": false
+  },
+  "reference": {
+    "code": 2,
+    "failure": null,
+    "reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:366:13: error: CR851: unsupported call effect\n  366 | static void tls_destroy(KlTls *self)\n      |             ^\n1 error generated.\n",
+    "status": "unsupported",
+    "timeout": false
+  }
+}

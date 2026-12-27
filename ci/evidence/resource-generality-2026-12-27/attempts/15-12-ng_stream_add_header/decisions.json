@@ -1,0 +1,16 @@
+{
+  "native": {
+    "code": 2,
+    "failure": "configuration",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for ng_stream_add_header (outside the native configured route)",
+    "status": "unsupported",
+    "timeout": false
+  },
+  "reference": {
+    "code": 2,
+    "failure": null,
+    "reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "status": "unsupported",
+    "timeout": false
+  }
+}

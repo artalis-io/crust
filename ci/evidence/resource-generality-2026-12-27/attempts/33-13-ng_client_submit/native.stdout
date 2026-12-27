@@ -1,0 +1,81 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "contracts_sha256": "186db493e4f9d59f294fd9ecc06d79e9dd5e1709db3876bcfd13091a98ede17f",
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "failure": "configuration",
+  "function": "ng_client_submit",
+  "normalized_contracts": [
+    {
+      "effect": "allocator_acquire",
+      "evidence": "assumed",
+      "function": "kl_malloc",
+      "linkage": "external",
+      "parameter": {
+        "alignment": {
+          "derived": {
+            "configuration_header": "keel/alloc_config.h",
+            "configuration_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+            "constant": "KL_ALLOC_ALIGNMENT",
+            "include": "keel/allocator.h",
+            "provenance": {
+              "library": "keel (github.com/artalis-io/keel)",
+              "qualification": "Keel CI run 48557507528 at that revision (PR #595); alignment contract published in PR #583 (e987b54d), configured header unchanged",
+              "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+            },
+            "target": "arm64-apple-darwin25.6.0"
+          }
+        },
+        "copy": "same_instance",
+        "descriptor": 0,
+        "size": 1
+      }
+    },
+    {
+      "effect": "allocator_release",
+      "evidence": "assumed",
+      "function": "kl_free",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "size": 2
+      }
+    },
+    {
+      "effect": "allocator_resize",
+      "evidence": "assumed",
+      "function": "kl_realloc",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "new_size": 3,
+        "old_size": 2,
+        "preserves": "prefix"
+      }
+    },
+    {
+      "effect": "scalar_function",
+      "evidence": "definition",
+      "function": "ng_client_submit",
+      "linkage": "internal",
+      "parameter": {
+        "exclusive": 0
+      }
+    }
+  ],
+  "phases": {},
+  "reason": "no allocator-instance, factory or consumed-record provider contract for ng_client_submit (outside the native configured route)",
+  "source": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "end_to_end": 4.6752079999999996
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "code": 2,
+  "command": [
+    "/private/tmp/growth.2PZi2k/release3/build/src/frontend/crust",
+    "verify",
+    "--function",
+    "ng_stream_clear_headers",
+    "--contracts",
+    "/private/tmp/growth.2PZi2k/adopt/attempts/20-11-ng_stream_clear_headers/A.json",
+    "-I",
+    "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8",
+    "-I",
+    "/private/tmp/growth.2PZi2k/replay-keel/include",
+    "-I",
+    "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2",
+    "-I",
+    "/opt/homebrew/Cellar/libnghttp2/1.71.0/include",
+    "-D",
+    "_DEFAULT_SOURCE",
+    "-D",
+    "KL_ALLOC_ALIGNMENT=8",
+    "--system",
+    "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include",
+    "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c"
+  ],
+  "cpu": 0.326447,
+  "end": "2026-12-27T10:47:14.296590+00:00",
+  "peak_bytes": 52199424,
+  "start": "2026-12-27T10:47:13.241451+00:00",
+  "timeout": false,
+  "wall": 1.0551638329634443
+}

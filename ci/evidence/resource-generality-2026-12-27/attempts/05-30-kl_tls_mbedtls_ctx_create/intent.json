@@ -1,0 +1,55 @@
+{
+  "binding_machine_s": 0.024680875008925796,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "e19f5f8fd4a3dc3b06ff40cdf248d1155bf450459025edfce90b799e7b4487f7",
+  "contract_machine_s": 0.00015679100761190057,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "cleanup",
+    "claim": "Read certificate, key and optional CA in order. On every path free all acquired buffers using returned lengths including terminators. Zero the complete acquired key before release. Propagate memory-constructor ownership or NULL on failure.",
+    "claim_sha256": "03470c93904aa0e922e8dc77ccb91d91a72d27d00230e5bfc73124a87d1603a6",
+    "end": 825,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "kl_tls_mbedtls_ctx_create",
+    "id": 30,
+    "order": 5,
+    "sha256": "cb665a103404a542642c91035f58f10c7195f6a9a33a18e12df178b8fb4f0b4f",
+    "sites": [
+      [
+        802,
+        "free"
+      ],
+      [
+        810,
+        "free"
+      ],
+      [
+        811,
+        "free"
+      ],
+      [
+        819,
+        "free"
+      ],
+      [
+        821,
+        "free"
+      ],
+      [
+        823,
+        "free"
+      ]
+    ],
+    "start": 787
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlTlsCtx *kl_tls_mbedtls_ctx_create(const char *cert_path, const char *key_path, const char *ca_path, int client_auth, KlAllocator *alloc)",
+  "track": "A"
+}

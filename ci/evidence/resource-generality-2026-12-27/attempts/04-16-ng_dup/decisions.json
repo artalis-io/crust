@@ -1,0 +1,16 @@
+{
+  "native": {
+    "code": 2,
+    "failure": "configuration",
+    "reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "status": "unsupported",
+    "timeout": false
+  },
+  "reference": {
+    "code": 2,
+    "failure": null,
+    "reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "status": "unsupported",
+    "timeout": false
+  }
+}

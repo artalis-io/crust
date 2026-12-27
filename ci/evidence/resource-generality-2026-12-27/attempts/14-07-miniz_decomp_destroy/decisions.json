@@ -1,0 +1,16 @@
+{
+  "native": {
+    "code": 2,
+    "failure": "configuration",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for miniz_decomp_destroy (outside the native configured route)",
+    "status": "unsupported",
+    "timeout": false
+  },
+  "reference": {
+    "code": 2,
+    "failure": null,
+    "reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "status": "unsupported",
+    "timeout": false
+  }
+}

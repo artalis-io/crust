@@ -1,0 +1,39 @@
+{
+  "binding_machine_s": 0.02744320797501132,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "41ad3fe4a8e67cfefa128319f18c533fb95442f26024176a2c2391001472cc02",
+  "contract_machine_s": 8.783297380432487e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "cleanup",
+    "claim": "Free both strings of each active pair at strlen+1 under the exact C-string extent invariant. Set n, status and hlist to zero. Retain the vector and its capacity. No promise of cleared inactive pointers.",
+    "claim_sha256": "534c1394da09a70056e61e9d5d7ba9fa0059257d0c0630a994a920229085b8c5",
+    "end": 95,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "ng_stream_clear_headers",
+    "id": 11,
+    "order": 20,
+    "sha256": "bc7e8775272fbf3b7f73378cd232428d2b9fa5ab2002d7d689742d6c1ec3bf34",
+    "sites": [
+      [
+        89,
+        "free"
+      ],
+      [
+        90,
+        "free"
+      ]
+    ],
+    "start": 87
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "write",
+  "signature": "static void ng_stream_clear_headers(NgClientStream *st)",
+  "track": "A"
+}

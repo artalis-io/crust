@@ -1,0 +1,43 @@
+Codec writes and CRC, exact-sized output transfer via two cells, trim-copy cleanup.
+Embedded compressor state in a concrete first-member owner with no separate owned child.
+Opaque root-only allocation, signed level clamp, optional allocator and NULL result.
+Nullable opaque context conversion and sized root-only release.
+Shared context to fresh empty session, base projection and callback initialization.
+Decoder loop, counts, repeated copy/retire, trailer tests, trim and empty return.
+Concrete decompressor behind a base with no child allocation.
+Opaque context and fresh session with dispatch entries but no acquired child.
+Nullable byte-owner return, exact slice plus terminator, length and allocator parameters.
+Intrusive unlink, active string-pair loop, vector and optional body with distinct sizes.
+Nested pair releases with vector retained and counters reset.
+Scaled table realloc, two fallible copies, retained growth on late failure.
+Linked stream, optional body, temporary vector, native submission and failure unlink.
+Native session disposal plus list-draining loop and nested releases.
+Fresh root with native session, callback table and settings cleanup.
+Nullable byte-owner return, exact slice plus terminator, length and allocator parameters.
+Fresh node linked into a borrowed session, repair old head and export mutable alias.
+Unlink, active strings, four arrays and multiple optional buffers.
+Four simultaneous allocations, scaled copies and cleanup of every partial set.
+Library lookup, charge, pseudo-field selection, two copies and prior table growth.
+Conditional stream lookup, persistent body and transient header array, submission failure.
+Temporary array, formatted status, body callback and synchronous free.
+Native session disposal plus stream-draining loop and nested releases.
+Mixed borrowed callbacks/user data, foreign session and staged ownership cleanup.
+Pointer-to-pointer update, size out-parameter, saturating loop and R5.
+SSL disposal and second sized child outside the single input-buffer projection.
+Borrowed configuration, empty buffer pair and foreign SSL setup or unwind.
+File effects, exact short-read cleanup, length out-parameter includes terminator.
+Six library subobjects, optional input slices, shared failure cleanup.
+Ordered reads, constructor forwarding, key wipe and terminator-inclusive sizes.
+Optional CA slice, six library subobjects and shared failure cleanup.
+Read and forward or reject absent path, inclusive-sized release.
+Opaque context cast, six library releases then concrete root disposal.
+Pointer-to-pointer update, size out-parameter, saturating loop and R5.
+Optional SSL guard and disposal plus three separate sized children.
+Writable output record, acquired certificate reference, optional DER growth and borrowed result.
+Borrowed context, SSL and shared BIO transfer or unwind, buffers initially empty.
+File effects, exact short-read cleanup, length out-parameter excludes terminator.
+Mixed slices and mode, wrapper plus two library owners and cleanup.
+Ordered reads, constructor forwarding, key wipe and payload sizes plus one.
+Mode-dependent external setup, two library owners and shared failure cleanup.
+Optional path delegation and release of temporary CA at payload length plus one.
+Opaque context cast, optional SSL context and method disposal before root.

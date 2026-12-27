@@ -1,0 +1,16 @@
+{
+  "native": {
+    "code": 2,
+    "failure": null,
+    "reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:706:12: error: CR851: provider signature differs from its contract on tls_peer_cert\n  706 | static int tls_peer_cert(KlTls *self, KlPeerCert *out)\n      |            ^\nerror: CR851: contract declaration binding failed for tls_peer_cert\n",
+    "status": "unsupported",
+    "timeout": false
+  },
+  "reference": {
+    "code": 2,
+    "failure": null,
+    "reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:706:12: error: CR851: provider signature differs from its contract on tls_peer_cert\n  706 | static int tls_peer_cert(KlTls *self, KlPeerCert *out)\n      |            ^\nerror: CR851: contract declaration binding failed for tls_peer_cert\n2 errors generated.\n",
+    "status": "unsupported",
+    "timeout": false
+  }
+}

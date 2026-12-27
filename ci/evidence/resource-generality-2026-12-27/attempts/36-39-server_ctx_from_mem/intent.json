@@ -1,0 +1,39 @@
+{
+  "binding_machine_s": 0.026253041985910386,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "060ab5edb117720fa8243b21b0027b0eca284e6b0c519a28f543f13259452832",
+  "contract_machine_s": 0.00017070799367502332,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Reject missing mandatory inputs, invalid mode or inconsistent CA parameters as written. On success return one server wrapper owning its SSL context and BIO method, retaining no caller buffer ownership. On failure return NULL and release acquired method, context and wrapper.",
+    "claim_sha256": "666cd8d347086f4c555cd9cfa3ebba6a437c6f709747ff47c89fe7a4a18f5834",
+    "end": 1192,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "server_ctx_from_mem",
+    "id": 39,
+    "order": 36,
+    "sha256": "b4d4b9980b937f43445b143bbeb359d0453801026dddddd1c6e3d973d444c06e",
+    "sites": [
+      [
+        1134,
+        "malloc"
+      ],
+      [
+        1190,
+        "free"
+      ]
+    ],
+    "start": 1113
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static KlTlsCtx *server_ctx_from_mem(const unsigned char *cert_buf, size_t cert_len, const unsigned char *key_buf, size_t key_len, const unsigned char *ca_buf, size_t ca_len, KlMtlsMode client_auth, KlAllocator *alloc)",
+  "track": "A"
+}

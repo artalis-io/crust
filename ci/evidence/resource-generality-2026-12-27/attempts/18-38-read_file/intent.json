@@ -1,0 +1,40 @@
+{
+  "binding_machine_s": 0.023624374996870756,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "93238cfbb713a0ce8c49e8be6c14e0ed1901d752f2b848cfd5557a3ec0d32f22",
+  "contract_machine_s": 0.00017504201969131827,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I",
+      "O"
+    ],
+    "category": "copy",
+    "claim": "For successful read of N bytes, 0 to 1048576 inclusive, return a fresh N+1 buffer holding those bytes and zero and set out_len to N. Close each opened file once. On NULL return preserve the output and release any buffer, including on short read.",
+    "claim_sha256": "1a5eb88888fab83db31d3c09d34785de14ed6670c692ef7a5a1f640f16ee34bd",
+    "end": 1009,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "read_file",
+    "id": 38,
+    "order": 18,
+    "sha256": "88f0d622af0fefe6065c34cf1232240920f0af896eaea69b89484e775393340b",
+    "sites": [
+      [
+        998,
+        "malloc"
+      ],
+      [
+        1003,
+        "free"
+      ]
+    ],
+    "start": 987
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static unsigned char *read_file(const char *path, size_t *out_len, KlAllocator *alloc)",
+  "track": "A"
+}

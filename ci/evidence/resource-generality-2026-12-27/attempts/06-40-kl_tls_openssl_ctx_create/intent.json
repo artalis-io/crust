@@ -1,0 +1,55 @@
+{
+  "binding_machine_s": 0.019842667039483786,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "0d7bab2eb59b1d4c0b391cae56a22628c442d73a58233017c6aecbe3753a3f4b",
+  "contract_machine_s": 0.00016604195116087794,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "cleanup",
+    "claim": "Read certificate, key and optional CA. Return constructor result or NULL. On all paths release acquired file buffers at returned lengths plus one. Zero key payload before release, with terminator already zero.",
+    "claim_sha256": "dfcb5cf88ff7f98f4638ca5954c97d08aba1140fc73f5b90bf2fa8f8f98ecce4",
+    "end": 1230,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "kl_tls_openssl_ctx_create",
+    "id": 40,
+    "order": 6,
+    "sha256": "e89139cc86a34e7f3823ef2089901f5f9738ae07e4de51e7b53ddee3ab5fe5c3",
+    "sites": [
+      [
+        1207,
+        "free"
+      ],
+      [
+        1215,
+        "free"
+      ],
+      [
+        1216,
+        "free"
+      ],
+      [
+        1224,
+        "free"
+      ],
+      [
+        1226,
+        "free"
+      ],
+      [
+        1228,
+        "free"
+      ]
+    ],
+    "start": 1194
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlTlsCtx *kl_tls_openssl_ctx_create(const char *cert_path, const char *key_path, const char *ca_path, KlMtlsMode client_auth, KlAllocator *alloc)",
+  "track": "A"
+}

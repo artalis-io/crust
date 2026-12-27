@@ -1,0 +1,35 @@
+./README.md: OK
+./claims.txt: OK
+./closure.md: OK
+./frontend-platform.txt: OK
+./history.json: OK
+./history.py: OK
+./hosted.json: OK
+./index.py: OK
+./ledger.csv: OK
+./pop.py: OK
+./population.json: OK
+./premises.csv: OK
+./properties.md: OK
+./schedule.json: OK
+[typed-records-d1 5abe63e] Register 43 Keel adapter resource properties and the approved two-track protocol
+ 15 files changed, 2707 insertions(+)
+ create mode 100644 docs/production/resource-generality-proposal/README.md
+ create mode 100644 docs/production/resource-generality-proposal/claims.txt
+ create mode 100644 docs/production/resource-generality-proposal/closure.md
+ create mode 100644 docs/production/resource-generality-proposal/frontend-platform.txt
+ create mode 100644 docs/production/resource-generality-proposal/history.json
+ create mode 100644 docs/production/resource-generality-proposal/history.py
+ create mode 100644 docs/production/resource-generality-proposal/hosted.json
+ create mode 100644 docs/production/resource-generality-proposal/index.py
+ create mode 100644 docs/production/resource-generality-proposal/ledger.csv
+ create mode 100644 docs/production/resource-generality-proposal/pop.py
+ create mode 100644 docs/production/resource-generality-proposal/population.json
+ create mode 100644 docs/production/resource-generality-proposal/premises.csv
+ create mode 100644 docs/production/resource-generality-proposal/properties.md
+ create mode 100644 docs/production/resource-generality-proposal/review.sha256
+ create mode 100644 docs/production/resource-generality-proposal/schedule.json
+gpg: Signature made Sun Dec 27 11:40:50 2026 CET
+gpg:                using EDDSA key 3D441DD7D59720F49CEC8E34F0F8DBD206844EC1
+gpg: Good signature from "Mark Farkas (CTO, Artalis) <mark@artalis.io>" [ultimate]
+gpg:                 aka "Mark Farkas <15717495+farkasmark@users.noreply.github.com>" [ultimate]

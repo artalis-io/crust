@@ -1,0 +1,39 @@
+{
+  "binding_machine_s": 0.014219624979887158,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "b7a26f4b1438e707eeddbd99fb87aacc7208c3d4d120b9036a280c06be974e5c",
+  "contract_machine_s": 0.0001579170348122716,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Missing allocator returns NULL. Transfer one initialized client wrapper owning SSL context and BIO method, including the default trust-path and insecure branches. On failure free acquired method, context and wrapper.",
+    "claim_sha256": "59eb7d59eeac17394245a8e64adbd38a38e58f6d4c16f6cb8d92bd7aabb6e38f",
+    "end": 1297,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "client_ctx_create_from_mem",
+    "id": 41,
+    "order": 39,
+    "sha256": "176a14760be16f99471c08967b1597e665d9ff55ce991c398b81ef3c6e807180",
+    "sites": [
+      [
+        1253,
+        "malloc"
+      ],
+      [
+        1295,
+        "free"
+      ]
+    ],
+    "start": 1247
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static KlTlsCtx *client_ctx_create_from_mem(const unsigned char *ca_buf, size_t ca_len, int insecure, KlAllocator *alloc)",
+  "track": "A"
+}

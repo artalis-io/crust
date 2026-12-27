@@ -1,0 +1,86 @@
+{
+  "assurance": {
+    "composition": "not applicable",
+    "kernel": "not performed",
+    "lean_replay": "not performed",
+    "source_correspondence": "not performed"
+  },
+  "contracts_sha256": "d82b3f261d723291e15daa2776a5b3a2bd9a23ffa0f7a8bd2ad5c24b282a7cca",
+  "engine": "crust native configured route (N2, N3): in-process Clang, shared audit and configured lowering, linked native kernel",
+  "environment": "fixed: PATH=/usr/bin:/bin LC_ALL=C; no inherited compiler variables",
+  "evidence_class": "none: no verification result",
+  "failure": "configuration",
+  "function": "kl_http2_nghttp2_client_session",
+  "normalized_contracts": [
+    {
+      "effect": "allocator_acquire",
+      "evidence": "assumed",
+      "function": "kl_malloc",
+      "linkage": "external",
+      "parameter": {
+        "alignment": {
+          "derived": {
+            "configuration_header": "keel/alloc_config.h",
+            "configuration_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+            "constant": "KL_ALLOC_ALIGNMENT",
+            "include": "keel/allocator.h",
+            "provenance": {
+              "library": "keel (github.com/artalis-io/keel)",
+              "qualification": "Keel CI run 48557507528 at that revision (PR #595); alignment contract published in PR #583 (e987b54d), configured header unchanged",
+              "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+            },
+            "target": "arm64-apple-darwin25.6.0"
+          }
+        },
+        "copy": "same_instance",
+        "descriptor": 0,
+        "size": 1
+      }
+    },
+    {
+      "effect": "allocator_release",
+      "evidence": "assumed",
+      "function": "kl_free",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "size": 2
+      }
+    },
+    {
+      "effect": "allocator_resize",
+      "evidence": "assumed",
+      "function": "kl_realloc",
+      "linkage": "external",
+      "parameter": {
+        "base": 1,
+        "descriptor": 0,
+        "new_size": 3,
+        "old_size": 2,
+        "preserves": "prefix"
+      }
+    },
+    {
+      "effect": "scalar_function",
+      "evidence": "definition",
+      "function": "kl_http2_nghttp2_client_session",
+      "linkage": "external",
+      "parameter": [
+        {
+          "allocator": 0
+        }
+      ]
+    }
+  ],
+  "phases": {
+    "configuration": "completed"
+  },
+  "reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+  "source": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c",
+  "status": "unsupported",
+  "timings_ms": {
+    "configuration_and_contracts": 10.347417,
+    "end_to_end": 3356.3087500000001
+  }
+}

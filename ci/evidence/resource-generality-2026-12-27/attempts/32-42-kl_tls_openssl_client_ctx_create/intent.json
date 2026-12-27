@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.03649904200574383,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "772b72c341c7ab712c742ce7bbb0d129f7661e47865482f37b9789f64f6d9314",
+  "contract_machine_s": 0.00021908304188400507,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "cleanup",
+    "claim": "Reject missing allocator. With no path delegate directly using NULL and zero. Otherwise propagate the client constructor result or NULL and release the temporary CA at returned length plus one.",
+    "claim_sha256": "ca37d886fb5f872de814204729bbac48bbe8764594f8114979c3cbb8251d29e1",
+    "end": 1313,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "kl_tls_openssl_client_ctx_create",
+    "id": 42,
+    "order": 32,
+    "sha256": "158bacfc4347ca83b3aaa01c62ccfa0baf12349c42d1c05cab860d7e8b970a01",
+    "sites": [
+      [
+        1311,
+        "free"
+      ]
+    ],
+    "start": 1299
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlTlsCtx *kl_tls_openssl_client_ctx_create(const char *ca_path, KlAllocator *alloc)",
+  "track": "A"
+}

@@ -1,0 +1,39 @@
+{
+  "binding_machine_s": 0.025855957996100187,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "7a50cf07e5f5c0ca126f4aadb26d96f2ba9e2b9f56f985ebb9f4b45e0c6b7bd1",
+  "contract_machine_s": 0.0002245000214315951,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Reject missing context or allocator. On success transfer a fresh TLS base with allocator, borrowed context, socket provider, invalid fd, empty buffers, initialized SSL state and BIO callbacks. On setup failure clean SSL state and allocation and return NULL.",
+    "claim_sha256": "c5ee555206299caea583b62a3a2becf500e687f0a5e88fe0e726a03e434e93f4",
+    "end": 598,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "kl_tls_mbedtls_create",
+    "id": 27,
+    "order": 35,
+    "sha256": "c2c1c1b9a90679ce808658aaf95edd6441092b0fdce24442df397e6f3bc6a7d3",
+    "sites": [
+      [
+        552,
+        "malloc"
+      ],
+      [
+        590,
+        "free"
+      ]
+    ],
+    "start": 545
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlTls *kl_tls_mbedtls_create(KlTlsCtx *ctx, KlAllocator *alloc)",
+  "track": "A"
+}

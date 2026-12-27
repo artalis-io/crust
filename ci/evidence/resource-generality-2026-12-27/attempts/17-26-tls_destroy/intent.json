@@ -1,0 +1,43 @@
+{
+  "binding_machine_s": 0.023966208042111248,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "58ffecf60aed505d4a19a3db38acf012d1d4ce9a89a435f262496e200c190a77",
+  "contract_machine_s": 0.00015254196478053927,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "Free embedded SSL state, both optional buffers at recorded capacities, then the live concrete TLS object with its allocator. Leave the borrowed context alive.",
+    "claim_sha256": "7d8366dee530748d38ebbe2ba264dc62fab1709500c1fc9408598897a9e13155",
+    "end": 373,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "tls_destroy",
+    "id": 26,
+    "order": 17,
+    "sha256": "9b13da38bc2265e8a74b44348bfa83b98514f355fa7014c0e4dce0b474254544",
+    "sites": [
+      [
+        370,
+        "free"
+      ],
+      [
+        371,
+        "free"
+      ],
+      [
+        372,
+        "free"
+      ]
+    ],
+    "start": 366
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consumed-record",
+  "signature": "static void tls_destroy(KlTls *self)",
+  "track": "A"
+}

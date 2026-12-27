@@ -1,0 +1,62 @@
+[
+  {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "kl_malloc",
+    "linkage": "external",
+    "parameter": {
+      "alignment": {
+        "derived": {
+          "configuration_header": "keel/alloc_config.h",
+          "configuration_sha256": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+          "constant": "KL_ALLOC_ALIGNMENT",
+          "include": "keel/allocator.h",
+          "provenance": {
+            "library": "keel (github.com/artalis-io/keel)",
+            "qualification": "Keel CI run 48557507528 at that revision (PR #595); alignment contract published in PR #583 (e987b54d), configured header unchanged",
+            "revision": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278"
+          },
+          "target": "arm64-apple-darwin25.6.0"
+        }
+      },
+      "copy": "same_instance",
+      "descriptor": 0,
+      "size": 1
+    }
+  },
+  {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "kl_free",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "size": 2
+    }
+  },
+  {
+    "effect": "allocator_resize",
+    "evidence": "assumed",
+    "function": "kl_realloc",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "new_size": 3,
+      "old_size": 2,
+      "preserves": "prefix"
+    }
+  },
+  {
+    "effect": "scalar_function",
+    "evidence": "definition",
+    "function": "comp_ensure",
+    "linkage": "internal",
+    "parameter": [
+      {
+        "allocator": 3
+      }
+    ]
+  }
+]

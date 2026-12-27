@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.029629458964336663,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "f374a21273be42542b6ca5234244718fb8bd6ccd18edebbe11da28af6f0186ef",
+  "contract_machine_s": 0.00016033300198614597,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Release present SSL context, then BIO method, then the wrapper with its recorded allocator.",
+    "claim_sha256": "7bc910c455ebcb8bece9397a86793ca3b36403b8beea7cea186f109abc90cea7",
+    "end": 1358,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "kl_tls_openssl_ctx_destroy",
+    "id": 43,
+    "order": 43,
+    "sha256": "f9ab07d278126e526d98541954f482c5922e8bc3ccbe3c680068f31e7d6f3ca0",
+    "sites": [
+      [
+        1357,
+        "free"
+      ]
+    ],
+    "start": 1348
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "void kl_tls_openssl_ctx_destroy(KlTlsCtx *raw_ctx)",
+  "track": "A"
+}

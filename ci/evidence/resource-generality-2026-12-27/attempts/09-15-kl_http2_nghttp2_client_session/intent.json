@@ -1,0 +1,46 @@
+{
+  "binding_machine_s": 0.02392716601025313,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "d82b3f261d723291e15daa2776a5b3a2bd9a23ffa0f7a8bd2ad5c24b282a7cca",
+  "contract_machine_s": 9.558402234688401e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D"
+    ],
+    "category": "create",
+    "claim": "On success return a fresh client base with allocator, four entry points, native session and submitted initial settings. Delete temporary callbacks after native construction. Return NULL on failure, releasing each acquired wrapper and any constructed native session.",
+    "claim_sha256": "73d0803c5b0687b0596019a0422609ac87114fdebd9cb65864a33edd1cc830e6",
+    "end": 358,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "kl_http2_nghttp2_client_session",
+    "id": 15,
+    "order": 9,
+    "sha256": "7efdf08904fc642321d591070f37198412bc853fee9ddef5de7ee511aa7b9def",
+    "sites": [
+      [
+        317,
+        "malloc"
+      ],
+      [
+        328,
+        "free"
+      ],
+      [
+        341,
+        "free"
+      ],
+      [
+        354,
+        "free"
+      ]
+    ],
+    "start": 316
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlHttp2ClientSession *kl_http2_nghttp2_client_session(KlAllocator *alloc)",
+  "track": "A"
+}

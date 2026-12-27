@@ -1,0 +1,75 @@
+{
+  "binding_machine_s": 0.018537750001996756,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "b14bccc5c0425f7a7a45b8c92c503ebde1404e625e099ff11a8fa8d95a277851",
+  "contract_machine_s": 0.0001900839852169156,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Otherwise unlink if linked and repair neighbors. Release active names and values at recorded lengths plus one, all four capacity arrays, optional method, path and authority at length plus one, optional response body at its extent and then the stream.",
+    "claim_sha256": "6b90d22ff52de71dd1f6177e9cd996b09ce47a01aa9895ea093f41c9e1e47aa8",
+    "end": 112,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "ng_sstream_free",
+    "id": 18,
+    "order": 10,
+    "sha256": "f510b60fb40aee8a5d1f1243b731405a303256ca29677262608c14535ce102f1",
+    "sites": [
+      [
+        100,
+        "free"
+      ],
+      [
+        101,
+        "free"
+      ],
+      [
+        103,
+        "free"
+      ],
+      [
+        104,
+        "free"
+      ],
+      [
+        105,
+        "free"
+      ],
+      [
+        106,
+        "free"
+      ],
+      [
+        107,
+        "free"
+      ],
+      [
+        108,
+        "free"
+      ],
+      [
+        109,
+        "free"
+      ],
+      [
+        110,
+        "free"
+      ],
+      [
+        111,
+        "free"
+      ]
+    ],
+    "start": 91
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "static void ng_sstream_free(NgServerStream *st)",
+  "track": "A"
+}

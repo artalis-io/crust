@@ -1,0 +1,16 @@
+{
+  "native": {
+    "code": 2,
+    "failure": null,
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for read_file\n",
+    "status": "unsupported",
+    "timeout": false
+  },
+  "reference": {
+    "code": 2,
+    "failure": null,
+    "reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for read_file\n1 error generated.\n",
+    "status": "unsupported",
+    "timeout": false
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "binding_machine_s": 0.01968745799968019,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "e8ad00c78d2b030d24891c030b648968d6f1187bd2b763b1dfdd08caca30d0b6",
+  "contract_machine_s": 9.491696255281568e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Otherwise release exactly the concrete compressor context through its recorded allocator.",
+    "claim_sha256": "c4eeb32e21b9c084c9e8d0c2b22bd4db5065b27fee32ddfb466beb42d890b6e4",
+    "end": 303,
+    "file": "integrations/codec/miniz/compress_miniz.c",
+    "function": "kl_compress_miniz_ctx_destroy",
+    "id": 4,
+    "order": 19,
+    "sha256": "e356fb63370c34f96ca7ab8462268e5559c54bed0500047af8ca6ef6755ea926",
+    "sites": [
+      [
+        302,
+        "free"
+      ]
+    ],
+    "start": 299
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "void kl_compress_miniz_ctx_destroy(KlCompressCtx *ctx)",
+  "track": "A"
+}

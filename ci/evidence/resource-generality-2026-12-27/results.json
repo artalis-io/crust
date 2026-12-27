@@ -1,0 +1,2148 @@
+[
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.028465124953072518,
+    "body": "1e1d500f57ab88f7234ffb81a3a8b1aad843fab52ce9778e20bbf74ec04e4c71",
+    "category": "create",
+    "contract_machine_s": 0.00012833299115300179,
+    "direct_sites": [
+      [
+        292,
+        "malloc"
+      ]
+    ],
+    "id": 3,
+    "intent": "attempts/01-03-kl_compress_miniz_ctx_create/intent.json",
+    "name": "kl_compress_miniz_ctx_create",
+    "native": "fortify",
+    "native_alignment": false,
+    "native_cpu_s": 1.064403,
+    "native_peak_bytes": 136101888,
+    "native_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "native_wall_s": 2.7604485410265625,
+    "order": 1,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.265895,
+    "reference_peak_bytes": 33767424,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.5802611249964684,
+    "role": "descriptor",
+    "source_requirements": "Opaque root-only allocation, signed level clamp, optional allocator and NULL result.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.025375875004101545,
+    "body": "5a14ca10fca3a9ba59341ed282977043334baa98ba5869dfc402dedfa5b1b678",
+    "category": "create",
+    "contract_machine_s": 0.0003973750281147659,
+    "direct_sites": [
+      [
+        548,
+        "malloc"
+      ]
+    ],
+    "id": 8,
+    "intent": "attempts/02-08-kl_decompress_miniz_create/intent.json",
+    "name": "kl_decompress_miniz_create",
+    "native": "fortify",
+    "native_alignment": false,
+    "native_cpu_s": 1.02097,
+    "native_peak_bytes": 136003584,
+    "native_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "native_wall_s": 4.019827665993944,
+    "order": 2,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.23665699999999998,
+    "reference_peak_bytes": 33652736,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.6077827080152929,
+    "role": "descriptor",
+    "source_requirements": "Opaque context and fresh session with dispatch entries but no acquired child.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.02016120799817145,
+    "body": "0796a990f7bdf8be61cc9cf5e02484edbaefebf79191b7b495458f230235cce1",
+    "category": "destroy",
+    "contract_machine_s": 9.62500344030559e-05,
+    "direct_sites": [
+      [
+        78,
+        "free"
+      ],
+      [
+        79,
+        "free"
+      ],
+      [
+        81,
+        "free"
+      ],
+      [
+        82,
+        "free"
+      ],
+      [
+        83,
+        "free"
+      ]
+    ],
+    "id": 10,
+    "intent": "attempts/03-10-ng_stream_free/intent.json",
+    "name": "ng_stream_free",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.330553,
+    "native_peak_bytes": 52183040,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_stream_free (outside the native configured route)",
+    "native_wall_s": 1.0938432500115596,
+    "order": 3,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.23727499999999999,
+    "reference_peak_bytes": 33554432,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.6476418329984881,
+    "role": "consume",
+    "source_requirements": "Intrusive unlink, active string-pair loop, vector and optional body with distinct sizes.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.015432582993526012,
+    "body": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+    "category": "copy",
+    "contract_machine_s": 0.00011366698890924454,
+    "direct_sites": [
+      [
+        71,
+        "malloc"
+      ]
+    ],
+    "id": 16,
+    "intent": "attempts/04-16-ng_dup/intent.json",
+    "name": "ng_dup",
+    "native": "default_source",
+    "native_alignment": false,
+    "native_cpu_s": 1.026735,
+    "native_peak_bytes": 136069120,
+    "native_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "native_wall_s": 3.499797500029672,
+    "order": 4,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.23968,
+    "reference_peak_bytes": 33570816,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.40723324997816235,
+    "role": "descriptor",
+    "source_requirements": "Nullable byte-owner return, exact slice plus terminator, length and allocator parameters.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.024680875008925796,
+    "body": "cb665a103404a542642c91035f58f10c7195f6a9a33a18e12df178b8fb4f0b4f",
+    "category": "cleanup",
+    "contract_machine_s": 0.00015679100761190057,
+    "direct_sites": [
+      [
+        802,
+        "free"
+      ],
+      [
+        810,
+        "free"
+      ],
+      [
+        811,
+        "free"
+      ],
+      [
+        819,
+        "free"
+      ],
+      [
+        821,
+        "free"
+      ],
+      [
+        823,
+        "free"
+      ]
+    ],
+    "id": 30,
+    "intent": "attempts/05-30-kl_tls_mbedtls_ctx_create/intent.json",
+    "name": "kl_tls_mbedtls_ctx_create",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.7579440000000002,
+    "native_peak_bytes": 294256640,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mbedtls_ctx_create\n",
+    "native_wall_s": 7.694357416010462,
+    "order": 5,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.107463,
+    "reference_peak_bytes": 79314944,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mbedtls_ctx_create\n1 error generated.\n",
+    "reference_wall_s": 8.751361915958114,
+    "role": "descriptor",
+    "source_requirements": "Ordered reads, constructor forwarding, key wipe and terminator-inclusive sizes.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.019842667039483786,
+    "body": "e89139cc86a34e7f3823ef2089901f5f9738ae07e4de51e7b53ddee3ab5fe5c3",
+    "category": "cleanup",
+    "contract_machine_s": 0.00016604195116087794,
+    "direct_sites": [
+      [
+        1207,
+        "free"
+      ],
+      [
+        1215,
+        "free"
+      ],
+      [
+        1216,
+        "free"
+      ],
+      [
+        1224,
+        "free"
+      ],
+      [
+        1226,
+        "free"
+      ],
+      [
+        1228,
+        "free"
+      ]
+    ],
+    "id": 40,
+    "intent": "attempts/06-40-kl_tls_openssl_ctx_create/intent.json",
+    "name": "kl_tls_openssl_ctx_create",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 2.16565,
+    "native_peak_bytes": 369229824,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_openssl_ctx_create\n",
+    "native_wall_s": 9.16266887501115,
+    "order": 6,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.2401660000000003,
+    "reference_peak_bytes": 85934080,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_openssl_ctx_create\n1 error generated.\n",
+    "reference_wall_s": 9.227594916999806,
+    "role": "descriptor",
+    "source_requirements": "Ordered reads, constructor forwarding, key wipe and payload sizes plus one.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.023882250010501593,
+    "body": "35beb7f2ebad8790cd191c03743520400b0d4d64f616f587205cae6c55c85a17",
+    "category": "create",
+    "contract_machine_s": 9.849999332800508e-05,
+    "direct_sites": [
+      [
+        310,
+        "malloc"
+      ]
+    ],
+    "id": 5,
+    "intent": "attempts/07-05-kl_compress_miniz_create/intent.json",
+    "name": "kl_compress_miniz_create",
+    "native": "fortify",
+    "native_alignment": false,
+    "native_cpu_s": 1.010783,
+    "native_peak_bytes": 136118272,
+    "native_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "native_wall_s": 3.5870183749939315,
+    "order": 7,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.238169,
+    "reference_peak_bytes": 33947648,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.6443251249729656,
+    "role": "descriptor",
+    "source_requirements": "Shared context to fresh empty session, base projection and callback initialization.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.017513916012831032,
+    "body": "3c3b2bfab7d8b4d5c77fc66feff76ac961f9a90ab05bd1fb03893342555d6dd6",
+    "category": "resize",
+    "contract_machine_s": 0.0001397499581798911,
+    "direct_sites": [
+      [
+        158,
+        "malloc"
+      ],
+      [
+        192,
+        "free"
+      ],
+      [
+        196,
+        "free"
+      ],
+      [
+        202,
+        "malloc"
+      ],
+      [
+        204,
+        "free"
+      ],
+      [
+        208,
+        "free"
+      ],
+      [
+        215,
+        "free"
+      ],
+      [
+        221,
+        "free"
+      ],
+      [
+        231,
+        "free"
+      ],
+      [
+        237,
+        "free"
+      ],
+      [
+        245,
+        "free"
+      ],
+      [
+        248,
+        "malloc"
+      ],
+      [
+        250,
+        "free"
+      ],
+      [
+        254,
+        "free"
+      ]
+    ],
+    "id": 6,
+    "intent": "attempts/08-06-miniz_decompress_fn/intent.json",
+    "name": "miniz_decompress_fn",
+    "native": "fortify",
+    "native_alignment": false,
+    "native_cpu_s": 1.02325,
+    "native_peak_bytes": 136118272,
+    "native_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "native_wall_s": 4.912082124967128,
+    "order": 8,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.23885699999999999,
+    "reference_peak_bytes": 33652736,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.6019257919979282,
+    "role": "descriptor",
+    "source_requirements": "Decoder loop, counts, repeated copy/retire, trailer tests, trim and empty return.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.02392716601025313,
+    "body": "7efdf08904fc642321d591070f37198412bc853fee9ddef5de7ee511aa7b9def",
+    "category": "create",
+    "contract_machine_s": 9.558402234688401e-05,
+    "direct_sites": [
+      [
+        317,
+        "malloc"
+      ],
+      [
+        328,
+        "free"
+      ],
+      [
+        341,
+        "free"
+      ],
+      [
+        354,
+        "free"
+      ]
+    ],
+    "id": 15,
+    "intent": "attempts/09-15-kl_http2_nghttp2_client_session/intent.json",
+    "name": "kl_http2_nghttp2_client_session",
+    "native": "default_source",
+    "native_alignment": false,
+    "native_cpu_s": 1.021989,
+    "native_peak_bytes": 135987200,
+    "native_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "native_wall_s": 4.200063958007377,
+    "order": 9,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.242495,
+    "reference_peak_bytes": 33652736,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.7297735419706441,
+    "role": "descriptor",
+    "source_requirements": "Fresh root with native session, callback table and settings cleanup.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.018537750001996756,
+    "body": "f510b60fb40aee8a5d1f1243b731405a303256ca29677262608c14535ce102f1",
+    "category": "destroy",
+    "contract_machine_s": 0.0001900839852169156,
+    "direct_sites": [
+      [
+        100,
+        "free"
+      ],
+      [
+        101,
+        "free"
+      ],
+      [
+        103,
+        "free"
+      ],
+      [
+        104,
+        "free"
+      ],
+      [
+        105,
+        "free"
+      ],
+      [
+        106,
+        "free"
+      ],
+      [
+        107,
+        "free"
+      ],
+      [
+        108,
+        "free"
+      ],
+      [
+        109,
+        "free"
+      ],
+      [
+        110,
+        "free"
+      ],
+      [
+        111,
+        "free"
+      ]
+    ],
+    "id": 18,
+    "intent": "attempts/10-18-ng_sstream_free/intent.json",
+    "name": "ng_sstream_free",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.336797,
+    "native_peak_bytes": 52215808,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_sstream_free (outside the native configured route)",
+    "native_wall_s": 1.1139064580202103,
+    "order": 10,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.245315,
+    "reference_peak_bytes": 33505280,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.6242970829480328,
+    "role": "consume",
+    "source_requirements": "Unlink, active strings, four arrays and multiple optional buffers.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.03177900001173839,
+    "body": "430b1cf78348784407ed5f4c8824bec0119527192fd8d429d487bb6dcd5ccd8c",
+    "category": "copy",
+    "contract_machine_s": 0.00016183301340788603,
+    "direct_sites": [
+      [
+        671,
+        "malloc"
+      ],
+      [
+        681,
+        "free"
+      ]
+    ],
+    "id": 28,
+    "intent": "attempts/11-28-read_file/intent.json",
+    "name": "read_file",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.709797,
+    "native_peak_bytes": 293715968,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for read_file\n",
+    "native_wall_s": 6.926754542044364,
+    "order": 11,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.036695,
+    "reference_peak_bytes": 79101952,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for read_file\n1 error generated.\n",
+    "reference_wall_s": 7.4740682920091785,
+    "role": "descriptor",
+    "source_requirements": "File effects, exact short-read cleanup, length out-parameter includes terminator.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.02213433396536857,
+    "body": "04437900138ae9b2f82fc6eb5e73e7bd6733f4bb5f29ee4dc49f0af7b476ca91",
+    "category": "install",
+    "contract_machine_s": 0.00021041597938165069,
+    "direct_sites": [
+      [
+        742,
+        "realloc"
+      ]
+    ],
+    "id": 36,
+    "intent": "attempts/12-36-tls_peer_cert/intent.json",
+    "name": "tls_peer_cert",
+    "native": "signature",
+    "native_alignment": true,
+    "native_cpu_s": 2.140434,
+    "native_peak_bytes": 370491392,
+    "native_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:706:12: error: CR851: provider signature differs from its contract on tls_peer_cert\n  706 | static int tls_peer_cert(KlTls *self, KlPeerCert *out)\n      |            ^\nerror: CR851: contract declaration binding failed for tls_peer_cert\n",
+    "native_wall_s": 8.044189625012223,
+    "order": 12,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "signature",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.12925,
+    "reference_peak_bytes": 87359488,
+    "reference_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:706:12: error: CR851: provider signature differs from its contract on tls_peer_cert\n  706 | static int tls_peer_cert(KlTls *self, KlPeerCert *out)\n      |            ^\nerror: CR851: contract declaration binding failed for tls_peer_cert\n2 errors generated.\n",
+    "reference_wall_s": 7.6399846249842085,
+    "role": "borrowed-record",
+    "source_requirements": "Writable output record, acquired certificate reference, optional DER growth and borrowed result.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.019413084024563432,
+    "body": "247f78ddb04d3dd38903c064a24d157e6b68a6f7307d01ca65d110ede7b875ad",
+    "category": "destroy",
+    "contract_machine_s": 9.39579913392663e-05,
+    "direct_sites": [
+      [
+        283,
+        "free"
+      ]
+    ],
+    "id": 2,
+    "intent": "attempts/13-02-miniz_destroy/intent.json",
+    "name": "miniz_destroy",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.346803,
+    "native_peak_bytes": 52215808,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for miniz_destroy (outside the native configured route)",
+    "native_wall_s": 1.433739791973494,
+    "order": 13,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.259784,
+    "reference_peak_bytes": 33570816,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.6111057910020463,
+    "role": "consume",
+    "source_requirements": "Embedded compressor state in a concrete first-member owner with no separate owned child.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.02120658301282674,
+    "body": "c7eaf058c3578bfe0fa4ef7259e280eeec7cf0aa95262056de786373cbc06c72",
+    "category": "destroy",
+    "contract_machine_s": 0.00012074998812749982,
+    "direct_sites": [
+      [
+        538,
+        "free"
+      ]
+    ],
+    "id": 7,
+    "intent": "attempts/14-07-miniz_decomp_destroy/intent.json",
+    "name": "miniz_decomp_destroy",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.339881,
+    "native_peak_bytes": 52183040,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for miniz_decomp_destroy (outside the native configured route)",
+    "native_wall_s": 1.4103877499583177,
+    "order": 14,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.22762899999999997,
+    "reference_peak_bytes": 32964608,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.5806694999919273,
+    "role": "consume",
+    "source_requirements": "Concrete decompressor behind a base with no child allocation.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.03960604197345674,
+    "body": "32f66ceb1107e241833b76a78f9aefd1fd030a5a6d6cd3ddce8470fc2705285b",
+    "category": "resize",
+    "contract_machine_s": 9.395804954692721e-05,
+    "direct_sites": [
+      [
+        103,
+        "realloc"
+      ],
+      [
+        113,
+        "free"
+      ],
+      [
+        114,
+        "free"
+      ]
+    ],
+    "id": 12,
+    "intent": "attempts/15-12-ng_stream_add_header/intent.json",
+    "name": "ng_stream_add_header",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.331611,
+    "native_peak_bytes": 52183040,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_stream_add_header (outside the native configured route)",
+    "native_wall_s": 1.0713928749901243,
+    "order": 15,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.237112,
+    "reference_peak_bytes": 33587200,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.554774125048425,
+    "role": "write",
+    "source_requirements": "Scaled table realloc, two fallible copies, retained growth on late failure.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.028050458000507206,
+    "body": "e52cc9a689d21223c9caf763a9fe7009cbeed33d0f6f873fd7547feb87f8d408",
+    "category": "create",
+    "contract_machine_s": 0.00016783300088718534,
+    "direct_sites": [
+      [
+        617,
+        "malloc"
+      ],
+      [
+        639,
+        "free"
+      ],
+      [
+        659,
+        "free"
+      ],
+      [
+        679,
+        "free"
+      ]
+    ],
+    "id": 24,
+    "intent": "attempts/16-24-kl_http2_nghttp2_server_session/intent.json",
+    "name": "kl_http2_nghttp2_server_session",
+    "native": "default_source",
+    "native_alignment": false,
+    "native_cpu_s": 1.035362,
+    "native_peak_bytes": 135970816,
+    "native_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "native_wall_s": 3.2923281250405125,
+    "order": 16,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.245058,
+    "reference_peak_bytes": 33521664,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.7247314580017701,
+    "role": "descriptor",
+    "source_requirements": "Mixed borrowed callbacks/user data, foreign session and staged ownership cleanup.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.023966208042111248,
+    "body": "9b13da38bc2265e8a74b44348bfa83b98514f355fa7014c0e4dce0b474254544",
+    "category": "destroy",
+    "contract_machine_s": 0.00015254196478053927,
+    "direct_sites": [
+      [
+        370,
+        "free"
+      ],
+      [
+        371,
+        "free"
+      ],
+      [
+        372,
+        "free"
+      ]
+    ],
+    "id": 26,
+    "intent": "attempts/17-26-tls_destroy/intent.json",
+    "name": "tls_destroy",
+    "native": "effect",
+    "native_alignment": true,
+    "native_cpu_s": 1.7993549999999998,
+    "native_peak_bytes": 263700480,
+    "native_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:366:13: error: CR851: unsupported call effect\n  366 | static void tls_destroy(KlTls *self)\n      |             ^\n",
+    "native_wall_s": 8.205789000028744,
+    "order": 17,
+    "outcome": "lowering",
+    "partial": false,
+    "reference": "effect",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.1294969999999998,
+    "reference_peak_bytes": 79282176,
+    "reference_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:366:13: error: CR851: unsupported call effect\n  366 | static void tls_destroy(KlTls *self)\n      |             ^\n1 error generated.\n",
+    "reference_wall_s": 8.500006542017218,
+    "role": "consumed-record",
+    "source_requirements": "SSL disposal and second sized child outside the single input-buffer projection.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": true,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.023624374996870756,
+    "body": "88f0d622af0fefe6065c34cf1232240920f0af896eaea69b89484e775393340b",
+    "category": "copy",
+    "contract_machine_s": 0.00017504201969131827,
+    "direct_sites": [
+      [
+        998,
+        "malloc"
+      ],
+      [
+        1003,
+        "free"
+      ]
+    ],
+    "id": 38,
+    "intent": "attempts/18-38-read_file/intent.json",
+    "name": "read_file",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 2.118019,
+    "native_peak_bytes": 368459776,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for read_file\n",
+    "native_wall_s": 7.909763999981806,
+    "order": 18,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.065661,
+    "reference_peak_bytes": 86261760,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for read_file\n1 error generated.\n",
+    "reference_wall_s": 7.468902749998961,
+    "role": "descriptor",
+    "source_requirements": "File effects, exact short-read cleanup, length out-parameter excludes terminator.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.01968745799968019,
+    "body": "e356fb63370c34f96ca7ab8462268e5559c54bed0500047af8ca6ef6755ea926",
+    "category": "destroy",
+    "contract_machine_s": 9.491696255281568e-05,
+    "direct_sites": [
+      [
+        302,
+        "free"
+      ]
+    ],
+    "id": 4,
+    "intent": "attempts/19-04-kl_compress_miniz_ctx_destroy/intent.json",
+    "name": "kl_compress_miniz_ctx_destroy",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.332894,
+    "native_peak_bytes": 52199424,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for kl_compress_miniz_ctx_destroy (outside the native configured route)",
+    "native_wall_s": 0.8590935840038583,
+    "order": 19,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.234209,
+    "reference_peak_bytes": 33341440,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.34219933400163427,
+    "role": "consume",
+    "source_requirements": "Nullable opaque context conversion and sized root-only release.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.02744320797501132,
+    "body": "bc7e8775272fbf3b7f73378cd232428d2b9fa5ab2002d7d689742d6c1ec3bf34",
+    "category": "cleanup",
+    "contract_machine_s": 8.783297380432487e-05,
+    "direct_sites": [
+      [
+        89,
+        "free"
+      ],
+      [
+        90,
+        "free"
+      ]
+    ],
+    "id": 11,
+    "intent": "attempts/20-11-ng_stream_clear_headers/intent.json",
+    "name": "ng_stream_clear_headers",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.326447,
+    "native_peak_bytes": 52199424,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_stream_clear_headers (outside the native configured route)",
+    "native_wall_s": 1.0551638329634443,
+    "order": 20,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.239224,
+    "reference_peak_bytes": 33210368,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.6072395840310492,
+    "role": "write",
+    "source_requirements": "Nested pair releases with vector retained and counters reset.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.03371333400718868,
+    "body": "028fcce12b13031da9b2a4188c1788e1859a6e08cc523b08ef9a4e56cec2c683",
+    "category": "transfer",
+    "contract_machine_s": 0.0001485830289311707,
+    "direct_sites": [
+      [
+        404,
+        "malloc"
+      ],
+      [
+        412,
+        "malloc"
+      ],
+      [
+        417,
+        "free"
+      ],
+      [
+        437,
+        "free"
+      ]
+    ],
+    "id": 21,
+    "intent": "attempts/21-21-ng_server_submit_response/intent.json",
+    "name": "ng_server_submit_response",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.333584,
+    "native_peak_bytes": 52150272,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_server_submit_response (outside the native configured route)",
+    "native_wall_s": 1.1622765000211075,
+    "order": 21,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.237365,
+    "reference_peak_bytes": 33652736,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.6036163750104606,
+    "role": "write",
+    "source_requirements": "Conditional stream lookup, persistent body and transient header array, submission failure.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.039106749987695366,
+    "body": "641b58ad6971f856594c3647a277337df4b9b04e5f47349eba3aa528990e54fe",
+    "category": "resize",
+    "contract_machine_s": 0.00042591599049046636,
+    "direct_sites": [
+      [
+        105,
+        "realloc"
+      ]
+    ],
+    "id": 25,
+    "intent": "attempts/22-25-comp_ensure/intent.json",
+    "name": "comp_ensure",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.7986149999999999,
+    "native_peak_bytes": 293044224,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensure\n",
+    "native_wall_s": 6.538467125035822,
+    "order": 22,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.054124,
+    "reference_peak_bytes": 78970880,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensure\n1 error generated.\n",
+    "reference_wall_s": 8.35792387498077,
+    "role": "descriptor",
+    "source_requirements": "Pointer-to-pointer update, size out-parameter, saturating loop and R5.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.02406829094979912,
+    "body": "3c32829b5fdff92429397cde404ff44bc2b649325fa81883c5728dee2da5d73c",
+    "category": "create",
+    "contract_machine_s": 0.00020212499657645822,
+    "direct_sites": [
+      [
+        798,
+        "malloc"
+      ],
+      [
+        828,
+        "free"
+      ],
+      [
+        843,
+        "free"
+      ]
+    ],
+    "id": 37,
+    "intent": "attempts/23-37-kl_tls_openssl_create/intent.json",
+    "name": "kl_tls_openssl_create",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 2.205489,
+    "native_peak_bytes": 370081792,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_openssl_create\n",
+    "native_wall_s": 10.799521625041962,
+    "order": 23,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.15422,
+    "reference_peak_bytes": 86851584,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_openssl_create\n1 error generated.\n",
+    "reference_wall_s": 10.918503499997314,
+    "role": "descriptor",
+    "source_requirements": "Borrowed context, SSL and shared BIO transfer or unwind, buffers initially empty.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "miniz",
+    "binding_machine_s": 0.02427420800086111,
+    "body": "e641e14fbaaa98d23cab472a15b249a66f0b825bfe734ba7ae2a1c2083ed82b2",
+    "category": "copy",
+    "contract_machine_s": 0.00011974998051300645,
+    "direct_sites": [
+      [
+        65,
+        "malloc"
+      ],
+      [
+        74,
+        "free"
+      ],
+      [
+        85,
+        "free"
+      ],
+      [
+        100,
+        "malloc"
+      ],
+      [
+        102,
+        "free"
+      ],
+      [
+        106,
+        "free"
+      ]
+    ],
+    "id": 1,
+    "intent": "attempts/24-01-miniz_compress/intent.json",
+    "name": "miniz_compress",
+    "native": "fortify",
+    "native_alignment": false,
+    "native_cpu_s": 1.035486,
+    "native_peak_bytes": 136118272,
+    "native_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "native_wall_s": 4.855551209009718,
+    "order": 24,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "fortify",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.240424,
+    "reference_peak_bytes": 33996800,
+    "reference_reason": "unsupported configuration macro: _FORTIFY_SOURCE=3",
+    "reference_wall_s": 0.5107947920332663,
+    "role": "descriptor",
+    "source_requirements": "Codec writes and CRC, exact-sized output transfer via two cells, trim-copy cleanup.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.028198208019603044,
+    "body": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+    "category": "copy",
+    "contract_machine_s": 9.920902084559202e-05,
+    "direct_sites": [
+      [
+        55,
+        "malloc"
+      ]
+    ],
+    "id": 9,
+    "intent": "attempts/25-09-ng_dup/intent.json",
+    "name": "ng_dup",
+    "native": "default_source",
+    "native_alignment": false,
+    "native_cpu_s": 1.0338809999999998,
+    "native_peak_bytes": 135954432,
+    "native_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "native_wall_s": 4.881529958976898,
+    "order": 25,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.24125999999999997,
+    "reference_peak_bytes": 33603584,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.6706951250089332,
+    "role": "descriptor",
+    "source_requirements": "Nullable byte-owner return, exact slice plus terminator, length and allocator parameters.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.05342887504957616,
+    "body": "248688f9c81c30ec1b01c7565e330581b5530d0b819ee654b9aace0e42b60ac7",
+    "category": "install",
+    "contract_machine_s": 0.0001397909945808351,
+    "direct_sites": [
+      [
+        80,
+        "malloc"
+      ]
+    ],
+    "id": 17,
+    "intent": "attempts/26-17-ng_sstream_new/intent.json",
+    "name": "ng_sstream_new",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.345116,
+    "native_peak_bytes": 52166656,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_sstream_new (outside the native configured route)",
+    "native_wall_s": 1.8770677919965237,
+    "order": 26,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.23504,
+    "reference_peak_bytes": 33914880,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.9935070830397308,
+    "role": "write",
+    "source_requirements": "Fresh node linked into a borrowed session, repair old head and export mutable alias.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.03905866597779095,
+    "body": "f9a93037d45d0a8f9f4810562e78c9cb34793f8390ef2ec58af4572dbdaa4215",
+    "category": "cleanup",
+    "contract_machine_s": 0.00017258396837860346,
+    "direct_sites": [
+      [
+        929,
+        "free"
+      ]
+    ],
+    "id": 32,
+    "intent": "attempts/27-32-kl_tls_mbedtls_client_ctx_create/intent.json",
+    "name": "kl_tls_mbedtls_client_ctx_create",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.7991989999999998,
+    "native_peak_bytes": 293568512,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mbedtls_client_ctx_create\n",
+    "native_wall_s": 9.220515290973708,
+    "order": 27,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.09719,
+    "reference_peak_bytes": 78954496,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mbedtls_client_ctx_create\n1 error generated.\n",
+    "reference_wall_s": 9.343617582984734,
+    "role": "descriptor",
+    "source_requirements": "Read and forward or reject absent path, inclusive-sized release.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.0232882919954136,
+    "body": "641b58ad6971f856594c3647a277337df4b9b04e5f47349eba3aa528990e54fe",
+    "category": "resize",
+    "contract_machine_s": 0.0001907499972730875,
+    "direct_sites": [
+      [
+        117,
+        "realloc"
+      ]
+    ],
+    "id": 34,
+    "intent": "attempts/28-34-comp_ensure/intent.json",
+    "name": "comp_ensure",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 2.2065609999999998,
+    "native_peak_bytes": 367820800,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensure\n",
+    "native_wall_s": 12.810302165977191,
+    "order": 28,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.292885,
+    "reference_peak_bytes": 85688320,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for comp_ensure\n1 error generated.\n",
+    "reference_wall_s": 13.342769209004473,
+    "role": "descriptor",
+    "source_requirements": "Pointer-to-pointer update, size out-parameter, saturating loop and R5.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.019672541006002575,
+    "body": "97acea5d7d3a07f719ef6e260d9329e576b2945e72db825a4449a2d125b8c468",
+    "category": "destroy",
+    "contract_machine_s": 0.00011262501357123256,
+    "direct_sites": [
+      [
+        311,
+        "free"
+      ]
+    ],
+    "id": 14,
+    "intent": "attempts/29-14-ng_client_destroy/intent.json",
+    "name": "ng_client_destroy",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.347925,
+    "native_peak_bytes": 52215808,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_client_destroy (outside the native configured route)",
+    "native_wall_s": 2.04194208298577,
+    "order": 29,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.24897399999999997,
+    "reference_peak_bytes": 33013760,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.9688728749752045,
+    "role": "consume",
+    "source_requirements": "Native session disposal plus list-draining loop and nested releases.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.028865166998002678,
+    "body": "bbfd4e495faf6fd3e8f0068b160abeb9a56ed051cd1e5572c4deda323d8203f0",
+    "category": "destroy",
+    "contract_machine_s": 0.00047570798778906465,
+    "direct_sites": [
+      [
+        608,
+        "free"
+      ]
+    ],
+    "id": 23,
+    "intent": "attempts/30-23-ng_server_destroy/intent.json",
+    "name": "ng_server_destroy",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.335777,
+    "native_peak_bytes": 52133888,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_server_destroy (outside the native configured route)",
+    "native_wall_s": 1.5420740410336293,
+    "order": 30,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.24544099999999996,
+    "reference_peak_bytes": 33472512,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 1.1752787500154227,
+    "role": "consume",
+    "source_requirements": "Native session disposal plus stream-draining loop and nested releases.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.027351875032763928,
+    "body": "2daa3157bfca6f014af603be06e369721014686a0f9983ca51037c35a6db805f",
+    "category": "destroy",
+    "contract_machine_s": 0.00015770795289427042,
+    "direct_sites": [
+      [
+        965,
+        "free"
+      ]
+    ],
+    "id": 33,
+    "intent": "attempts/31-33-kl_tls_mbedtls_ctx_destroy/intent.json",
+    "name": "kl_tls_mbedtls_ctx_destroy",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.341967,
+    "native_peak_bytes": 52264960,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for kl_tls_mbedtls_ctx_destroy (outside the native configured route)",
+    "native_wall_s": 1.6768209590227343,
+    "order": 31,
+    "outcome": "route",
+    "partial": false,
+    "reference": "handle",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.146948,
+    "reference_peak_bytes": 79331328,
+    "reference_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:951:6: error: unsupported configured lowering: expected plain automatic owner handle\n  951 | void kl_tls_mbedtls_ctx_destroy(KlTlsCtx *raw_ctx)\n      |      ^\n1 error generated.\n",
+    "reference_wall_s": 9.483309375005774,
+    "role": "consume",
+    "source_requirements": "Opaque context cast, six library releases then concrete root disposal.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.03649904200574383,
+    "body": "158bacfc4347ca83b3aaa01c62ccfa0baf12349c42d1c05cab860d7e8b970a01",
+    "category": "cleanup",
+    "contract_machine_s": 0.00021908304188400507,
+    "direct_sites": [
+      [
+        1311,
+        "free"
+      ]
+    ],
+    "id": 42,
+    "intent": "attempts/32-42-kl_tls_openssl_client_ctx_create/intent.json",
+    "name": "kl_tls_openssl_client_ctx_create",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 2.130299,
+    "native_peak_bytes": 368459776,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_openssl_client_ctx_create\n",
+    "native_wall_s": 9.445584499975666,
+    "order": 32,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.246576,
+    "reference_peak_bytes": 86147072,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_openssl_client_ctx_create\n1 error generated.\n",
+    "reference_wall_s": 9.02298895898275,
+    "role": "descriptor",
+    "source_requirements": "Optional path delegation and release of temporary CA at payload length plus one.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.02489629201591015,
+    "body": "f2a17949d937ba6628e1c648336cd448b66a14965a7bbb5772bcf988921ad514",
+    "category": "transfer",
+    "contract_machine_s": 0.0001242499565705657,
+    "direct_sites": [
+      [
+        251,
+        "malloc"
+      ],
+      [
+        260,
+        "malloc"
+      ],
+      [
+        271,
+        "malloc"
+      ],
+      [
+        299,
+        "free"
+      ]
+    ],
+    "id": 13,
+    "intent": "attempts/33-13-ng_client_submit/intent.json",
+    "name": "ng_client_submit",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.342313,
+    "native_peak_bytes": 52199424,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_client_submit (outside the native configured route)",
+    "native_wall_s": 1.0525097909849137,
+    "order": 33,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.234863,
+    "reference_peak_bytes": 33996800,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.41159745800541714,
+    "role": "write",
+    "source_requirements": "Linked stream, optional body, temporary vector, native submission and failure unlink.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.023036625003442168,
+    "body": "d8f56df245061702083baff8b39c1d66274fb6d5a13a418ee4de75379b8069be",
+    "category": "transfer",
+    "contract_machine_s": 0.00016258301911875606,
+    "direct_sites": [
+      [
+        469,
+        "malloc"
+      ],
+      [
+        473,
+        "free"
+      ],
+      [
+        487,
+        "free"
+      ]
+    ],
+    "id": 22,
+    "intent": "attempts/34-22-ng_server_submit_stream_response/intent.json",
+    "name": "ng_server_submit_stream_response",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.337048,
+    "native_peak_bytes": 52215808,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_server_submit_stream_response (outside the native configured route)",
+    "native_wall_s": 1.4498974999878556,
+    "order": 34,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.246787,
+    "reference_peak_bytes": 33816576,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.8414014169829898,
+    "role": "write",
+    "source_requirements": "Temporary array, formatted status, body callback and synchronous free.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.025855957996100187,
+    "body": "c2c1c1b9a90679ce808658aaf95edd6441092b0fdce24442df397e6f3bc6a7d3",
+    "category": "create",
+    "contract_machine_s": 0.0002245000214315951,
+    "direct_sites": [
+      [
+        552,
+        "malloc"
+      ],
+      [
+        590,
+        "free"
+      ]
+    ],
+    "id": 27,
+    "intent": "attempts/35-27-kl_tls_mbedtls_create/intent.json",
+    "name": "kl_tls_mbedtls_create",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.829596,
+    "native_peak_bytes": 295092224,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mbedtls_create\n",
+    "native_wall_s": 8.003456124977674,
+    "order": 35,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.096667,
+    "reference_peak_bytes": 79839232,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for kl_tls_mbedtls_create\n1 error generated.\n",
+    "reference_wall_s": 9.131209791987203,
+    "role": "descriptor",
+    "source_requirements": "Borrowed configuration, empty buffer pair and foreign SSL setup or unwind.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.026253041985910386,
+    "body": "b4d4b9980b937f43445b143bbeb359d0453801026dddddd1c6e3d973d444c06e",
+    "category": "create",
+    "contract_machine_s": 0.00017070799367502332,
+    "direct_sites": [
+      [
+        1134,
+        "malloc"
+      ],
+      [
+        1190,
+        "free"
+      ]
+    ],
+    "id": 39,
+    "intent": "attempts/36-39-server_ctx_from_mem/intent.json",
+    "name": "server_ctx_from_mem",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 2.175703,
+    "native_peak_bytes": 369836032,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for server_ctx_from_mem\n",
+    "native_wall_s": 9.658350874960888,
+    "order": 36,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.264035,
+    "reference_peak_bytes": 86474752,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for server_ctx_from_mem\n1 error generated.\n",
+    "reference_wall_s": 8.833359959011432,
+    "role": "descriptor",
+    "source_requirements": "Mixed slices and mode, wrapper plus two library owners and cleanup.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.02728579199174419,
+    "body": "de977ee68f826f357c1c32d31ade1c7a62bc04454822277c09eae11d4455a1dd",
+    "category": "install",
+    "contract_machine_s": 0.00014179100980982184,
+    "direct_sites": [
+      [
+        229,
+        "free"
+      ],
+      [
+        230,
+        "free"
+      ]
+    ],
+    "id": 20,
+    "intent": "attempts/37-20-ng_on_header_cb/intent.json",
+    "name": "ng_on_header_cb",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.355027,
+    "native_peak_bytes": 52019200,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_on_header_cb (outside the native configured route)",
+    "native_wall_s": 1.4844969589612447,
+    "order": 37,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.249275,
+    "reference_peak_bytes": 33849344,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.5195341249927878,
+    "role": "callback",
+    "source_requirements": "Library lookup, charge, pseudo-field selection, two copies and prior table growth.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.01828533405205235,
+    "body": "8ccf16c8281103f14efb628d3e16a4701f377ea9a717f210b49802cf3cb3dbd5",
+    "category": "create",
+    "contract_machine_s": 0.0001558329677209258,
+    "direct_sites": [
+      [
+        704,
+        "malloc"
+      ],
+      [
+        783,
+        "free"
+      ]
+    ],
+    "id": 29,
+    "intent": "attempts/38-29-server_ctx_from_mem/intent.json",
+    "name": "server_ctx_from_mem",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.4290729999999998,
+    "native_peak_bytes": 295354368,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for server_ctx_from_mem\n",
+    "native_wall_s": 5.993803167017177,
+    "order": 38,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 2.4685759999999997,
+    "reference_peak_bytes": 80281600,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for server_ctx_from_mem\n1 error generated.\n",
+    "reference_wall_s": 7.304914749984164,
+    "role": "descriptor",
+    "source_requirements": "Six library subobjects, optional input slices, shared failure cleanup.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.014219624979887158,
+    "body": "176a14760be16f99471c08967b1597e665d9ff55ce991c398b81ef3c6e807180",
+    "category": "create",
+    "contract_machine_s": 0.0001579170348122716,
+    "direct_sites": [
+      [
+        1253,
+        "malloc"
+      ],
+      [
+        1295,
+        "free"
+      ]
+    ],
+    "id": 41,
+    "intent": "attempts/39-41-client_ctx_create_from_mem/intent.json",
+    "name": "client_ctx_create_from_mem",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.684946,
+    "native_peak_bytes": 369147904,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for client_ctx_create_from_mem\n",
+    "native_wall_s": 8.440530457999557,
+    "order": 39,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 2.550103,
+    "reference_peak_bytes": 86048768,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for client_ctx_create_from_mem\n1 error generated.\n",
+    "reference_wall_s": 6.855144332977943,
+    "role": "descriptor",
+    "source_requirements": "Mode-dependent external setup, two library owners and shared failure cleanup.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "nghttp2",
+    "binding_machine_s": 0.022449208016041666,
+    "body": "749bd96df71288ef8a4c11428b598824d218a19d62522cd0ef234431f52a210b",
+    "category": "resize",
+    "contract_machine_s": 0.00011812499724328518,
+    "direct_sites": [
+      [
+        121,
+        "malloc"
+      ],
+      [
+        122,
+        "malloc"
+      ],
+      [
+        123,
+        "malloc"
+      ],
+      [
+        124,
+        "malloc"
+      ],
+      [
+        126,
+        "free"
+      ],
+      [
+        127,
+        "free"
+      ],
+      [
+        128,
+        "free"
+      ],
+      [
+        129,
+        "free"
+      ],
+      [
+        137,
+        "free"
+      ],
+      [
+        138,
+        "free"
+      ],
+      [
+        139,
+        "free"
+      ],
+      [
+        140,
+        "free"
+      ]
+    ],
+    "id": 19,
+    "intent": "attempts/40-19-ng_sstream_grow/intent.json",
+    "name": "ng_sstream_grow",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.270976,
+    "native_peak_bytes": 52183040,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for ng_sstream_grow (outside the native configured route)",
+    "native_wall_s": 0.8667812079656869,
+    "order": 40,
+    "outcome": "setup",
+    "partial": false,
+    "reference": "default_source",
+    "reference_alignment": false,
+    "reference_cpu_s": 0.18181299999999997,
+    "reference_peak_bytes": 33570816,
+    "reference_reason": "unsupported configuration macro: _DEFAULT_SOURCE",
+    "reference_wall_s": 0.37030487501760945,
+    "role": "write",
+    "source_requirements": "Four simultaneous allocations, scaled copies and cleanup of every partial set.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "mbedTLS",
+    "binding_machine_s": 0.01926320797065273,
+    "body": "202149627cba1b6f02d26897419e32fe490d5cdfe9b72b2c6f68b19c1bfff4d8",
+    "category": "create",
+    "contract_machine_s": 0.0001551249879412353,
+    "direct_sites": [
+      [
+        849,
+        "malloc"
+      ],
+      [
+        910,
+        "free"
+      ]
+    ],
+    "id": 31,
+    "intent": "attempts/41-31-client_ctx_create_from_mem/intent.json",
+    "name": "client_ctx_create_from_mem",
+    "native": "descriptor",
+    "native_alignment": true,
+    "native_cpu_s": 1.401112,
+    "native_peak_bytes": 294731776,
+    "native_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for client_ctx_create_from_mem\n",
+    "native_wall_s": 6.94530758302426,
+    "order": 41,
+    "outcome": "binding",
+    "partial": false,
+    "reference": "descriptor",
+    "reference_alignment": true,
+    "reference_cpu_s": 2.854154,
+    "reference_peak_bytes": 79888384,
+    "reference_reason": "Clang rejected production TU: error: CR851: contract declaration binding failed for client_ctx_create_from_mem\n1 error generated.\n",
+    "reference_wall_s": 8.93024791602511,
+    "role": "descriptor",
+    "source_requirements": "Optional CA slice, six library subobjects and shared failure cleanup.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.02594883303390816,
+    "body": "abf834ffd5e9318f29fa64998bfe32dd1ba545b51f4cb807579f12d6b4a54d63",
+    "category": "destroy",
+    "contract_machine_s": 0.00017183396266773343,
+    "direct_sites": [
+      [
+        483,
+        "free"
+      ],
+      [
+        484,
+        "free"
+      ],
+      [
+        485,
+        "free"
+      ],
+      [
+        486,
+        "free"
+      ]
+    ],
+    "id": 35,
+    "intent": "attempts/42-35-tls_destroy/intent.json",
+    "name": "tls_destroy",
+    "native": "guard",
+    "native_alignment": true,
+    "native_cpu_s": 2.145755,
+    "native_peak_bytes": 370327552,
+    "native_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:478:13: error: CR851: unsupported scalar condition operands\n  478 | static void tls_destroy(KlTls *self)\n      |             ^\n",
+    "native_wall_s": 10.956349459011108,
+    "order": 42,
+    "outcome": "lowering",
+    "partial": false,
+    "reference": "guard",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.1807600000000003,
+    "reference_peak_bytes": 86540288,
+    "reference_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:478:13: error: CR851: unsupported scalar condition operands\n  478 | static void tls_destroy(KlTls *self)\n      |             ^\n1 error generated.\n",
+    "reference_wall_s": 9.624463042011485,
+    "role": "consumed-record",
+    "source_requirements": "Optional SSL guard and disposal plus three separate sized children.",
+    "stages": {
+      "lowered": false,
+      "native_route": true,
+      "paired_form": true,
+      "paired_signature": true,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  },
+  {
+    "adapter": "OpenSSL",
+    "binding_machine_s": 0.029629458964336663,
+    "body": "f9ab07d278126e526d98541954f482c5922e8bc3ccbe3c680068f31e7d6f3ca0",
+    "category": "destroy",
+    "contract_machine_s": 0.00016033300198614597,
+    "direct_sites": [
+      [
+        1357,
+        "free"
+      ]
+    ],
+    "id": 43,
+    "intent": "attempts/43-43-kl_tls_openssl_ctx_destroy/intent.json",
+    "name": "kl_tls_openssl_ctx_destroy",
+    "native": "route",
+    "native_alignment": false,
+    "native_cpu_s": 0.34406499999999995,
+    "native_peak_bytes": 52199424,
+    "native_reason": "no allocator-instance, factory or consumed-record provider contract for kl_tls_openssl_ctx_destroy (outside the native configured route)",
+    "native_wall_s": 1.6722747079911642,
+    "order": 43,
+    "outcome": "route",
+    "partial": false,
+    "reference": "handle",
+    "reference_alignment": true,
+    "reference_cpu_s": 3.2863429999999996,
+    "reference_peak_bytes": 86114304,
+    "reference_reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:1348:6: error: unsupported configured lowering: expected plain automatic owner handle\n 1348 | void kl_tls_openssl_ctx_destroy(KlTlsCtx *raw_ctx)\n      |      ^\n1 error generated.\n",
+    "reference_wall_s": 11.170494750025682,
+    "role": "consume",
+    "source_requirements": "Opaque context cast, optional SSL context and method disposal before root.",
+    "stages": {
+      "lowered": false,
+      "native_route": false,
+      "paired_form": false,
+      "paired_signature": false,
+      "resource_checked": false
+    },
+    "track_A": false,
+    "track_B": "not attempted"
+  }
+]

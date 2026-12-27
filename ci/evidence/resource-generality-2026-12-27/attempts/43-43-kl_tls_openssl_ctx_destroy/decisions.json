@@ -1,0 +1,16 @@
+{
+  "native": {
+    "code": 2,
+    "failure": "configuration",
+    "reason": "no allocator-instance, factory or consumed-record provider contract for kl_tls_openssl_ctx_destroy (outside the native configured route)",
+    "status": "unsupported",
+    "timeout": false
+  },
+  "reference": {
+    "code": 2,
+    "failure": null,
+    "reason": "Clang rejected production TU: /private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:1348:6: error: unsupported configured lowering: expected plain automatic owner handle\n 1348 | void kl_tls_openssl_ctx_destroy(KlTlsCtx *raw_ctx)\n      |      ^\n1 error generated.\n",
+    "status": "unsupported",
+    "timeout": false
+  }
+}

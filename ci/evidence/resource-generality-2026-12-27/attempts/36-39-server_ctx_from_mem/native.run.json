@@ -1,0 +1,32 @@
+{
+  "code": 2,
+  "command": [
+    "/private/tmp/growth.2PZi2k/release3/build/src/frontend/crust",
+    "verify",
+    "--function",
+    "server_ctx_from_mem",
+    "--contracts",
+    "/private/tmp/growth.2PZi2k/adopt/attempts/36-39-server_ctx_from_mem/A.json",
+    "-I",
+    "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8",
+    "-I",
+    "/private/tmp/growth.2PZi2k/replay-keel/include",
+    "-I",
+    "/private/tmp/growth.2PZi2k/replay-keel/src",
+    "-I",
+    "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl",
+    "-I",
+    "/opt/homebrew/Cellar/openssl@3/3.6.3/include",
+    "-D",
+    "KL_ALLOC_ALIGNMENT=8",
+    "--system",
+    "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include",
+    "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c"
+  ],
+  "cpu": 2.175703,
+  "end": "2026-12-27T10:49:58.267883+00:00",
+  "peak_bytes": 369836032,
+  "start": "2026-12-27T10:49:48.609541+00:00",
+  "timeout": false,
+  "wall": 9.658350874960888
+}

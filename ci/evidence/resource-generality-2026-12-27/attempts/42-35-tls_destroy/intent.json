@@ -1,0 +1,47 @@
+{
+  "binding_machine_s": 0.02594883303390816,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "8ccbe17f15e67da9e13d69765aacd35f1bfb7f99bfc6d333d7c8e08a20c29410",
+  "contract_machine_s": 0.00017183396266773343,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "Release any SSL object, optional input, output and DER buffers at recorded capacities, then the live concrete wrapper. Keep the context borrowed.",
+    "claim_sha256": "b8457bfad225b6feb616a62aafc20dc8c4c6e7bf21aecf20a18d86a767393eb8",
+    "end": 487,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "tls_destroy",
+    "id": 35,
+    "order": 42,
+    "sha256": "abf834ffd5e9318f29fa64998bfe32dd1ba545b51f4cb807579f12d6b4a54d63",
+    "sites": [
+      [
+        483,
+        "free"
+      ],
+      [
+        484,
+        "free"
+      ],
+      [
+        485,
+        "free"
+      ],
+      [
+        486,
+        "free"
+      ]
+    ],
+    "start": 478
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consumed-record",
+  "signature": "static void tls_destroy(KlTls *self)",
+  "track": "A"
+}

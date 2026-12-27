@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.023882250010501593,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "3adde86cf917b72cde1fff77f04dfc7090c7a426b971c2af711c9bdf4bdc2ade",
+  "contract_machine_s": 9.849999332800508e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer the base of one zero-filled session with the six declared function bindings, copied context level and supplied allocator. Keep the context borrowed.",
+    "claim_sha256": "1147480abd8d7c6abcc4355caff19fb9721fb462745d056de83e3221091967c7",
+    "end": 324,
+    "file": "integrations/codec/miniz/compress_miniz.c",
+    "function": "kl_compress_miniz_create",
+    "id": 5,
+    "order": 7,
+    "sha256": "35beb7f2ebad8790cd191c03743520400b0d4d64f616f587205cae6c55c85a17",
+    "sites": [
+      [
+        310,
+        "malloc"
+      ]
+    ],
+    "start": 306
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "KlCompress *kl_compress_miniz_create(KlCompressCtx *ctx, KlAllocator *alloc)",
+  "track": "A"
+}

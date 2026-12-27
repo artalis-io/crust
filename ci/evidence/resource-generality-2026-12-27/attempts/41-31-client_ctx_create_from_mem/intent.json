@@ -1,0 +1,39 @@
+{
+  "binding_machine_s": 0.01926320797065273,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "eca7d8f6d2620d38a59edc904917e1627610f723a6dda3d3d69062077bd33bb4",
+  "contract_machine_s": 0.0001551249879412353,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Reject absent allocator. Transfer an initialized client context with stored allocator and conditional CA state or return NULL after cleaning any initialized configuration, certificate, key, CA, DRBG, entropy and wrapper.",
+    "claim_sha256": "a5eb251282f72c99eb6ec2aab8bac2e1fdf754a67ceecd66fc98ea09ef86b1c1",
+    "end": 912,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "client_ctx_create_from_mem",
+    "id": 31,
+    "order": 41,
+    "sha256": "202149627cba1b6f02d26897419e32fe490d5cdfe9b72b2c6f68b19c1bfff4d8",
+    "sites": [
+      [
+        849,
+        "malloc"
+      ],
+      [
+        910,
+        "free"
+      ]
+    ],
+    "start": 842
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static KlTlsCtx *client_ctx_create_from_mem(const unsigned char *ca_buf, size_t ca_len, KlAllocator *alloc)",
+  "track": "A"
+}

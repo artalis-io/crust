@@ -1,0 +1,35 @@
+{
+  "binding_machine_s": 0.028198208019603044,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "4aa0e402189aecfb902f78c207897b563b47b800a71d7d40bf06906b1dea2758",
+  "contract_machine_s": 9.920902084559202e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "copy",
+    "claim": "For len below SIZE_MAX, return NULL on failure or a fresh len+1 allocation holding exactly src[0,len) and a trailing zero, including zero-length and embedded-zero input.",
+    "claim_sha256": "d9b589be78c4729d4637a7395e4a0872c6f119032416c66f911ed09dc7061817",
+    "end": 60,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "ng_dup",
+    "id": 9,
+    "order": 25,
+    "sha256": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+    "sites": [
+      [
+        55,
+        "malloc"
+      ]
+    ],
+    "start": 54
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static char *ng_dup(KlAllocator *a, const char *src, size_t len)",
+  "track": "A"
+}

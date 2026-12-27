@@ -1,0 +1,88 @@
+{
+  "binding_machine_s": 0.017513916012831032,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "363eca3bfacadcecaf067ecc9b84ab5553c92c47f85b609e1436034fc115362d",
+  "contract_machine_s": 0.0001397499581798911,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I",
+      "O"
+    ],
+    "category": "resize",
+    "claim": "Reject short or invalid framing, over-limit ISIZE, decode errors, exhausted input on incomplete status, exhausted growth, allocation, CRC or size mismatch with \u22121, unchanged outputs and all buffers released. On growth preserve exactly the produced prefix by copy before retiring storage. On 0 transfer the decoded bytes with exact size and matching trailer checks, or NULL and length zero. No no-wrap claim for the initial size estimate.",
+    "claim_sha256": "b53b39a2dd82e7671df13a16f73b420f961ff886e8a3fc532af839be5049d3e0",
+    "end": 261,
+    "file": "integrations/codec/miniz/decompress_miniz.c",
+    "function": "miniz_decompress_fn",
+    "id": 6,
+    "order": 8,
+    "sha256": "3c3b2bfab7d8b4d5c77fc66feff76ac961f9a90ab05bd1fb03893342555d6dd6",
+    "sites": [
+      [
+        158,
+        "malloc"
+      ],
+      [
+        192,
+        "free"
+      ],
+      [
+        196,
+        "free"
+      ],
+      [
+        202,
+        "malloc"
+      ],
+      [
+        204,
+        "free"
+      ],
+      [
+        208,
+        "free"
+      ],
+      [
+        215,
+        "free"
+      ],
+      [
+        221,
+        "free"
+      ],
+      [
+        231,
+        "free"
+      ],
+      [
+        237,
+        "free"
+      ],
+      [
+        245,
+        "free"
+      ],
+      [
+        248,
+        "malloc"
+      ],
+      [
+        250,
+        "free"
+      ],
+      [
+        254,
+        "free"
+      ]
+    ],
+    "start": 112
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static int miniz_decompress_fn(KlDecompress *self, const char *in, size_t in_len, char **out, size_t *out_len, KlAllocator *alloc)",
+  "track": "A"
+}

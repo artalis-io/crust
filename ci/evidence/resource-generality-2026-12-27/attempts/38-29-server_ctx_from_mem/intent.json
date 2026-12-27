@@ -1,0 +1,39 @@
+{
+  "binding_machine_s": 0.01828533405205235,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "060ab5edb117720fa8243b21b0027b0eca284e6b0c519a28f543f13259452832",
+  "contract_machine_s": 0.0001558329677209258,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Reject absent mandatory inputs. On success transfer an initialized server context with stored allocator and optional CA state. On failure dispose of all six initialized library subobjects and wrapper if acquired. No input ownership transfer.",
+    "claim_sha256": "1058ae79cb896bdda506135197372c8974236c7a29176a5fd873e2c07be7dda7",
+    "end": 785,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "server_ctx_from_mem",
+    "id": 29,
+    "order": 38,
+    "sha256": "8ccf16c8281103f14efb628d3e16a4701f377ea9a717f210b49802cf3cb3dbd5",
+    "sites": [
+      [
+        704,
+        "malloc"
+      ],
+      [
+        783,
+        "free"
+      ]
+    ],
+    "start": 696
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "descriptor",
+  "signature": "static KlTlsCtx *server_ctx_from_mem(const unsigned char *cert_buf, size_t cert_len, const unsigned char *key_buf, size_t key_len, const unsigned char *ca_buf, size_t ca_len, int client_auth, KlAllocator *alloc)",
+  "track": "A"
+}

@@ -1,0 +1,34 @@
+{
+  "binding_machine_s": 0.019413084024563432,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "956b5b2f4cb7a1621b89037a9c2409f14f7b1bd356eceae290e5cebfaca98d3f",
+  "contract_machine_s": 9.39579913392663e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D"
+    ],
+    "category": "destroy",
+    "claim": "Consume a live compressor session through its base, freeing the full concrete session once with its stored allocator. Do not consume the context.",
+    "claim_sha256": "d0dc04cd95b1f42bdd9457f4e48c2d14d580a5a7765bc80a8877b4e81bf152fa",
+    "end": 284,
+    "file": "integrations/codec/miniz/compress_miniz.c",
+    "function": "miniz_destroy",
+    "id": 2,
+    "order": 13,
+    "sha256": "247f78ddb04d3dd38903c064a24d157e6b68a6f7307d01ca65d110ede7b875ad",
+    "sites": [
+      [
+        283,
+        "free"
+      ]
+    ],
+    "start": 280
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "static void miniz_destroy(KlCompress *self)",
+  "track": "A"
+}

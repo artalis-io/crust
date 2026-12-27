@@ -1,0 +1,34 @@
+{
+  "binding_machine_s": 0.02120658301282674,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "9d3ba351791265dd31b53e38bfcb6054040379fb2994cd66c693af7b6aaf5ddc",
+  "contract_machine_s": 0.00012074998812749982,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D"
+    ],
+    "category": "destroy",
+    "claim": "Consume the live decompressor session through its base and release its full concrete allocation with the stored allocator.",
+    "claim_sha256": "6c53544437abef1d99dc84ee0c8406e9a78255e14741b226188c3333e9a26510",
+    "end": 539,
+    "file": "integrations/codec/miniz/decompress_miniz.c",
+    "function": "miniz_decomp_destroy",
+    "id": 7,
+    "order": 14,
+    "sha256": "c7eaf058c3578bfe0fa4ef7259e280eeec7cf0aa95262056de786373cbc06c72",
+    "sites": [
+      [
+        538,
+        "free"
+      ]
+    ],
+    "start": 535
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "static void miniz_decomp_destroy(KlDecompress *self)",
+  "track": "A"
+}

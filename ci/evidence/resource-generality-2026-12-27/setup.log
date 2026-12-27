@@ -1,0 +1,6 @@
+integrations/codec/miniz/compress_miniz.c 98 0
+integrations/codec/miniz/decompress_miniz.c 99 0
+integrations/http2/nghttp2/http2_nghttp2_client.c 166 0
+integrations/http2/nghttp2/http2_nghttp2_server.c 174 0
+integrations/tls/mbedtls/tls_mbedtls.c 258 0
+integrations/tls/openssl/tls_openssl.c 270 0

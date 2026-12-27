@@ -1,0 +1,51 @@
+{
+  "binding_machine_s": 0.02016120799817145,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "d6b2cf82a4285880fef668dec754835b0bb3f146f5ca10ebc681569ad146d8c0",
+  "contract_machine_s": 9.62500344030559e-05,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Otherwise unlink the stream when linked, repair neighbors and head, release both strings for every active pair at strlen+1, the vector at capacity, optional body at body_len and the stream itself. Require exact C-string extents for these entry strings.",
+    "claim_sha256": "9f4f0b9ed7d307522bc524abb83c2fff8447ef8871f84869678ac0a9db4d1618",
+    "end": 84,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "ng_stream_free",
+    "id": 10,
+    "order": 3,
+    "sha256": "0796a990f7bdf8be61cc9cf5e02484edbaefebf79191b7b495458f230235cce1",
+    "sites": [
+      [
+        78,
+        "free"
+      ],
+      [
+        79,
+        "free"
+      ],
+      [
+        81,
+        "free"
+      ],
+      [
+        82,
+        "free"
+      ],
+      [
+        83,
+        "free"
+      ]
+    ],
+    "start": 69
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "consume",
+  "signature": "static void ng_stream_free(NgClientStream *st)",
+  "track": "A"
+}

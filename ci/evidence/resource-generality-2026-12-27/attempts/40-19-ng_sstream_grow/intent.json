@@ -1,0 +1,79 @@
+{
+  "binding_machine_s": 0.022449208016041666,
+  "complete_encoding": false,
+  "config_digest": "e09cf3b0feacea55005ba2156a0bdb136b1283263032705e235d69b7733de4b9",
+  "contract_digest": "bf7d2d3d6d4017da5880d1f7eef65f292dc4bf1fd3f03016c369bddf5c39dc46",
+  "contract_machine_s": 0.00011812499724328518,
+  "extra": [],
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "resize",
+    "claim": "If space remains, return 0 unchanged. When full, allocate four arrays of eight or double capacity. On \u22121 release all partial acquisitions and preserve the original table. On 0 copy all old entries, including lengths and pointer identities, free old arrays and install the four replacements without consuming strings.",
+    "claim_sha256": "bb56ebb2e2fd7f0202f4a5e6c5654beefee62eed15ad363b7fa13d7f542aa9a7",
+    "end": 145,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "ng_sstream_grow",
+    "id": 19,
+    "order": 40,
+    "sha256": "749bd96df71288ef8a4c11428b598824d218a19d62522cd0ef234431f52a210b",
+    "sites": [
+      [
+        121,
+        "malloc"
+      ],
+      [
+        122,
+        "malloc"
+      ],
+      [
+        123,
+        "malloc"
+      ],
+      [
+        124,
+        "malloc"
+      ],
+      [
+        126,
+        "free"
+      ],
+      [
+        127,
+        "free"
+      ],
+      [
+        128,
+        "free"
+      ],
+      [
+        129,
+        "free"
+      ],
+      [
+        137,
+        "free"
+      ],
+      [
+        138,
+        "free"
+      ],
+      [
+        139,
+        "free"
+      ],
+      [
+        140,
+        "free"
+      ]
+    ],
+    "start": 114
+  },
+  "registration": "5abe63e1c029b10e427ebd9a7f4259bf80ecdc97",
+  "requires": "Entire signed protocol and domain, no lost or duplicated ownership or unchecked paths.",
+  "role": "write",
+  "signature": "static int ng_sstream_grow(NgServerStream *st)",
+  "track": "A"
+}
