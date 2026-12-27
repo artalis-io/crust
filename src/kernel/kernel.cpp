@@ -3374,6 +3374,127 @@ bool checkLoanGraph(const std::string& wire) {
     return step(p,{Op::End,1},state).code.empty() && state.bindings == entry;
 }
 
+// Canonical projected provider and one uninterrupted owner transfer.
+// The binding and two source traversals must independently establish
+// these operations. The checker has no source or function identifiers.
+bool checkGrowthGraph(const std::string& wire) {
+    std::istringstream input(wire);
+    std::string line, signature, read;
+    auto match = [&](const char* expected) {
+        return std::getline(input,line) && !input.eof() && line == expected;
+    };
+    if (!match("loan2 exclusive u64 rank4 i32 root576 align8 config0 child216 len224 cap232 allocator456") ||
+        !match("requires live aligned exclusive stable separate descriptor ops ctx unique optional empty-zero live-nonnegative initialized-prefix R5") ||
+        !match("project initialized-pointer live aligned stable compatible shared initialized u64") ||
+        !std::getline(input,signature) || !std::getline(input,read) ||
+        signature.rfind("loan1 shared u64 ",0) != 0 || !checkLoanGraph(signature+"\n"+read+"\n") ||
+        !match("checked remaining MAX-len additional>remaining fail") ||
+        !match("checked needed len+additional needed>query fail needed<=cap unchanged") ||
+        !match("cap? unsigned-double-mod64 :4096 raise needed clamp query reread request>MAX/2 fail") ||
+        !match("null? acquire 2 3 7 :resize 1 2 3 11 7 failure unchanged -1") ||
+        !match("success exclusive 2 put 0 0 2 1 store 0 2 6 finish") ||
+        !match("return 0 current monotone enough length same prefix R5 frame no-export") ||
+        input.peek()!=std::char_traits<char>::eof()) return false;
+
+    // Project the unsigned growth arm. The guarded addition establishes
+    // n = len+additional, cap < n <= limit. For any residue r (including
+    // wrap), d = min(max(r,n),limit) >= n. The last guard gives d <=
+    // MAX/2, hence cap < MAX/2 here. No wrap claim on the rejecting arm.
+    Program p{};
+    p.slots = {{"root",Kind::Owner},{"child",Kind::Owner},{"temp",Kind::Owner},
+      {"instance",Kind::Allocator},{"length",Kind::Symbol},{"capacity",Kind::Symbol},
+      {"request",Kind::Symbol},{"amount",Kind::Extent},{"size",Kind::Symbol},
+      {"facts",Kind::Facts},{"input",Kind::Symbol},{"arg",Kind::Extent}};
+    p.sizeBits = 64;
+    p.allocatorInstances.insert(3);
+    p.ownedFields[1] = {0,0};
+    p.ownedExtents[1] = {0,2};
+    p.integerRecord = IntegerRecordLayout{};
+    p.integerRecord->bytes = 576;
+    p.integerRecord->alignment = 8;
+    p.inputValues.push_back({1,11,10});
+    p.receiver = ReceiverMode::Exclusive;
+    for (unsigned arm=0; arm<3; ++arm) {
+        const bool present = arm!=0;
+        EntryRecord entry{0,3,8,8};
+        entry.scalars = {{1,4},{2,5}};
+        entry.initialized = 1;
+        entry.descriptor = {{3,3}};
+        if (present) entry.child = EntryChild{1,2,true};
+        p.entryRecord = entry;
+        auto initial = entryState(p);
+        if (!present) initial.bindings[1]=knownNull;
+        if (arm!=2) initial.ranges[4]=initial.ranges[5]={0,0};
+        else initial.ranges[5].first=1;
+        // Incoming owner identity cannot be used to infer positive extent.
+        if (present != bool(initial.allocations.count(1)) ||
+            (initial.ranges.at(5).first>0)!=(arm==2) ||
+            designated(initial,3)!=3 || !vacant(initial.bindings[2]) ||
+            borrowed(initial.bindings,0) || borrowed(initial.bindings,1)) return false;
+        const auto root=initial.allocations.at(0).incarnation;
+        if (present) {
+            const auto& prior=initial.allocations.at(1);
+            if (prior.allocator!=3 || !prior.entryExtent ||
+                prior.installed!=std::make_tuple(root,0u,0u) ||
+                prior.related!=std::make_pair(root,2u) ||
+                prior.prefixBounds!=std::vector<unsigned>{4}) return false;
+        }
+        // Failure has no field writes. The local receives NULL.
+        auto failed=initial;
+        failed.bindings[2]=knownNull;
+        if (failed.allocations<initial.allocations || initial.allocations<failed.allocations ||
+            failed.extents!=initial.extents || failed.pending) return false;
+
+        auto state=initial;
+        state.ranges[6]={1,UINT64_MAX/2};
+        state.extents[7]=6;
+        AllocationRecord fresh{3,0,8,{}};
+        fresh.incarnation=state.nextIncarnation++;
+        fresh.scalarLocal=true;
+        fresh.token=6;
+        fresh.captured=6;
+        if (present) {
+            const auto& old=state.allocations.at(1);
+            if (old.incarnation==fresh.incarnation) return false;
+            state.pending=PendingReplacement{root,1,old.incarnation,fresh.incarnation,3};
+            fresh.prefixBounds=old.prefixBounds;
+            state.allocations.erase(1);
+            state.bindings[1]=empty;
+            state.prefixes[1].reset();
+        }
+        if (!vacant(state.bindings[1]) || state.allocations.count(1) ||
+            !state.allocations.emplace(2,fresh).second) return false;
+        state.bindings[2]=allocatorTag(3);
+        state.extents[2]=6;
+        state.prefixes[2]=0;
+        if (borrowed(state.bindings,2) || state.allocations.size()!=2 ||
+            !step(p,{Op::Move,2,1},state).code.empty() || !state.allocations.count(1) ||
+            state.allocations.count(2) || state.bindings[2]!=empty) return false;
+        auto& installed=state.allocations.at(1);
+        if (installed.incarnation!=fresh.incarnation || installed.allocator!=3 ||
+            installed.alignment!=8 || installed.token!=6 || state.extents[1]!=6 ||
+            state.bindings[1]!=allocatorTag(3)) return false;
+        if (!present) {
+            // Fusion with a direct destination is legal only for the
+            // just-checked empty slot and this exact consecutive pair.
+            if (state.pending || installed.installed || installed.related ||
+                installed.prefixBounds || state.ranges.at(4).second!=0) return false;
+            installed.installed=std::make_tuple(root,0u,0u);
+            installed.prefixBounds=std::vector<unsigned>{4};
+        }
+        Instruction write{Op::StoreValue,0,7};
+        write.projection=IntProjection{0,2,64,232*8,"unsigned long"};
+        if (!step(p,write,state).code.empty() || state.pending ||
+            state.allocations.size()!=2 || installed.installed!=std::make_tuple(root,0u,0u) ||
+            installed.related!=std::make_pair(root,2u) ||
+            installed.prefixBounds!=(present ? std::vector<unsigned>{4,6} : std::vector<unsigned>{4}) ||
+            state.allocations.at(0).incarnation!=root || state.allocations.at(0).symbols.at(1)!=4 ||
+            state.allocations.at(0).symbols.at(2)!=6 || state.allocations.at(0).descriptors.at(3)!=3)
+            return false;
+    }
+    return true;
+}
+
 Result verifyOwnership(const Program& p) {
     return analyze(p, nullptr);
 }
