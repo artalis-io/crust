@@ -1,0 +1,1340 @@
+{
+  "order": [
+    3,
+    8,
+    10,
+    16,
+    30,
+    40,
+    5,
+    6,
+    15,
+    18,
+    28,
+    36,
+    2,
+    7,
+    12,
+    24,
+    26,
+    38,
+    4,
+    11,
+    21,
+    25,
+    37,
+    1,
+    9,
+    17,
+    32,
+    34,
+    14,
+    23,
+    33,
+    42,
+    13,
+    22,
+    27,
+    39,
+    20,
+    29,
+    41,
+    19,
+    31,
+    35,
+    43
+  ],
+  "proposed": [
+    {
+      "file": "integrations/codec/miniz/compress_miniz.c",
+      "function": "miniz_compress",
+      "start": 57,
+      "end": 113,
+      "sha256": "e641e14fbaaa98d23cab472a15b249a66f0b825bfe734ba7ae2a1c2083ed82b2",
+      "sites": [
+        [
+          65,
+          "malloc"
+        ],
+        [
+          74,
+          "free"
+        ],
+        [
+          85,
+          "free"
+        ],
+        [
+          100,
+          "malloc"
+        ],
+        [
+          102,
+          "free"
+        ],
+        [
+          106,
+          "free"
+        ]
+      ],
+      "id": 1,
+      "category": "copy",
+      "B": [
+        "D",
+        "I",
+        "O"
+      ],
+      "claim": "Return 0 with one owned exact-sized gzip buffer containing the ten header bytes, emitted compressed bytes and little-endian CRC32 and low 32 bits of input length. Trim by exact copy and release if smaller. Bound, allocation, initialization, compression or trim failure returns \u22121, releases scratch and leaves output cells unchanged. No compressor-state rollback.",
+      "claim_sha256": "cc8853fff5e32347f20b78d84712a1eacc38f949e4316b8071d51d8f09868cb2",
+      "order": 24
+    },
+    {
+      "file": "integrations/codec/miniz/compress_miniz.c",
+      "function": "miniz_destroy",
+      "start": 280,
+      "end": 284,
+      "sha256": "247f78ddb04d3dd38903c064a24d157e6b68a6f7307d01ca65d110ede7b875ad",
+      "sites": [
+        [
+          283,
+          "free"
+        ]
+      ],
+      "id": 2,
+      "category": "destroy",
+      "B": [
+        "D"
+      ],
+      "claim": "Consume a live compressor session through its base, freeing the full concrete session once with its stored allocator. Do not consume the context.",
+      "claim_sha256": "d0dc04cd95b1f42bdd9457f4e48c2d14d580a5a7765bc80a8877b4e81bf152fa",
+      "order": 13
+    },
+    {
+      "file": "integrations/codec/miniz/compress_miniz.c",
+      "function": "kl_compress_miniz_ctx_create",
+      "start": 288,
+      "end": 297,
+      "sha256": "1e1d500f57ab88f7234ffb81a3a8b1aad843fab52ce9778e20bbf74ec04e4c71",
+      "sites": [
+        [
+          292,
+          "malloc"
+        ]
+      ],
+      "id": 3,
+      "category": "create",
+      "B": [
+        "D"
+      ],
+      "claim": "Null allocator or failed acquisition returns NULL. Otherwise transfer one context with stored allocator and level clamped to [1,9].",
+      "claim_sha256": "ca82f9834bd872d8d92d898460b2ce989154212d9bbd941b3a775c607e15416b",
+      "order": 1
+    },
+    {
+      "file": "integrations/codec/miniz/compress_miniz.c",
+      "function": "kl_compress_miniz_ctx_destroy",
+      "start": 299,
+      "end": 303,
+      "sha256": "e356fb63370c34f96ca7ab8462268e5559c54bed0500047af8ca6ef6755ea926",
+      "sites": [
+        [
+          302,
+          "free"
+        ]
+      ],
+      "id": 4,
+      "category": "destroy",
+      "B": [
+        "D"
+      ],
+      "claim": "NULL is a no-op. Otherwise release exactly the concrete compressor context through its recorded allocator.",
+      "claim_sha256": "c4eeb32e21b9c084c9e8d0c2b22bd4db5065b27fee32ddfb466beb42d890b6e4",
+      "order": 19
+    },
+    {
+      "file": "integrations/codec/miniz/compress_miniz.c",
+      "function": "kl_compress_miniz_create",
+      "start": 306,
+      "end": 324,
+      "sha256": "35beb7f2ebad8790cd191c03743520400b0d4d64f616f587205cae6c55c85a17",
+      "sites": [
+        [
+          310,
+          "malloc"
+        ]
+      ],
+      "id": 5,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer the base of one zero-filled session with the six declared function bindings, copied context level and supplied allocator. Keep the context borrowed.",
+      "claim_sha256": "1147480abd8d7c6abcc4355caff19fb9721fb462745d056de83e3221091967c7",
+      "order": 7
+    },
+    {
+      "file": "integrations/codec/miniz/decompress_miniz.c",
+      "function": "miniz_decompress_fn",
+      "start": 112,
+      "end": 261,
+      "sha256": "3c3b2bfab7d8b4d5c77fc66feff76ac961f9a90ab05bd1fb03893342555d6dd6",
+      "sites": [
+        [
+          158,
+          "malloc"
+        ],
+        [
+          192,
+          "free"
+        ],
+        [
+          196,
+          "free"
+        ],
+        [
+          202,
+          "malloc"
+        ],
+        [
+          204,
+          "free"
+        ],
+        [
+          208,
+          "free"
+        ],
+        [
+          215,
+          "free"
+        ],
+        [
+          221,
+          "free"
+        ],
+        [
+          231,
+          "free"
+        ],
+        [
+          237,
+          "free"
+        ],
+        [
+          245,
+          "free"
+        ],
+        [
+          248,
+          "malloc"
+        ],
+        [
+          250,
+          "free"
+        ],
+        [
+          254,
+          "free"
+        ]
+      ],
+      "id": 6,
+      "category": "resize",
+      "B": [
+        "D",
+        "I",
+        "O"
+      ],
+      "claim": "Reject short or invalid framing, over-limit ISIZE, decode errors, exhausted input on incomplete status, exhausted growth, allocation, CRC or size mismatch with \u22121, unchanged outputs and all buffers released. On growth preserve exactly the produced prefix by copy before retiring storage. On 0 transfer the decoded bytes with exact size and matching trailer checks, or NULL and length zero. No no-wrap claim for the initial size estimate.",
+      "claim_sha256": "b53b39a2dd82e7671df13a16f73b420f961ff886e8a3fc532af839be5049d3e0",
+      "order": 8
+    },
+    {
+      "file": "integrations/codec/miniz/decompress_miniz.c",
+      "function": "miniz_decomp_destroy",
+      "start": 535,
+      "end": 539,
+      "sha256": "c7eaf058c3578bfe0fa4ef7259e280eeec7cf0aa95262056de786373cbc06c72",
+      "sites": [
+        [
+          538,
+          "free"
+        ]
+      ],
+      "id": 7,
+      "category": "destroy",
+      "B": [
+        "D"
+      ],
+      "claim": "Consume the live decompressor session through its base and release its full concrete allocation with the stored allocator.",
+      "claim_sha256": "6c53544437abef1d99dc84ee0c8406e9a78255e14741b226188c3333e9a26510",
+      "order": 14
+    },
+    {
+      "file": "integrations/codec/miniz/decompress_miniz.c",
+      "function": "kl_decompress_miniz_create",
+      "start": 543,
+      "end": 561,
+      "sha256": "5a14ca10fca3a9ba59341ed282977043334baa98ba5869dfc402dedfa5b1b678",
+      "sites": [
+        [
+          548,
+          "malloc"
+        ]
+      ],
+      "id": 8,
+      "category": "create",
+      "B": [
+        "D"
+      ],
+      "claim": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer one zero-filled decompression session through its base with the six declared callbacks and allocator installed. No context ownership.",
+      "claim_sha256": "502454404ffab16c17278ea68326e7dbe2c03dbfce48e1a040f4779d0764f387",
+      "order": 2
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "ng_dup",
+      "start": 54,
+      "end": 60,
+      "sha256": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+      "sites": [
+        [
+          55,
+          "malloc"
+        ]
+      ],
+      "id": 9,
+      "category": "copy",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "For len below SIZE_MAX, return NULL on failure or a fresh len+1 allocation holding exactly src[0,len) and a trailing zero, including zero-length and embedded-zero input.",
+      "claim_sha256": "d9b589be78c4729d4637a7395e4a0872c6f119032416c66f911ed09dc7061817",
+      "order": 25
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "ng_stream_free",
+      "start": 69,
+      "end": 84,
+      "sha256": "0796a990f7bdf8be61cc9cf5e02484edbaefebf79191b7b495458f230235cce1",
+      "sites": [
+        [
+          78,
+          "free"
+        ],
+        [
+          79,
+          "free"
+        ],
+        [
+          81,
+          "free"
+        ],
+        [
+          82,
+          "free"
+        ],
+        [
+          83,
+          "free"
+        ]
+      ],
+      "id": 10,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "NULL is a no-op. Otherwise unlink the stream when linked, repair neighbors and head, release both strings for every active pair at strlen+1, the vector at capacity, optional body at body_len and the stream itself. Require exact C-string extents for these entry strings.",
+      "claim_sha256": "9f4f0b9ed7d307522bc524abb83c2fff8447ef8871f84869678ac0a9db4d1618",
+      "order": 3
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "ng_stream_clear_headers",
+      "start": 87,
+      "end": 95,
+      "sha256": "bc7e8775272fbf3b7f73378cd232428d2b9fa5ab2002d7d689742d6c1ec3bf34",
+      "sites": [
+        [
+          89,
+          "free"
+        ],
+        [
+          90,
+          "free"
+        ]
+      ],
+      "id": 11,
+      "category": "cleanup",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "Free both strings of each active pair at strlen+1 under the exact C-string extent invariant. Set n, status and hlist to zero. Retain the vector and its capacity. No promise of cleared inactive pointers.",
+      "claim_sha256": "534c1394da09a70056e61e9d5d7ba9fa0059257d0c0630a994a920229085b8c5",
+      "order": 20
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "ng_stream_add_header",
+      "start": 97,
+      "end": 121,
+      "sha256": "32f66ceb1107e241833b76a78f9aefd1fd030a5a6d6cd3ddce8470fc2705285b",
+      "sites": [
+        [
+          103,
+          "realloc"
+        ],
+        [
+          113,
+          "free"
+        ],
+        [
+          114,
+          "free"
+        ]
+      ],
+      "id": 12,
+      "category": "resize",
+      "B": [
+        "D",
+        "I",
+        "L"
+      ],
+      "claim": "For the client bounded table, grow only when full, to eight or twice the capacity, preserving prior entries under R5. Append two independent terminated byte copies and increase count once on 0. On \u22121 destroy any unpaired copies and preserve old logical entries and count. Successful capacity growth may persist.",
+      "claim_sha256": "618295ee0c7407583a728a76f54fa236f8103063423e35831e83255d802e46c5",
+      "order": 15
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "ng_client_submit",
+      "start": 240,
+      "end": 302,
+      "sha256": "f2a17949d937ba6628e1c648336cd448b66a14965a7bbb5772bcf988921ad514",
+      "sites": [
+        [
+          251,
+          "malloc"
+        ],
+        [
+          260,
+          "malloc"
+        ],
+        [
+          271,
+          "malloc"
+        ],
+        [
+          299,
+          "free"
+        ]
+      ],
+      "id": 13,
+      "category": "transfer",
+      "B": [
+        "D",
+        "I",
+        "L"
+      ],
+      "claim": "Reject the listed invalid arguments with \u22121 before acquisition. Link one new stream, copy a nonempty body exactly, stage n+4 name/value entries and free the vector after submission. On error unwind any linked stream and body. On success return the nonnegative stream ID and retain the stream on the session list.",
+      "claim_sha256": "4c9631920d9462e9b42ead6a8996cbf94d6dc348500f6a17937e97e4b46ef693",
+      "order": 33
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "ng_client_destroy",
+      "start": 304,
+      "end": 312,
+      "sha256": "97acea5d7d3a07f719ef6e260d9329e576b2945e72db825a4449a2d125b8c468",
+      "sites": [
+        [
+          311,
+          "free"
+        ]
+      ],
+      "id": 14,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "NULL is a no-op. Otherwise dispose of the native session if present, drain the remaining live stream list via the client unlink routine and release the concrete session exactly once.",
+      "claim_sha256": "6e7677a38dd0e12da9476786d4aba037361b0a0623ff6628b47e8e04253718a9",
+      "order": 29
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "kl_http2_nghttp2_client_session",
+      "start": 316,
+      "end": 358,
+      "sha256": "7efdf08904fc642321d591070f37198412bc853fee9ddef5de7ee511aa7b9def",
+      "sites": [
+        [
+          317,
+          "malloc"
+        ],
+        [
+          328,
+          "free"
+        ],
+        [
+          341,
+          "free"
+        ],
+        [
+          354,
+          "free"
+        ]
+      ],
+      "id": 15,
+      "category": "create",
+      "B": [
+        "D"
+      ],
+      "claim": "On success return a fresh client base with allocator, four entry points, native session and submitted initial settings. Delete temporary callbacks after native construction. Return NULL on failure, releasing each acquired wrapper and any constructed native session.",
+      "claim_sha256": "73d0803c5b0687b0596019a0422609ac87114fdebd9cb65864a33edd1cc830e6",
+      "order": 9
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_dup",
+      "start": 70,
+      "end": 76,
+      "sha256": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+      "sites": [
+        [
+          71,
+          "malloc"
+        ]
+      ],
+      "id": 16,
+      "category": "copy",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "For len below SIZE_MAX, return NULL on failure or a fresh len+1 allocation holding exactly src[0,len) and a trailing zero, including zero-length and embedded-zero input.",
+      "claim_sha256": "d9b589be78c4729d4637a7395e4a0872c6f119032416c66f911ed09dc7061817",
+      "order": 4
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_sstream_new",
+      "start": 79,
+      "end": 89,
+      "sha256": "248688f9c81c30ec1b01c7565e330581b5530d0b819ee654b9aace0e42b60ac7",
+      "sites": [
+        [
+          80,
+          "malloc"
+        ]
+      ],
+      "id": 17,
+      "category": "install",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "Failure returns NULL with list unchanged. Otherwise install a zero-filled stream as head with matching allocator, session, old head as next and repaired back link. Return that same stream.",
+      "claim_sha256": "17feba86da83730782a1e10139c2bfc208fad416533ee4b1dc3e776ae592a48f",
+      "order": 26
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_sstream_free",
+      "start": 91,
+      "end": 112,
+      "sha256": "f510b60fb40aee8a5d1f1243b731405a303256ca29677262608c14535ce102f1",
+      "sites": [
+        [
+          100,
+          "free"
+        ],
+        [
+          101,
+          "free"
+        ],
+        [
+          103,
+          "free"
+        ],
+        [
+          104,
+          "free"
+        ],
+        [
+          105,
+          "free"
+        ],
+        [
+          106,
+          "free"
+        ],
+        [
+          107,
+          "free"
+        ],
+        [
+          108,
+          "free"
+        ],
+        [
+          109,
+          "free"
+        ],
+        [
+          110,
+          "free"
+        ],
+        [
+          111,
+          "free"
+        ]
+      ],
+      "id": 18,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "NULL is a no-op. Otherwise unlink if linked and repair neighbors. Release active names and values at recorded lengths plus one, all four capacity arrays, optional method, path and authority at length plus one, optional response body at its extent and then the stream.",
+      "claim_sha256": "6b90d22ff52de71dd1f6177e9cd996b09ce47a01aa9895ea093f41c9e1e47aa8",
+      "order": 10
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_sstream_grow",
+      "start": 114,
+      "end": 145,
+      "sha256": "749bd96df71288ef8a4c11428b598824d218a19d62522cd0ef234431f52a210b",
+      "sites": [
+        [
+          121,
+          "malloc"
+        ],
+        [
+          122,
+          "malloc"
+        ],
+        [
+          123,
+          "malloc"
+        ],
+        [
+          124,
+          "malloc"
+        ],
+        [
+          126,
+          "free"
+        ],
+        [
+          127,
+          "free"
+        ],
+        [
+          128,
+          "free"
+        ],
+        [
+          129,
+          "free"
+        ],
+        [
+          137,
+          "free"
+        ],
+        [
+          138,
+          "free"
+        ],
+        [
+          139,
+          "free"
+        ],
+        [
+          140,
+          "free"
+        ]
+      ],
+      "id": 19,
+      "category": "resize",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "If space remains, return 0 unchanged. When full, allocate four arrays of eight or double capacity. On \u22121 release all partial acquisitions and preserve the original table. On 0 copy all old entries, including lengths and pointer identities, free old arrays and install the four replacements without consuming strings.",
+      "claim_sha256": "bb56ebb2e2fd7f0202f4a5e6c5654beefee62eed15ad363b7fa13d7f542aa9a7",
+      "order": 40
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_on_header_cb",
+      "start": 188,
+      "end": 237,
+      "sha256": "de977ee68f826f357c1c32d31ade1c7a62bc04454822277c09eae11d4455a1dd",
+      "sites": [
+        [
+          229,
+          "free"
+        ],
+        [
+          230,
+          "free"
+        ]
+      ],
+      "id": 20,
+      "category": "install",
+      "B": [
+        "D",
+        "I",
+        "L"
+      ],
+      "claim": "Ignore non-header or absent-stream cases. Account for header-list charge and refusal limits. Before delivery install at most one copy and length per recognized unset pseudo-field, or append one ordinary pair with exact lengths and bytes. Failed duplication must leave no orphan or half-pair. Charge and capacity growth may persist. Zero return need not mean insertion.",
+      "claim_sha256": "c401e47c90d784f442175b5acb84c039b7b00e8a0a20aefc8e3cb7015abf2ddb",
+      "order": 37
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_server_submit_response",
+      "start": 391,
+      "end": 439,
+      "sha256": "028fcce12b13031da9b2a4188c1788e1859a6e08cc523b08ef9a4e56cec2c683",
+      "sites": [
+        [
+          404,
+          "malloc"
+        ],
+        [
+          412,
+          "malloc"
+        ],
+        [
+          417,
+          "free"
+        ],
+        [
+          437,
+          "free"
+        ]
+      ],
+      "id": 21,
+      "category": "transfer",
+      "B": [
+        "D",
+        "I",
+        "L"
+      ],
+      "claim": "For first response with ordinary HTTP status, honor validation errors. On a found stream with nonempty body install an exact owned copy. Retain it even on later staging or submission failure. Free any temporary header array. Return 0 only for successful submission, otherwise \u22121. No body storage on absent stream.",
+      "claim_sha256": "86672b099edd1fe140a25353478ef74f6e829a54677f006fa1137bf615d41e3f",
+      "order": 21
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_server_submit_stream_response",
+      "start": 459,
+      "end": 489,
+      "sha256": "d8f56df245061702083baff8b39c1d66274fb6d5a13a418ee4de75379b8069be",
+      "sites": [
+        [
+          469,
+          "malloc"
+        ],
+        [
+          473,
+          "free"
+        ],
+        [
+          487,
+          "free"
+        ]
+      ],
+      "id": 22,
+      "category": "transfer",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "For ordinary HTTP status validate counts and headers, stage status and headers in a checked array, supply the streaming provider with NULL source, free the array on all post-allocation exits, return 0 for successful submission and \u22121 otherwise.",
+      "claim_sha256": "8d654d8c682497cc5fe7f5ff5423bced3640ee91dfe36fdc1e006e9c37418cc5",
+      "order": 34
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_server_destroy",
+      "start": 600,
+      "end": 609,
+      "sha256": "bbfd4e495faf6fd3e8f0068b160abeb9a56ed051cd1e5572c4deda323d8203f0",
+      "sites": [
+        [
+          608,
+          "free"
+        ]
+      ],
+      "id": 23,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "NULL is a no-op. Otherwise delete the native session if present, drain remaining server streams with their nested resources and release the concrete session.",
+      "claim_sha256": "aa9956c0035461e0c00190a1043fe97c9108d2d73ea9a00f8e29c5a756980137",
+      "order": 30
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "kl_http2_nghttp2_server_session",
+      "start": 613,
+      "end": 683,
+      "sha256": "e52cc9a689d21223c9caf763a9fe7009cbeed33d0f6f873fd7547feb87f8d408",
+      "sites": [
+        [
+          617,
+          "malloc"
+        ],
+        [
+          639,
+          "free"
+        ],
+        [
+          659,
+          "free"
+        ],
+        [
+          679,
+          "free"
+        ]
+      ],
+      "id": 24,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Reject NULL callbacks. On success transfer a fresh server base with borrowed callbacks and user data, allocator, dispatch entries, native session and submitted two or three settings. Dispose of temporary callbacks. On failure return NULL and release acquired resources.",
+      "claim_sha256": "42dd7ac3e6b6dc80d49d6269b6f6f7a83e7cdc369806afc0c275b9cd90cfa169",
+      "order": 16
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "comp_ensure",
+      "start": 97,
+      "end": 111,
+      "sha256": "641b58ad6971f856594c3647a277337df4b9b04e5f47349eba3aa528990e54fe",
+      "sites": [
+        [
+          105,
+          "realloc"
+        ]
+      ],
+      "id": 25,
+      "category": "resize",
+      "B": [
+        "D",
+        "I",
+        "O"
+      ],
+      "claim": "If need fits return 0 unchanged. Otherwise reject need above 262144 with \u22121. Start at capacity or 4096 and double with saturation at 262144. On allocation failure preserve pointer, capacity and bytes. On 0 install the exact request with fresh lifetime and retain the old initialized prefix under R5. Include absent and live-zero buffers.",
+      "claim_sha256": "404dae13a96ebe34884681bfefc52a2241d66a400e7664b22d84b23b36ae2d64",
+      "order": 22
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "tls_destroy",
+      "start": 366,
+      "end": 373,
+      "sha256": "9b13da38bc2265e8a74b44348bfa83b98514f355fa7014c0e4dce0b474254544",
+      "sites": [
+        [
+          370,
+          "free"
+        ],
+        [
+          371,
+          "free"
+        ],
+        [
+          372,
+          "free"
+        ]
+      ],
+      "id": 26,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "Free embedded SSL state, both optional buffers at recorded capacities, then the live concrete TLS object with its allocator. Leave the borrowed context alive.",
+      "claim_sha256": "7d8366dee530748d38ebbe2ba264dc62fab1709500c1fc9408598897a9e13155",
+      "order": 17
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "kl_tls_mbedtls_create",
+      "start": 545,
+      "end": 598,
+      "sha256": "c2c1c1b9a90679ce808658aaf95edd6441092b0fdce24442df397e6f3bc6a7d3",
+      "sites": [
+        [
+          552,
+          "malloc"
+        ],
+        [
+          590,
+          "free"
+        ]
+      ],
+      "id": 27,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Reject missing context or allocator. On success transfer a fresh TLS base with allocator, borrowed context, socket provider, invalid fd, empty buffers, initialized SSL state and BIO callbacks. On setup failure clean SSL state and allocation and return NULL.",
+      "claim_sha256": "c5ee555206299caea583b62a3a2becf500e687f0a5e88fe0e726a03e434e93f4",
+      "order": 35
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "read_file",
+      "start": 644,
+      "end": 688,
+      "sha256": "430b1cf78348784407ed5f4c8824bec0119527192fd8d429d487bb6dcd5ccd8c",
+      "sites": [
+        [
+          671,
+          "malloc"
+        ],
+        [
+          681,
+          "free"
+        ]
+      ],
+      "id": 28,
+      "category": "copy",
+      "B": [
+        "D",
+        "I",
+        "O"
+      ],
+      "claim": "For successful read of N bytes, 0 to 1048576 inclusive, return a fresh N+1 buffer holding those bytes and zero and set out_len to N+1. Close each opened file once. On NULL return keep the output unchanged and release partial storage, including on short read.",
+      "claim_sha256": "14454989de74360222c10ab595e51c242f1a137a229003d2f656d2d40b7f32ff",
+      "order": 11
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "server_ctx_from_mem",
+      "start": 696,
+      "end": 785,
+      "sha256": "8ccf16c8281103f14efb628d3e16a4701f377ea9a717f210b49802cf3cb3dbd5",
+      "sites": [
+        [
+          704,
+          "malloc"
+        ],
+        [
+          783,
+          "free"
+        ]
+      ],
+      "id": 29,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Reject absent mandatory inputs. On success transfer an initialized server context with stored allocator and optional CA state. On failure dispose of all six initialized library subobjects and wrapper if acquired. No input ownership transfer.",
+      "claim_sha256": "1058ae79cb896bdda506135197372c8974236c7a29176a5fd873e2c07be7dda7",
+      "order": 38
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "kl_tls_mbedtls_ctx_create",
+      "start": 787,
+      "end": 825,
+      "sha256": "cb665a103404a542642c91035f58f10c7195f6a9a33a18e12df178b8fb4f0b4f",
+      "sites": [
+        [
+          802,
+          "free"
+        ],
+        [
+          810,
+          "free"
+        ],
+        [
+          811,
+          "free"
+        ],
+        [
+          819,
+          "free"
+        ],
+        [
+          821,
+          "free"
+        ],
+        [
+          823,
+          "free"
+        ]
+      ],
+      "id": 30,
+      "category": "cleanup",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Read certificate, key and optional CA in order. On every path free all acquired buffers using returned lengths including terminators. Zero the complete acquired key before release. Propagate memory-constructor ownership or NULL on failure.",
+      "claim_sha256": "03470c93904aa0e922e8dc77ccb91d91a72d27d00230e5bfc73124a87d1603a6",
+      "order": 5
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "client_ctx_create_from_mem",
+      "start": 842,
+      "end": 912,
+      "sha256": "202149627cba1b6f02d26897419e32fe490d5cdfe9b72b2c6f68b19c1bfff4d8",
+      "sites": [
+        [
+          849,
+          "malloc"
+        ],
+        [
+          910,
+          "free"
+        ]
+      ],
+      "id": 31,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Reject absent allocator. Transfer an initialized client context with stored allocator and conditional CA state or return NULL after cleaning any initialized configuration, certificate, key, CA, DRBG, entropy and wrapper.",
+      "claim_sha256": "a5eb251282f72c99eb6ec2aab8bac2e1fdf754a67ceecd66fc98ea09ef86b1c1",
+      "order": 41
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "kl_tls_mbedtls_client_ctx_create",
+      "start": 914,
+      "end": 931,
+      "sha256": "f9a93037d45d0a8f9f4810562e78c9cb34793f8390ef2ec58af4572dbdaa4215",
+      "sites": [
+        [
+          929,
+          "free"
+        ]
+      ],
+      "id": 32,
+      "category": "cleanup",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Missing allocator or CA path, or failed read, returns NULL. Otherwise propagate the client memory constructor result, freeing the temporary CA at its terminator-inclusive length on either outcome.",
+      "claim_sha256": "75426b335ab52cfbf13e0654f02aa69a2fb18a48e00d0c830a611a9ddfd5f32d",
+      "order": 27
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "kl_tls_mbedtls_ctx_destroy",
+      "start": 951,
+      "end": 966,
+      "sha256": "2daa3157bfca6f014af603be06e369721014686a0f9983ca51037c35a6db805f",
+      "sites": [
+        [
+          965,
+          "free"
+        ]
+      ],
+      "id": 33,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "NULL is a no-op. Dispose of configuration, certificate, key, CA, DRBG and entropy before releasing the full context through its recorded allocator.",
+      "claim_sha256": "a5c4ac9f8261efe237fbf4e095b85b1a24a5da340ae8cdf41aad9033e424126d",
+      "order": 31
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "comp_ensure",
+      "start": 109,
+      "end": 123,
+      "sha256": "641b58ad6971f856594c3647a277337df4b9b04e5f47349eba3aa528990e54fe",
+      "sites": [
+        [
+          117,
+          "realloc"
+        ]
+      ],
+      "id": 34,
+      "category": "resize",
+      "B": [
+        "D",
+        "I",
+        "O"
+      ],
+      "claim": "If need fits return 0 unchanged. Otherwise reject need above 262144 with \u22121. Start at capacity or 4096 and double with saturation at 262144. On allocation failure preserve pointer, capacity and bytes. On 0 install the exact request with fresh lifetime and retain the old initialized prefix under R5. Include absent and live-zero buffers.",
+      "claim_sha256": "404dae13a96ebe34884681bfefc52a2241d66a400e7664b22d84b23b36ae2d64",
+      "order": 28
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "tls_destroy",
+      "start": 478,
+      "end": 487,
+      "sha256": "abf834ffd5e9318f29fa64998bfe32dd1ba545b51f4cb807579f12d6b4a54d63",
+      "sites": [
+        [
+          483,
+          "free"
+        ],
+        [
+          484,
+          "free"
+        ],
+        [
+          485,
+          "free"
+        ],
+        [
+          486,
+          "free"
+        ]
+      ],
+      "id": 35,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "Release any SSL object, optional input, output and DER buffers at recorded capacities, then the live concrete wrapper. Keep the context borrowed.",
+      "claim_sha256": "b8457bfad225b6feb616a62aafc20dc8c4c6e7bf21aecf20a18d86a767393eb8",
+      "order": 42
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "tls_peer_cert",
+      "start": 706,
+      "end": 776,
+      "sha256": "04437900138ae9b2f82fc6eb5e73e7bd6733f4bb5f29ee4dc49f0af7b476ca91",
+      "sites": [
+        [
+          742,
+          "realloc"
+        ]
+      ],
+      "id": 36,
+      "category": "install",
+      "B": [
+        "D",
+        "L",
+        "O"
+      ],
+      "claim": "Reject absent output, incomplete handshake or missing certificate with \u22121. Release any acquired certificate reference exactly once. On 0 return a borrowed DER slice only after a positive in-bounds encode. Grow only if needed, binding the exact requested size on success and retaining prior storage on allocation failure. Missing DER is compatible with 0. No promise to restore bytes after failed encoding.",
+      "claim_sha256": "9e6b6b0ad3e68f876a7e79f0021530a2114be0cba5712bf1b6e42d1faa438746",
+      "order": 12
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "kl_tls_openssl_create",
+      "start": 787,
+      "end": 851,
+      "sha256": "3c32829b5fdff92429397cde404ff44bc2b649325fa81883c5728dee2da5d73c",
+      "sites": [
+        [
+          798,
+          "malloc"
+        ],
+        [
+          828,
+          "free"
+        ],
+        [
+          843,
+          "free"
+        ]
+      ],
+      "id": 37,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Reject absent context, allocator or BIO method. Transfer a fresh TLS base with empty buffers, borrowed context, SSL object and a single BIO attached for both directions. On failure return NULL and release acquired SSL and wrapper ownership.",
+      "claim_sha256": "e0208767941b733963296e74480e3ca3e001c245c3739a09e0ac81d2c0161f32",
+      "order": 23
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "read_file",
+      "start": 987,
+      "end": 1009,
+      "sha256": "88f0d622af0fefe6065c34cf1232240920f0af896eaea69b89484e775393340b",
+      "sites": [
+        [
+          998,
+          "malloc"
+        ],
+        [
+          1003,
+          "free"
+        ]
+      ],
+      "id": 38,
+      "category": "copy",
+      "B": [
+        "D",
+        "I",
+        "O"
+      ],
+      "claim": "For successful read of N bytes, 0 to 1048576 inclusive, return a fresh N+1 buffer holding those bytes and zero and set out_len to N. Close each opened file once. On NULL return preserve the output and release any buffer, including on short read.",
+      "claim_sha256": "1a5eb88888fab83db31d3c09d34785de14ed6670c692ef7a5a1f640f16ee34bd",
+      "order": 18
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "server_ctx_from_mem",
+      "start": 1113,
+      "end": 1192,
+      "sha256": "b4d4b9980b937f43445b143bbeb359d0453801026dddddd1c6e3d973d444c06e",
+      "sites": [
+        [
+          1134,
+          "malloc"
+        ],
+        [
+          1190,
+          "free"
+        ]
+      ],
+      "id": 39,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Reject missing mandatory inputs, invalid mode or inconsistent CA parameters as written. On success return one server wrapper owning its SSL context and BIO method, retaining no caller buffer ownership. On failure return NULL and release acquired method, context and wrapper.",
+      "claim_sha256": "666cd8d347086f4c555cd9cfa3ebba6a437c6f709747ff47c89fe7a4a18f5834",
+      "order": 36
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "kl_tls_openssl_ctx_create",
+      "start": 1194,
+      "end": 1230,
+      "sha256": "e89139cc86a34e7f3823ef2089901f5f9738ae07e4de51e7b53ddee3ab5fe5c3",
+      "sites": [
+        [
+          1207,
+          "free"
+        ],
+        [
+          1215,
+          "free"
+        ],
+        [
+          1216,
+          "free"
+        ],
+        [
+          1224,
+          "free"
+        ],
+        [
+          1226,
+          "free"
+        ],
+        [
+          1228,
+          "free"
+        ]
+      ],
+      "id": 40,
+      "category": "cleanup",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Read certificate, key and optional CA. Return constructor result or NULL. On all paths release acquired file buffers at returned lengths plus one. Zero key payload before release, with terminator already zero.",
+      "claim_sha256": "dfcb5cf88ff7f98f4638ca5954c97d08aba1140fc73f5b90bf2fa8f8f98ecce4",
+      "order": 6
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "client_ctx_create_from_mem",
+      "start": 1247,
+      "end": 1297,
+      "sha256": "176a14760be16f99471c08967b1597e665d9ff55ce991c398b81ef3c6e807180",
+      "sites": [
+        [
+          1253,
+          "malloc"
+        ],
+        [
+          1295,
+          "free"
+        ]
+      ],
+      "id": 41,
+      "category": "create",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Missing allocator returns NULL. Transfer one initialized client wrapper owning SSL context and BIO method, including the default trust-path and insecure branches. On failure free acquired method, context and wrapper.",
+      "claim_sha256": "59eb7d59eeac17394245a8e64adbd38a38e58f6d4c16f6cb8d92bd7aabb6e38f",
+      "order": 39
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "kl_tls_openssl_client_ctx_create",
+      "start": 1299,
+      "end": 1313,
+      "sha256": "158bacfc4347ca83b3aaa01c62ccfa0baf12349c42d1c05cab860d7e8b970a01",
+      "sites": [
+        [
+          1311,
+          "free"
+        ]
+      ],
+      "id": 42,
+      "category": "cleanup",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "Reject missing allocator. With no path delegate directly using NULL and zero. Otherwise propagate the client constructor result or NULL and release the temporary CA at returned length plus one.",
+      "claim_sha256": "ca37d886fb5f872de814204729bbac48bbe8764594f8114979c3cbb8251d29e1",
+      "order": 32
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "kl_tls_openssl_ctx_destroy",
+      "start": 1348,
+      "end": 1358,
+      "sha256": "f9ab07d278126e526d98541954f482c5922e8bc3ccbe3c680068f31e7d6f3ca0",
+      "sites": [
+        [
+          1357,
+          "free"
+        ]
+      ],
+      "id": 43,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "NULL is a no-op. Release present SSL context, then BIO method, then the wrapper with its recorded allocator.",
+      "claim_sha256": "7bc910c455ebcb8bece9397a86793ca3b36403b8beea7cea186f109abc90cea7",
+      "order": 43
+    }
+  ]
+}

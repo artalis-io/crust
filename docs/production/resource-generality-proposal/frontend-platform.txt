@@ -1,0 +1,4 @@
+frontend	UNKNOWN STEP	2026-12-27T08:03:56.9334411Z qualification: 4 passed, 0 failed, 0 blocked
+frontend	UNKNOWN STEP	2026-12-27T08:03:56.9851640Z blocked  platform/ctest-darwin  (not qualified on Linux (CTest cases defined only on Apple platforms))
+frontend	UNKNOWN STEP	2026-12-27T08:03:56.9853191Z blocked  platform/ctest-keel-darwin  (no keel checkout given (--keel); not qualified on Linux (Keel-dependent CTest cases defined only on Apple platforms))
+frontend	UNKNOWN STEP	2026-12-27T08:03:56.9855252Z qualification: 0 passed, 0 failed, 2 blocked
