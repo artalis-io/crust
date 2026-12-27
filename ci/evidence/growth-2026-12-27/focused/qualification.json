@@ -1,0 +1,287 @@
+{
+  "abandon": {
+    "native": "independent component correspondence refused",
+    "passed": true,
+    "reference": "expected expression, found ReturnStmt"
+  },
+  "capacity": {
+    "native": "independent component correspondence refused",
+    "passed": true,
+    "reference": "operation or conversion mismatch"
+  },
+  "distinct-query": {
+    "passed": true
+  },
+  "failure": {
+    "native": "independent component correspondence refused",
+    "passed": true,
+    "reference": "failure result"
+  },
+  "graph-R5=": {
+    "native": 2,
+    "packet": "packet-9.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-acquire 2 3=acquire 2 4": {
+    "native": 2,
+    "packet": "packet-18.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-align8=align16": {
+    "native": 2,
+    "packet": "packet-12.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-allocator456=allocator448": {
+    "native": 2,
+    "packet": "packet-13.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-escape": {
+    "native": 2,
+    "packet": "packet-25.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-exclusive 2=shared 2": {
+    "native": 2,
+    "packet": "packet-1.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-failure unchanged=failure free": {
+    "native": 2,
+    "packet": "packet-20.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-frame no-export=export": {
+    "native": 2,
+    "packet": "packet-19.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-initialized-prefix=": {
+    "native": 2,
+    "packet": "packet-10.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-live-nonnegative=positive": {
+    "native": 2,
+    "packet": "packet-11.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-missing_permission": {
+    "native": 2,
+    "packet": "packet-22.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-positive": {
+    "native": 0,
+    "packet": "packet-0.ir",
+    "passed": true,
+    "reference": true
+  },
+  "graph-put 0 0 2 1=": {
+    "native": 2,
+    "packet": "packet-3.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-put 0 0=put 0 1": {
+    "native": 2,
+    "packet": "packet-2.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-put=give put": {
+    "native": 2,
+    "packet": "packet-5.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-put=loan put": {
+    "native": 2,
+    "packet": "packet-6.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-put=put put": {
+    "native": 2,
+    "packet": "packet-7.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-put=return put": {
+    "native": 2,
+    "packet": "packet-4.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-request>MAX/2 fail=request>MAX/2 continue": {
+    "native": 2,
+    "packet": "packet-15.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-reread=": {
+    "native": 2,
+    "packet": "packet-16.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-resize 1=resize 2": {
+    "native": 2,
+    "packet": "packet-17.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-stable compatible=stable": {
+    "native": 2,
+    "packet": "packet-14.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-stale": {
+    "native": 2,
+    "packet": "packet-23.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-store 0 2 6=store 0 2 5": {
+    "native": 2,
+    "packet": "packet-8.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-tail": {
+    "native": 2,
+    "packet": "packet-24.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-unbound": {
+    "native": 2,
+    "packet": "packet-26.ir",
+    "passed": true,
+    "reference": false
+  },
+  "graph-wrong_result": {
+    "native": 0,
+    "packet": "packet-21.ir",
+    "passed": true,
+    "reference": false
+  },
+  "loan": {
+    "native": "outside component source fragment: ",
+    "passed": true,
+    "reference": "expected CompoundStmt None"
+  },
+  "missing-R5": {
+    "native": "incompatible projected growth contract",
+    "passed": true,
+    "reference": "unsupported growth components"
+  },
+  "missing-destination": {
+    "native": "growth member identity",
+    "passed": true,
+    "reference": "role alias or recursion"
+  },
+  "missing-digest": {
+    "native": "growth allocator identity",
+    "passed": true,
+    "reference": "allocator header include/keel/allocator.h"
+  },
+  "missing-external": {
+    "native": "outside component source fragment: ",
+    "passed": true,
+    "reference": "not enough values to unpack (expected 1, got 0)"
+  },
+  "missing-guard": {
+    "native": "independent component correspondence refused",
+    "passed": true,
+    "reference": "guard"
+  },
+  "missing-headers": {
+    "native": "expected allocator and configuration pins",
+    "passed": true,
+    "reference": "required allocator and configuration pins"
+  },
+  "missing-initialized-u64": {
+    "native": "incompatible projected growth contract",
+    "passed": true,
+    "reference": "unsupported growth components"
+  },
+  "missing-provider-result": {
+    "native": "outside component source fragment: ",
+    "passed": true,
+    "reference": "overflow or unexpected fallback"
+  },
+  "missing-valid-allocator": {
+    "native": "incompatible projected growth contract",
+    "passed": true,
+    "reference": "unsupported growth components"
+  },
+  "mutation": {
+    "native": "outside component source fragment: ",
+    "passed": true,
+    "reference": "expected CompoundStmt None"
+  },
+  "projected-native": {
+    "passed": true
+  },
+  "projected-reference": {
+    "passed": true
+  },
+  "provider-substitution": {
+    "native": "outside component source fragment: ",
+    "passed": true,
+    "reference": "unbound declaration in growth expression"
+  },
+  "qualified-boundary": {
+    "passed": true
+  },
+  "registration": {
+    "passed": true
+  },
+  "reuse": {
+    "dependencies": 195,
+    "graph": "loan2 exclusive u64 rank4 i32 root576 align8 config0 child216 len224 cap232 allocator456\nrequires live aligned exclusive stable separate descriptor ops ctx unique optional empty-zero live-nonnegative initialized-prefix R5\nproject initialized-pointer live aligned stable compatible shared initialized u64\nloan1 shared u64 64 8 3 48 65536\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\nchecked remaining MAX-len additional>remaining fail\nchecked needed len+additional needed>query fail needed<=cap unchanged\ncap? unsigned-double-mod64 :4096 raise needed clamp query reread request>MAX/2 fail\nnull? acquire 2 3 7 :resize 1 2 3 11 7 failure unchanged -1\nsuccess exclusive 2 put 0 0 2 1 store 0 2 6 finish\nreturn 0 current monotone enough length same prefix R5 frame no-export\n",
+    "passed": true,
+    "wall_seconds": {
+      "native": 2.1469454580219463,
+      "reference": 68.60372425004607
+    }
+  },
+  "reviewed-identities": {
+    "passed": true,
+    "receipts": [
+      "2bffd93bf47e9babe21151fa2fdeab26a8efa908552dee0eeb5aae02d8f815ce",
+      "280f7a0ed4091edb37dc88275814e8efe5816ca991618533769f0cadb0c24180"
+    ]
+  },
+  "track-B": {
+    "passed": true
+  },
+  "wrong-old": {
+    "native": "independent component correspondence refused",
+    "passed": true,
+    "reference": "operation or conversion mismatch"
+  },
+  "ws_msg_grow": {
+    "dependencies": 195,
+    "graph": "loan2 exclusive u64 rank4 i32 root576 align8 config0 child216 len224 cap232 allocator456\nrequires live aligned exclusive stable separate descriptor ops ctx unique optional empty-zero live-nonnegative initialized-prefix R5\nproject initialized-pointer live aligned stable compatible shared initialized u64\nloan1 shared u64 64 8 2 40 1048576\nborrow 0 1 read nz reread else checked_int finish 1 frame 0\nchecked remaining MAX-len additional>remaining fail\nchecked needed len+additional needed>query fail needed<=cap unchanged\ncap? unsigned-double-mod64 :4096 raise needed clamp query reread request>MAX/2 fail\nnull? acquire 2 3 7 :resize 1 2 3 11 7 failure unchanged -1\nsuccess exclusive 2 put 0 0 2 1 store 0 2 6 finish\nreturn 0 current monotone enough length same prefix R5 frame no-export\n",
+    "passed": true,
+    "wall_seconds": {
+      "native": 2.883149042027071,
+      "reference": 79.35190583404619
+    }
+  }
+}

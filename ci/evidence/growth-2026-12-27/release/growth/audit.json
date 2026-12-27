@@ -1,0 +1,177 @@
+{
+  "audit": "f686ff8b90fba2b74df310fe680a68abe951d5ef07f7f907a931baadd0c105f9",
+  "base_model": {
+    "artifacts": {
+      "L0Accept.olean": "2fdc6208aa8bc57027f84e132a8db6b5db4700f42d22a575e0785919aa312aa9",
+      "L0Boundary.olean": "1b7af70570964060256d477e0d71f4cc987a4c8bc6b658cef93133c94c08ffda",
+      "L0Bridge.olean": "9de451e63ab7d5f6d228b01830d260fbe89211976913597a38ef3241a7751f7c",
+      "L0Concrete.olean": "e62792e6c5059f85edbefcef48316a069954c4c3a889eec859105b4b83e29ead",
+      "L0Coverage.olean": "bd1421b6fc8a36513615eca547a6e744875c2d6ae4aafb8d378f961830308509",
+      "L0Cut.olean": "e6619c868073650d503010414850ad779c25c9bfd61a690bb109299328483e9d",
+      "L0Endpoints.olean": "dfa3a2bc858b867ebfae2798ba381501c340a9c74957a5c525b089a9f9f44d34",
+      "L0Frame.olean": "7b0272852198e17248ea902e20bf267ea1ee18677f92c69a6df47b5a8c558671",
+      "L0FullRows.olean": "5e5b4655e66dcecdd90964abbd5bf7998f1d56445a53076537263981def704dc",
+      "L0Generic.olean": "f31fe0d314704e5b5c48e37c5d332868fc5d5d48d13e671df02ff3ff25ecf913",
+      "L0Grow.olean": "584d2fc5b988a063e42b1f57cf5a2c0adf3a5b35e685bf4d6e7902ae327e22c4",
+      "L0Link.olean": "c071bafab33781ff351c65293f6e6dc1ee0400c58566131b85918d45e19f6e86",
+      "L0LinkProof.olean": "528a4f01c18e67399824182621eea3b06102bda2df4bfd86cca7dafb929ad519",
+      "L0Linked.olean": "2d0d4b5b8a7e30e12aab365ef5917052deb66c96ab2e4aa31a81ce7d8b3f9ed8",
+      "L0Loop.olean": "89708f3dd0c0de6f1f66dbe7e998a68e585fff2ec5149fd8aa3e4781bd12ab3d",
+      "L0Production.olean": "c28ec3a01979dbecc19ec5c2df54ccb16bced1c792548b005515c7426ddcf309",
+      "L0RangeProof.olean": "6e60493b9f55482178c9962b8509adb03587ba4048159610432db015f5914dec",
+      "L0Simulation.olean": "f01df77b3c668d48baac9dbb19a545700b0821ab68184b509d2e404f5920a102",
+      "L0Sound.olean": "a8c88c5b627cee69eaa0548faafc3daa83dc4ad1184d11ab37b587ebea922cf0",
+      "Ownership.olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+      "ResourceCFG.olean": "0833b95515b96dfe03ed368b2af78bb51a1f9c0253e7d19f1481c642b72776d5"
+    },
+    "artifacts_sha256": "5c30b94c24ba56f4407479a3c80aa22cf184af5597bf3a107d216abfca80f725",
+    "format": "crust-lean-model/2",
+    "key": "426ff26d22aba08594c6e0e51346a08fd54d28fb2258e281f9529a2c75a6276b",
+    "mode": "shared",
+    "modules": [
+      {
+        "name": "L0RangeProof",
+        "source_sha256": "20dc6abcb9008959348abfb407cdb0f934f976920372bdefc7cdb854c9ab4279"
+      },
+      {
+        "name": "Ownership",
+        "source_sha256": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+      },
+      {
+        "name": "ResourceCFG",
+        "source_sha256": "8677ad48c553852f8babdca98148b001a21bc9ffa383b61448e0953d719b1b9b"
+      },
+      {
+        "name": "L0Loop",
+        "source_sha256": "886881c66cdfad16bae7474542043fca9540ab7341387aa9166553d9dcbfd5e4"
+      },
+      {
+        "name": "L0Link",
+        "source_sha256": "150603f0b1d2709f955fdb706e9d26c028d9e95606d7bd528853bd78dcbf1ab0"
+      },
+      {
+        "name": "L0LinkProof",
+        "source_sha256": "ed3884ae3ae199c101dcc3c68cdf54a93f7728608180cd4c95ed364e6b188645"
+      },
+      {
+        "name": "L0Production",
+        "source_sha256": "7d8f53d133d4501619d5773cad2fac54920d8db24f36681dc4d3b827245778ff"
+      },
+      {
+        "name": "L0Simulation",
+        "source_sha256": "773867d8f9d43a3958689a741542335b0d79fd789749bf9a2d0e78fbae215c11"
+      },
+      {
+        "name": "L0Generic",
+        "source_sha256": "e7a86e61b1bbde5a1c977df83f87150934b59f8a21d2d38c5dcec3352089dcf0"
+      },
+      {
+        "name": "L0Coverage",
+        "source_sha256": "a6127db0a79ab29bc674967281620237c5fba78569e94b29158beffbfd259aaa"
+      },
+      {
+        "name": "L0Endpoints",
+        "source_sha256": "7ace474062172c3234edfabbc3eadd1161997311f2d3f48c66ff854dce244c63"
+      },
+      {
+        "name": "L0Boundary",
+        "source_sha256": "5111c931135a5aaa001f6c3c182db238eccc15e540081640d8b199ba617c7b95"
+      },
+      {
+        "name": "L0Concrete",
+        "source_sha256": "a5e969f7d245ecbd1fd0b4bcc594f46af6844af9a8ab8247dc1b8c327d35aff2"
+      },
+      {
+        "name": "L0Linked",
+        "source_sha256": "d815f248c0944f85242bb2f6325ca15ba03eb236e75e1c05fc631c82593b78f0"
+      },
+      {
+        "name": "L0FullRows",
+        "source_sha256": "c34317f84adb35170ac4749ad0ce34e8ae50f102401d9fcc59dea492b463d972"
+      },
+      {
+        "name": "L0Cut",
+        "source_sha256": "23bf58fbb3ced2b363f3d9de4b349db8991309b8ada6cd573520028e7b82fd58"
+      },
+      {
+        "name": "L0Sound",
+        "source_sha256": "0b255f7772fa74119dbd31299911cf348f8bf5d59a9d34a75055061daaa4e9bf"
+      },
+      {
+        "name": "L0Grow",
+        "source_sha256": "2bb74aedbc1bd1980368ebe6a25f8fd92df7a359dba6e860341aa9cdb17eca25"
+      },
+      {
+        "name": "L0Bridge",
+        "source_sha256": "5d815c8b95fdd41d46022ab4806d924d774f6a4087406cf2817037d565e68cc1"
+      },
+      {
+        "name": "L0Frame",
+        "source_sha256": "4b682cc4b61e4b226ef326f1e29f35f18b68f63bd7a4b38494e51469e0226182"
+      },
+      {
+        "name": "L0Accept",
+        "source_sha256": "a53b54fdec7d33b4615d0cad440ff993f5eae9674ebf282fe1636d9d26338221"
+      }
+    ],
+    "toolchain": {
+      "lean_sha256": "5c1fe58db7d10b1cd0ddff1a1cbc49db2396fff9c6c983cc3b49f1c5c1ae241b",
+      "library_sha256": "1e5731dde0840ed5775ff2aee935e42e62d0567fc370e781be9eee0fa577ff47",
+      "version": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)"
+    }
+  },
+  "extension": {
+    "Arithmetic.lean": "fe1f0d18d2dc50d15c65abe4180ad18a514d65ead628b35595adf90cc839ec18",
+    "Arithmetic.olean": "e3ff936f85ddcecc3bbad2fe9d7bcc0561c979c83d7c790b89e72bc7a406160b",
+    "Boundary.lean": "0ec77b7454b53d50c40128657bbd45509f1f99bced537fbada7ad73d91c8ea0b",
+    "Boundary.olean": "39bddf694eaeb8c65d30a551e8430012610415a40e8871473da340f996aa38b3",
+    "Components.lean": "6cab67fccf67f4d6b1310a12f0f5b74dd9efe716147b3a4a44e646db9186e07e",
+    "Components.olean": "39c415449cde8f2ba20e2c4f0c0ae8d0516a1999c0c18e00577aaeedd686b8f3",
+    "Composition.lean": "8197e822d842c645b39fc193fdc1cb54e9d7f1fb7cc65193dc5b783292ed7b9c",
+    "Composition.olean": "7770a218e820b3d350d3d3eee66f8c72e9c7a0775852b5a2af5c8261a88ac1e9",
+    "Content.lean": "242b28fabd9fdc5b737942df3c4c19d215ed871033ce1704d47d5e08ccd207c7",
+    "Content.olean": "b9c1ee9c36667777cc52918fd7341052d26c445ef5980a2c9718d160764874ee",
+    "Domain.lean": "86f884ebc6895391be808b5d0b4588fd5ca3d1b3eabca2084546a67132f8e430",
+    "Domain.olean": "7147f8da0aa90f1207b7b14e907b6d282022a7962ea0c9cf79396dc1429b4c9c",
+    "Exits.lean": "8b3038669e814031ac3e81c54a27ffb2632ea293f1c6daf673c7e27469e10d2e",
+    "Exits.olean": "9e05632f9baacb047c2e7ccd09c107fd9e2a5eab7b98a69f8e05d0c7b1db01b5",
+    "Growth.lean": "2f4fb00c24a08195738b5da77f3ef2831d3b92edbebaca43990441379c07c01e",
+    "Growth.olean": "b83777f13af55030a0744f68ce462662c7d0fba3d8c4da354048b66f7dc9fe45",
+    "GrowthAccept.lean": "8a1ae52459b6c2ef4abb2a365ae32c37164438f1ca9bc7f9162e7ef95fdfc1c2",
+    "GrowthAccept.olean": "f6124c60cb972ded43e9905fd28a03d33d893c76c92515fa8ba18e1a75c50d4a",
+    "GrowthInstall.lean": "a91f057bb17d16d3944980d7f3a2b381b35f9fa42f7d1424e0cb491eaceef5e3",
+    "GrowthInstall.olean": "df2ddfc86d4ebe435ee47098e508fb2678d57279092c3cac7538117df8c57b4c",
+    "Install.lean": "ef9926c240f3ccc797ef2ef1ac48ecaea12c6331f1ef52a718044e040ec63bc0",
+    "Install.olean": "27c5c14526afe28fb1a60eeccd893aa6e43f95a45048995bd4e07d8e2bf9481b",
+    "Inventory.lean": "8418315f8a8742c0cadcb15eca72a007b762c4a7df8b3e3a2c95438dc42c50fc",
+    "Inventory.olean": "41f3bf30a2950612fff1aff5223abe2e7f0f97191adafb0ce7512b989bc80871",
+    "L1.lean": "87fe60b31a85bfa3ac2f269ef232203529ec1df45c99945b7bc03e50568b280e",
+    "L1.olean": "5b9f2220300d1a29738abafe6d4e2a5ec0354cfa5d1d6adc2ad2bad6107da7db",
+    "Link.lean": "d68d18175e9f56d6f35ceb5c5a7701d9d3e2a8eb342f8bb3bbc3d9587b92b0fb",
+    "Link.olean": "b16cec679fdbac30f94269bb6273706ae7a4d579c532c8895152af37b9ee6750",
+    "Next.lean": "fe4eb7ee2ffaed46e9e0d6496530d2368d59c28e626aa00520f9dc727d6c7286",
+    "Next.olean": "58d8c2dac1b685f507c8ab0bd7a09a557270fd324836d8763f26818470babe7a",
+    "Path.lean": "f00e9fece2a247f0260aaabe28b62f9bedc1c5dca1eefb2357a30d1246feec17",
+    "Path.olean": "cd8f13996348eb40c60938ea7e3a6b12752f66dc1706a6c4f24b7673a0f3ca0b",
+    "Policy.lean": "b572cff091518dced4d8fea5a2ee806edf6efb4b204b2b2aa8641d91cd62bd89",
+    "Policy.olean": "739385b103b478289acda3f0e6894ae6caef731c711e1a4b3c6986011edb4232",
+    "Provider.lean": "1eda42425dc15ae55ada59f71cebd4c974f435a0f76347ad3160234873cdbb48",
+    "Provider.olean": "9f487d64af13cb052078fed74994f9c76c3b9ff443a1102fdb7eaad4b569e98a",
+    "Symbolic.lean": "c39ee720a86bf8474a2537028123a40858b5d8bba405855be60f06a856acc1da",
+    "Symbolic.olean": "17a2efae23b3c9205b6686acd52923ecff323ca0ee413737e2732c3a7e3ad236",
+    "Window.lean": "7127e03dd34a5bc7809388a9a24c735d14d522600e7a4342c8ed2244e1282677",
+    "Window.olean": "981e15bdaca8248f23e14c297d7def6cd576dd3008688820dd26364661595779"
+  },
+  "theorems": [
+    "CRust.ResourceCFG.GrowthAccept.decode",
+    "CRust.ResourceCFG.GrowthAccept.branches",
+    "CRust.ResourceCFG.GrowthAccept.overflow",
+    "CRust.ResourceCFG.GrowthAccept.providerCall",
+    "CRust.ResourceCFG.GrowthAccept.projectedRead",
+    "CRust.ResourceCFG.GrowthAccept.untouched",
+    "CRust.ResourceCFG.GrowthAccept.refusedAddition",
+    "CRust.ResourceCFG.GrowthAccept.firstGrowth",
+    "CRust.ResourceCFG.GrowthAccept.liveGrowth",
+    "CRust.ResourceCFG.GrowthAccept.liveEdges"
+  ]
+}

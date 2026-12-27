@@ -1,0 +1,53 @@
+registration True
+qualified-boundary True
+track-B True
+ws_msg_grow True
+projected-native True
+projected-reference True
+reviewed-identities True
+graph-positive True
+graph-exclusive 2=shared 2 True
+graph-put 0 0=put 0 1 True
+graph-put 0 0 2 1= True
+graph-put=return put True
+graph-put=give put True
+graph-put=loan put True
+graph-put=put put True
+graph-store 0 2 6=store 0 2 5 True
+graph-R5= True
+graph-initialized-prefix= True
+graph-live-nonnegative=positive True
+graph-align8=align16 True
+graph-allocator456=allocator448 True
+graph-stable compatible=stable True
+graph-request>MAX/2 fail=request>MAX/2 continue True
+graph-reread= True
+graph-resize 1=resize 2 True
+graph-acquire 2 3=acquire 2 4 True
+graph-frame no-export=export True
+graph-failure unchanged=failure free True
+graph-wrong_result True
+graph-missing_permission True
+graph-stale True
+graph-tail True
+graph-escape True
+graph-unbound True
+abandon True
+capacity True
+wrong-old True
+missing-guard True
+failure True
+loan True
+mutation True
+provider-substitution True
+missing-R5 True
+missing-initialized-u64 True
+missing-valid-allocator True
+missing-provider-result True
+missing-destination True
+missing-headers True
+missing-digest True
+missing-external True
+reuse True
+distinct-query True
+52 checks passed

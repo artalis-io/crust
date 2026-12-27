@@ -1,0 +1,52 @@
+[
+  {
+    "effect": "allocator_acquire",
+    "evidence": "assumed",
+    "function": "kl_malloc",
+    "linkage": "external",
+    "parameter": {
+      "copy": "same_instance",
+      "descriptor": 0,
+      "size": 1
+    }
+  },
+  {
+    "effect": "allocator_release",
+    "evidence": "assumed",
+    "function": "kl_free",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "size": 2
+    }
+  },
+  {
+    "effect": "allocator_resize",
+    "evidence": "assumed",
+    "function": "kl_realloc",
+    "linkage": "external",
+    "parameter": {
+      "base": 1,
+      "descriptor": 0,
+      "new_size": 3,
+      "old_size": 2,
+      "preserves": "prefix"
+    }
+  },
+  {
+    "function": "kl_ws_server_check_close_timeout",
+    "linkage": "external",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "shared"
+      }
+    ],
+    "effects": [],
+    "result": {
+      "scalar": true
+    }
+  }
+]

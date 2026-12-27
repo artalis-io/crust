@@ -1,0 +1,2 @@
+Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)
+Homebrew clang version 22.1.8
