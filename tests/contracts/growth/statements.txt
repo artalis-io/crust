@@ -1,0 +1,170 @@
+CRust.ResourceCFG.GrowthInstall.reachableFact {l a k m d : Nat} {env : Nat → Int} (init : l ≤ k)
+  (width : k ≤ CRust.ResourceCFG.L1.maxSize) (h : CRust.ResourceCFG.Symbolic.Reach l a k m d) (len : env 4 = ↑l)
+  (size : env 6 = ↑d) :
+  0 < d ∧
+    d ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧
+      CRust.ResourceCFG.GraphArithmetic.Holds [CRust.ResourceCFG.GrowthInstall.lenBound] env
+'CRust.ResourceCFG.GrowthInstall.reachableFact' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthInstall.sequence {t : List CRust.ResourceCFG.Symbolic.Event}
+  (ok : CRust.ResourceCFG.GrowthInstall.installation t = true) :
+  CRust.ResourceCFG.Symbolic.Completes CRust.ResourceCFG.Symbolic.hold t CRust.ResourceCFG.Symbolic.finished ∧
+    CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.issued 2 ∧
+      CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.movedH 1 ∧
+        CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.finished.history 1
+'CRust.ResourceCFG.GrowthInstall.sequence' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthInstall.liveFrame :
+  CRust.ResourceCFG.entryStarts CRust.ResourceCFG.GrowthInstall.liveProgram =
+      [CRust.ResourceCFG.Symbolic.live, CRust.ResourceCFG.Symbolic.absent] ∧
+    CRust.ResourceCFG.resizeChildAdmitted CRust.ResourceCFG.GrowthInstall.liveProgram
+          (CRust.ResourceCFG.First.pointFrame CRust.ResourceCFG.GrowthInstall.current) 1 11 =
+        true ∧
+      CRust.ResourceCFG.GrowthInstall.current.history.installed 1 =
+          some
+            (CRust.ResourceCFG.AllocationName.incoming 0, { record := 0, member := 0 },
+              CRust.ResourceCFG.AllocationName.incoming 1) ∧
+        CRust.ResourceCFG.GrowthInstall.current.history.related 1 =
+            some (CRust.ResourceCFG.AllocationName.incoming 0, 2) ∧
+          CRust.ResourceCFG.localSymbol CRust.ResourceCFG.GrowthInstall.liveProgram
+                CRust.ResourceCFG.GrowthInstall.current.store 11 =
+              some 5 ∧
+            CRust.ResourceCFG.localSymbol CRust.ResourceCFG.GrowthInstall.liveProgram
+                CRust.ResourceCFG.GrowthInstall.current.store 7 =
+              some 6
+'CRust.ResourceCFG.GrowthInstall.liveFrame' does not depend on any axioms
+CRust.ResourceCFG.GrowthInstall.checkEntry : CRust.ResourceCFG.GrowthInstall.startsOK = true
+'CRust.ResourceCFG.GrowthInstall.checkEntry' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthInstall.checkAcquisition : CRust.ResourceCFG.GrowthInstall.checkFirst = true
+'CRust.ResourceCFG.GrowthInstall.checkAcquisition' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthInstall.checkReplacement : CRust.ResourceCFG.GrowthInstall.checkLive = true
+'CRust.ResourceCFG.GrowthInstall.checkReplacement' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthInstall.witness :
+  CRust.ResourceCFG.GrowthInstall.installation [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] = true
+'CRust.ResourceCFG.GrowthInstall.witness' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.decode {graph provider : String}
+  (ok : CRust.ResourceCFG.GrowthAccept.accepts graph provider = true) :
+  graph = CRust.ResourceCFG.GrowthAccept.packet provider ∧
+    (∃ g,
+        CRust.ResourceCFG.Components.decode provider = some g ∧
+          CRust.ResourceCFG.Components.wire g = provider ∧
+            CRust.ResourceCFG.Components.valid g = true ∧ g.ty = some CRust.ResourceCFG.Components.word) ∧
+      CRust.ResourceCFG.Symbolic.Completes CRust.ResourceCFG.Symbolic.hold
+          [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] CRust.ResourceCFG.Symbolic.finished ∧
+        CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.issued 2 ∧
+          CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.movedH 1 ∧
+            CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.sealedH 1
+'CRust.ResourceCFG.GrowthAccept.decode' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.acceptsReader :
+  CRust.ResourceCFG.GrowthAccept.accepts
+      (CRust.ResourceCFG.GrowthAccept.packet (CRust.ResourceCFG.Components.wire CRust.ResourceCFG.First.reader))
+      (CRust.ResourceCFG.Components.wire CRust.ResourceCFG.First.reader) =
+    true
+'CRust.ResourceCFG.GrowthAccept.acceptsReader' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.branches (l a k : Nat) (q : Unit → Nat) :
+  CRust.ResourceCFG.GrowthAccept.dispatch l a k q = CRust.ResourceCFG.First.plan l a k (q ())
+'CRust.ResourceCFG.GrowthAccept.branches' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.overflow (l a k : Nat) (q : Unit → Nat) (grow : k < l + a) (wrap : 2 ^ 64 ≤ k * 2) :
+  CRust.ResourceCFG.GrowthAccept.dispatch l a k q = CRust.ResourceCFG.First.Plan.refuse
+'CRust.ResourceCFG.GrowthAccept.overflow' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.providerCall {graph provider : String} {c : CRust.ResourceCFG.Symbolic.Context}
+  {r m o : Nat} {z : Int} {e s : CRust.ResourceCFG.Symbolic.Provenance} {g : CRust.ResourceCFG.Components.Graph}
+  {f after : CRust.ResourceCFG.BlockValues} {v : CRust.ResourceCFG.CInt.Val}
+  (ok : CRust.ResourceCFG.GrowthAccept.accepts graph provider = true)
+  (call : CRust.ResourceCFG.Symbolic.Application e s provider g c r m o CRust.ResourceCFG.Components.word z f after v) :
+  s = e ∧
+    c.pointer r m = some o ∧
+      CRust.ResourceCFG.Symbolic.Obligations c o g CRust.ResourceCFG.Components.word z ∧
+        after = f ∧
+          (v =
+              if z = 0 then { ty := CRust.ResourceCFG.Components.word, z := ↑g.fallback }
+              else { ty := CRust.ResourceCFG.Components.word, z := z }) ∧
+            graph = CRust.ResourceCFG.GrowthAccept.packet (CRust.ResourceCFG.Components.wire g)
+'CRust.ResourceCFG.GrowthAccept.providerCall' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.firstGrowth {graph provider : String} {a d : Nat} {q : Unit → Nat}
+  (ok : CRust.ResourceCFG.GrowthAccept.accepts graph provider = true)
+  (h : CRust.ResourceCFG.GrowthAccept.dispatch 0 a 0 q = CRust.ResourceCFG.First.Plan.allocate d) :
+  a ≤ d ∧
+    d ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧
+      CRust.ResourceCFG.allNextPoints CRust.ResourceCFG.Symbolic.p CRust.ResourceCFG.Symbolic.before =
+          some [CRust.ResourceCFG.Symbolic.hold, CRust.ResourceCFG.Symbolic.denied] ∧
+        CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.issued 2 ∧
+          CRust.ResourceCFG.Symbolic.Completes CRust.ResourceCFG.Symbolic.hold
+              [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] CRust.ResourceCFG.Symbolic.finished ∧
+            CRust.ResourceCFG.Symbolic.denotes CRust.ResourceCFG.Symbolic.finished d ∧
+              CRust.ResourceCFG.Symbolic.sole CRust.ResourceCFG.Symbolic.sealedH 1 ∧
+                CRust.ResourceCFG.Symbolic.denied.history = CRust.ResourceCFG.Symbolic.absent.history ∧
+                  CRust.ResourceCFG.Symbolic.finished.history.prefixBounds
+                      (CRust.ResourceCFG.AllocationName.created 0) =
+                    some [4]
+'CRust.ResourceCFG.GrowthAccept.firstGrowth' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.liveGrowth {graph provider : String} {l a k d : Nat} {q : Unit → Nat}
+  {old new : CRust.ResourceCFG.L1.Bytes} (ok : CRust.ResourceCFG.GrowthAccept.accepts graph provider = true)
+  (h : CRust.ResourceCFG.GrowthAccept.dispatch l a k q = CRust.ResourceCFG.First.Plan.allocate d) (len : l ≤ k)
+  (width : k ≤ CRust.ResourceCFG.L1.maxSize) (r5 : CRust.ResourceCFG.First.transfer k d old new) :
+  l + a ≤ d ∧
+    k < d ∧
+      0 < d ∧
+        d ≤ CRust.ResourceCFG.L1.maxSize / 2 ∧
+          List.take l new = List.take l old ∧
+            CRust.ResourceCFG.GrowthInstall.checkLive = true ∧
+              CRust.ResourceCFG.GrowthInstall.current.history.live 1 =
+                  some { identity := CRust.ResourceCFG.AllocationName.incoming 1, object := none } ∧
+                ∀ (env : Nat → Int),
+                  env 4 = ↑l →
+                    env 6 = ↑d → CRust.ResourceCFG.GraphArithmetic.Holds [CRust.ResourceCFG.GrowthInstall.lenBound] env
+'CRust.ResourceCFG.GrowthAccept.liveGrowth' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.projectedRead {graph provider : String} {e s : CRust.ResourceCFG.Symbolic.Provenance}
+  {c : CRust.ResourceCFG.Symbolic.Context} {o : Nat} {z : Int} {g : CRust.ResourceCFG.Components.Graph}
+  (ok : CRust.ResourceCFG.GrowthAccept.accepts graph provider = true) (identity : s = e)
+  (bound : CRust.ResourceCFG.Components.decode provider = some g) (arg : c.pointer 0 0 = some o)
+  (caller : CRust.ResourceCFG.Symbolic.Obligations c o g CRust.ResourceCFG.Components.word z)
+  (f : CRust.ResourceCFG.BlockValues) :
+  CRust.ResourceCFG.Symbolic.Application e s provider g c 0 0 o CRust.ResourceCFG.Components.word z f f
+    (if z = 0 then { ty := CRust.ResourceCFG.Components.word, z := ↑g.fallback }
+    else { ty := CRust.ResourceCFG.Components.word, z := z })
+'CRust.ResourceCFG.GrowthAccept.projectedRead' depends on axioms: [propext, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.untouched {l a k : Nat} {q : Unit → Nat} (width : l ≤ CRust.ResourceCFG.L1.maxSize)
+  (same : CRust.ResourceCFG.GrowthAccept.dispatch l a k q = CRust.ResourceCFG.First.Plan.unchanged) :
+  l + a ≤ CRust.ResourceCFG.L1.maxSize ∧ l + a ≤ q () ∧ l + a ≤ k
+'CRust.ResourceCFG.GrowthAccept.untouched' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.refusedAddition {l a k : Nat} {q : Unit → Nat}
+  (over : CRust.ResourceCFG.L1.maxSize - l < a) :
+  CRust.ResourceCFG.GrowthAccept.dispatch l a k q = CRust.ResourceCFG.First.Plan.refuse
+'CRust.ResourceCFG.GrowthAccept.refusedAddition' does not depend on any axioms
+CRust.ResourceCFG.GrowthAccept.liveEdges {graph provider : String} {l a k d : Nat} {q : Unit → Nat}
+  (ok : CRust.ResourceCFG.GrowthAccept.accepts graph provider = true)
+  (h : CRust.ResourceCFG.GrowthAccept.dispatch l a k q = CRust.ResourceCFG.First.Plan.allocate d) (len : l ≤ k)
+  (width : k ≤ CRust.ResourceCFG.L1.maxSize) :
+  let prior := CRust.ResourceCFG.GrowthInstall.current.history;
+  let issued := prior.afterEdge CRust.ResourceCFG.GrowthInstall.liveProgram 0 CRust.ResourceCFG.GrowthInstall.replace;
+  l + a ≤ CRust.ResourceCFG.L1.maxSize ∧
+    k * 2 < 2 ^ 64 ∧
+      prior.afterEdge CRust.ResourceCFG.GrowthInstall.liveProgram 1 CRust.ResourceCFG.GrowthInstall.replace = prior ∧
+        issued.live 1 = none ∧
+          issued.live 2 = some { identity := CRust.ResourceCFG.AllocationName.created 0, object := none } ∧
+            issued.pending =
+                some
+                  { receiver := CRust.ResourceCFG.AllocationName.incoming 0, child := 1,
+                    retired := CRust.ResourceCFG.AllocationName.incoming 1,
+                    replacement := CRust.ResourceCFG.AllocationName.created 0, inst := 3 } ∧
+              (∀ (i : CRust.Slot) (y : CRust.ResourceCFG.LiveAllocation),
+                  prior.live i = some y → y.identity ≠ CRust.ResourceCFG.AllocationName.created 0) ∧
+                CRust.ResourceCFG.GrowthInstall.checkLive = true
+'CRust.ResourceCFG.GrowthAccept.liveEdges' depends on axioms: [propext, Classical.choice, Quot.sound]
+CRust.ResourceCFG.GrowthAccept.witnesses :
+  CRust.ResourceCFG.GrowthAccept.accepts
+        (CRust.ResourceCFG.GrowthAccept.packet (CRust.ResourceCFG.Components.wire CRust.ResourceCFG.First.reader))
+        (CRust.ResourceCFG.Components.wire CRust.ResourceCFG.First.reader) =
+      true ∧
+    (CRust.ResourceCFG.GrowthAccept.dispatch 0 0 0 fun x => 16) = CRust.ResourceCFG.First.Plan.unchanged ∧
+      (CRust.ResourceCFG.GrowthAccept.dispatch 0 1 0 fun x => 16) = CRust.ResourceCFG.First.Plan.allocate 16 ∧
+        (CRust.ResourceCFG.GrowthAccept.dispatch 1 1 1 fun x => 16) = CRust.ResourceCFG.First.Plan.allocate 2 ∧
+          (CRust.ResourceCFG.GrowthAccept.dispatch 0 (2 ^ 63 + 1) (2 ^ 63) fun x => CRust.ResourceCFG.L1.maxSize) =
+              CRust.ResourceCFG.First.Plan.refuse ∧
+            CRust.ResourceCFG.GrowthInstall.installation
+                  [CRust.ResourceCFG.Symbolic.cap, CRust.ResourceCFG.Symbolic.put] =
+                false ∧
+              CRust.ResourceCFG.GrowthInstall.installation [CRust.ResourceCFG.Symbolic.put] = false ∧
+                CRust.ResourceCFG.GrowthInstall.installation
+                    [CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.put, CRust.ResourceCFG.Symbolic.cap] =
+                  false
+'CRust.ResourceCFG.GrowthAccept.witnesses' depends on axioms: [propext, Quot.sound]
