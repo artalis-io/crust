@@ -1,0 +1,4 @@
+[
+  {"name":"kl_malloc","type":"void *(KlAllocator *, size_t)","op":"acquire","roles":["instance","extent"]},
+  {"name":"kl_free","type":"void (KlAllocator *, void *, size_t)","op":"release","roles":["instance","owner","extent"]}
+]
