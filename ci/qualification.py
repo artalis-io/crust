@@ -370,6 +370,12 @@ def inventory():
              run="python3 tests/contracts/components/qualification.py --driver {driver} --lean {lean} "
                  "--crust {crust} --keel {keel_alignment} --system {system} --results {results}/components",
              note="Shared and exclusive loans, initialized field selections, proof audit and paired refusals."),
+        dict(id="platform/resource-growth", tier="platform", group="production",
+             evidence="production-function", needs=["lean", "build", "llvm", "keel-alignment"],
+             platforms=["Darwin"],
+             run="python3 tests/contracts/growth/qualification.py --driver {driver} --lean {lean} "
+                 "--crust {crust} --keel {keel_alignment} --system {system} --results {results}/growth",
+             note="Conditional resource growth, projected read, installation, proof audit and paired refusals."),
         dict(id="platform/l1-append", tier="platform", group="production",
              evidence="production-resource-loop", needs=["lean", "build", "llvm", "keel-alignment"],
              platforms=["Darwin"],

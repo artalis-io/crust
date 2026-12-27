@@ -1,0 +1,111 @@
+[
+  {
+    "function": "ws_msg_grow",
+    "linkage": "internal",
+    "evidence": "definition",
+    "permissions": [
+      {
+        "parameter": 0,
+        "permission": "exclusive"
+      }
+    ],
+    "entry": {
+      "designation": "direct",
+      "container": "KlWsServerConn",
+      "owned": [
+        "msg_buf"
+      ],
+      "descriptor": "alloc",
+      "length": "msg_len",
+      "capacity": "msg_cap",
+      "requires": [
+        "live",
+        "aligned",
+        "exclusive",
+        "stable",
+        "separate",
+        "initialized-sizes",
+        "null-empty-or-unique-live",
+        "nonnegative-extent",
+        "initialized-prefix",
+        "valid-allocator",
+        "R5"
+      ]
+    },
+    "inputs": [
+      {
+        "parameter": 1,
+        "type": "u64"
+      }
+    ],
+    "effects": [
+      {
+        "read": "config",
+        "provider": {
+          "function": "ws_max_message",
+          "linkage": "internal",
+          "evidence": "definition",
+          "permissions": [
+            {
+              "parameter": 0,
+              "permission": "shared"
+            }
+          ],
+          "entry": {
+            "designation": "direct",
+            "container": "KlWsServerConfig",
+            "owned": [],
+            "requires": [
+              "live",
+              "aligned",
+              "stable",
+              "compatible"
+            ],
+            "ensures": [
+              "identity",
+              "unchanged"
+            ],
+            "initialized": {
+              "member": "max_message_size",
+              "type": "u64"
+            }
+          },
+          "effects": [
+            {
+              "read": "max_message_size"
+            }
+          ],
+          "result": {
+            "nonzero": "max_message_size",
+            "type": "u64",
+            "else": 1048576
+          }
+        },
+        "requires": [
+          "initialized-projection",
+          "live",
+          "aligned",
+          "stable",
+          "compatible",
+          "shared",
+          "initialized-u64"
+        ],
+        "when": "query-reached"
+      },
+      {
+        "resize": "kl_realloc",
+        "allocator": "KlAllocator",
+        "headers": {
+          "include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c",
+          "build/alloc_config/8/keel/alloc_config.h": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04"
+        }
+      }
+    ],
+    "result": {
+      "type": "i32",
+      "success": "zero-monotone-enough-fresh-on-growth",
+      "failure": "minus-one-preserve-owner-capacity",
+      "both": "identity-length-content"
+    }
+  }
+]
