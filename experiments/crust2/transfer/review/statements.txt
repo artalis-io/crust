@@ -1,0 +1,74 @@
+DependencyStudy.least {K A : Type} {e : DependencyStudy.Env K A} {r s : K → Prop} (ok : DependencyStudy.Closed e r s)
+  (k : K) : DependencyStudy.Needed e r k → s k
+'DependencyStudy.least' does not depend on any axioms
+DependencyStudy.reach {K A : Type} {e d : DependencyStudy.Env K A} {r : K → Prop} (ok : DependencyStudy.Match e d r)
+  (k : K) : DependencyStudy.Needed e r k ↔ DependencyStudy.Needed d r k
+'DependencyStudy.reach' does not depend on any axioms
+DependencyStudy.symmetric {K A : Type} {e d : DependencyStudy.Env K A} {r : K → Prop}
+  (ok : DependencyStudy.Match e d r) : DependencyStudy.Match d e r
+'DependencyStudy.symmetric' does not depend on any axioms
+DependencyStudy.agree {K A : Type} {e d : DependencyStudy.Env K A} {r : K → Prop} {B : Type}
+  {q : DependencyStudy.Env K A → B} (ok : DependencyStudy.Match e d r) (proof : DependencyStudy.Reads e r q) : q e = q d
+'DependencyStudy.agree' does not depend on any axioms
+DependencyStudy.scopedResult {K A : Type} {e d : DependencyStudy.Env K A} {r : K → Prop}
+  {q : DependencyStudy.Env K A → DependencyStudy.Bundle} (ok : DependencyStudy.Match e d r)
+  (deps : DependencyStudy.Reads e r q)
+  (accepted : Crust2.Flow.discharge (q d).rows (q d).code (q d).excluded (q d).initial (q d).outcomes = true) :
+  (∀ (row : Crust2.Flow.Row),
+      row ∈ (q e).rows →
+        row.labels = Crust2.Link.generate row.site ∧ Crust2.Link.select row.site ≠ Crust2.Link.Rule.blocked) ∧
+    (∃ t, Crust2.Flow.Runs (q e).code (q e).initial t) ∧
+      ∀ (t : Crust2.Flow.State),
+        Crust2.Flow.Runs (q e).code (q e).initial t →
+          Crust2.Flow.balanced t = true ∧ ∃ a, a ∈ (q e).outcomes ∧ Crust2.Flow.matchesOut a t = true
+'DependencyStudy.scopedResult' depends on axioms: [propext, Quot.sound]
+DependencyStudy.missing {K A : Type} {e d : DependencyStudy.Env K A} {r : K → Prop} {k : K}
+  (used : DependencyStudy.Needed e r k) (absent : d k = none) : ¬DependencyStudy.Match e d r
+'DependencyStudy.missing' does not depend on any axioms
+DependencyStudy.changed {K A : Type} {e d : DependencyStudy.Env K A} {r : K → Prop} {k : K}
+  (used : DependencyStudy.Needed e r k) (mismatch : e k ≠ d k) : ¬DependencyStudy.Match e d r
+'DependencyStudy.changed' does not depend on any axioms
+DependencyStudy.lifetimeNeeded :
+  DependencyStudy.Needed (DependencyStudy.exampleEnv 0) DependencyStudy.root DependencyStudy.Key.lifetime
+'DependencyStudy.lifetimeNeeded' depends on axioms: [propext]
+DependencyStudy.irrelevant :
+  DependencyStudy.Match (DependencyStudy.exampleEnv 0) (DependencyStudy.exampleEnv 1) DependencyStudy.root
+'DependencyStudy.irrelevant' depends on axioms: [propext]
+DependencyStudy.nonconstant :
+  DependencyStudy.Reads (DependencyStudy.exampleEnv 0) DependencyStudy.root fun e => e DependencyStudy.Key.lifetime
+'DependencyStudy.nonconstant' depends on axioms: [propext]
+DependencyStudy.omittedLifetime :
+  ¬DependencyStudy.Match (DependencyStudy.exampleEnv 0)
+      (fun k =>
+        match k with
+        | DependencyStudy.Key.lifetime => none
+        | x => DependencyStudy.exampleEnv 0 k)
+      DependencyStudy.root
+'DependencyStudy.omittedLifetime' depends on axioms: [propext]
+DependencyStudy.hiddenDependency :
+  ¬DependencyStudy.Match (DependencyStudy.exampleEnv 0)
+      (fun k =>
+        match k with
+        | DependencyStudy.Key.call => some { value := 1, needs := [] }
+        | x => DependencyStudy.exampleEnv 0 k)
+      DependencyStudy.root
+'DependencyStudy.hiddenDependency' does not depend on any axioms
+DependencyStudy.observed :
+  DependencyStudy.Reads (DependencyStudy.exampleEnv 0) DependencyStudy.root fun e =>
+    DependencyStudy.witness (e DependencyStudy.Key.lifetime)
+'DependencyStudy.observed' depends on axioms: [propext]
+DependencyStudy.enabled :
+  let b := DependencyStudy.witness (DependencyStudy.exampleEnv 1 DependencyStudy.Key.lifetime);
+  Crust2.Flow.discharge b.rows b.code b.excluded b.initial b.outcomes = true
+'DependencyStudy.enabled' depends on axioms: [propext, Quot.sound]
+DependencyStudy.refused :
+  let b := DependencyStudy.witness none;
+  Crust2.Flow.discharge b.rows b.code b.excluded b.initial b.outcomes = false
+'DependencyStudy.refused' depends on axioms: [propext, Quot.sound]
+DependencyStudy.transferred :
+  let b := DependencyStudy.witness (DependencyStudy.exampleEnv 0 DependencyStudy.Key.lifetime);
+  (∃ t, Crust2.Flow.Runs b.code b.initial t) ∧
+    ∀ (t : Crust2.Flow.State),
+      Crust2.Flow.Runs b.code b.initial t →
+        Crust2.Flow.balanced t = true ∧ ∃ a, a ∈ b.outcomes ∧ Crust2.Flow.matchesOut a t = true
+'DependencyStudy.transferred' depends on axioms: [propext, Quot.sound]

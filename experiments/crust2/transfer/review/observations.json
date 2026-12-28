@@ -1,0 +1,1547 @@
+[
+  {
+    "id": 9,
+    "fn": "ng_dup",
+    "line": 54,
+    "site": [
+      [
+        55,
+        "malloc"
+      ]
+    ],
+    "tree": "(52, 'literal', None, 0)",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memcpy_chk": 1,
+      "__builtin_object_size": 1
+    },
+    "blocked_syntax": {
+      "ArraySubscriptExpr": 1,
+      "CharacterLiteral": 1
+    },
+    "traits": {},
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/09/outcome.json"
+  },
+  {
+    "id": 10,
+    "fn": "ng_stream_free",
+    "line": 69,
+    "site": [
+      [
+        78,
+        "free"
+      ],
+      [
+        79,
+        "free"
+      ],
+      [
+        81,
+        "free"
+      ],
+      [
+        82,
+        "free"
+      ],
+      [
+        83,
+        "free"
+      ]
+    ],
+    "tree": "('unsupported for header',)",
+    "type_refs": [],
+    "calls": {
+      "kl_free": 5,
+      "strlen": 2
+    },
+    "blocked_syntax": {
+      "ForStmt": 1,
+      "++": 1,
+      "ArraySubscriptExpr": 4
+    },
+    "traits": {
+      "sizeof": 2
+    },
+    "modes": [],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/10/outcome.json"
+  },
+  {
+    "id": 11,
+    "fn": "ng_stream_clear_headers",
+    "line": 87,
+    "site": [
+      [
+        89,
+        "free"
+      ],
+      [
+        90,
+        "free"
+      ]
+    ],
+    "tree": "('unsupported for header',)",
+    "type_refs": [],
+    "calls": {
+      "kl_free": 2,
+      "strlen": 2
+    },
+    "blocked_syntax": {
+      "ForStmt": 1,
+      "++": 1,
+      "ArraySubscriptExpr": 4
+    },
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/11/outcome.json"
+  },
+  {
+    "id": 12,
+    "fn": "ng_stream_add_header",
+    "line": 97,
+    "site": [
+      [
+        103,
+        "realloc"
+      ],
+      [
+        113,
+        "free"
+      ],
+      [
+        114,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "kl_realloc": 1,
+      "ng_dup": 2,
+      "kl_free": 2
+    },
+    "blocked_syntax": {
+      "ConditionalOperator": 1,
+      "ArraySubscriptExpr": 2,
+      "++": 1
+    },
+    "traits": {
+      "sizeof": 3
+    },
+    "modes": [],
+    "stages": [
+      "sites"
+    ],
+    "link": "experiments/crust2/transfer/results/open/12/outcome.json"
+  },
+  {
+    "id": 13,
+    "fn": "ng_client_submit",
+    "line": 240,
+    "site": [
+      [
+        251,
+        "malloc"
+      ],
+      [
+        260,
+        "malloc"
+      ],
+      [
+        271,
+        "malloc"
+      ],
+      [
+        299,
+        "free"
+      ]
+    ],
+    "tree": "(315, 'literal', None, '\":method\"')",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 3,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 2,
+      "ng_stream_free": 4,
+      "__builtin___memcpy_chk": 1,
+      "strlen": 10,
+      "nghttp2_submit_request": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "ForStmt": 2,
+      "++": 7,
+      "ArraySubscriptExpr": 31,
+      "ConditionalOperator": 3,
+      "DoStmt": 4,
+      "StringLiteral": 12
+    },
+    "traits": {
+      "sizeof": 5
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ],
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/13/outcome.json"
+  },
+  {
+    "id": 14,
+    "fn": "ng_client_destroy",
+    "line": 304,
+    "site": [
+      [
+        311,
+        "free"
+      ]
+    ],
+    "tree": "('WhileStmt',)",
+    "type_refs": [],
+    "calls": {
+      "nghttp2_session_del": 1,
+      "ng_stream_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "WhileStmt": 1
+    },
+    "traits": {
+      "sizeof": 1
+    },
+    "modes": [],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/14/outcome.json"
+  },
+  {
+    "id": 15,
+    "fn": "kl_http2_nghttp2_client_session",
+    "line": 316,
+    "site": [
+      [
+        317,
+        "malloc"
+      ],
+      [
+        328,
+        "free"
+      ],
+      [
+        341,
+        "free"
+      ],
+      [
+        354,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "nghttp2_session_callbacks_new": 1,
+      "kl_free": 3,
+      "nghttp2_session_callbacks_set_send_callback": 1,
+      "nghttp2_session_callbacks_set_on_begin_headers_callback": 1,
+      "nghttp2_session_callbacks_set_on_header_callback": 1,
+      "nghttp2_session_callbacks_set_on_frame_recv_callback": 1,
+      "nghttp2_session_callbacks_set_on_data_chunk_recv_callback": 1,
+      "nghttp2_session_callbacks_set_on_stream_close_callback": 1,
+      "nghttp2_session_client_new": 1,
+      "nghttp2_session_callbacks_del": 1,
+      "nghttp2_submit_settings": 1,
+      "nghttp2_session_del": 1
+    },
+    "blocked_syntax": {
+      "InitListExpr": 3
+    },
+    "traits": {
+      "sizeof": 5
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [],
+    "link": "experiments/crust2/transfer/results/open/15/outcome.json"
+  },
+  {
+    "id": 16,
+    "fn": "ng_dup",
+    "line": 70,
+    "site": [
+      [
+        71,
+        "malloc"
+      ]
+    ],
+    "tree": "(52, 'literal', None, 0)",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memcpy_chk": 1,
+      "__builtin_object_size": 1
+    },
+    "blocked_syntax": {
+      "ArraySubscriptExpr": 1,
+      "CharacterLiteral": 1
+    },
+    "traits": {},
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/sealed/16/outcome.json"
+  },
+  {
+    "id": 17,
+    "fn": "ng_sstream_new",
+    "line": 79,
+    "site": [
+      [
+        80,
+        "malloc"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1
+    },
+    "blocked_syntax": {},
+    "traits": {
+      "sizeof": 2
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [],
+    "link": "experiments/crust2/transfer/results/sealed/17/outcome.json"
+  },
+  {
+    "id": 18,
+    "fn": "ng_sstream_free",
+    "line": 91,
+    "site": [
+      [
+        100,
+        "free"
+      ],
+      [
+        101,
+        "free"
+      ],
+      [
+        103,
+        "free"
+      ],
+      [
+        104,
+        "free"
+      ],
+      [
+        105,
+        "free"
+      ],
+      [
+        106,
+        "free"
+      ],
+      [
+        107,
+        "free"
+      ],
+      [
+        108,
+        "free"
+      ],
+      [
+        109,
+        "free"
+      ],
+      [
+        110,
+        "free"
+      ],
+      [
+        111,
+        "free"
+      ]
+    ],
+    "tree": "('unsupported for header',)",
+    "type_refs": [],
+    "calls": {
+      "kl_free": 11
+    },
+    "blocked_syntax": {
+      "ForStmt": 1,
+      "++": 1,
+      "ArraySubscriptExpr": 4
+    },
+    "traits": {
+      "sizeof": 5
+    },
+    "modes": [],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/sealed/18/outcome.json"
+  },
+  {
+    "id": 19,
+    "fn": "ng_sstream_grow",
+    "line": 114,
+    "site": [
+      [
+        121,
+        "malloc"
+      ],
+      [
+        122,
+        "malloc"
+      ],
+      [
+        123,
+        "malloc"
+      ],
+      [
+        124,
+        "malloc"
+      ],
+      [
+        126,
+        "free"
+      ],
+      [
+        127,
+        "free"
+      ],
+      [
+        128,
+        "free"
+      ],
+      [
+        129,
+        "free"
+      ],
+      [
+        137,
+        "free"
+      ],
+      [
+        138,
+        "free"
+      ],
+      [
+        139,
+        "free"
+      ],
+      [
+        140,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 4,
+      "kl_free": 8,
+      "__builtin___memcpy_chk": 4,
+      "__builtin_object_size": 4
+    },
+    "blocked_syntax": {
+      "ConditionalOperator": 1
+    },
+    "traits": {
+      "sizeof": 17
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ],
+      [
+        "IntegerLiteral",
+        "0"
+      ],
+      [
+        "IntegerLiteral",
+        "0"
+      ],
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [],
+    "link": "experiments/crust2/transfer/results/sealed/19/outcome.json"
+  },
+  {
+    "id": 20,
+    "fn": "ng_on_header_cb",
+    "line": 188,
+    "site": [
+      [
+        229,
+        "free"
+      ],
+      [
+        230,
+        "free"
+      ]
+    ],
+    "tree": "(126, 'literal', None, 58)",
+    "type_refs": [],
+    "calls": {
+      "nghttp2_session_get_stream_user_data": 1,
+      "ng_refuse_hblock": 2,
+      "memcmp": 3,
+      "ng_dup": 3,
+      "ng_sstream_grow": 1,
+      "kl_free": 2
+    },
+    "blocked_syntax": {
+      "ConditionalOperator": 1,
+      "ArraySubscriptExpr": 6,
+      "CharacterLiteral": 2,
+      "StringLiteral": 3,
+      "++": 1
+    },
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/sealed/20/outcome.json"
+  },
+  {
+    "id": 21,
+    "fn": "ng_server_submit_response",
+    "line": 391,
+    "site": [
+      [
+        404,
+        "malloc"
+      ],
+      [
+        412,
+        "malloc"
+      ],
+      [
+        417,
+        "free"
+      ],
+      [
+        437,
+        "free"
+      ]
+    ],
+    "tree": "(225, 'literal', None, '\"%d\"')",
+    "type_refs": [],
+    "calls": {
+      "nghttp2_session_get_stream_user_data": 1,
+      "kl_malloc": 2,
+      "__builtin___memcpy_chk": 1,
+      "__builtin_object_size": 2,
+      "__builtin___snprintf_chk": 1,
+      "kl_free": 2,
+      "strlen": 2,
+      "nghttp2_submit_response": 1
+    },
+    "blocked_syntax": {
+      "ForStmt": 2,
+      "++": 4,
+      "ArraySubscriptExpr": 16,
+      "ConditionalOperator": 2,
+      "StringLiteral": 2
+    },
+    "traits": {
+      "sizeof": 5
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ],
+      [
+        "ConditionalOperator",
+        null
+      ]
+    ],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/sealed/21/outcome.json"
+  },
+  {
+    "id": 22,
+    "fn": "ng_server_submit_stream_response",
+    "line": 459,
+    "site": [
+      [
+        469,
+        "malloc"
+      ],
+      [
+        473,
+        "free"
+      ],
+      [
+        487,
+        "free"
+      ]
+    ],
+    "tree": "(139, 'literal', None, '\"%d\"')",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___snprintf_chk": 1,
+      "__builtin_object_size": 1,
+      "kl_free": 2,
+      "strlen": 2,
+      "nghttp2_submit_response": 1
+    },
+    "blocked_syntax": {
+      "ForStmt": 2,
+      "++": 4,
+      "ArraySubscriptExpr": 16,
+      "ConditionalOperator": 2,
+      "StringLiteral": 2
+    },
+    "traits": {
+      "sizeof": 5
+    },
+    "modes": [
+      [
+        "ConditionalOperator",
+        null
+      ]
+    ],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/sealed/22/outcome.json"
+  },
+  {
+    "id": 23,
+    "fn": "ng_server_destroy",
+    "line": 600,
+    "site": [
+      [
+        608,
+        "free"
+      ]
+    ],
+    "tree": "('WhileStmt',)",
+    "type_refs": [],
+    "calls": {
+      "nghttp2_session_del": 1,
+      "ng_sstream_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "WhileStmt": 1
+    },
+    "traits": {
+      "sizeof": 1
+    },
+    "modes": [],
+    "stages": [
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/sealed/23/outcome.json"
+  },
+  {
+    "id": 24,
+    "fn": "kl_http2_nghttp2_server_session",
+    "line": 613,
+    "site": [
+      [
+        617,
+        "malloc"
+      ],
+      [
+        639,
+        "free"
+      ],
+      [
+        659,
+        "free"
+      ],
+      [
+        679,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "nghttp2_session_callbacks_new": 1,
+      "kl_free": 3,
+      "nghttp2_session_callbacks_set_send_callback": 1,
+      "nghttp2_session_callbacks_set_on_begin_frame_callback": 1,
+      "nghttp2_session_callbacks_set_on_begin_headers_callback": 1,
+      "nghttp2_session_callbacks_set_on_header_callback": 1,
+      "nghttp2_session_callbacks_set_on_frame_recv_callback": 1,
+      "nghttp2_session_callbacks_set_on_data_chunk_recv_callback": 1,
+      "nghttp2_session_callbacks_set_on_stream_close_callback": 1,
+      "nghttp2_session_callbacks_set_on_frame_send_callback": 1,
+      "nghttp2_session_server_new": 1,
+      "nghttp2_session_callbacks_del": 1,
+      "nghttp2_submit_settings": 1,
+      "nghttp2_session_del": 1
+    },
+    "blocked_syntax": {
+      "ArraySubscriptExpr": 6,
+      "++": 3,
+      "ConditionalOperator": 2
+    },
+    "traits": {
+      "sizeof": 5
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [],
+    "link": "experiments/crust2/transfer/results/sealed/24/outcome.json"
+  },
+  {
+    "id": 25,
+    "fn": "comp_ensure",
+    "line": 97,
+    "site": [
+      [
+        105,
+        "realloc"
+      ]
+    ],
+    "tree": "('WhileStmt',)",
+    "type_refs": [],
+    "calls": {
+      "kl_realloc": 1
+    },
+    "blocked_syntax": {
+      "ConditionalOperator": 2,
+      "WhileStmt": 1
+    },
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "sites",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/25/outcome.json"
+  },
+  {
+    "id": 26,
+    "fn": "tls_destroy",
+    "line": 366,
+    "site": [
+      [
+        370,
+        "free"
+      ],
+      [
+        371,
+        "free"
+      ],
+      [
+        372,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "mbedtls_ssl_free": 1,
+      "kl_free": 3
+    },
+    "blocked_syntax": {},
+    "traits": {
+      "sizeof": 1
+    },
+    "modes": [],
+    "stages": [
+      "layoutABI"
+    ],
+    "link": "experiments/crust2/transfer/results/open/26/outcome.json"
+  },
+  {
+    "id": 27,
+    "fn": "kl_tls_mbedtls_create",
+    "line": 545,
+    "site": [
+      [
+        552,
+        "malloc"
+      ],
+      [
+        590,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "mbedtls_ssl_init": 1,
+      "mbedtls_ssl_setup": 1,
+      "mbedtls_ssl_free": 1,
+      "kl_free": 1,
+      "mbedtls_ssl_set_bio": 1
+    },
+    "blocked_syntax": {},
+    "traits": {
+      "sizeof": 3
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "layoutABI"
+    ],
+    "link": "experiments/crust2/transfer/results/open/27/outcome.json"
+  },
+  {
+    "id": 28,
+    "fn": "read_file",
+    "line": 644,
+    "site": [
+      [
+        671,
+        "malloc"
+      ],
+      [
+        681,
+        "free"
+      ]
+    ],
+    "tree": "(27, 'literal', None, '\"rb\"')",
+    "type_refs": [
+      "file",
+      "alias"
+    ],
+    "calls": {
+      "fopen": 1,
+      "fseek": 2,
+      "fclose": 5,
+      "ftell": 1,
+      "kl_malloc": 1,
+      "fread": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "StringLiteral": 1,
+      "ArraySubscriptExpr": 1,
+      "CharacterLiteral": 1
+    },
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/28/outcome.json"
+  },
+  {
+    "id": 29,
+    "fn": "server_ctx_from_mem",
+    "line": 696,
+    "site": [
+      [
+        704,
+        "malloc"
+      ],
+      [
+        783,
+        "free"
+      ]
+    ],
+    "tree": "(141, 'literal', None, '\"keel-tls\"')",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "mbedtls_ssl_config_init": 1,
+      "mbedtls_x509_crt_init": 2,
+      "mbedtls_pk_init": 1,
+      "mbedtls_ctr_drbg_init": 1,
+      "mbedtls_entropy_init": 1,
+      "mbedtls_ctr_drbg_seed": 1,
+      "mbedtls_x509_crt_parse": 2,
+      "mbedtls_pk_parse_key": 1,
+      "mbedtls_ssl_config_defaults": 1,
+      "mbedtls_ssl_conf_rng": 1,
+      "mbedtls_ssl_conf_ca_chain": 1,
+      "mbedtls_ssl_conf_own_cert": 1,
+      "mbedtls_ssl_conf_authmode": 3,
+      "mbedtls_ssl_config_free": 1,
+      "mbedtls_x509_crt_free": 2,
+      "mbedtls_pk_free": 1,
+      "mbedtls_ctr_drbg_free": 1,
+      "mbedtls_entropy_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "StringLiteral": 1,
+      "GotoStmt": 6,
+      "ConditionalOperator": 1,
+      "SwitchStmt": 1,
+      "CaseStmt": 2,
+      "ConstantExpr": 2,
+      "DefaultStmt": 1,
+      "LabelStmt": 1
+    },
+    "traits": {
+      "sizeof": 3
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "layoutABI",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/29/outcome.json"
+  },
+  {
+    "id": 30,
+    "fn": "kl_tls_mbedtls_ctx_create",
+    "line": 787,
+    "site": [
+      [
+        802,
+        "free"
+      ],
+      [
+        810,
+        "free"
+      ],
+      [
+        811,
+        "free"
+      ],
+      [
+        819,
+        "free"
+      ],
+      [
+        821,
+        "free"
+      ],
+      [
+        823,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "read_file": 3,
+      "kl_free": 6,
+      "kl_secure_zero": 2,
+      "server_ctx_from_mem": 1
+    },
+    "blocked_syntax": {},
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI"
+    ],
+    "link": "experiments/crust2/transfer/results/open/30/outcome.json"
+  },
+  {
+    "id": 31,
+    "fn": "client_ctx_create_from_mem",
+    "line": 842,
+    "site": [
+      [
+        849,
+        "malloc"
+      ],
+      [
+        910,
+        "free"
+      ]
+    ],
+    "tree": "(128, 'literal', None, '\"keel-client\"')",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "mbedtls_ssl_config_init": 1,
+      "mbedtls_x509_crt_init": 2,
+      "mbedtls_pk_init": 1,
+      "mbedtls_ctr_drbg_init": 1,
+      "mbedtls_entropy_init": 1,
+      "mbedtls_ctr_drbg_seed": 1,
+      "mbedtls_x509_crt_parse": 1,
+      "mbedtls_ssl_config_defaults": 1,
+      "mbedtls_ssl_conf_rng": 1,
+      "mbedtls_ssl_conf_ca_chain": 1,
+      "mbedtls_ssl_conf_authmode": 2,
+      "mbedtls_ssl_config_free": 1,
+      "mbedtls_x509_crt_free": 2,
+      "mbedtls_pk_free": 1,
+      "mbedtls_ctr_drbg_free": 1,
+      "mbedtls_entropy_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "StringLiteral": 1,
+      "GotoStmt": 3,
+      "LabelStmt": 1
+    },
+    "traits": {
+      "sizeof": 3
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "layoutABI",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/31/outcome.json"
+  },
+  {
+    "id": 32,
+    "fn": "kl_tls_mbedtls_client_ctx_create",
+    "line": 914,
+    "site": [
+      [
+        929,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "read_file": 1,
+      "client_ctx_create_from_mem": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {},
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI"
+    ],
+    "link": "experiments/crust2/transfer/results/open/32/outcome.json"
+  },
+  {
+    "id": 33,
+    "fn": "kl_tls_mbedtls_ctx_destroy",
+    "line": 951,
+    "site": [
+      [
+        965,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "mbedtls_ssl_config_free": 1,
+      "mbedtls_x509_crt_free": 2,
+      "mbedtls_pk_free": 1,
+      "mbedtls_ctr_drbg_free": 1,
+      "mbedtls_entropy_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {},
+    "traits": {
+      "sizeof": 1
+    },
+    "modes": [],
+    "stages": [
+      "layoutABI"
+    ],
+    "link": "experiments/crust2/transfer/results/open/33/outcome.json"
+  },
+  {
+    "id": 34,
+    "fn": "comp_ensure",
+    "line": 109,
+    "site": [
+      [
+        117,
+        "realloc"
+      ]
+    ],
+    "tree": "('WhileStmt',)",
+    "type_refs": [],
+    "calls": {
+      "kl_realloc": 1
+    },
+    "blocked_syntax": {
+      "ConditionalOperator": 2,
+      "WhileStmt": 1
+    },
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence",
+      "sites",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/34/outcome.json"
+  },
+  {
+    "id": 35,
+    "fn": "tls_destroy",
+    "line": 478,
+    "site": [
+      [
+        483,
+        "free"
+      ],
+      [
+        484,
+        "free"
+      ],
+      [
+        485,
+        "free"
+      ],
+      [
+        486,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "SSL_free": 1,
+      "kl_free": 4
+    },
+    "blocked_syntax": {},
+    "traits": {
+      "sizeof": 1
+    },
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence"
+    ],
+    "link": "experiments/crust2/transfer/results/open/35/outcome.json"
+  },
+  {
+    "id": 36,
+    "fn": "tls_peer_cert",
+    "line": 706,
+    "site": [
+      [
+        742,
+        "realloc"
+      ]
+    ],
+    "tree": "(271, 'literal', None, '\"0123456789abcdef\"')",
+    "type_refs": [],
+    "calls": {
+      "SSL_get1_peer_certificate": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "SSL_get_verify_mode": 1,
+      "SSL_get_verify_result": 1,
+      "x509_name_cn": 2,
+      "X509_get_subject_name": 1,
+      "X509_get_issuer_name": 1,
+      "x509_extract_san": 1,
+      "i2d_X509": 2,
+      "kl_realloc": 1,
+      "SHA256": 1,
+      "asn1_time_to_unix": 2,
+      "X509_get0_notBefore": 1,
+      "X509_get0_notAfter": 1,
+      "X509_free": 1
+    },
+    "blocked_syntax": {
+      "ConditionalOperator": 1,
+      "StringLiteral": 1,
+      "ForStmt": 1,
+      "++": 1,
+      "ArraySubscriptExpr": 7,
+      "CharacterLiteral": 1
+    },
+    "traits": {
+      "sizeof": 4
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence",
+      "sites",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/36/outcome.json"
+  },
+  {
+    "id": 37,
+    "fn": "kl_tls_openssl_create",
+    "line": 787,
+    "site": [
+      [
+        798,
+        "malloc"
+      ],
+      [
+        828,
+        "free"
+      ],
+      [
+        843,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "SSL_new": 1,
+      "kl_free": 2,
+      "SSL_set_accept_state": 1,
+      "SSL_set_connect_state": 1,
+      "BIO_new": 1,
+      "SSL_free": 1,
+      "BIO_set_data": 1,
+      "BIO_set_init": 1,
+      "SSL_set_bio": 1
+    },
+    "blocked_syntax": {},
+    "traits": {
+      "sizeof": 4
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence"
+    ],
+    "link": "experiments/crust2/transfer/results/open/37/outcome.json"
+  },
+  {
+    "id": 38,
+    "fn": "read_file",
+    "line": 987,
+    "site": [
+      [
+        998,
+        "malloc"
+      ],
+      [
+        1003,
+        "free"
+      ]
+    ],
+    "tree": "(27, 'literal', None, '\"rb\"')",
+    "type_refs": [
+      "file",
+      "alias"
+    ],
+    "calls": {
+      "fopen": 1,
+      "fseek": 2,
+      "fclose": 5,
+      "ftell": 1,
+      "kl_malloc": 1,
+      "fread": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "StringLiteral": 1,
+      "ArraySubscriptExpr": 1,
+      "CharacterLiteral": 1
+    },
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/38/outcome.json"
+  },
+  {
+    "id": 39,
+    "fn": "server_ctx_from_mem",
+    "line": 1113,
+    "site": [
+      [
+        1134,
+        "malloc"
+      ],
+      [
+        1190,
+        "free"
+      ]
+    ],
+    "tree": "(204, 'literal', None, '\"keel\"')",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "SSL_CTX_new": 1,
+      "TLS_server_method": 1,
+      "SSL_CTX_ctrl": 2,
+      "SSL_CTX_set_session_id_context": 1,
+      "kl_bio_method_new": 1,
+      "load_cert_chain_pem": 1,
+      "load_private_key_pem": 1,
+      "load_ca_store_pem": 1,
+      "load_client_ca_names": 1,
+      "SSL_CTX_set_verify": 3,
+      "BIO_meth_free": 1,
+      "SSL_CTX_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "GotoStmt": 7,
+      "StringLiteral": 1,
+      "SwitchStmt": 1,
+      "CaseStmt": 2,
+      "ConstantExpr": 2,
+      "DefaultStmt": 1,
+      "LabelStmt": 1
+    },
+    "traits": {
+      "sizeof": 3
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/39/outcome.json"
+  },
+  {
+    "id": 40,
+    "fn": "kl_tls_openssl_ctx_create",
+    "line": 1194,
+    "site": [
+      [
+        1207,
+        "free"
+      ],
+      [
+        1215,
+        "free"
+      ],
+      [
+        1216,
+        "free"
+      ],
+      [
+        1224,
+        "free"
+      ],
+      [
+        1226,
+        "free"
+      ],
+      [
+        1228,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "read_file": 3,
+      "kl_free": 6,
+      "kl_secure_zero": 2,
+      "server_ctx_from_mem": 1
+    },
+    "blocked_syntax": {},
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence"
+    ],
+    "link": "experiments/crust2/transfer/results/open/40/outcome.json"
+  },
+  {
+    "id": 41,
+    "fn": "client_ctx_create_from_mem",
+    "line": 1247,
+    "site": [
+      [
+        1253,
+        "malloc"
+      ],
+      [
+        1295,
+        "free"
+      ]
+    ],
+    "tree": "('GotoStmt',)",
+    "type_refs": [],
+    "calls": {
+      "kl_malloc": 1,
+      "__builtin___memset_chk": 1,
+      "__builtin_object_size": 1,
+      "SSL_CTX_new": 1,
+      "TLS_client_method": 1,
+      "SSL_CTX_ctrl": 2,
+      "kl_bio_method_new": 1,
+      "SSL_CTX_set_verify": 3,
+      "load_ca_store_pem": 1,
+      "SSL_CTX_set_default_verify_paths": 1,
+      "BIO_meth_free": 1,
+      "SSL_CTX_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {
+      "GotoStmt": 5,
+      "LabelStmt": 1
+    },
+    "traits": {
+      "sizeof": 3
+    },
+    "modes": [
+      [
+        "IntegerLiteral",
+        "0"
+      ]
+    ],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence",
+      "treeAndCFG"
+    ],
+    "link": "experiments/crust2/transfer/results/open/41/outcome.json"
+  },
+  {
+    "id": 42,
+    "fn": "kl_tls_openssl_client_ctx_create",
+    "line": 1299,
+    "site": [
+      [
+        1311,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "client_ctx_create_from_mem": 2,
+      "read_file": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {},
+    "traits": {},
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence"
+    ],
+    "link": "experiments/crust2/transfer/results/open/42/outcome.json"
+  },
+  {
+    "id": 43,
+    "fn": "kl_tls_openssl_ctx_destroy",
+    "line": 1348,
+    "site": [
+      [
+        1357,
+        "free"
+      ]
+    ],
+    "tree": null,
+    "type_refs": [],
+    "calls": {
+      "SSL_CTX_free": 1,
+      "BIO_meth_free": 1,
+      "kl_free": 1
+    },
+    "blocked_syntax": {},
+    "traits": {
+      "sizeof": 1
+    },
+    "modes": [],
+    "stages": [
+      "layoutABI",
+      "layoutCorrespondence"
+    ],
+    "link": "experiments/crust2/transfer/results/open/43/outcome.json"
+  }
+]

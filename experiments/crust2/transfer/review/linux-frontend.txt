@@ -1,0 +1,4 @@
+2026-12-28T11:58:56.1832193Z qualification: 4 passed, 0 failed, 0 blocked
+2026-12-28T11:58:56.3241835Z blocked  platform/ctest-darwin  (not qualified on Linux (CTest cases defined only on Apple platforms))
+2026-12-28T11:58:56.3242970Z blocked  platform/ctest-keel-darwin  (no keel checkout given (--keel); not qualified on Linux (Keel-dependent CTest cases defined only on Apple platforms))
+2026-12-28T11:58:56.3244789Z qualification: 0 passed, 0 failed, 2 blocked
