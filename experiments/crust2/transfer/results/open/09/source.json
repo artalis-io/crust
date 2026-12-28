@@ -1,0 +1,1278 @@
+{
+  "effects": [
+    {
+      "arguments": [
+        11,
+        13
+      ],
+      "callee": "kl_malloc",
+      "line": 55,
+      "node": 8,
+      "operation": "acquire",
+      "roles": [
+        "instance",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 55,
+      "node": 11,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 55,
+      "node": 14,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 56,
+      "node": 20,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        30,
+        33,
+        36,
+        38
+      ],
+      "callee": "__builtin___memcpy_chk",
+      "line": 57,
+      "node": 27,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 57,
+      "node": 31,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 57,
+      "node": 34,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 57,
+      "node": 36,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        41,
+        44
+      ],
+      "callee": "__builtin_object_size",
+      "line": 57,
+      "node": 38,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 57,
+      "node": 42,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 58,
+      "node": 45,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 58,
+      "node": 46,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 58,
+      "node": 47,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 58,
+      "node": 49,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 58,
+      "node": 52,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 59,
+      "node": 54,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "18": [
+        22,
+        27
+      ],
+      "22": [
+        -1
+      ],
+      "27": [
+        45
+      ],
+      "4": [
+        5
+      ],
+      "45": [
+        53
+      ],
+      "5": [
+        18
+      ],
+      "53": [
+        -1
+      ]
+    },
+    "entry": 4,
+    "tree": {
+      "begin": 2457,
+      "children": [
+        {
+          "begin": 2477,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2490",
+          "end": 2490,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 54,
+          "name": "a",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "KlAllocator *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 256,
+              "canonical": "KlAllocator",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+              "spelling": "KlAllocator"
+            },
+            "spelling": "KlAllocator *"
+          }
+        },
+        {
+          "begin": 2493,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2505",
+          "end": 2505,
+          "id": 2,
+          "kind": "ParmVarDecl",
+          "line": 54,
+          "name": "src",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "const char *",
+            "pointee": {
+              "alignBits": 8,
+              "bits": 8,
+              "canonical": "const char",
+              "signed": true,
+              "spelling": "const char"
+            },
+            "spelling": "const char *"
+          }
+        },
+        {
+          "begin": 2510,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2517",
+          "end": 2517,
+          "id": 3,
+          "kind": "ParmVarDecl",
+          "line": 54,
+          "name": "len",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "unsigned long",
+            "signed": false,
+            "spelling": "size_t"
+          }
+        },
+        {
+          "begin": 2522,
+          "children": [
+            {
+              "begin": 2528,
+              "children": [
+                {
+                  "begin": 2528,
+                  "children": [
+                    {
+                      "begin": 2538,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2538,
+                          "callee": "kl_malloc",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 2538,
+                              "cast": "FunctionToPointerDecay",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 2538,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+                                  "end": 2538,
+                                  "id": 10,
+                                  "kind": "DeclRefExpr",
+                                  "line": 55,
+                                  "name": "kl_malloc",
+                                  "type": {
+                                    "canonical": "void *(KlAllocator *, unsigned long)",
+                                    "spelling": "void *(KlAllocator *, size_t)"
+                                  }
+                                }
+                              ],
+                              "end": 2538,
+                              "id": 9,
+                              "kind": "ImplicitCastExpr",
+                              "line": 55,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *(*)(KlAllocator *, unsigned long)",
+                                "pointee": {
+                                  "canonical": "void *(KlAllocator *, unsigned long)",
+                                  "spelling": "void *(KlAllocator *, size_t)"
+                                },
+                                "spelling": "void *(*)(KlAllocator *, size_t)"
+                              }
+                            },
+                            {
+                              "begin": 2548,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 2548,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2490",
+                                  "end": 2548,
+                                  "id": 12,
+                                  "kind": "DeclRefExpr",
+                                  "line": 55,
+                                  "name": "a",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlAllocator *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 256,
+                                      "canonical": "KlAllocator",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                      "spelling": "KlAllocator"
+                                    },
+                                    "spelling": "KlAllocator *"
+                                  }
+                                }
+                              ],
+                              "end": 2548,
+                              "id": 11,
+                              "kind": "ImplicitCastExpr",
+                              "line": 55,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlAllocator *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 256,
+                                  "canonical": "KlAllocator",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                  "spelling": "KlAllocator"
+                                },
+                                "spelling": "KlAllocator *"
+                              }
+                            },
+                            {
+                              "begin": 2551,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 2551,
+                                  "cast": "LValueToRValue",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 2551,
+                                      "category": "lvalue",
+                                      "children": [],
+                                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2517",
+                                      "end": 2551,
+                                      "id": 15,
+                                      "kind": "DeclRefExpr",
+                                      "line": 55,
+                                      "name": "len",
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "unsigned long",
+                                        "signed": false,
+                                        "spelling": "size_t"
+                                      }
+                                    }
+                                  ],
+                                  "end": 2551,
+                                  "id": 14,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 55,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                },
+                                {
+                                  "begin": 2557,
+                                  "cast": "IntegralCast",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 2557,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 2557,
+                                      "id": 17,
+                                      "kind": "IntegerLiteral",
+                                      "line": 55,
+                                      "literal": "1",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "int",
+                                        "signed": true,
+                                        "spelling": "int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 2557,
+                                  "id": 16,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 55,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                }
+                              ],
+                              "end": 2557,
+                              "id": 13,
+                              "kind": "BinaryOperator",
+                              "line": 55,
+                              "op": "+",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            }
+                          ],
+                          "end": 2558,
+                          "id": 8,
+                          "kind": "CallExpr",
+                          "line": 55,
+                          "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 2558,
+                      "id": 7,
+                      "kind": "ImplicitCastExpr",
+                      "line": 55,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "char",
+                          "signed": true,
+                          "spelling": "char"
+                        },
+                        "spelling": "char *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2534",
+                  "end": 2558,
+                  "id": 6,
+                  "kind": "VarDecl",
+                  "line": 55,
+                  "name": "p",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "char *",
+                    "pointee": {
+                      "alignBits": 8,
+                      "bits": 8,
+                      "canonical": "char",
+                      "signed": true,
+                      "spelling": "char"
+                    },
+                    "spelling": "char *"
+                  }
+                }
+              ],
+              "end": 2559,
+              "id": 5,
+              "kind": "DeclStmt",
+              "line": 55
+            },
+            {
+              "begin": 2565,
+              "children": [
+                {
+                  "begin": 2569,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2570,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2570,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2534",
+                          "end": 2570,
+                          "id": 21,
+                          "kind": "DeclRefExpr",
+                          "line": 56,
+                          "name": "p",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "char",
+                              "signed": true,
+                              "spelling": "char"
+                            },
+                            "spelling": "char *"
+                          }
+                        }
+                      ],
+                      "end": 2570,
+                      "id": 20,
+                      "kind": "ImplicitCastExpr",
+                      "line": 56,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "char",
+                          "signed": true,
+                          "spelling": "char"
+                        },
+                        "spelling": "char *"
+                      }
+                    }
+                  ],
+                  "end": 2570,
+                  "id": 19,
+                  "kind": "UnaryOperator",
+                  "line": 56,
+                  "op": "!",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 2573,
+                  "children": [
+                    {
+                      "begin": 2580,
+                      "cast": "NullToPointer",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2580,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 2580,
+                              "cast": "NullToPointer",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 2580,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 2580,
+                                  "id": 26,
+                                  "kind": "IntegerLiteral",
+                                  "line": 56,
+                                  "literal": "0",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                }
+                              ],
+                              "end": 2580,
+                              "id": 25,
+                              "kind": "CStyleCastExpr",
+                              "line": 56,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 2580,
+                          "id": 24,
+                          "kind": "ParenExpr",
+                          "line": 56,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 2580,
+                      "id": 23,
+                      "kind": "ImplicitCastExpr",
+                      "line": 56,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "char",
+                          "signed": true,
+                          "spelling": "char"
+                        },
+                        "spelling": "char *"
+                      }
+                    }
+                  ],
+                  "end": 2580,
+                  "id": 22,
+                  "kind": "ReturnStmt",
+                  "line": 56
+                }
+              ],
+              "end": 2580,
+              "id": 18,
+              "kind": "IfStmt",
+              "line": 56
+            },
+            {
+              "begin": 2590,
+              "callee": "__builtin___memcpy_chk",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 2590,
+                  "cast": "BuiltinFnToFnPtr",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2590,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2590",
+                      "end": 2590,
+                      "id": 29,
+                      "kind": "DeclRefExpr",
+                      "line": 57,
+                      "name": "__builtin___memcpy_chk",
+                      "type": {
+                        "canonical": "<builtin fn type>",
+                        "spelling": "<builtin fn type>"
+                      }
+                    }
+                  ],
+                  "end": 2590,
+                  "id": 28,
+                  "kind": "ImplicitCastExpr",
+                  "line": 57,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *(*)(void *, const void *, unsigned long, unsigned long)",
+                    "pointee": {
+                      "canonical": "void *(void *, const void *, unsigned long, unsigned long)",
+                      "spelling": "void *(void *, const void *, __size_t, __size_t)"
+                    },
+                    "spelling": "void *(*)(void *, const void *, __size_t, __size_t)"
+                  }
+                },
+                {
+                  "begin": 2590,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2590,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2590,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2534",
+                          "end": 2590,
+                          "id": 32,
+                          "kind": "DeclRefExpr",
+                          "line": 57,
+                          "name": "p",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "char",
+                              "signed": true,
+                              "spelling": "char"
+                            },
+                            "spelling": "char *"
+                          }
+                        }
+                      ],
+                      "end": 2590,
+                      "id": 31,
+                      "kind": "ImplicitCastExpr",
+                      "line": 57,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "char",
+                          "signed": true,
+                          "spelling": "char"
+                        },
+                        "spelling": "char *"
+                      }
+                    }
+                  ],
+                  "end": 2590,
+                  "id": 30,
+                  "kind": "ImplicitCastExpr",
+                  "line": 57,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 2590,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2590,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2590,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2505",
+                          "end": 2590,
+                          "id": 35,
+                          "kind": "DeclRefExpr",
+                          "line": 57,
+                          "name": "src",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "const char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "const char",
+                              "signed": true,
+                              "spelling": "const char"
+                            },
+                            "spelling": "const char *"
+                          }
+                        }
+                      ],
+                      "end": 2590,
+                      "id": 34,
+                      "kind": "ImplicitCastExpr",
+                      "line": 57,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "const char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "const char",
+                          "signed": true,
+                          "spelling": "const char"
+                        },
+                        "spelling": "const char *"
+                      }
+                    }
+                  ],
+                  "end": 2590,
+                  "id": 33,
+                  "kind": "ImplicitCastExpr",
+                  "line": 57,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "const void *",
+                    "pointee": {
+                      "canonical": "const void",
+                      "spelling": "const void"
+                    },
+                    "spelling": "const void *"
+                  }
+                },
+                {
+                  "begin": 2590,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2590,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2517",
+                      "end": 2590,
+                      "id": 37,
+                      "kind": "DeclRefExpr",
+                      "line": 57,
+                      "name": "len",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 2590,
+                  "id": 36,
+                  "kind": "ImplicitCastExpr",
+                  "line": 57,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                },
+                {
+                  "begin": 2590,
+                  "callee": "__builtin_object_size",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2590,
+                      "cast": "BuiltinFnToFnPtr",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2590,
+                          "category": "prvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2590",
+                          "end": 2590,
+                          "id": 40,
+                          "kind": "DeclRefExpr",
+                          "line": 57,
+                          "name": "__builtin_object_size",
+                          "type": {
+                            "canonical": "<builtin fn type>",
+                            "spelling": "<builtin fn type>"
+                          }
+                        }
+                      ],
+                      "end": 2590,
+                      "id": 39,
+                      "kind": "ImplicitCastExpr",
+                      "line": 57,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long (*)(const void *, int)",
+                        "pointee": {
+                          "canonical": "unsigned long (const void *, int)",
+                          "spelling": "__size_t (const void *, int)"
+                        },
+                        "spelling": "__size_t (*)(const void *, int)"
+                      }
+                    },
+                    {
+                      "begin": 2590,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2590,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 2590,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2534",
+                              "end": 2590,
+                              "id": 43,
+                              "kind": "DeclRefExpr",
+                              "line": 57,
+                              "name": "p",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "char *",
+                                "pointee": {
+                                  "alignBits": 8,
+                                  "bits": 8,
+                                  "canonical": "char",
+                                  "signed": true,
+                                  "spelling": "char"
+                                },
+                                "spelling": "char *"
+                              }
+                            }
+                          ],
+                          "end": 2590,
+                          "id": 42,
+                          "kind": "ImplicitCastExpr",
+                          "line": 57,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "char",
+                              "signed": true,
+                              "spelling": "char"
+                            },
+                            "spelling": "char *"
+                          }
+                        }
+                      ],
+                      "end": 2590,
+                      "id": 41,
+                      "kind": "ImplicitCastExpr",
+                      "line": 57,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "const void *",
+                        "pointee": {
+                          "canonical": "const void",
+                          "spelling": "const void"
+                        },
+                        "spelling": "const void *"
+                      }
+                    },
+                    {
+                      "begin": 2590,
+                      "category": "prvalue",
+                      "children": [],
+                      "end": 2590,
+                      "id": 44,
+                      "kind": "IntegerLiteral",
+                      "line": 57,
+                      "literal": "0",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 2590,
+                  "id": 38,
+                  "kind": "CallExpr",
+                  "line": 57,
+                  "target": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2590",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "__size_t"
+                  }
+                }
+              ],
+              "end": 2590,
+              "id": 27,
+              "kind": "CallExpr",
+              "line": 57,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2590",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "void *",
+                "pointee": {
+                  "canonical": "void",
+                  "spelling": "void"
+                },
+                "spelling": "void *"
+              }
+            },
+            {
+              "begin": 2615,
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 2615,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 2615,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2615,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2534",
+                          "end": 2615,
+                          "id": 48,
+                          "kind": "DeclRefExpr",
+                          "line": 58,
+                          "name": "p",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "char",
+                              "signed": true,
+                              "spelling": "char"
+                            },
+                            "spelling": "char *"
+                          }
+                        }
+                      ],
+                      "end": 2615,
+                      "id": 47,
+                      "kind": "ImplicitCastExpr",
+                      "line": 58,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "char",
+                          "signed": true,
+                          "spelling": "char"
+                        },
+                        "spelling": "char *"
+                      }
+                    },
+                    {
+                      "begin": 2617,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 2617,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2517",
+                          "end": 2617,
+                          "id": 50,
+                          "kind": "DeclRefExpr",
+                          "line": 58,
+                          "name": "len",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 2617,
+                      "id": 49,
+                      "kind": "ImplicitCastExpr",
+                      "line": 58,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 2620,
+                  "id": 46,
+                  "kind": "ArraySubscriptExpr",
+                  "line": 58,
+                  "type": {
+                    "alignBits": 8,
+                    "bits": 8,
+                    "canonical": "char",
+                    "signed": true,
+                    "spelling": "char"
+                  }
+                },
+                {
+                  "begin": 2624,
+                  "cast": "IntegralCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2624,
+                      "category": "prvalue",
+                      "children": [],
+                      "end": 2624,
+                      "id": 52,
+                      "kind": "CharacterLiteral",
+                      "line": 58,
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 2624,
+                  "id": 51,
+                  "kind": "ImplicitCastExpr",
+                  "line": 58,
+                  "type": {
+                    "alignBits": 8,
+                    "bits": 8,
+                    "canonical": "char",
+                    "signed": true,
+                    "spelling": "char"
+                  }
+                }
+              ],
+              "end": 2624,
+              "id": 45,
+              "kind": "BinaryOperator",
+              "line": 58,
+              "op": "=",
+              "type": {
+                "alignBits": 8,
+                "bits": 8,
+                "canonical": "char",
+                "signed": true,
+                "spelling": "char"
+              }
+            },
+            {
+              "begin": 2634,
+              "children": [
+                {
+                  "begin": 2641,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 2641,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2534",
+                      "end": 2641,
+                      "id": 55,
+                      "kind": "DeclRefExpr",
+                      "line": 59,
+                      "name": "p",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "char",
+                          "signed": true,
+                          "spelling": "char"
+                        },
+                        "spelling": "char *"
+                      }
+                    }
+                  ],
+                  "end": 2641,
+                  "id": 54,
+                  "kind": "ImplicitCastExpr",
+                  "line": 59,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "char *",
+                    "pointee": {
+                      "alignBits": 8,
+                      "bits": 8,
+                      "canonical": "char",
+                      "signed": true,
+                      "spelling": "char"
+                    },
+                    "spelling": "char *"
+                  }
+                }
+              ],
+              "end": 2641,
+              "id": 53,
+              "kind": "ReturnStmt",
+              "line": 59
+            }
+          ],
+          "end": 2644,
+          "id": 4,
+          "kind": "CompoundStmt",
+          "line": 54
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2470",
+      "end": 2644,
+      "id": 0,
+      "internal": true,
+      "kind": "FunctionDecl",
+      "line": 54,
+      "name": "ng_dup",
+      "result": {
+        "alignBits": 64,
+        "bits": 64,
+        "canonical": "char *",
+        "pointee": {
+          "alignBits": 8,
+          "bits": 8,
+          "canonical": "char",
+          "signed": true,
+          "spelling": "char"
+        },
+        "spelling": "char *"
+      },
+      "type": {
+        "canonical": "char *(KlAllocator *, const char *, unsigned long)",
+        "spelling": "char *(KlAllocator *, const char *, size_t)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "copy",
+    "claim": "For len below SIZE_MAX, return NULL on failure or a fresh len+1 allocation holding exactly src[0,len) and a trailing zero, including zero-length and embedded-zero input.",
+    "claim_sha256": "d9b589be78c4729d4637a7395e4a0872c6f119032416c66f911ed09dc7061817",
+    "end": 60,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+    "function": "ng_dup",
+    "id": 9,
+    "order": 25,
+    "sha256": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+    "sites": [
+      [
+        55,
+        "malloc"
+      ]
+    ],
+    "start": 54
+  },
+  "schema": "crust2.function.1",
+  "unit": "http2_nghttp2_client.unit.json",
+  "unitDigest": "6ccd08dc45452749a5b321aafbcafd3a5610e2af3bcb9af7cfc591f867196d19",
+  "verification": "not attempted"
+}

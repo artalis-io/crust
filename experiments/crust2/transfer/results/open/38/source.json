@@ -1,0 +1,4389 @@
+{
+  "effects": [
+    {
+      "line": 989,
+      "node": 6,
+      "operation": "lazy",
+      "rhsWhen": false,
+      "status": "unproved"
+    },
+    {
+      "line": 989,
+      "node": 8,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 989,
+      "node": 11,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        23,
+        25
+      ],
+      "callee": "fopen",
+      "line": 991,
+      "node": 20,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 991,
+      "node": 23,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 991,
+      "node": 27,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 992,
+      "node": 30,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        42,
+        44,
+        46
+      ],
+      "callee": "fseek",
+      "line": 994,
+      "node": 39,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 994,
+      "node": 42,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        52
+      ],
+      "callee": "fclose",
+      "line": 994,
+      "node": 49,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 994,
+      "node": 52,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        64
+      ],
+      "callee": "ftell",
+      "line": 995,
+      "node": 61,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 995,
+      "node": 64,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 996,
+      "node": 67,
+      "operation": "lazy",
+      "rhsWhen": false,
+      "status": "unproved"
+    },
+    {
+      "line": 996,
+      "node": 69,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 996,
+      "node": 74,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        84
+      ],
+      "callee": "fclose",
+      "line": 996,
+      "node": 81,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 996,
+      "node": 84,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        96,
+        98,
+        100
+      ],
+      "callee": "fseek",
+      "line": 997,
+      "node": 93,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 997,
+      "node": 96,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        106
+      ],
+      "callee": "fclose",
+      "line": 997,
+      "node": 103,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 997,
+      "node": 106,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        119,
+        121
+      ],
+      "callee": "kl_malloc",
+      "line": 998,
+      "node": 116,
+      "operation": "acquire",
+      "roles": [
+        "instance",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 998,
+      "node": 119,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 998,
+      "node": 123,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 999,
+      "node": 129,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        135
+      ],
+      "callee": "fclose",
+      "line": 999,
+      "node": 132,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 999,
+      "node": 135,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        147,
+        150,
+        152,
+        155
+      ],
+      "callee": "fread",
+      "line": 1000,
+      "node": 144,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 1000,
+      "node": 148,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1000,
+      "node": 153,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1000,
+      "node": 155,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        160
+      ],
+      "callee": "fclose",
+      "line": 1001,
+      "node": 157,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 1001,
+      "node": 160,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1002,
+      "node": 164,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1002,
+      "node": 167,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        173,
+        175,
+        178
+      ],
+      "callee": "kl_free",
+      "line": 1003,
+      "node": 170,
+      "operation": "release",
+      "roles": [
+        "instance",
+        "owner",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 1003,
+      "node": 173,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1003,
+      "node": 176,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1003,
+      "node": 180,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1006,
+      "node": 189,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 1006,
+      "node": 190,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 1006,
+      "node": 191,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1006,
+      "node": 193,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1006,
+      "node": 196,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 1007,
+      "node": 197,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 1007,
+      "node": 198,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 1007,
+      "node": 199,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1007,
+      "node": 201,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1008,
+      "node": 204,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "102": [
+        103
+      ],
+      "103": [
+        108
+      ],
+      "108": [
+        -1
+      ],
+      "113": [
+        127
+      ],
+      "127": [
+        131,
+        142
+      ],
+      "13": [
+        -1
+      ],
+      "131": [
+        132
+      ],
+      "132": [
+        137
+      ],
+      "137": [
+        -1
+      ],
+      "142": [
+        157
+      ],
+      "157": [
+        162
+      ],
+      "162": [
+        169,
+        189
+      ],
+      "169": [
+        170
+      ],
+      "170": [
+        184
+      ],
+      "18": [
+        28
+      ],
+      "184": [
+        -1
+      ],
+      "189": [
+        197
+      ],
+      "197": [
+        203
+      ],
+      "203": [
+        -1
+      ],
+      "28": [
+        32,
+        37
+      ],
+      "32": [
+        -1
+      ],
+      "37": [
+        48,
+        59
+      ],
+      "4": [
+        5
+      ],
+      "48": [
+        49
+      ],
+      "49": [
+        54
+      ],
+      "5": [
+        13,
+        18
+      ],
+      "54": [
+        -1
+      ],
+      "59": [
+        66
+      ],
+      "66": [
+        80,
+        91
+      ],
+      "80": [
+        81
+      ],
+      "81": [
+        86
+      ],
+      "86": [
+        -1
+      ],
+      "91": [
+        102,
+        113
+      ]
+    },
+    "entry": 4,
+    "tree": {
+      "begin": 39359,
+      "children": [
+        {
+          "begin": 39391,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39403",
+          "end": 39403,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 987,
+          "name": "path",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "const char *",
+            "pointee": {
+              "alignBits": 8,
+              "bits": 8,
+              "canonical": "const char",
+              "signed": true,
+              "spelling": "const char"
+            },
+            "spelling": "const char *"
+          }
+        },
+        {
+          "begin": 39409,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39417",
+          "end": 39417,
+          "id": 2,
+          "kind": "ParmVarDecl",
+          "line": 987,
+          "name": "out_len",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "unsigned long *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 64,
+              "canonical": "unsigned long",
+              "signed": false,
+              "spelling": "size_t"
+            },
+            "spelling": "size_t *"
+          }
+        },
+        {
+          "begin": 39426,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39439",
+          "end": 39439,
+          "id": 3,
+          "kind": "ParmVarDecl",
+          "line": 987,
+          "name": "alloc",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "KlAllocator *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 256,
+              "canonical": "KlAllocator",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+              "spelling": "KlAllocator"
+            },
+            "spelling": "KlAllocator *"
+          }
+        },
+        {
+          "begin": 39446,
+          "children": [
+            {
+              "begin": 39452,
+              "children": [
+                {
+                  "begin": 39456,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39456,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39457,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39457,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39403",
+                              "end": 39457,
+                              "id": 9,
+                              "kind": "DeclRefExpr",
+                              "line": 989,
+                              "name": "path",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "const char *",
+                                "pointee": {
+                                  "alignBits": 8,
+                                  "bits": 8,
+                                  "canonical": "const char",
+                                  "signed": true,
+                                  "spelling": "const char"
+                                },
+                                "spelling": "const char *"
+                              }
+                            }
+                          ],
+                          "end": 39457,
+                          "id": 8,
+                          "kind": "ImplicitCastExpr",
+                          "line": 989,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "const char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "const char",
+                              "signed": true,
+                              "spelling": "const char"
+                            },
+                            "spelling": "const char *"
+                          }
+                        }
+                      ],
+                      "end": 39457,
+                      "id": 7,
+                      "kind": "UnaryOperator",
+                      "line": 989,
+                      "op": "!",
+                      "postfix": false,
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39465,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39466,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39466,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39417",
+                              "end": 39466,
+                              "id": 12,
+                              "kind": "DeclRefExpr",
+                              "line": 989,
+                              "name": "out_len",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 64,
+                                  "canonical": "unsigned long",
+                                  "signed": false,
+                                  "spelling": "size_t"
+                                },
+                                "spelling": "size_t *"
+                              }
+                            }
+                          ],
+                          "end": 39466,
+                          "id": 11,
+                          "kind": "ImplicitCastExpr",
+                          "line": 989,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 64,
+                              "canonical": "unsigned long",
+                              "signed": false,
+                              "spelling": "size_t"
+                            },
+                            "spelling": "size_t *"
+                          }
+                        }
+                      ],
+                      "end": 39466,
+                      "id": 10,
+                      "kind": "UnaryOperator",
+                      "line": 989,
+                      "op": "!",
+                      "postfix": false,
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 39466,
+                  "id": 6,
+                  "kind": "BinaryOperator",
+                  "line": 989,
+                  "op": "||",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 39483,
+                  "children": [
+                    {
+                      "begin": 39490,
+                      "cast": "NullToPointer",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39490,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39490,
+                              "cast": "NullToPointer",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39490,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 39490,
+                                  "id": 17,
+                                  "kind": "IntegerLiteral",
+                                  "line": 990,
+                                  "literal": "0",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                }
+                              ],
+                              "end": 39490,
+                              "id": 16,
+                              "kind": "CStyleCastExpr",
+                              "line": 990,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 39490,
+                          "id": 15,
+                          "kind": "ParenExpr",
+                          "line": 990,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 39490,
+                      "id": 14,
+                      "kind": "ImplicitCastExpr",
+                      "line": 990,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 39490,
+                  "id": 13,
+                  "kind": "ReturnStmt",
+                  "line": 990
+                }
+              ],
+              "end": 39490,
+              "id": 5,
+              "kind": "IfStmt",
+              "line": 989
+            },
+            {
+              "begin": 39500,
+              "children": [
+                {
+                  "begin": 39500,
+                  "children": [
+                    {
+                      "begin": 39510,
+                      "callee": "fopen",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39510,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39510,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9555",
+                              "end": 39510,
+                              "id": 22,
+                              "kind": "DeclRefExpr",
+                              "line": 991,
+                              "name": "fopen",
+                              "type": {
+                                "canonical": "struct __sFILE *(const char *, const char *)",
+                                "spelling": "FILE *(const char *, const char *)"
+                              }
+                            }
+                          ],
+                          "end": 39510,
+                          "id": 21,
+                          "kind": "ImplicitCastExpr",
+                          "line": 991,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *(*)(const char *, const char *)",
+                            "pointee": {
+                              "canonical": "struct __sFILE *(const char *, const char *)",
+                              "spelling": "FILE *(const char *, const char *)"
+                            },
+                            "spelling": "FILE *(*)(const char *, const char *)"
+                          }
+                        },
+                        {
+                          "begin": 39516,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39516,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39403",
+                              "end": 39516,
+                              "id": 24,
+                              "kind": "DeclRefExpr",
+                              "line": 991,
+                              "name": "path",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "const char *",
+                                "pointee": {
+                                  "alignBits": 8,
+                                  "bits": 8,
+                                  "canonical": "const char",
+                                  "signed": true,
+                                  "spelling": "const char"
+                                },
+                                "spelling": "const char *"
+                              }
+                            }
+                          ],
+                          "end": 39516,
+                          "id": 23,
+                          "kind": "ImplicitCastExpr",
+                          "line": 991,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "const char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "const char",
+                              "signed": true,
+                              "spelling": "const char"
+                            },
+                            "spelling": "const char *"
+                          }
+                        },
+                        {
+                          "begin": 39522,
+                          "cast": "NoOp",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39522,
+                              "cast": "ArrayToPointerDecay",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39522,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "end": 39522,
+                                  "id": 27,
+                                  "kind": "StringLiteral",
+                                  "line": 991,
+                                  "type": {
+                                    "alignBits": 8,
+                                    "bits": 24,
+                                    "canonical": "char[3]",
+                                    "spelling": "char[3]"
+                                  }
+                                }
+                              ],
+                              "end": 39522,
+                              "id": 26,
+                              "kind": "ImplicitCastExpr",
+                              "line": 991,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "char *",
+                                "pointee": {
+                                  "alignBits": 8,
+                                  "bits": 8,
+                                  "canonical": "char",
+                                  "signed": true,
+                                  "spelling": "char"
+                                },
+                                "spelling": "char *"
+                              }
+                            }
+                          ],
+                          "end": 39522,
+                          "id": 25,
+                          "kind": "ImplicitCastExpr",
+                          "line": 991,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "const char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "const char",
+                              "signed": true,
+                              "spelling": "const char"
+                            },
+                            "spelling": "const char *"
+                          }
+                        }
+                      ],
+                      "end": 39526,
+                      "id": 20,
+                      "kind": "CallExpr",
+                      "line": 991,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9555",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct __sFILE *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1216,
+                          "canonical": "struct __sFILE",
+                          "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                          "spelling": "FILE"
+                        },
+                        "spelling": "FILE *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                  "end": 39526,
+                  "id": 19,
+                  "kind": "VarDecl",
+                  "line": 991,
+                  "name": "f",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct __sFILE *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1216,
+                      "canonical": "struct __sFILE",
+                      "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                      "spelling": "FILE"
+                    },
+                    "spelling": "FILE *"
+                  }
+                }
+              ],
+              "end": 39527,
+              "id": 18,
+              "kind": "DeclStmt",
+              "line": 991
+            },
+            {
+              "begin": 39533,
+              "children": [
+                {
+                  "begin": 39537,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39538,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39538,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                          "end": 39538,
+                          "id": 31,
+                          "kind": "DeclRefExpr",
+                          "line": 992,
+                          "name": "f",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        }
+                      ],
+                      "end": 39538,
+                      "id": 30,
+                      "kind": "ImplicitCastExpr",
+                      "line": 992,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct __sFILE *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1216,
+                          "canonical": "struct __sFILE",
+                          "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                          "spelling": "FILE"
+                        },
+                        "spelling": "FILE *"
+                      }
+                    }
+                  ],
+                  "end": 39538,
+                  "id": 29,
+                  "kind": "UnaryOperator",
+                  "line": 992,
+                  "op": "!",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 39549,
+                  "children": [
+                    {
+                      "begin": 39556,
+                      "cast": "NullToPointer",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39556,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39556,
+                              "cast": "NullToPointer",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39556,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 39556,
+                                  "id": 36,
+                                  "kind": "IntegerLiteral",
+                                  "line": 993,
+                                  "literal": "0",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                }
+                              ],
+                              "end": 39556,
+                              "id": 35,
+                              "kind": "CStyleCastExpr",
+                              "line": 993,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 39556,
+                          "id": 34,
+                          "kind": "ParenExpr",
+                          "line": 993,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 39556,
+                      "id": 33,
+                      "kind": "ImplicitCastExpr",
+                      "line": 993,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 39556,
+                  "id": 32,
+                  "kind": "ReturnStmt",
+                  "line": 993
+                }
+              ],
+              "end": 39556,
+              "id": 28,
+              "kind": "IfStmt",
+              "line": 992
+            },
+            {
+              "begin": 39566,
+              "children": [
+                {
+                  "begin": 39570,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39570,
+                      "callee": "fseek",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39570,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39570,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:10276",
+                              "end": 39570,
+                              "id": 41,
+                              "kind": "DeclRefExpr",
+                              "line": 994,
+                              "name": "fseek",
+                              "type": {
+                                "canonical": "int (struct __sFILE *, long, int)",
+                                "spelling": "int (FILE *, long, int)"
+                              }
+                            }
+                          ],
+                          "end": 39570,
+                          "id": 40,
+                          "kind": "ImplicitCastExpr",
+                          "line": 994,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "int (*)(struct __sFILE *, long, int)",
+                            "pointee": {
+                              "canonical": "int (struct __sFILE *, long, int)",
+                              "spelling": "int (FILE *, long, int)"
+                            },
+                            "spelling": "int (*)(FILE *, long, int)"
+                          }
+                        },
+                        {
+                          "begin": 39576,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39576,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39576,
+                              "id": 43,
+                              "kind": "DeclRefExpr",
+                              "line": 994,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39576,
+                          "id": 42,
+                          "kind": "ImplicitCastExpr",
+                          "line": 994,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        },
+                        {
+                          "begin": 39579,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39579,
+                              "category": "prvalue",
+                              "children": [],
+                              "end": 39579,
+                              "id": 45,
+                              "kind": "IntegerLiteral",
+                              "line": 994,
+                              "literal": "0",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "int",
+                                "signed": true,
+                                "spelling": "int"
+                              }
+                            }
+                          ],
+                          "end": 39579,
+                          "id": 44,
+                          "kind": "ImplicitCastExpr",
+                          "line": 994,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long",
+                            "signed": true,
+                            "spelling": "long"
+                          }
+                        },
+                        {
+                          "begin": 39582,
+                          "category": "prvalue",
+                          "children": [],
+                          "end": 39582,
+                          "id": 46,
+                          "kind": "IntegerLiteral",
+                          "line": 994,
+                          "literal": "2",
+                          "type": {
+                            "alignBits": 32,
+                            "bits": 32,
+                            "canonical": "int",
+                            "signed": true,
+                            "spelling": "int"
+                          }
+                        }
+                      ],
+                      "end": 39590,
+                      "id": 39,
+                      "kind": "CallExpr",
+                      "line": 994,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:10276",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39595,
+                      "category": "prvalue",
+                      "children": [],
+                      "end": 39595,
+                      "id": 47,
+                      "kind": "IntegerLiteral",
+                      "line": 994,
+                      "literal": "0",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 39595,
+                  "id": 38,
+                  "kind": "BinaryOperator",
+                  "line": 994,
+                  "op": "!=",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 39598,
+                  "children": [
+                    {
+                      "begin": 39600,
+                      "callee": "fclose",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39600,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39600,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                              "end": 39600,
+                              "id": 51,
+                              "kind": "DeclRefExpr",
+                              "line": 994,
+                              "name": "fclose",
+                              "type": {
+                                "canonical": "int (struct __sFILE *)",
+                                "spelling": "int (FILE *)"
+                              }
+                            }
+                          ],
+                          "end": 39600,
+                          "id": 50,
+                          "kind": "ImplicitCastExpr",
+                          "line": 994,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "int (*)(struct __sFILE *)",
+                            "pointee": {
+                              "canonical": "int (struct __sFILE *)",
+                              "spelling": "int (FILE *)"
+                            },
+                            "spelling": "int (*)(FILE *)"
+                          }
+                        },
+                        {
+                          "begin": 39607,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39607,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39607,
+                              "id": 53,
+                              "kind": "DeclRefExpr",
+                              "line": 994,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39607,
+                          "id": 52,
+                          "kind": "ImplicitCastExpr",
+                          "line": 994,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        }
+                      ],
+                      "end": 39608,
+                      "id": 49,
+                      "kind": "CallExpr",
+                      "line": 994,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39611,
+                      "children": [
+                        {
+                          "begin": 39618,
+                          "cast": "NullToPointer",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39618,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39618,
+                                  "cast": "NullToPointer",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 39618,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 39618,
+                                      "id": 58,
+                                      "kind": "IntegerLiteral",
+                                      "line": 994,
+                                      "literal": "0",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "int",
+                                        "signed": true,
+                                        "spelling": "int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 39618,
+                                  "id": 57,
+                                  "kind": "CStyleCastExpr",
+                                  "line": 994,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "void *",
+                                    "pointee": {
+                                      "canonical": "void",
+                                      "spelling": "void"
+                                    },
+                                    "spelling": "void *"
+                                  }
+                                }
+                              ],
+                              "end": 39618,
+                              "id": 56,
+                              "kind": "ParenExpr",
+                              "line": 994,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 39618,
+                          "id": 55,
+                          "kind": "ImplicitCastExpr",
+                          "line": 994,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 39618,
+                      "id": 54,
+                      "kind": "ReturnStmt",
+                      "line": 994
+                    }
+                  ],
+                  "end": 39624,
+                  "id": 48,
+                  "kind": "CompoundStmt",
+                  "line": 994
+                }
+              ],
+              "end": 39624,
+              "id": 37,
+              "kind": "IfStmt",
+              "line": 994
+            },
+            {
+              "begin": 39630,
+              "children": [
+                {
+                  "begin": 39630,
+                  "children": [
+                    {
+                      "begin": 39641,
+                      "callee": "ftell",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39641,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39641,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:10346",
+                              "end": 39641,
+                              "id": 63,
+                              "kind": "DeclRefExpr",
+                              "line": 995,
+                              "name": "ftell",
+                              "type": {
+                                "canonical": "long (struct __sFILE *)",
+                                "spelling": "long (FILE *)"
+                              }
+                            }
+                          ],
+                          "end": 39641,
+                          "id": 62,
+                          "kind": "ImplicitCastExpr",
+                          "line": 995,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long (*)(struct __sFILE *)",
+                            "pointee": {
+                              "canonical": "long (struct __sFILE *)",
+                              "spelling": "long (FILE *)"
+                            },
+                            "spelling": "long (*)(FILE *)"
+                          }
+                        },
+                        {
+                          "begin": 39647,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39647,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39647,
+                              "id": 65,
+                              "kind": "DeclRefExpr",
+                              "line": 995,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39647,
+                          "id": 64,
+                          "kind": "ImplicitCastExpr",
+                          "line": 995,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        }
+                      ],
+                      "end": 39648,
+                      "id": 61,
+                      "kind": "CallExpr",
+                      "line": 995,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:10346",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "long",
+                        "signed": true,
+                        "spelling": "long"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39635",
+                  "end": 39648,
+                  "id": 60,
+                  "kind": "VarDecl",
+                  "line": 995,
+                  "name": "len",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "long",
+                    "signed": true,
+                    "spelling": "long"
+                  }
+                }
+              ],
+              "end": 39649,
+              "id": 59,
+              "kind": "DeclStmt",
+              "line": 995
+            },
+            {
+              "begin": 39655,
+              "children": [
+                {
+                  "begin": 39659,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39659,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39659,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39659,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39635",
+                              "end": 39659,
+                              "id": 70,
+                              "kind": "DeclRefExpr",
+                              "line": 996,
+                              "name": "len",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "long",
+                                "signed": true,
+                                "spelling": "long"
+                              }
+                            }
+                          ],
+                          "end": 39659,
+                          "id": 69,
+                          "kind": "ImplicitCastExpr",
+                          "line": 996,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long",
+                            "signed": true,
+                            "spelling": "long"
+                          }
+                        },
+                        {
+                          "begin": 39665,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39665,
+                              "category": "prvalue",
+                              "children": [],
+                              "end": 39665,
+                              "id": 72,
+                              "kind": "IntegerLiteral",
+                              "line": 996,
+                              "literal": "0",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "int",
+                                "signed": true,
+                                "spelling": "int"
+                              }
+                            }
+                          ],
+                          "end": 39665,
+                          "id": 71,
+                          "kind": "ImplicitCastExpr",
+                          "line": 996,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long",
+                            "signed": true,
+                            "spelling": "long"
+                          }
+                        }
+                      ],
+                      "end": 39665,
+                      "id": 68,
+                      "kind": "BinaryOperator",
+                      "line": 996,
+                      "op": "<",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39670,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39670,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39670,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39635",
+                              "end": 39670,
+                              "id": 75,
+                              "kind": "DeclRefExpr",
+                              "line": 996,
+                              "name": "len",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "long",
+                                "signed": true,
+                                "spelling": "long"
+                              }
+                            }
+                          ],
+                          "end": 39670,
+                          "id": 74,
+                          "kind": "ImplicitCastExpr",
+                          "line": 996,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long",
+                            "signed": true,
+                            "spelling": "long"
+                          }
+                        },
+                        {
+                          "begin": 39676,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39676,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39676,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 39676,
+                                  "id": 78,
+                                  "kind": "IntegerLiteral",
+                                  "line": 996,
+                                  "literal": "1024",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                },
+                                {
+                                  "begin": 39683,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 39683,
+                                  "id": 79,
+                                  "kind": "IntegerLiteral",
+                                  "line": 996,
+                                  "literal": "1024",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                }
+                              ],
+                              "end": 39683,
+                              "id": 77,
+                              "kind": "BinaryOperator",
+                              "line": 996,
+                              "op": "*",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "int",
+                                "signed": true,
+                                "spelling": "int"
+                              }
+                            }
+                          ],
+                          "end": 39683,
+                          "id": 76,
+                          "kind": "ImplicitCastExpr",
+                          "line": 996,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long",
+                            "signed": true,
+                            "spelling": "long"
+                          }
+                        }
+                      ],
+                      "end": 39683,
+                      "id": 73,
+                      "kind": "BinaryOperator",
+                      "line": 996,
+                      "op": ">",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 39683,
+                  "id": 67,
+                  "kind": "BinaryOperator",
+                  "line": 996,
+                  "op": "||",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 39689,
+                  "children": [
+                    {
+                      "begin": 39691,
+                      "callee": "fclose",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39691,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39691,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                              "end": 39691,
+                              "id": 83,
+                              "kind": "DeclRefExpr",
+                              "line": 996,
+                              "name": "fclose",
+                              "type": {
+                                "canonical": "int (struct __sFILE *)",
+                                "spelling": "int (FILE *)"
+                              }
+                            }
+                          ],
+                          "end": 39691,
+                          "id": 82,
+                          "kind": "ImplicitCastExpr",
+                          "line": 996,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "int (*)(struct __sFILE *)",
+                            "pointee": {
+                              "canonical": "int (struct __sFILE *)",
+                              "spelling": "int (FILE *)"
+                            },
+                            "spelling": "int (*)(FILE *)"
+                          }
+                        },
+                        {
+                          "begin": 39698,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39698,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39698,
+                              "id": 85,
+                              "kind": "DeclRefExpr",
+                              "line": 996,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39698,
+                          "id": 84,
+                          "kind": "ImplicitCastExpr",
+                          "line": 996,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        }
+                      ],
+                      "end": 39699,
+                      "id": 81,
+                      "kind": "CallExpr",
+                      "line": 996,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39702,
+                      "children": [
+                        {
+                          "begin": 39709,
+                          "cast": "NullToPointer",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39709,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39709,
+                                  "cast": "NullToPointer",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 39709,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 39709,
+                                      "id": 90,
+                                      "kind": "IntegerLiteral",
+                                      "line": 996,
+                                      "literal": "0",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "int",
+                                        "signed": true,
+                                        "spelling": "int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 39709,
+                                  "id": 89,
+                                  "kind": "CStyleCastExpr",
+                                  "line": 996,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "void *",
+                                    "pointee": {
+                                      "canonical": "void",
+                                      "spelling": "void"
+                                    },
+                                    "spelling": "void *"
+                                  }
+                                }
+                              ],
+                              "end": 39709,
+                              "id": 88,
+                              "kind": "ParenExpr",
+                              "line": 996,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 39709,
+                          "id": 87,
+                          "kind": "ImplicitCastExpr",
+                          "line": 996,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 39709,
+                      "id": 86,
+                      "kind": "ReturnStmt",
+                      "line": 996
+                    }
+                  ],
+                  "end": 39715,
+                  "id": 80,
+                  "kind": "CompoundStmt",
+                  "line": 996
+                }
+              ],
+              "end": 39715,
+              "id": 66,
+              "kind": "IfStmt",
+              "line": 996
+            },
+            {
+              "begin": 39721,
+              "children": [
+                {
+                  "begin": 39725,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39725,
+                      "callee": "fseek",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39725,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39725,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:10276",
+                              "end": 39725,
+                              "id": 95,
+                              "kind": "DeclRefExpr",
+                              "line": 997,
+                              "name": "fseek",
+                              "type": {
+                                "canonical": "int (struct __sFILE *, long, int)",
+                                "spelling": "int (FILE *, long, int)"
+                              }
+                            }
+                          ],
+                          "end": 39725,
+                          "id": 94,
+                          "kind": "ImplicitCastExpr",
+                          "line": 997,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "int (*)(struct __sFILE *, long, int)",
+                            "pointee": {
+                              "canonical": "int (struct __sFILE *, long, int)",
+                              "spelling": "int (FILE *, long, int)"
+                            },
+                            "spelling": "int (*)(FILE *, long, int)"
+                          }
+                        },
+                        {
+                          "begin": 39731,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39731,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39731,
+                              "id": 97,
+                              "kind": "DeclRefExpr",
+                              "line": 997,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39731,
+                          "id": 96,
+                          "kind": "ImplicitCastExpr",
+                          "line": 997,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        },
+                        {
+                          "begin": 39734,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39734,
+                              "category": "prvalue",
+                              "children": [],
+                              "end": 39734,
+                              "id": 99,
+                              "kind": "IntegerLiteral",
+                              "line": 997,
+                              "literal": "0",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "int",
+                                "signed": true,
+                                "spelling": "int"
+                              }
+                            }
+                          ],
+                          "end": 39734,
+                          "id": 98,
+                          "kind": "ImplicitCastExpr",
+                          "line": 997,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long",
+                            "signed": true,
+                            "spelling": "long"
+                          }
+                        },
+                        {
+                          "begin": 39737,
+                          "category": "prvalue",
+                          "children": [],
+                          "end": 39737,
+                          "id": 100,
+                          "kind": "IntegerLiteral",
+                          "line": 997,
+                          "literal": "0",
+                          "type": {
+                            "alignBits": 32,
+                            "bits": 32,
+                            "canonical": "int",
+                            "signed": true,
+                            "spelling": "int"
+                          }
+                        }
+                      ],
+                      "end": 39745,
+                      "id": 93,
+                      "kind": "CallExpr",
+                      "line": 997,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:10276",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39750,
+                      "category": "prvalue",
+                      "children": [],
+                      "end": 39750,
+                      "id": 101,
+                      "kind": "IntegerLiteral",
+                      "line": 997,
+                      "literal": "0",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 39750,
+                  "id": 92,
+                  "kind": "BinaryOperator",
+                  "line": 997,
+                  "op": "!=",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 39753,
+                  "children": [
+                    {
+                      "begin": 39755,
+                      "callee": "fclose",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39755,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39755,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                              "end": 39755,
+                              "id": 105,
+                              "kind": "DeclRefExpr",
+                              "line": 997,
+                              "name": "fclose",
+                              "type": {
+                                "canonical": "int (struct __sFILE *)",
+                                "spelling": "int (FILE *)"
+                              }
+                            }
+                          ],
+                          "end": 39755,
+                          "id": 104,
+                          "kind": "ImplicitCastExpr",
+                          "line": 997,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "int (*)(struct __sFILE *)",
+                            "pointee": {
+                              "canonical": "int (struct __sFILE *)",
+                              "spelling": "int (FILE *)"
+                            },
+                            "spelling": "int (*)(FILE *)"
+                          }
+                        },
+                        {
+                          "begin": 39762,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39762,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39762,
+                              "id": 107,
+                              "kind": "DeclRefExpr",
+                              "line": 997,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39762,
+                          "id": 106,
+                          "kind": "ImplicitCastExpr",
+                          "line": 997,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        }
+                      ],
+                      "end": 39763,
+                      "id": 103,
+                      "kind": "CallExpr",
+                      "line": 997,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39766,
+                      "children": [
+                        {
+                          "begin": 39773,
+                          "cast": "NullToPointer",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39773,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39773,
+                                  "cast": "NullToPointer",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 39773,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 39773,
+                                      "id": 112,
+                                      "kind": "IntegerLiteral",
+                                      "line": 997,
+                                      "literal": "0",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "int",
+                                        "signed": true,
+                                        "spelling": "int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 39773,
+                                  "id": 111,
+                                  "kind": "CStyleCastExpr",
+                                  "line": 997,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "void *",
+                                    "pointee": {
+                                      "canonical": "void",
+                                      "spelling": "void"
+                                    },
+                                    "spelling": "void *"
+                                  }
+                                }
+                              ],
+                              "end": 39773,
+                              "id": 110,
+                              "kind": "ParenExpr",
+                              "line": 997,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 39773,
+                          "id": 109,
+                          "kind": "ImplicitCastExpr",
+                          "line": 997,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 39773,
+                      "id": 108,
+                      "kind": "ReturnStmt",
+                      "line": 997
+                    }
+                  ],
+                  "end": 39779,
+                  "id": 102,
+                  "kind": "CompoundStmt",
+                  "line": 997
+                }
+              ],
+              "end": 39779,
+              "id": 91,
+              "kind": "IfStmt",
+              "line": 997
+            },
+            {
+              "begin": 39785,
+              "children": [
+                {
+                  "begin": 39785,
+                  "children": [
+                    {
+                      "begin": 39806,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39806,
+                          "callee": "kl_malloc",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39806,
+                              "cast": "FunctionToPointerDecay",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39806,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+                                  "end": 39806,
+                                  "id": 118,
+                                  "kind": "DeclRefExpr",
+                                  "line": 998,
+                                  "name": "kl_malloc",
+                                  "type": {
+                                    "canonical": "void *(KlAllocator *, unsigned long)",
+                                    "spelling": "void *(KlAllocator *, size_t)"
+                                  }
+                                }
+                              ],
+                              "end": 39806,
+                              "id": 117,
+                              "kind": "ImplicitCastExpr",
+                              "line": 998,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *(*)(KlAllocator *, unsigned long)",
+                                "pointee": {
+                                  "canonical": "void *(KlAllocator *, unsigned long)",
+                                  "spelling": "void *(KlAllocator *, size_t)"
+                                },
+                                "spelling": "void *(*)(KlAllocator *, size_t)"
+                              }
+                            },
+                            {
+                              "begin": 39816,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39816,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39439",
+                                  "end": 39816,
+                                  "id": 120,
+                                  "kind": "DeclRefExpr",
+                                  "line": 998,
+                                  "name": "alloc",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlAllocator *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 256,
+                                      "canonical": "KlAllocator",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                      "spelling": "KlAllocator"
+                                    },
+                                    "spelling": "KlAllocator *"
+                                  }
+                                }
+                              ],
+                              "end": 39816,
+                              "id": 119,
+                              "kind": "ImplicitCastExpr",
+                              "line": 998,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlAllocator *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 256,
+                                  "canonical": "KlAllocator",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                  "spelling": "KlAllocator"
+                                },
+                                "spelling": "KlAllocator *"
+                              }
+                            },
+                            {
+                              "begin": 39823,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39823,
+                                  "cast": "IntegralCast",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 39831,
+                                      "cast": "LValueToRValue",
+                                      "category": "prvalue",
+                                      "children": [
+                                        {
+                                          "begin": 39831,
+                                          "category": "lvalue",
+                                          "children": [],
+                                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39635",
+                                          "end": 39831,
+                                          "id": 124,
+                                          "kind": "DeclRefExpr",
+                                          "line": 998,
+                                          "name": "len",
+                                          "type": {
+                                            "alignBits": 64,
+                                            "bits": 64,
+                                            "canonical": "long",
+                                            "signed": true,
+                                            "spelling": "long"
+                                          }
+                                        }
+                                      ],
+                                      "end": 39831,
+                                      "id": 123,
+                                      "kind": "ImplicitCastExpr",
+                                      "line": 998,
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "long",
+                                        "signed": true,
+                                        "spelling": "long"
+                                      }
+                                    }
+                                  ],
+                                  "end": 39831,
+                                  "id": 122,
+                                  "kind": "CStyleCastExpr",
+                                  "line": 998,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                },
+                                {
+                                  "begin": 39837,
+                                  "cast": "IntegralCast",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 39837,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 39837,
+                                      "id": 126,
+                                      "kind": "IntegerLiteral",
+                                      "line": 998,
+                                      "literal": "1",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "int",
+                                        "signed": true,
+                                        "spelling": "int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 39837,
+                                  "id": 125,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 998,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                }
+                              ],
+                              "end": 39837,
+                              "id": 121,
+                              "kind": "BinaryOperator",
+                              "line": 998,
+                              "op": "+",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            }
+                          ],
+                          "end": 39838,
+                          "id": 116,
+                          "kind": "CallExpr",
+                          "line": 998,
+                          "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 39838,
+                      "id": 115,
+                      "kind": "ImplicitCastExpr",
+                      "line": 998,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39800",
+                  "end": 39838,
+                  "id": 114,
+                  "kind": "VarDecl",
+                  "line": 998,
+                  "name": "buf",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned char *",
+                    "pointee": {
+                      "alignBits": 8,
+                      "bits": 8,
+                      "canonical": "unsigned char",
+                      "signed": false,
+                      "spelling": "unsigned char"
+                    },
+                    "spelling": "unsigned char *"
+                  }
+                }
+              ],
+              "end": 39839,
+              "id": 113,
+              "kind": "DeclStmt",
+              "line": 998
+            },
+            {
+              "begin": 39845,
+              "children": [
+                {
+                  "begin": 39849,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39850,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39850,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39800",
+                          "end": 39850,
+                          "id": 130,
+                          "kind": "DeclRefExpr",
+                          "line": 999,
+                          "name": "buf",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 39850,
+                      "id": 129,
+                      "kind": "ImplicitCastExpr",
+                      "line": 999,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 39850,
+                  "id": 128,
+                  "kind": "UnaryOperator",
+                  "line": 999,
+                  "op": "!",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 39855,
+                  "children": [
+                    {
+                      "begin": 39857,
+                      "callee": "fclose",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39857,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39857,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                              "end": 39857,
+                              "id": 134,
+                              "kind": "DeclRefExpr",
+                              "line": 999,
+                              "name": "fclose",
+                              "type": {
+                                "canonical": "int (struct __sFILE *)",
+                                "spelling": "int (FILE *)"
+                              }
+                            }
+                          ],
+                          "end": 39857,
+                          "id": 133,
+                          "kind": "ImplicitCastExpr",
+                          "line": 999,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "int (*)(struct __sFILE *)",
+                            "pointee": {
+                              "canonical": "int (struct __sFILE *)",
+                              "spelling": "int (FILE *)"
+                            },
+                            "spelling": "int (*)(FILE *)"
+                          }
+                        },
+                        {
+                          "begin": 39864,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39864,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39864,
+                              "id": 136,
+                              "kind": "DeclRefExpr",
+                              "line": 999,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39864,
+                          "id": 135,
+                          "kind": "ImplicitCastExpr",
+                          "line": 999,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        }
+                      ],
+                      "end": 39865,
+                      "id": 132,
+                      "kind": "CallExpr",
+                      "line": 999,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    },
+                    {
+                      "begin": 39868,
+                      "children": [
+                        {
+                          "begin": 39875,
+                          "cast": "NullToPointer",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39875,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39875,
+                                  "cast": "NullToPointer",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 39875,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 39875,
+                                      "id": 141,
+                                      "kind": "IntegerLiteral",
+                                      "line": 999,
+                                      "literal": "0",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "int",
+                                        "signed": true,
+                                        "spelling": "int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 39875,
+                                  "id": 140,
+                                  "kind": "CStyleCastExpr",
+                                  "line": 999,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "void *",
+                                    "pointee": {
+                                      "canonical": "void",
+                                      "spelling": "void"
+                                    },
+                                    "spelling": "void *"
+                                  }
+                                }
+                              ],
+                              "end": 39875,
+                              "id": 139,
+                              "kind": "ParenExpr",
+                              "line": 999,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 39875,
+                          "id": 138,
+                          "kind": "ImplicitCastExpr",
+                          "line": 999,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 39875,
+                      "id": 137,
+                      "kind": "ReturnStmt",
+                      "line": 999
+                    }
+                  ],
+                  "end": 39881,
+                  "id": 131,
+                  "kind": "CompoundStmt",
+                  "line": 999
+                }
+              ],
+              "end": 39881,
+              "id": 127,
+              "kind": "IfStmt",
+              "line": 999
+            },
+            {
+              "begin": 39887,
+              "children": [
+                {
+                  "begin": 39887,
+                  "children": [
+                    {
+                      "begin": 39902,
+                      "callee": "fread",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39902,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39902,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9956",
+                              "end": 39902,
+                              "id": 146,
+                              "kind": "DeclRefExpr",
+                              "line": 1000,
+                              "name": "fread",
+                              "type": {
+                                "canonical": "unsigned long (void *, unsigned long, unsigned long, struct __sFILE *)",
+                                "spelling": "__size_t (void *, __size_t, __size_t, FILE *)"
+                              }
+                            }
+                          ],
+                          "end": 39902,
+                          "id": 145,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1000,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long (*)(void *, unsigned long, unsigned long, struct __sFILE *)",
+                            "pointee": {
+                              "canonical": "unsigned long (void *, unsigned long, unsigned long, struct __sFILE *)",
+                              "spelling": "__size_t (void *, __size_t, __size_t, FILE *)"
+                            },
+                            "spelling": "__size_t (*)(void *, __size_t, __size_t, FILE *)"
+                          }
+                        },
+                        {
+                          "begin": 39908,
+                          "cast": "BitCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39908,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39908,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39800",
+                                  "end": 39908,
+                                  "id": 149,
+                                  "kind": "DeclRefExpr",
+                                  "line": 1000,
+                                  "name": "buf",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned char *",
+                                    "pointee": {
+                                      "alignBits": 8,
+                                      "bits": 8,
+                                      "canonical": "unsigned char",
+                                      "signed": false,
+                                      "spelling": "unsigned char"
+                                    },
+                                    "spelling": "unsigned char *"
+                                  }
+                                }
+                              ],
+                              "end": 39908,
+                              "id": 148,
+                              "kind": "ImplicitCastExpr",
+                              "line": 1000,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned char *",
+                                "pointee": {
+                                  "alignBits": 8,
+                                  "bits": 8,
+                                  "canonical": "unsigned char",
+                                  "signed": false,
+                                  "spelling": "unsigned char"
+                                },
+                                "spelling": "unsigned char *"
+                              }
+                            }
+                          ],
+                          "end": 39908,
+                          "id": 147,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1000,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        },
+                        {
+                          "begin": 39913,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39913,
+                              "category": "prvalue",
+                              "children": [],
+                              "end": 39913,
+                              "id": 151,
+                              "kind": "IntegerLiteral",
+                              "line": 1000,
+                              "literal": "1",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "int",
+                                "signed": true,
+                                "spelling": "int"
+                              }
+                            }
+                          ],
+                          "end": 39913,
+                          "id": 150,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1000,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "__size_t"
+                          }
+                        },
+                        {
+                          "begin": 39916,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39924,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 39924,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39635",
+                                  "end": 39924,
+                                  "id": 154,
+                                  "kind": "DeclRefExpr",
+                                  "line": 1000,
+                                  "name": "len",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "long",
+                                    "signed": true,
+                                    "spelling": "long"
+                                  }
+                                }
+                              ],
+                              "end": 39924,
+                              "id": 153,
+                              "kind": "ImplicitCastExpr",
+                              "line": 1000,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "long",
+                                "signed": true,
+                                "spelling": "long"
+                              }
+                            }
+                          ],
+                          "end": 39924,
+                          "id": 152,
+                          "kind": "CStyleCastExpr",
+                          "line": 1000,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        },
+                        {
+                          "begin": 39929,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39929,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                              "end": 39929,
+                              "id": 156,
+                              "kind": "DeclRefExpr",
+                              "line": 1000,
+                              "name": "f",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct __sFILE *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1216,
+                                  "canonical": "struct __sFILE",
+                                  "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                                  "spelling": "FILE"
+                                },
+                                "spelling": "FILE *"
+                              }
+                            }
+                          ],
+                          "end": 39929,
+                          "id": 155,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1000,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct __sFILE *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1216,
+                              "canonical": "struct __sFILE",
+                              "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                              "spelling": "FILE"
+                            },
+                            "spelling": "FILE *"
+                          }
+                        }
+                      ],
+                      "end": 39930,
+                      "id": 144,
+                      "kind": "CallExpr",
+                      "line": 1000,
+                      "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9956",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "__size_t"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39894",
+                  "end": 39930,
+                  "id": 143,
+                  "kind": "VarDecl",
+                  "line": 1000,
+                  "name": "nread",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                }
+              ],
+              "end": 39931,
+              "id": 142,
+              "kind": "DeclStmt",
+              "line": 1000
+            },
+            {
+              "begin": 39937,
+              "callee": "fclose",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 39937,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39937,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+                      "end": 39937,
+                      "id": 159,
+                      "kind": "DeclRefExpr",
+                      "line": 1001,
+                      "name": "fclose",
+                      "type": {
+                        "canonical": "int (struct __sFILE *)",
+                        "spelling": "int (FILE *)"
+                      }
+                    }
+                  ],
+                  "end": 39937,
+                  "id": 158,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1001,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "int (*)(struct __sFILE *)",
+                    "pointee": {
+                      "canonical": "int (struct __sFILE *)",
+                      "spelling": "int (FILE *)"
+                    },
+                    "spelling": "int (*)(FILE *)"
+                  }
+                },
+                {
+                  "begin": 39944,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39944,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39506",
+                      "end": 39944,
+                      "id": 161,
+                      "kind": "DeclRefExpr",
+                      "line": 1001,
+                      "name": "f",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct __sFILE *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1216,
+                          "canonical": "struct __sFILE",
+                          "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                          "spelling": "FILE"
+                        },
+                        "spelling": "FILE *"
+                      }
+                    }
+                  ],
+                  "end": 39944,
+                  "id": 160,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1001,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct __sFILE *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1216,
+                      "canonical": "struct __sFILE",
+                      "record": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:4920",
+                      "spelling": "FILE"
+                    },
+                    "spelling": "FILE *"
+                  }
+                }
+              ],
+              "end": 39945,
+              "id": 157,
+              "kind": "CallExpr",
+              "line": 1001,
+              "target": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_stdio.h:9044",
+              "type": {
+                "alignBits": 32,
+                "bits": 32,
+                "canonical": "int",
+                "signed": true,
+                "spelling": "int"
+              }
+            },
+            {
+              "begin": 39952,
+              "children": [
+                {
+                  "begin": 39956,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 39956,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39956,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39894",
+                          "end": 39956,
+                          "id": 165,
+                          "kind": "DeclRefExpr",
+                          "line": 1002,
+                          "name": "nread",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 39956,
+                      "id": 164,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1002,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    },
+                    {
+                      "begin": 39965,
+                      "cast": "IntegralCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39973,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39973,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39635",
+                              "end": 39973,
+                              "id": 168,
+                              "kind": "DeclRefExpr",
+                              "line": 1002,
+                              "name": "len",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "long",
+                                "signed": true,
+                                "spelling": "long"
+                              }
+                            }
+                          ],
+                          "end": 39973,
+                          "id": 167,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1002,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "long",
+                            "signed": true,
+                            "spelling": "long"
+                          }
+                        }
+                      ],
+                      "end": 39973,
+                      "id": 166,
+                      "kind": "CStyleCastExpr",
+                      "line": 1002,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 39973,
+                  "id": 163,
+                  "kind": "BinaryOperator",
+                  "line": 1002,
+                  "op": "!=",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 39978,
+                  "children": [
+                    {
+                      "begin": 39988,
+                      "callee": "kl_free",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 39988,
+                          "cast": "FunctionToPointerDecay",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39988,
+                              "category": "prvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                              "end": 39988,
+                              "id": 172,
+                              "kind": "DeclRefExpr",
+                              "line": 1003,
+                              "name": "kl_free",
+                              "type": {
+                                "canonical": "void (KlAllocator *, void *, unsigned long)",
+                                "spelling": "void (KlAllocator *, void *, size_t)"
+                              }
+                            }
+                          ],
+                          "end": 39988,
+                          "id": 171,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1003,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void (*)(KlAllocator *, void *, unsigned long)",
+                            "pointee": {
+                              "canonical": "void (KlAllocator *, void *, unsigned long)",
+                              "spelling": "void (KlAllocator *, void *, size_t)"
+                            },
+                            "spelling": "void (*)(KlAllocator *, void *, size_t)"
+                          }
+                        },
+                        {
+                          "begin": 39996,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 39996,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39439",
+                              "end": 39996,
+                              "id": 174,
+                              "kind": "DeclRefExpr",
+                              "line": 1003,
+                              "name": "alloc",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlAllocator *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 256,
+                                  "canonical": "KlAllocator",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                  "spelling": "KlAllocator"
+                                },
+                                "spelling": "KlAllocator *"
+                              }
+                            }
+                          ],
+                          "end": 39996,
+                          "id": 173,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1003,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlAllocator *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 256,
+                              "canonical": "KlAllocator",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                              "spelling": "KlAllocator"
+                            },
+                            "spelling": "KlAllocator *"
+                          }
+                        },
+                        {
+                          "begin": 40003,
+                          "cast": "BitCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 40003,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 40003,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39800",
+                                  "end": 40003,
+                                  "id": 177,
+                                  "kind": "DeclRefExpr",
+                                  "line": 1003,
+                                  "name": "buf",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned char *",
+                                    "pointee": {
+                                      "alignBits": 8,
+                                      "bits": 8,
+                                      "canonical": "unsigned char",
+                                      "signed": false,
+                                      "spelling": "unsigned char"
+                                    },
+                                    "spelling": "unsigned char *"
+                                  }
+                                }
+                              ],
+                              "end": 40003,
+                              "id": 176,
+                              "kind": "ImplicitCastExpr",
+                              "line": 1003,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned char *",
+                                "pointee": {
+                                  "alignBits": 8,
+                                  "bits": 8,
+                                  "canonical": "unsigned char",
+                                  "signed": false,
+                                  "spelling": "unsigned char"
+                                },
+                                "spelling": "unsigned char *"
+                              }
+                            }
+                          ],
+                          "end": 40003,
+                          "id": 175,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1003,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        },
+                        {
+                          "begin": 40008,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 40008,
+                              "cast": "IntegralCast",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 40016,
+                                  "cast": "LValueToRValue",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 40016,
+                                      "category": "lvalue",
+                                      "children": [],
+                                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39635",
+                                      "end": 40016,
+                                      "id": 181,
+                                      "kind": "DeclRefExpr",
+                                      "line": 1003,
+                                      "name": "len",
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "long",
+                                        "signed": true,
+                                        "spelling": "long"
+                                      }
+                                    }
+                                  ],
+                                  "end": 40016,
+                                  "id": 180,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 1003,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "long",
+                                    "signed": true,
+                                    "spelling": "long"
+                                  }
+                                }
+                              ],
+                              "end": 40016,
+                              "id": 179,
+                              "kind": "CStyleCastExpr",
+                              "line": 1003,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            },
+                            {
+                              "begin": 40022,
+                              "cast": "IntegralCast",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 40022,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 40022,
+                                  "id": 183,
+                                  "kind": "IntegerLiteral",
+                                  "line": 1003,
+                                  "literal": "1",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                }
+                              ],
+                              "end": 40022,
+                              "id": 182,
+                              "kind": "ImplicitCastExpr",
+                              "line": 1003,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            }
+                          ],
+                          "end": 40022,
+                          "id": 178,
+                          "kind": "BinaryOperator",
+                          "line": 1003,
+                          "op": "+",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 40023,
+                      "id": 170,
+                      "kind": "CallExpr",
+                      "line": 1003,
+                      "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                      "type": {
+                        "canonical": "void",
+                        "spelling": "void"
+                      }
+                    },
+                    {
+                      "begin": 40034,
+                      "children": [
+                        {
+                          "begin": 40041,
+                          "cast": "NullToPointer",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 40041,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 40041,
+                                  "cast": "NullToPointer",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 40041,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 40041,
+                                      "id": 188,
+                                      "kind": "IntegerLiteral",
+                                      "line": 1004,
+                                      "literal": "0",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "int",
+                                        "signed": true,
+                                        "spelling": "int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 40041,
+                                  "id": 187,
+                                  "kind": "CStyleCastExpr",
+                                  "line": 1004,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "void *",
+                                    "pointee": {
+                                      "canonical": "void",
+                                      "spelling": "void"
+                                    },
+                                    "spelling": "void *"
+                                  }
+                                }
+                              ],
+                              "end": 40041,
+                              "id": 186,
+                              "kind": "ParenExpr",
+                              "line": 1004,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 40041,
+                          "id": 185,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1004,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 40041,
+                      "id": 184,
+                      "kind": "ReturnStmt",
+                      "line": 1004
+                    }
+                  ],
+                  "end": 40051,
+                  "id": 169,
+                  "kind": "CompoundStmt",
+                  "line": 1002
+                }
+              ],
+              "end": 40051,
+              "id": 162,
+              "kind": "IfStmt",
+              "line": 1002
+            },
+            {
+              "begin": 40057,
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 40057,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 40057,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 40057,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39800",
+                          "end": 40057,
+                          "id": 192,
+                          "kind": "DeclRefExpr",
+                          "line": 1006,
+                          "name": "buf",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 40057,
+                      "id": 191,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1006,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    },
+                    {
+                      "begin": 40061,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 40061,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39894",
+                          "end": 40061,
+                          "id": 194,
+                          "kind": "DeclRefExpr",
+                          "line": 1006,
+                          "name": "nread",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 40061,
+                      "id": 193,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1006,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 40066,
+                  "id": 190,
+                  "kind": "ArraySubscriptExpr",
+                  "line": 1006,
+                  "type": {
+                    "alignBits": 8,
+                    "bits": 8,
+                    "canonical": "unsigned char",
+                    "signed": false,
+                    "spelling": "unsigned char"
+                  }
+                },
+                {
+                  "begin": 40070,
+                  "cast": "IntegralCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 40070,
+                      "category": "prvalue",
+                      "children": [],
+                      "end": 40070,
+                      "id": 196,
+                      "kind": "CharacterLiteral",
+                      "line": 1006,
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 40070,
+                  "id": 195,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1006,
+                  "type": {
+                    "alignBits": 8,
+                    "bits": 8,
+                    "canonical": "unsigned char",
+                    "signed": false,
+                    "spelling": "unsigned char"
+                  }
+                }
+              ],
+              "end": 40070,
+              "id": 189,
+              "kind": "BinaryOperator",
+              "line": 1006,
+              "op": "=",
+              "type": {
+                "alignBits": 8,
+                "bits": 8,
+                "canonical": "unsigned char",
+                "signed": false,
+                "spelling": "unsigned char"
+              }
+            },
+            {
+              "begin": 40080,
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 40080,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 40081,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 40081,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39417",
+                          "end": 40081,
+                          "id": 200,
+                          "kind": "DeclRefExpr",
+                          "line": 1007,
+                          "name": "out_len",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 64,
+                              "canonical": "unsigned long",
+                              "signed": false,
+                              "spelling": "size_t"
+                            },
+                            "spelling": "size_t *"
+                          }
+                        }
+                      ],
+                      "end": 40081,
+                      "id": 199,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1007,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 64,
+                          "canonical": "unsigned long",
+                          "signed": false,
+                          "spelling": "size_t"
+                        },
+                        "spelling": "size_t *"
+                      }
+                    }
+                  ],
+                  "end": 40081,
+                  "id": 198,
+                  "kind": "UnaryOperator",
+                  "line": 1007,
+                  "op": "*",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                },
+                {
+                  "begin": 40091,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 40091,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39894",
+                      "end": 40091,
+                      "id": 202,
+                      "kind": "DeclRefExpr",
+                      "line": 1007,
+                      "name": "nread",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 40091,
+                  "id": 201,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1007,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                }
+              ],
+              "end": 40091,
+              "id": 197,
+              "kind": "BinaryOperator",
+              "line": 1007,
+              "op": "=",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "unsigned long",
+                "signed": false,
+                "spelling": "size_t"
+              }
+            },
+            {
+              "begin": 40102,
+              "children": [
+                {
+                  "begin": 40109,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 40109,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39800",
+                      "end": 40109,
+                      "id": 205,
+                      "kind": "DeclRefExpr",
+                      "line": 1008,
+                      "name": "buf",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 40109,
+                  "id": 204,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1008,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned char *",
+                    "pointee": {
+                      "alignBits": 8,
+                      "bits": 8,
+                      "canonical": "unsigned char",
+                      "signed": false,
+                      "spelling": "unsigned char"
+                    },
+                    "spelling": "unsigned char *"
+                  }
+                }
+              ],
+              "end": 40109,
+              "id": 203,
+              "kind": "ReturnStmt",
+              "line": 1008
+            }
+          ],
+          "end": 40114,
+          "id": 4,
+          "kind": "CompoundStmt",
+          "line": 988
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:39381",
+      "end": 40114,
+      "id": 0,
+      "internal": true,
+      "kind": "FunctionDecl",
+      "line": 987,
+      "name": "read_file",
+      "result": {
+        "alignBits": 64,
+        "bits": 64,
+        "canonical": "unsigned char *",
+        "pointee": {
+          "alignBits": 8,
+          "bits": 8,
+          "canonical": "unsigned char",
+          "signed": false,
+          "spelling": "unsigned char"
+        },
+        "spelling": "unsigned char *"
+      },
+      "type": {
+        "canonical": "unsigned char *(const char *, unsigned long *, KlAllocator *)",
+        "spelling": "unsigned char *(const char *, size_t *, KlAllocator *)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D",
+      "I",
+      "O"
+    ],
+    "category": "copy",
+    "claim": "For successful read of N bytes, 0 to 1048576 inclusive, return a fresh N+1 buffer holding those bytes and zero and set out_len to N. Close each opened file once. On NULL return preserve the output and release any buffer, including on short read.",
+    "claim_sha256": "1a5eb88888fab83db31d3c09d34785de14ed6670c692ef7a5a1f640f16ee34bd",
+    "end": 1009,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "read_file",
+    "id": 38,
+    "order": 18,
+    "sha256": "88f0d622af0fefe6065c34cf1232240920f0af896eaea69b89484e775393340b",
+    "sites": [
+      [
+        998,
+        "malloc"
+      ],
+      [
+        1003,
+        "free"
+      ]
+    ],
+    "start": 987
+  },
+  "schema": "crust2.function.1",
+  "unit": "tls_openssl.unit.json",
+  "unitDigest": "5eeabbf9d6c2788442824ddfebcfe1a406b1b4eca65ed5c89600d8ef9c38601d",
+  "verification": "not attempted"
+}

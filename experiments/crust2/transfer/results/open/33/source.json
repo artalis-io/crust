@@ -1,0 +1,1731 @@
+{
+  "effects": [
+    {
+      "line": 953,
+      "node": 5,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 956,
+      "node": 11,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        16
+      ],
+      "callee": "mbedtls_ssl_config_free",
+      "line": 958,
+      "node": 13,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 958,
+      "node": 16,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 958,
+      "node": 17,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 958,
+      "node": 18,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        23
+      ],
+      "callee": "mbedtls_x509_crt_free",
+      "line": 959,
+      "node": 20,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 959,
+      "node": 23,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 959,
+      "node": 24,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 959,
+      "node": 25,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        30
+      ],
+      "callee": "mbedtls_pk_free",
+      "line": 960,
+      "node": 27,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 960,
+      "node": 30,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 960,
+      "node": 31,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 960,
+      "node": 32,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        37
+      ],
+      "callee": "mbedtls_x509_crt_free",
+      "line": 961,
+      "node": 34,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 961,
+      "node": 37,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 961,
+      "node": 38,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 961,
+      "node": 39,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        44
+      ],
+      "callee": "mbedtls_ctr_drbg_free",
+      "line": 962,
+      "node": 41,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 962,
+      "node": 44,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 962,
+      "node": 45,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 962,
+      "node": 46,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        51
+      ],
+      "callee": "mbedtls_entropy_free",
+      "line": 963,
+      "node": 48,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 963,
+      "node": 51,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 963,
+      "node": 52,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 963,
+      "node": 53,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        58,
+        62,
+        65
+      ],
+      "callee": "kl_free",
+      "line": 965,
+      "node": 55,
+      "operation": "release",
+      "roles": [
+        "instance",
+        "owner",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 965,
+      "node": 58,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 965,
+      "node": 59,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 965,
+      "node": 60,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 965,
+      "node": 63,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 965,
+      "node": 65,
+      "operation": "sizeof",
+      "status": "unproved"
+    },
+    {
+      "line": 965,
+      "node": 67,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 965,
+      "node": 68,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "13": [
+        20
+      ],
+      "2": [
+        3
+      ],
+      "20": [
+        27
+      ],
+      "27": [
+        34
+      ],
+      "3": [
+        7,
+        8
+      ],
+      "34": [
+        41
+      ],
+      "41": [
+        48
+      ],
+      "48": [
+        55
+      ],
+      "55": [
+        -1
+      ],
+      "7": [
+        -1
+      ],
+      "8": [
+        13
+      ]
+    },
+    "entry": 2,
+    "tree": {
+      "begin": 35895,
+      "children": [
+        {
+          "begin": 35927,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:35937",
+          "end": 35937,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 951,
+          "name": "raw_ctx",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "struct KlTlsCtx *",
+            "pointee": {
+              "canonical": "struct KlTlsCtx",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+              "spelling": "KlTlsCtx"
+            },
+            "spelling": "KlTlsCtx *"
+          }
+        },
+        {
+          "begin": 35946,
+          "children": [
+            {
+              "begin": 35952,
+              "children": [
+                {
+                  "begin": 35956,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 35957,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 35957,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:35937",
+                          "end": 35957,
+                          "id": 6,
+                          "kind": "DeclRefExpr",
+                          "line": 953,
+                          "name": "raw_ctx",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct KlTlsCtx *",
+                            "pointee": {
+                              "canonical": "struct KlTlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                              "spelling": "KlTlsCtx"
+                            },
+                            "spelling": "KlTlsCtx *"
+                          }
+                        }
+                      ],
+                      "end": 35957,
+                      "id": 5,
+                      "kind": "ImplicitCastExpr",
+                      "line": 953,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct KlTlsCtx *",
+                        "pointee": {
+                          "canonical": "struct KlTlsCtx",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                          "spelling": "KlTlsCtx"
+                        },
+                        "spelling": "KlTlsCtx *"
+                      }
+                    }
+                  ],
+                  "end": 35957,
+                  "id": 4,
+                  "kind": "UnaryOperator",
+                  "line": 953,
+                  "op": "!",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 35974,
+                  "children": [],
+                  "end": 35974,
+                  "id": 7,
+                  "kind": "ReturnStmt",
+                  "line": 954
+                }
+              ],
+              "end": 35974,
+              "id": 3,
+              "kind": "IfStmt",
+              "line": 953
+            },
+            {
+              "begin": 35987,
+              "children": [
+                {
+                  "begin": 35987,
+                  "children": [
+                    {
+                      "begin": 36007,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 36023,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36023,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:35937",
+                              "end": 36023,
+                              "id": 12,
+                              "kind": "DeclRefExpr",
+                              "line": 956,
+                              "name": "raw_ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct KlTlsCtx *",
+                                "pointee": {
+                                  "canonical": "struct KlTlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                                  "spelling": "KlTlsCtx"
+                                },
+                                "spelling": "KlTlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36023,
+                          "id": 11,
+                          "kind": "ImplicitCastExpr",
+                          "line": 956,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct KlTlsCtx *",
+                            "pointee": {
+                              "canonical": "struct KlTlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                              "spelling": "KlTlsCtx"
+                            },
+                            "spelling": "KlTlsCtx *"
+                          }
+                        }
+                      ],
+                      "end": 36023,
+                      "id": 10,
+                      "kind": "CStyleCastExpr",
+                      "line": 956,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlMbedtlsCtx *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 28608,
+                          "canonical": "KlMbedtlsCtx",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                          "spelling": "KlMbedtlsCtx"
+                        },
+                        "spelling": "KlMbedtlsCtx *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                  "end": 36023,
+                  "id": 9,
+                  "kind": "VarDecl",
+                  "line": 956,
+                  "name": "ctx",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlMbedtlsCtx *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 28608,
+                      "canonical": "KlMbedtlsCtx",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                      "spelling": "KlMbedtlsCtx"
+                    },
+                    "spelling": "KlMbedtlsCtx *"
+                  }
+                }
+              ],
+              "end": 36030,
+              "id": 8,
+              "kind": "DeclStmt",
+              "line": 956
+            },
+            {
+              "begin": 36037,
+              "callee": "mbedtls_ssl_config_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 36037,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36037,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:269718",
+                      "end": 36037,
+                      "id": 15,
+                      "kind": "DeclRefExpr",
+                      "line": 958,
+                      "name": "mbedtls_ssl_config_free",
+                      "type": {
+                        "canonical": "void (struct mbedtls_ssl_config *)",
+                        "spelling": "void (mbedtls_ssl_config *)"
+                      }
+                    }
+                  ],
+                  "end": 36037,
+                  "id": 14,
+                  "kind": "ImplicitCastExpr",
+                  "line": 958,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(struct mbedtls_ssl_config *)",
+                    "pointee": {
+                      "canonical": "void (struct mbedtls_ssl_config *)",
+                      "spelling": "void (mbedtls_ssl_config *)"
+                    },
+                    "spelling": "void (*)(mbedtls_ssl_config *)"
+                  }
+                },
+                {
+                  "begin": 36061,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 36062,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36062,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36062,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                              "end": 36062,
+                              "id": 19,
+                              "kind": "DeclRefExpr",
+                              "line": 958,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36062,
+                          "id": 18,
+                          "kind": "ImplicitCastExpr",
+                          "line": 958,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1753",
+                      "end": 36067,
+                      "id": 17,
+                      "kind": "MemberExpr",
+                      "line": 958,
+                      "name": "conf",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 3264,
+                        "canonical": "struct mbedtls_ssl_config",
+                        "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:64426",
+                        "spelling": "mbedtls_ssl_config"
+                      }
+                    }
+                  ],
+                  "end": 36067,
+                  "id": 16,
+                  "kind": "UnaryOperator",
+                  "line": 958,
+                  "op": "&",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct mbedtls_ssl_config *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 3264,
+                      "canonical": "struct mbedtls_ssl_config",
+                      "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:64426",
+                      "spelling": "mbedtls_ssl_config"
+                    },
+                    "spelling": "mbedtls_ssl_config *"
+                  }
+                }
+              ],
+              "end": 36071,
+              "id": 13,
+              "kind": "CallExpr",
+              "line": 958,
+              "target": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:269718",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 36078,
+              "callee": "mbedtls_x509_crt_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 36078,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36078,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:44505",
+                      "end": 36078,
+                      "id": 22,
+                      "kind": "DeclRefExpr",
+                      "line": 959,
+                      "name": "mbedtls_x509_crt_free",
+                      "type": {
+                        "canonical": "void (struct mbedtls_x509_crt *)",
+                        "spelling": "void (mbedtls_x509_crt *)"
+                      }
+                    }
+                  ],
+                  "end": 36078,
+                  "id": 21,
+                  "kind": "ImplicitCastExpr",
+                  "line": 959,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(struct mbedtls_x509_crt *)",
+                    "pointee": {
+                      "canonical": "void (struct mbedtls_x509_crt *)",
+                      "spelling": "void (mbedtls_x509_crt *)"
+                    },
+                    "spelling": "void (*)(mbedtls_x509_crt *)"
+                  }
+                },
+                {
+                  "begin": 36100,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 36101,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36101,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36101,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                              "end": 36101,
+                              "id": 26,
+                              "kind": "DeclRefExpr",
+                              "line": 959,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36101,
+                          "id": 25,
+                          "kind": "ImplicitCastExpr",
+                          "line": 959,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1785",
+                      "end": 36106,
+                      "id": 24,
+                      "kind": "MemberExpr",
+                      "line": 959,
+                      "name": "cert",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 5952,
+                        "canonical": "struct mbedtls_x509_crt",
+                        "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:879",
+                        "spelling": "mbedtls_x509_crt"
+                      }
+                    }
+                  ],
+                  "end": 36106,
+                  "id": 23,
+                  "kind": "UnaryOperator",
+                  "line": 959,
+                  "op": "&",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct mbedtls_x509_crt *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 5952,
+                      "canonical": "struct mbedtls_x509_crt",
+                      "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:879",
+                      "spelling": "mbedtls_x509_crt"
+                    },
+                    "spelling": "mbedtls_x509_crt *"
+                  }
+                }
+              ],
+              "end": 36110,
+              "id": 20,
+              "kind": "CallExpr",
+              "line": 959,
+              "target": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:44505",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 36117,
+              "callee": "mbedtls_pk_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 36117,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36117,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/pk.h:12974",
+                      "end": 36117,
+                      "id": 29,
+                      "kind": "DeclRefExpr",
+                      "line": 960,
+                      "name": "mbedtls_pk_free",
+                      "type": {
+                        "canonical": "void (struct mbedtls_pk_context *)",
+                        "spelling": "void (mbedtls_pk_context *)"
+                      }
+                    }
+                  ],
+                  "end": 36117,
+                  "id": 28,
+                  "kind": "ImplicitCastExpr",
+                  "line": 960,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(struct mbedtls_pk_context *)",
+                    "pointee": {
+                      "canonical": "void (struct mbedtls_pk_context *)",
+                      "spelling": "void (mbedtls_pk_context *)"
+                    },
+                    "spelling": "void (*)(mbedtls_pk_context *)"
+                  }
+                },
+                {
+                  "begin": 36133,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 36134,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36134,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36134,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                              "end": 36134,
+                              "id": 33,
+                              "kind": "DeclRefExpr",
+                              "line": 960,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36134,
+                          "id": 32,
+                          "kind": "ImplicitCastExpr",
+                          "line": 960,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1856",
+                      "end": 36139,
+                      "id": 31,
+                      "kind": "MemberExpr",
+                      "line": 960,
+                      "name": "pkey",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 128,
+                        "canonical": "struct mbedtls_pk_context",
+                        "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/pk.h:7965",
+                        "spelling": "mbedtls_pk_context"
+                      }
+                    }
+                  ],
+                  "end": 36139,
+                  "id": 30,
+                  "kind": "UnaryOperator",
+                  "line": 960,
+                  "op": "&",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct mbedtls_pk_context *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 128,
+                      "canonical": "struct mbedtls_pk_context",
+                      "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/pk.h:7965",
+                      "spelling": "mbedtls_pk_context"
+                    },
+                    "spelling": "mbedtls_pk_context *"
+                  }
+                }
+              ],
+              "end": 36143,
+              "id": 27,
+              "kind": "CallExpr",
+              "line": 960,
+              "target": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/pk.h:12974",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 36150,
+              "callee": "mbedtls_x509_crt_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 36150,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36150,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:44505",
+                      "end": 36150,
+                      "id": 36,
+                      "kind": "DeclRefExpr",
+                      "line": 961,
+                      "name": "mbedtls_x509_crt_free",
+                      "type": {
+                        "canonical": "void (struct mbedtls_x509_crt *)",
+                        "spelling": "void (mbedtls_x509_crt *)"
+                      }
+                    }
+                  ],
+                  "end": 36150,
+                  "id": 35,
+                  "kind": "ImplicitCastExpr",
+                  "line": 961,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(struct mbedtls_x509_crt *)",
+                    "pointee": {
+                      "canonical": "void (struct mbedtls_x509_crt *)",
+                      "spelling": "void (mbedtls_x509_crt *)"
+                    },
+                    "spelling": "void (*)(mbedtls_x509_crt *)"
+                  }
+                },
+                {
+                  "begin": 36172,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 36173,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36173,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36173,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                              "end": 36173,
+                              "id": 40,
+                              "kind": "DeclRefExpr",
+                              "line": 961,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36173,
+                          "id": 39,
+                          "kind": "ImplicitCastExpr",
+                          "line": 961,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1912",
+                      "end": 36178,
+                      "id": 38,
+                      "kind": "MemberExpr",
+                      "line": 961,
+                      "name": "ca_cert",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 5952,
+                        "canonical": "struct mbedtls_x509_crt",
+                        "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:879",
+                        "spelling": "mbedtls_x509_crt"
+                      }
+                    }
+                  ],
+                  "end": 36178,
+                  "id": 37,
+                  "kind": "UnaryOperator",
+                  "line": 961,
+                  "op": "&",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct mbedtls_x509_crt *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 5952,
+                      "canonical": "struct mbedtls_x509_crt",
+                      "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:879",
+                      "spelling": "mbedtls_x509_crt"
+                    },
+                    "spelling": "mbedtls_x509_crt *"
+                  }
+                }
+              ],
+              "end": 36185,
+              "id": 34,
+              "kind": "CallExpr",
+              "line": 961,
+              "target": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/x509_crt.h:44505",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 36192,
+              "callee": "mbedtls_ctr_drbg_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 36192,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36192,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ctr_drbg.h:15113",
+                      "end": 36192,
+                      "id": 43,
+                      "kind": "DeclRefExpr",
+                      "line": 962,
+                      "name": "mbedtls_ctr_drbg_free",
+                      "type": {
+                        "canonical": "void (struct mbedtls_ctr_drbg_context *)",
+                        "spelling": "void (mbedtls_ctr_drbg_context *)"
+                      }
+                    }
+                  ],
+                  "end": 36192,
+                  "id": 42,
+                  "kind": "ImplicitCastExpr",
+                  "line": 962,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(struct mbedtls_ctr_drbg_context *)",
+                    "pointee": {
+                      "canonical": "void (struct mbedtls_ctr_drbg_context *)",
+                      "spelling": "void (mbedtls_ctr_drbg_context *)"
+                    },
+                    "spelling": "void (*)(mbedtls_ctr_drbg_context *)"
+                  }
+                },
+                {
+                  "begin": 36214,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 36215,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36215,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36215,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                              "end": 36215,
+                              "id": 47,
+                              "kind": "DeclRefExpr",
+                              "line": 962,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36215,
+                          "id": 46,
+                          "kind": "ImplicitCastExpr",
+                          "line": 962,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1989",
+                      "end": 36220,
+                      "id": 45,
+                      "kind": "MemberExpr",
+                      "line": 962,
+                      "name": "drbg",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 3328,
+                        "canonical": "struct mbedtls_ctr_drbg_context",
+                        "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ctr_drbg.h:6456",
+                        "spelling": "mbedtls_ctr_drbg_context"
+                      }
+                    }
+                  ],
+                  "end": 36220,
+                  "id": 44,
+                  "kind": "UnaryOperator",
+                  "line": 962,
+                  "op": "&",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct mbedtls_ctr_drbg_context *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 3328,
+                      "canonical": "struct mbedtls_ctr_drbg_context",
+                      "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ctr_drbg.h:6456",
+                      "spelling": "mbedtls_ctr_drbg_context"
+                    },
+                    "spelling": "mbedtls_ctr_drbg_context *"
+                  }
+                }
+              ],
+              "end": 36224,
+              "id": 41,
+              "kind": "CallExpr",
+              "line": 962,
+              "target": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ctr_drbg.h:15113",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 36231,
+              "callee": "mbedtls_entropy_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 36231,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36231,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/entropy.h:4798",
+                      "end": 36231,
+                      "id": 50,
+                      "kind": "DeclRefExpr",
+                      "line": 963,
+                      "name": "mbedtls_entropy_free",
+                      "type": {
+                        "canonical": "void (struct mbedtls_entropy_context *)",
+                        "spelling": "void (mbedtls_entropy_context *)"
+                      }
+                    }
+                  ],
+                  "end": 36231,
+                  "id": 49,
+                  "kind": "ImplicitCastExpr",
+                  "line": 963,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(struct mbedtls_entropy_context *)",
+                    "pointee": {
+                      "canonical": "void (struct mbedtls_entropy_context *)",
+                      "spelling": "void (mbedtls_entropy_context *)"
+                    },
+                    "spelling": "void (*)(mbedtls_entropy_context *)"
+                  }
+                },
+                {
+                  "begin": 36252,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 36253,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36253,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36253,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                              "end": 36253,
+                              "id": 54,
+                              "kind": "DeclRefExpr",
+                              "line": 963,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36253,
+                          "id": 53,
+                          "kind": "ImplicitCastExpr",
+                          "line": 963,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:2024",
+                      "end": 36258,
+                      "id": 52,
+                      "kind": "MemberExpr",
+                      "line": 963,
+                      "name": "entropy",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 7232,
+                        "canonical": "struct mbedtls_entropy_context",
+                        "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/entropy.h:3565",
+                        "spelling": "mbedtls_entropy_context"
+                      }
+                    }
+                  ],
+                  "end": 36258,
+                  "id": 51,
+                  "kind": "UnaryOperator",
+                  "line": 963,
+                  "op": "&",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct mbedtls_entropy_context *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 7232,
+                      "canonical": "struct mbedtls_entropy_context",
+                      "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/entropy.h:3565",
+                      "spelling": "mbedtls_entropy_context"
+                    },
+                    "spelling": "mbedtls_entropy_context *"
+                  }
+                }
+              ],
+              "end": 36265,
+              "id": 48,
+              "kind": "CallExpr",
+              "line": 963,
+              "target": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/entropy.h:4798",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 36273,
+              "callee": "kl_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 36273,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36273,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                      "end": 36273,
+                      "id": 57,
+                      "kind": "DeclRefExpr",
+                      "line": 965,
+                      "name": "kl_free",
+                      "type": {
+                        "canonical": "void (KlAllocator *, void *, unsigned long)",
+                        "spelling": "void (KlAllocator *, void *, size_t)"
+                      }
+                    }
+                  ],
+                  "end": 36273,
+                  "id": 56,
+                  "kind": "ImplicitCastExpr",
+                  "line": 965,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(KlAllocator *, void *, unsigned long)",
+                    "pointee": {
+                      "canonical": "void (KlAllocator *, void *, unsigned long)",
+                      "spelling": "void (KlAllocator *, void *, size_t)"
+                    },
+                    "spelling": "void (*)(KlAllocator *, void *, size_t)"
+                  }
+                },
+                {
+                  "begin": 36281,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 36281,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36281,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 36281,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                              "end": 36281,
+                              "id": 61,
+                              "kind": "DeclRefExpr",
+                              "line": 965,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36281,
+                          "id": 60,
+                          "kind": "ImplicitCastExpr",
+                          "line": 965,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:2060",
+                      "end": 36286,
+                      "id": 59,
+                      "kind": "MemberExpr",
+                      "line": 965,
+                      "name": "alloc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "end": 36286,
+                  "id": 58,
+                  "kind": "ImplicitCastExpr",
+                  "line": 965,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                },
+                {
+                  "begin": 36293,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36293,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 36293,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                          "end": 36293,
+                          "id": 64,
+                          "kind": "DeclRefExpr",
+                          "line": 965,
+                          "name": "ctx",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 28608,
+                              "canonical": "KlMbedtlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                              "spelling": "KlMbedtlsCtx"
+                            },
+                            "spelling": "KlMbedtlsCtx *"
+                          }
+                        }
+                      ],
+                      "end": 36293,
+                      "id": 63,
+                      "kind": "ImplicitCastExpr",
+                      "line": 965,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlMbedtlsCtx *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 28608,
+                          "canonical": "KlMbedtlsCtx",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                          "spelling": "KlMbedtlsCtx"
+                        },
+                        "spelling": "KlMbedtlsCtx *"
+                      }
+                    }
+                  ],
+                  "end": 36293,
+                  "id": 62,
+                  "kind": "ImplicitCastExpr",
+                  "line": 965,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 36298,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 36304,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 36305,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 36306,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 36306,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:36001",
+                                  "end": 36306,
+                                  "id": 69,
+                                  "kind": "DeclRefExpr",
+                                  "line": 965,
+                                  "name": "ctx",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlMbedtlsCtx *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 28608,
+                                      "canonical": "KlMbedtlsCtx",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                      "spelling": "KlMbedtlsCtx"
+                                    },
+                                    "spelling": "KlMbedtlsCtx *"
+                                  }
+                                }
+                              ],
+                              "end": 36306,
+                              "id": 68,
+                              "kind": "ImplicitCastExpr",
+                              "line": 965,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 28608,
+                                  "canonical": "KlMbedtlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                                  "spelling": "KlMbedtlsCtx"
+                                },
+                                "spelling": "KlMbedtlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 36306,
+                          "id": 67,
+                          "kind": "UnaryOperator",
+                          "line": 965,
+                          "op": "*",
+                          "postfix": false,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 28608,
+                            "canonical": "KlMbedtlsCtx",
+                            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                            "spelling": "KlMbedtlsCtx"
+                          }
+                        }
+                      ],
+                      "end": 36309,
+                      "id": 66,
+                      "kind": "ParenExpr",
+                      "line": 965,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 28608,
+                        "canonical": "KlMbedtlsCtx",
+                        "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:1718",
+                        "spelling": "KlMbedtlsCtx"
+                      }
+                    }
+                  ],
+                  "end": 36309,
+                  "id": 65,
+                  "kind": "UnaryExprOrTypeTraitExpr",
+                  "line": 965,
+                  "trait": "sizeof",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "__size_t"
+                  }
+                }
+              ],
+              "end": 36310,
+              "id": 55,
+              "kind": "CallExpr",
+              "line": 965,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            }
+          ],
+          "end": 36313,
+          "id": 2,
+          "kind": "CompoundStmt",
+          "line": 952
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:35900",
+      "end": 36313,
+      "id": 0,
+      "internal": false,
+      "kind": "FunctionDecl",
+      "line": 951,
+      "name": "kl_tls_mbedtls_ctx_destroy",
+      "result": {
+        "canonical": "void",
+        "spelling": "void"
+      },
+      "type": {
+        "canonical": "void (struct KlTlsCtx *)",
+        "spelling": "void (KlTlsCtx *)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Dispose of configuration, certificate, key, CA, DRBG and entropy before releasing the full context through its recorded allocator.",
+    "claim_sha256": "a5c4ac9f8261efe237fbf4e095b85b1a24a5da340ae8cdf41aad9033e424126d",
+    "end": 966,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "kl_tls_mbedtls_ctx_destroy",
+    "id": 33,
+    "order": 31,
+    "sha256": "2daa3157bfca6f014af603be06e369721014686a0f9983ca51037c35a6db805f",
+    "sites": [
+      [
+        965,
+        "free"
+      ]
+    ],
+    "start": 951
+  },
+  "schema": "crust2.function.1",
+  "unit": "tls_mbedtls.unit.json",
+  "unitDigest": "c82a4bc7cff04447394ca40feb6e265c9ec31a741954d42657034776732e04c2",
+  "verification": "not attempted"
+}

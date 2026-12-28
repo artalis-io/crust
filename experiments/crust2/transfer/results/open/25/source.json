@@ -1,0 +1,2428 @@
+{
+  "effects": [
+    {
+      "line": 99,
+      "node": 8,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 99,
+      "node": 10,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 99,
+      "node": 11,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 99,
+      "node": 12,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 101,
+      "node": 18,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 103,
+      "node": 30,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 103,
+      "node": 31,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 103,
+      "node": 32,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 103,
+      "node": 33,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 103,
+      "node": 35,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 103,
+      "node": 36,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 103,
+      "node": 37,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 104,
+      "node": 41,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 104,
+      "node": 43,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 104,
+      "node": 45,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 104,
+      "node": 47,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 104,
+      "node": 49,
+      "operation": "unknown",
+      "status": "top"
+    },
+    {
+      "line": 104,
+      "node": 52,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 104,
+      "node": 68,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        78,
+        80,
+        85,
+        89
+      ],
+      "callee": "kl_realloc",
+      "line": 105,
+      "node": 75,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 105,
+      "node": 78,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 105,
+      "node": 81,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 105,
+      "node": 82,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 105,
+      "node": 83,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 105,
+      "node": 85,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 105,
+      "node": 86,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 105,
+      "node": 87,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 105,
+      "node": 89,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 106,
+      "node": 93,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 108,
+      "node": 98,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 108,
+      "node": 99,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 108,
+      "node": 100,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 108,
+      "node": 102,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 109,
+      "node": 104,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 109,
+      "node": 105,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 109,
+      "node": 106,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 109,
+      "node": 108,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "104": [
+        110
+      ],
+      "110": [
+        -1
+      ],
+      "14": [
+        -1
+      ],
+      "16": [
+        25,
+        28
+      ],
+      "25": [
+        -1
+      ],
+      "28": [
+        41
+      ],
+      "41": [
+        -2
+      ],
+      "5": [
+        6
+      ],
+      "6": [
+        14,
+        16
+      ],
+      "72": [
+        91
+      ],
+      "91": [
+        95,
+        98
+      ],
+      "95": [
+        -1
+      ],
+      "98": [
+        104
+      ]
+    },
+    "entry": 5,
+    "tree": {
+      "begin": 4615,
+      "children": [
+        {
+          "begin": 4638,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4654",
+          "end": 4654,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 97,
+          "name": "buf",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "unsigned char **",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 64,
+              "canonical": "unsigned char *",
+              "pointee": {
+                "alignBits": 8,
+                "bits": 8,
+                "canonical": "unsigned char",
+                "signed": false,
+                "spelling": "unsigned char"
+              },
+              "spelling": "unsigned char *"
+            },
+            "spelling": "unsigned char **"
+          }
+        },
+        {
+          "begin": 4659,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4667",
+          "end": 4667,
+          "id": 2,
+          "kind": "ParmVarDecl",
+          "line": 97,
+          "name": "cap",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "unsigned long *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 64,
+              "canonical": "unsigned long",
+              "signed": false,
+              "spelling": "size_t"
+            },
+            "spelling": "size_t *"
+          }
+        },
+        {
+          "begin": 4672,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4679",
+          "end": 4679,
+          "id": 3,
+          "kind": "ParmVarDecl",
+          "line": 97,
+          "name": "need",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "unsigned long",
+            "signed": false,
+            "spelling": "size_t"
+          }
+        },
+        {
+          "begin": 4708,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4721",
+          "end": 4721,
+          "id": 4,
+          "kind": "ParmVarDecl",
+          "line": 98,
+          "name": "alloc",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "KlAllocator *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 256,
+              "canonical": "KlAllocator",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+              "spelling": "KlAllocator"
+            },
+            "spelling": "KlAllocator *"
+          }
+        },
+        {
+          "begin": 4728,
+          "children": [
+            {
+              "begin": 4734,
+              "children": [
+                {
+                  "begin": 4738,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 4738,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4738,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4679",
+                          "end": 4738,
+                          "id": 9,
+                          "kind": "DeclRefExpr",
+                          "line": 99,
+                          "name": "need",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 4738,
+                      "id": 8,
+                      "kind": "ImplicitCastExpr",
+                      "line": 99,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    },
+                    {
+                      "begin": 4746,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4746,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 4747,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4747,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4667",
+                                  "end": 4747,
+                                  "id": 13,
+                                  "kind": "DeclRefExpr",
+                                  "line": 99,
+                                  "name": "cap",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 64,
+                                      "canonical": "unsigned long",
+                                      "signed": false,
+                                      "spelling": "size_t"
+                                    },
+                                    "spelling": "size_t *"
+                                  }
+                                }
+                              ],
+                              "end": 4747,
+                              "id": 12,
+                              "kind": "ImplicitCastExpr",
+                              "line": 99,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 64,
+                                  "canonical": "unsigned long",
+                                  "signed": false,
+                                  "spelling": "size_t"
+                                },
+                                "spelling": "size_t *"
+                              }
+                            }
+                          ],
+                          "end": 4747,
+                          "id": 11,
+                          "kind": "UnaryOperator",
+                          "line": 99,
+                          "op": "*",
+                          "postfix": false,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 4747,
+                      "id": 10,
+                      "kind": "ImplicitCastExpr",
+                      "line": 99,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 4747,
+                  "id": 7,
+                  "kind": "BinaryOperator",
+                  "line": 99,
+                  "op": "<=",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 4760,
+                  "children": [
+                    {
+                      "begin": 4767,
+                      "category": "prvalue",
+                      "children": [],
+                      "end": 4767,
+                      "id": 15,
+                      "kind": "IntegerLiteral",
+                      "line": 100,
+                      "literal": "0",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 4767,
+                  "id": 14,
+                  "kind": "ReturnStmt",
+                  "line": 100
+                }
+              ],
+              "end": 4767,
+              "id": 6,
+              "kind": "IfStmt",
+              "line": 99
+            },
+            {
+              "begin": 4774,
+              "children": [
+                {
+                  "begin": 4778,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 4778,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4778,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4679",
+                          "end": 4778,
+                          "id": 19,
+                          "kind": "DeclRefExpr",
+                          "line": 101,
+                          "name": "need",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 4778,
+                      "id": 18,
+                      "kind": "ImplicitCastExpr",
+                      "line": 101,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    },
+                    {
+                      "begin": 4785,
+                      "cast": "IntegralCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4785,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4785,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4785,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 4785,
+                                  "id": 23,
+                                  "kind": "IntegerLiteral",
+                                  "line": 101,
+                                  "literal": "256",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "unsigned int",
+                                    "signed": false,
+                                    "spelling": "unsigned int"
+                                  }
+                                },
+                                {
+                                  "begin": 4785,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 4785,
+                                  "id": 24,
+                                  "kind": "IntegerLiteral",
+                                  "line": 101,
+                                  "literal": "1024",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "unsigned int",
+                                    "signed": false,
+                                    "spelling": "unsigned int"
+                                  }
+                                }
+                              ],
+                              "end": 4785,
+                              "id": 22,
+                              "kind": "BinaryOperator",
+                              "line": 101,
+                              "op": "*",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "unsigned int",
+                                "signed": false,
+                                "spelling": "unsigned int"
+                              }
+                            }
+                          ],
+                          "end": 4785,
+                          "id": 21,
+                          "kind": "ParenExpr",
+                          "line": 101,
+                          "type": {
+                            "alignBits": 32,
+                            "bits": 32,
+                            "canonical": "unsigned int",
+                            "signed": false,
+                            "spelling": "unsigned int"
+                          }
+                        }
+                      ],
+                      "end": 4785,
+                      "id": 20,
+                      "kind": "ImplicitCastExpr",
+                      "line": 101,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 4785,
+                  "id": 17,
+                  "kind": "BinaryOperator",
+                  "line": 101,
+                  "op": ">",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 4810,
+                  "children": [
+                    {
+                      "begin": 4817,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4818,
+                          "category": "prvalue",
+                          "children": [],
+                          "end": 4818,
+                          "id": 27,
+                          "kind": "IntegerLiteral",
+                          "line": 102,
+                          "literal": "1",
+                          "type": {
+                            "alignBits": 32,
+                            "bits": 32,
+                            "canonical": "int",
+                            "signed": true,
+                            "spelling": "int"
+                          }
+                        }
+                      ],
+                      "end": 4818,
+                      "id": 26,
+                      "kind": "UnaryOperator",
+                      "line": 102,
+                      "op": "-",
+                      "postfix": false,
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 4818,
+                  "id": 25,
+                  "kind": "ReturnStmt",
+                  "line": 102
+                }
+              ],
+              "end": 4818,
+              "id": 16,
+              "kind": "IfStmt",
+              "line": 101
+            },
+            {
+              "begin": 4825,
+              "children": [
+                {
+                  "begin": 4825,
+                  "children": [
+                    {
+                      "begin": 4837,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4837,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4837,
+                              "category": "lvalue",
+                              "children": [
+                                {
+                                  "begin": 4838,
+                                  "cast": "LValueToRValue",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 4838,
+                                      "category": "lvalue",
+                                      "children": [],
+                                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4667",
+                                      "end": 4838,
+                                      "id": 34,
+                                      "kind": "DeclRefExpr",
+                                      "line": 103,
+                                      "name": "cap",
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "unsigned long *",
+                                        "pointee": {
+                                          "alignBits": 64,
+                                          "bits": 64,
+                                          "canonical": "unsigned long",
+                                          "signed": false,
+                                          "spelling": "size_t"
+                                        },
+                                        "spelling": "size_t *"
+                                      }
+                                    }
+                                  ],
+                                  "end": 4838,
+                                  "id": 33,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 103,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 64,
+                                      "canonical": "unsigned long",
+                                      "signed": false,
+                                      "spelling": "size_t"
+                                    },
+                                    "spelling": "size_t *"
+                                  }
+                                }
+                              ],
+                              "end": 4838,
+                              "id": 32,
+                              "kind": "UnaryOperator",
+                              "line": 103,
+                              "op": "*",
+                              "postfix": false,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            }
+                          ],
+                          "end": 4838,
+                          "id": 31,
+                          "kind": "ImplicitCastExpr",
+                          "line": 103,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        },
+                        {
+                          "begin": 4844,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4844,
+                              "category": "lvalue",
+                              "children": [
+                                {
+                                  "begin": 4845,
+                                  "cast": "LValueToRValue",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 4845,
+                                      "category": "lvalue",
+                                      "children": [],
+                                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4667",
+                                      "end": 4845,
+                                      "id": 38,
+                                      "kind": "DeclRefExpr",
+                                      "line": 103,
+                                      "name": "cap",
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "unsigned long *",
+                                        "pointee": {
+                                          "alignBits": 64,
+                                          "bits": 64,
+                                          "canonical": "unsigned long",
+                                          "signed": false,
+                                          "spelling": "size_t"
+                                        },
+                                        "spelling": "size_t *"
+                                      }
+                                    }
+                                  ],
+                                  "end": 4845,
+                                  "id": 37,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 103,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 64,
+                                      "canonical": "unsigned long",
+                                      "signed": false,
+                                      "spelling": "size_t"
+                                    },
+                                    "spelling": "size_t *"
+                                  }
+                                }
+                              ],
+                              "end": 4845,
+                              "id": 36,
+                              "kind": "UnaryOperator",
+                              "line": 103,
+                              "op": "*",
+                              "postfix": false,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            }
+                          ],
+                          "end": 4845,
+                          "id": 35,
+                          "kind": "ImplicitCastExpr",
+                          "line": 103,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        },
+                        {
+                          "begin": 4851,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4851,
+                              "category": "prvalue",
+                              "children": [],
+                              "end": 4851,
+                              "id": 40,
+                              "kind": "IntegerLiteral",
+                              "line": 103,
+                              "literal": "4096",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "int",
+                                "signed": true,
+                                "spelling": "int"
+                              }
+                            }
+                          ],
+                          "end": 4851,
+                          "id": 39,
+                          "kind": "ImplicitCastExpr",
+                          "line": 103,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 4851,
+                      "id": 30,
+                      "kind": "ConditionalOperator",
+                      "line": 103,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4832",
+                  "end": 4851,
+                  "id": 29,
+                  "kind": "VarDecl",
+                  "line": 103,
+                  "name": "nc",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                }
+              ],
+              "end": 4855,
+              "id": 28,
+              "kind": "DeclStmt",
+              "line": 103
+            },
+            {
+              "begin": 4861,
+              "children": [
+                {
+                  "begin": 4868,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 4868,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4868,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4832",
+                          "end": 4868,
+                          "id": 44,
+                          "kind": "DeclRefExpr",
+                          "line": 104,
+                          "name": "nc",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 4868,
+                      "id": 43,
+                      "kind": "ImplicitCastExpr",
+                      "line": 104,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    },
+                    {
+                      "begin": 4873,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4873,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4679",
+                          "end": 4873,
+                          "id": 46,
+                          "kind": "DeclRefExpr",
+                          "line": 104,
+                          "name": "need",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 4873,
+                      "id": 45,
+                      "kind": "ImplicitCastExpr",
+                      "line": 104,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 4873,
+                  "id": 42,
+                  "kind": "BinaryOperator",
+                  "line": 104,
+                  "op": "<",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 4879,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 4879,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4832",
+                      "end": 4879,
+                      "id": 48,
+                      "kind": "DeclRefExpr",
+                      "line": 104,
+                      "name": "nc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    },
+                    {
+                      "begin": 4884,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4884,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4885,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4885,
+                                  "cast": "LValueToRValue",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 4885,
+                                      "category": "lvalue",
+                                      "children": [],
+                                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4832",
+                                      "end": 4885,
+                                      "id": 53,
+                                      "kind": "DeclRefExpr",
+                                      "line": 104,
+                                      "name": "nc",
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "unsigned long",
+                                        "signed": false,
+                                        "spelling": "size_t"
+                                      }
+                                    }
+                                  ],
+                                  "end": 4885,
+                                  "id": 52,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 104,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                },
+                                {
+                                  "begin": 4890,
+                                  "cast": "IntegralCast",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 4890,
+                                      "category": "prvalue",
+                                      "children": [
+                                        {
+                                          "begin": 4890,
+                                          "category": "prvalue",
+                                          "children": [
+                                            {
+                                              "begin": 4890,
+                                              "category": "prvalue",
+                                              "children": [
+                                                {
+                                                  "begin": 4890,
+                                                  "category": "prvalue",
+                                                  "children": [],
+                                                  "end": 4890,
+                                                  "id": 58,
+                                                  "kind": "IntegerLiteral",
+                                                  "line": 104,
+                                                  "literal": "256",
+                                                  "type": {
+                                                    "alignBits": 32,
+                                                    "bits": 32,
+                                                    "canonical": "unsigned int",
+                                                    "signed": false,
+                                                    "spelling": "unsigned int"
+                                                  }
+                                                },
+                                                {
+                                                  "begin": 4890,
+                                                  "category": "prvalue",
+                                                  "children": [],
+                                                  "end": 4890,
+                                                  "id": 59,
+                                                  "kind": "IntegerLiteral",
+                                                  "line": 104,
+                                                  "literal": "1024",
+                                                  "type": {
+                                                    "alignBits": 32,
+                                                    "bits": 32,
+                                                    "canonical": "unsigned int",
+                                                    "signed": false,
+                                                    "spelling": "unsigned int"
+                                                  }
+                                                }
+                                              ],
+                                              "end": 4890,
+                                              "id": 57,
+                                              "kind": "BinaryOperator",
+                                              "line": 104,
+                                              "op": "*",
+                                              "type": {
+                                                "alignBits": 32,
+                                                "bits": 32,
+                                                "canonical": "unsigned int",
+                                                "signed": false,
+                                                "spelling": "unsigned int"
+                                              }
+                                            }
+                                          ],
+                                          "end": 4890,
+                                          "id": 56,
+                                          "kind": "ParenExpr",
+                                          "line": 104,
+                                          "type": {
+                                            "alignBits": 32,
+                                            "bits": 32,
+                                            "canonical": "unsigned int",
+                                            "signed": false,
+                                            "spelling": "unsigned int"
+                                          }
+                                        },
+                                        {
+                                          "begin": 4908,
+                                          "cast": "IntegralCast",
+                                          "category": "prvalue",
+                                          "children": [
+                                            {
+                                              "begin": 4908,
+                                              "category": "prvalue",
+                                              "children": [],
+                                              "end": 4908,
+                                              "id": 61,
+                                              "kind": "IntegerLiteral",
+                                              "line": 104,
+                                              "literal": "2",
+                                              "type": {
+                                                "alignBits": 32,
+                                                "bits": 32,
+                                                "canonical": "int",
+                                                "signed": true,
+                                                "spelling": "int"
+                                              }
+                                            }
+                                          ],
+                                          "end": 4908,
+                                          "id": 60,
+                                          "kind": "ImplicitCastExpr",
+                                          "line": 104,
+                                          "type": {
+                                            "alignBits": 32,
+                                            "bits": 32,
+                                            "canonical": "unsigned int",
+                                            "signed": false,
+                                            "spelling": "unsigned int"
+                                          }
+                                        }
+                                      ],
+                                      "end": 4908,
+                                      "id": 55,
+                                      "kind": "BinaryOperator",
+                                      "line": 104,
+                                      "op": "/",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "unsigned int",
+                                        "signed": false,
+                                        "spelling": "unsigned int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 4908,
+                                  "id": 54,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 104,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                }
+                              ],
+                              "end": 4908,
+                              "id": 51,
+                              "kind": "BinaryOperator",
+                              "line": 104,
+                              "op": ">",
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "int",
+                                "signed": true,
+                                "spelling": "int"
+                              }
+                            }
+                          ],
+                          "end": 4909,
+                          "id": 50,
+                          "kind": "ParenExpr",
+                          "line": 104,
+                          "type": {
+                            "alignBits": 32,
+                            "bits": 32,
+                            "canonical": "int",
+                            "signed": true,
+                            "spelling": "int"
+                          }
+                        },
+                        {
+                          "begin": 4913,
+                          "cast": "IntegralCast",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4913,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4913,
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 4913,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 4913,
+                                      "id": 65,
+                                      "kind": "IntegerLiteral",
+                                      "line": 104,
+                                      "literal": "256",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "unsigned int",
+                                        "signed": false,
+                                        "spelling": "unsigned int"
+                                      }
+                                    },
+                                    {
+                                      "begin": 4913,
+                                      "category": "prvalue",
+                                      "children": [],
+                                      "end": 4913,
+                                      "id": 66,
+                                      "kind": "IntegerLiteral",
+                                      "line": 104,
+                                      "literal": "1024",
+                                      "type": {
+                                        "alignBits": 32,
+                                        "bits": 32,
+                                        "canonical": "unsigned int",
+                                        "signed": false,
+                                        "spelling": "unsigned int"
+                                      }
+                                    }
+                                  ],
+                                  "end": 4913,
+                                  "id": 64,
+                                  "kind": "BinaryOperator",
+                                  "line": 104,
+                                  "op": "*",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "unsigned int",
+                                    "signed": false,
+                                    "spelling": "unsigned int"
+                                  }
+                                }
+                              ],
+                              "end": 4913,
+                              "id": 63,
+                              "kind": "ParenExpr",
+                              "line": 104,
+                              "type": {
+                                "alignBits": 32,
+                                "bits": 32,
+                                "canonical": "unsigned int",
+                                "signed": false,
+                                "spelling": "unsigned int"
+                              }
+                            }
+                          ],
+                          "end": 4913,
+                          "id": 62,
+                          "kind": "ImplicitCastExpr",
+                          "line": 104,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        },
+                        {
+                          "begin": 4931,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4931,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4931,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4832",
+                                  "end": 4931,
+                                  "id": 69,
+                                  "kind": "DeclRefExpr",
+                                  "line": 104,
+                                  "name": "nc",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                }
+                              ],
+                              "end": 4931,
+                              "id": 68,
+                              "kind": "ImplicitCastExpr",
+                              "line": 104,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            },
+                            {
+                              "begin": 4936,
+                              "cast": "IntegralCast",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4936,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 4936,
+                                  "id": 71,
+                                  "kind": "IntegerLiteral",
+                                  "line": 104,
+                                  "literal": "2",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                }
+                              ],
+                              "end": 4936,
+                              "id": 70,
+                              "kind": "ImplicitCastExpr",
+                              "line": 104,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            }
+                          ],
+                          "end": 4936,
+                          "id": 67,
+                          "kind": "BinaryOperator",
+                          "line": 104,
+                          "op": "*",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long",
+                            "signed": false,
+                            "spelling": "size_t"
+                          }
+                        }
+                      ],
+                      "end": 4936,
+                      "id": 49,
+                      "kind": "ConditionalOperator",
+                      "line": 104,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 4936,
+                  "id": 47,
+                  "kind": "BinaryOperator",
+                  "line": 104,
+                  "op": "=",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                }
+              ],
+              "end": 4936,
+              "id": 41,
+              "kind": "WhileStmt",
+              "line": 104
+            },
+            {
+              "begin": 4943,
+              "children": [
+                {
+                  "begin": 4943,
+                  "children": [
+                    {
+                      "begin": 4963,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4963,
+                          "callee": "kl_realloc",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 4963,
+                              "cast": "FunctionToPointerDecay",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4963,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9194",
+                                  "end": 4963,
+                                  "id": 77,
+                                  "kind": "DeclRefExpr",
+                                  "line": 105,
+                                  "name": "kl_realloc",
+                                  "type": {
+                                    "canonical": "void *(KlAllocator *, void *, unsigned long, unsigned long)",
+                                    "spelling": "void *(KlAllocator *, void *, size_t, size_t)"
+                                  }
+                                }
+                              ],
+                              "end": 4963,
+                              "id": 76,
+                              "kind": "ImplicitCastExpr",
+                              "line": 105,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *(*)(KlAllocator *, void *, unsigned long, unsigned long)",
+                                "pointee": {
+                                  "canonical": "void *(KlAllocator *, void *, unsigned long, unsigned long)",
+                                  "spelling": "void *(KlAllocator *, void *, size_t, size_t)"
+                                },
+                                "spelling": "void *(*)(KlAllocator *, void *, size_t, size_t)"
+                              }
+                            },
+                            {
+                              "begin": 4974,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4974,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4721",
+                                  "end": 4974,
+                                  "id": 79,
+                                  "kind": "DeclRefExpr",
+                                  "line": 105,
+                                  "name": "alloc",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlAllocator *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 256,
+                                      "canonical": "KlAllocator",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                      "spelling": "KlAllocator"
+                                    },
+                                    "spelling": "KlAllocator *"
+                                  }
+                                }
+                              ],
+                              "end": 4974,
+                              "id": 78,
+                              "kind": "ImplicitCastExpr",
+                              "line": 105,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlAllocator *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 256,
+                                  "canonical": "KlAllocator",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                  "spelling": "KlAllocator"
+                                },
+                                "spelling": "KlAllocator *"
+                              }
+                            },
+                            {
+                              "begin": 4981,
+                              "cast": "BitCast",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4981,
+                                  "cast": "LValueToRValue",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 4981,
+                                      "category": "lvalue",
+                                      "children": [
+                                        {
+                                          "begin": 4982,
+                                          "cast": "LValueToRValue",
+                                          "category": "prvalue",
+                                          "children": [
+                                            {
+                                              "begin": 4982,
+                                              "category": "lvalue",
+                                              "children": [],
+                                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4654",
+                                              "end": 4982,
+                                              "id": 84,
+                                              "kind": "DeclRefExpr",
+                                              "line": 105,
+                                              "name": "buf",
+                                              "type": {
+                                                "alignBits": 64,
+                                                "bits": 64,
+                                                "canonical": "unsigned char **",
+                                                "pointee": {
+                                                  "alignBits": 64,
+                                                  "bits": 64,
+                                                  "canonical": "unsigned char *",
+                                                  "pointee": {
+                                                    "alignBits": 8,
+                                                    "bits": 8,
+                                                    "canonical": "unsigned char",
+                                                    "signed": false,
+                                                    "spelling": "unsigned char"
+                                                  },
+                                                  "spelling": "unsigned char *"
+                                                },
+                                                "spelling": "unsigned char **"
+                                              }
+                                            }
+                                          ],
+                                          "end": 4982,
+                                          "id": 83,
+                                          "kind": "ImplicitCastExpr",
+                                          "line": 105,
+                                          "type": {
+                                            "alignBits": 64,
+                                            "bits": 64,
+                                            "canonical": "unsigned char **",
+                                            "pointee": {
+                                              "alignBits": 64,
+                                              "bits": 64,
+                                              "canonical": "unsigned char *",
+                                              "pointee": {
+                                                "alignBits": 8,
+                                                "bits": 8,
+                                                "canonical": "unsigned char",
+                                                "signed": false,
+                                                "spelling": "unsigned char"
+                                              },
+                                              "spelling": "unsigned char *"
+                                            },
+                                            "spelling": "unsigned char **"
+                                          }
+                                        }
+                                      ],
+                                      "end": 4982,
+                                      "id": 82,
+                                      "kind": "UnaryOperator",
+                                      "line": 105,
+                                      "op": "*",
+                                      "postfix": false,
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "unsigned char *",
+                                        "pointee": {
+                                          "alignBits": 8,
+                                          "bits": 8,
+                                          "canonical": "unsigned char",
+                                          "signed": false,
+                                          "spelling": "unsigned char"
+                                        },
+                                        "spelling": "unsigned char *"
+                                      }
+                                    }
+                                  ],
+                                  "end": 4982,
+                                  "id": 81,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 105,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned char *",
+                                    "pointee": {
+                                      "alignBits": 8,
+                                      "bits": 8,
+                                      "canonical": "unsigned char",
+                                      "signed": false,
+                                      "spelling": "unsigned char"
+                                    },
+                                    "spelling": "unsigned char *"
+                                  }
+                                }
+                              ],
+                              "end": 4982,
+                              "id": 80,
+                              "kind": "ImplicitCastExpr",
+                              "line": 105,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            },
+                            {
+                              "begin": 4987,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4987,
+                                  "category": "lvalue",
+                                  "children": [
+                                    {
+                                      "begin": 4988,
+                                      "cast": "LValueToRValue",
+                                      "category": "prvalue",
+                                      "children": [
+                                        {
+                                          "begin": 4988,
+                                          "category": "lvalue",
+                                          "children": [],
+                                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4667",
+                                          "end": 4988,
+                                          "id": 88,
+                                          "kind": "DeclRefExpr",
+                                          "line": 105,
+                                          "name": "cap",
+                                          "type": {
+                                            "alignBits": 64,
+                                            "bits": 64,
+                                            "canonical": "unsigned long *",
+                                            "pointee": {
+                                              "alignBits": 64,
+                                              "bits": 64,
+                                              "canonical": "unsigned long",
+                                              "signed": false,
+                                              "spelling": "size_t"
+                                            },
+                                            "spelling": "size_t *"
+                                          }
+                                        }
+                                      ],
+                                      "end": 4988,
+                                      "id": 87,
+                                      "kind": "ImplicitCastExpr",
+                                      "line": 105,
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "unsigned long *",
+                                        "pointee": {
+                                          "alignBits": 64,
+                                          "bits": 64,
+                                          "canonical": "unsigned long",
+                                          "signed": false,
+                                          "spelling": "size_t"
+                                        },
+                                        "spelling": "size_t *"
+                                      }
+                                    }
+                                  ],
+                                  "end": 4988,
+                                  "id": 86,
+                                  "kind": "UnaryOperator",
+                                  "line": 105,
+                                  "op": "*",
+                                  "postfix": false,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                }
+                              ],
+                              "end": 4988,
+                              "id": 85,
+                              "kind": "ImplicitCastExpr",
+                              "line": 105,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            },
+                            {
+                              "begin": 4993,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 4993,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4832",
+                                  "end": 4993,
+                                  "id": 90,
+                                  "kind": "DeclRefExpr",
+                                  "line": 105,
+                                  "name": "nc",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "unsigned long",
+                                    "signed": false,
+                                    "spelling": "size_t"
+                                  }
+                                }
+                              ],
+                              "end": 4993,
+                              "id": 89,
+                              "kind": "ImplicitCastExpr",
+                              "line": 105,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "size_t"
+                              }
+                            }
+                          ],
+                          "end": 4995,
+                          "id": 75,
+                          "kind": "CallExpr",
+                          "line": 105,
+                          "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9194",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 4995,
+                      "id": 74,
+                      "kind": "ImplicitCastExpr",
+                      "line": 105,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4958",
+                  "end": 4995,
+                  "id": 73,
+                  "kind": "VarDecl",
+                  "line": 105,
+                  "name": "nb",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned char *",
+                    "pointee": {
+                      "alignBits": 8,
+                      "bits": 8,
+                      "canonical": "unsigned char",
+                      "signed": false,
+                      "spelling": "unsigned char"
+                    },
+                    "spelling": "unsigned char *"
+                  }
+                }
+              ],
+              "end": 4996,
+              "id": 72,
+              "kind": "DeclStmt",
+              "line": 105
+            },
+            {
+              "begin": 5002,
+              "children": [
+                {
+                  "begin": 5006,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 5007,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 5007,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4958",
+                          "end": 5007,
+                          "id": 94,
+                          "kind": "DeclRefExpr",
+                          "line": 106,
+                          "name": "nb",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 5007,
+                      "id": 93,
+                      "kind": "ImplicitCastExpr",
+                      "line": 106,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 5007,
+                  "id": 92,
+                  "kind": "UnaryOperator",
+                  "line": 106,
+                  "op": "!",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 5019,
+                  "children": [
+                    {
+                      "begin": 5026,
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 5027,
+                          "category": "prvalue",
+                          "children": [],
+                          "end": 5027,
+                          "id": 97,
+                          "kind": "IntegerLiteral",
+                          "line": 107,
+                          "literal": "1",
+                          "type": {
+                            "alignBits": 32,
+                            "bits": 32,
+                            "canonical": "int",
+                            "signed": true,
+                            "spelling": "int"
+                          }
+                        }
+                      ],
+                      "end": 5027,
+                      "id": 96,
+                      "kind": "UnaryOperator",
+                      "line": 107,
+                      "op": "-",
+                      "postfix": false,
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 5027,
+                  "id": 95,
+                  "kind": "ReturnStmt",
+                  "line": 107
+                }
+              ],
+              "end": 5027,
+              "id": 91,
+              "kind": "IfStmt",
+              "line": 106
+            },
+            {
+              "begin": 5034,
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 5034,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 5035,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 5035,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4654",
+                          "end": 5035,
+                          "id": 101,
+                          "kind": "DeclRefExpr",
+                          "line": 108,
+                          "name": "buf",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char **",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 64,
+                              "canonical": "unsigned char *",
+                              "pointee": {
+                                "alignBits": 8,
+                                "bits": 8,
+                                "canonical": "unsigned char",
+                                "signed": false,
+                                "spelling": "unsigned char"
+                              },
+                              "spelling": "unsigned char *"
+                            },
+                            "spelling": "unsigned char **"
+                          }
+                        }
+                      ],
+                      "end": 5035,
+                      "id": 100,
+                      "kind": "ImplicitCastExpr",
+                      "line": 108,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char **",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 64,
+                          "canonical": "unsigned char *",
+                          "pointee": {
+                            "alignBits": 8,
+                            "bits": 8,
+                            "canonical": "unsigned char",
+                            "signed": false,
+                            "spelling": "unsigned char"
+                          },
+                          "spelling": "unsigned char *"
+                        },
+                        "spelling": "unsigned char **"
+                      }
+                    }
+                  ],
+                  "end": 5035,
+                  "id": 99,
+                  "kind": "UnaryOperator",
+                  "line": 108,
+                  "op": "*",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned char *",
+                    "pointee": {
+                      "alignBits": 8,
+                      "bits": 8,
+                      "canonical": "unsigned char",
+                      "signed": false,
+                      "spelling": "unsigned char"
+                    },
+                    "spelling": "unsigned char *"
+                  }
+                },
+                {
+                  "begin": 5041,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 5041,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4958",
+                      "end": 5041,
+                      "id": 103,
+                      "kind": "DeclRefExpr",
+                      "line": 108,
+                      "name": "nb",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 5041,
+                  "id": 102,
+                  "kind": "ImplicitCastExpr",
+                  "line": 108,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned char *",
+                    "pointee": {
+                      "alignBits": 8,
+                      "bits": 8,
+                      "canonical": "unsigned char",
+                      "signed": false,
+                      "spelling": "unsigned char"
+                    },
+                    "spelling": "unsigned char *"
+                  }
+                }
+              ],
+              "end": 5041,
+              "id": 98,
+              "kind": "BinaryOperator",
+              "line": 108,
+              "op": "=",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "unsigned char *",
+                "pointee": {
+                  "alignBits": 8,
+                  "bits": 8,
+                  "canonical": "unsigned char",
+                  "signed": false,
+                  "spelling": "unsigned char"
+                },
+                "spelling": "unsigned char *"
+              }
+            },
+            {
+              "begin": 5049,
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 5049,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 5050,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 5050,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4667",
+                          "end": 5050,
+                          "id": 107,
+                          "kind": "DeclRefExpr",
+                          "line": 109,
+                          "name": "cap",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned long *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 64,
+                              "canonical": "unsigned long",
+                              "signed": false,
+                              "spelling": "size_t"
+                            },
+                            "spelling": "size_t *"
+                          }
+                        }
+                      ],
+                      "end": 5050,
+                      "id": 106,
+                      "kind": "ImplicitCastExpr",
+                      "line": 109,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 64,
+                          "canonical": "unsigned long",
+                          "signed": false,
+                          "spelling": "size_t"
+                        },
+                        "spelling": "size_t *"
+                      }
+                    }
+                  ],
+                  "end": 5050,
+                  "id": 105,
+                  "kind": "UnaryOperator",
+                  "line": 109,
+                  "op": "*",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                },
+                {
+                  "begin": 5056,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 5056,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4832",
+                      "end": 5056,
+                      "id": 109,
+                      "kind": "DeclRefExpr",
+                      "line": 109,
+                      "name": "nc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 5056,
+                  "id": 108,
+                  "kind": "ImplicitCastExpr",
+                  "line": 109,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                }
+              ],
+              "end": 5056,
+              "id": 104,
+              "kind": "BinaryOperator",
+              "line": 109,
+              "op": "=",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "unsigned long",
+                "signed": false,
+                "spelling": "size_t"
+              }
+            },
+            {
+              "begin": 5064,
+              "children": [
+                {
+                  "begin": 5071,
+                  "category": "prvalue",
+                  "children": [],
+                  "end": 5071,
+                  "id": 111,
+                  "kind": "IntegerLiteral",
+                  "line": 110,
+                  "literal": "0",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                }
+              ],
+              "end": 5071,
+              "id": 110,
+              "kind": "ReturnStmt",
+              "line": 110
+            }
+          ],
+          "end": 5074,
+          "id": 5,
+          "kind": "CompoundStmt",
+          "line": 98
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4626",
+      "end": 5074,
+      "id": 0,
+      "internal": true,
+      "kind": "FunctionDecl",
+      "line": 97,
+      "name": "comp_ensure",
+      "result": {
+        "alignBits": 32,
+        "bits": 32,
+        "canonical": "int",
+        "signed": true,
+        "spelling": "int"
+      },
+      "type": {
+        "canonical": "int (unsigned char **, unsigned long *, unsigned long, KlAllocator *)",
+        "spelling": "int (unsigned char **, size_t *, size_t, KlAllocator *)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D",
+      "I",
+      "O"
+    ],
+    "category": "resize",
+    "claim": "If need fits return 0 unchanged. Otherwise reject need above 262144 with \u22121. Start at capacity or 4096 and double with saturation at 262144. On allocation failure preserve pointer, capacity and bytes. On 0 install the exact request with fresh lifetime and retain the old initialized prefix under R5. Include absent and live-zero buffers.",
+    "claim_sha256": "404dae13a96ebe34884681bfefc52a2241d66a400e7664b22d84b23b36ae2d64",
+    "end": 111,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "comp_ensure",
+    "id": 25,
+    "order": 22,
+    "sha256": "641b58ad6971f856594c3647a277337df4b9b04e5f47349eba3aa528990e54fe",
+    "sites": [
+      [
+        105,
+        "realloc"
+      ]
+    ],
+    "start": 97
+  },
+  "schema": "crust2.function.1",
+  "unit": "tls_mbedtls.unit.json",
+  "unitDigest": "c82a4bc7cff04447394ca40feb6e265c9ec31a741954d42657034776732e04c2",
+  "verification": "not attempted"
+}

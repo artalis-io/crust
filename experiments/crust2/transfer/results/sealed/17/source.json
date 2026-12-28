@@ -1,0 +1,2339 @@
+{
+  "effects": [
+    {
+      "arguments": [
+        9,
+        13
+      ],
+      "callee": "kl_malloc",
+      "line": 80,
+      "node": 6,
+      "operation": "acquire",
+      "roles": [
+        "instance",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 80,
+      "node": 9,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 80,
+      "node": 10,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 80,
+      "node": 11,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 80,
+      "node": 13,
+      "operation": "sizeof",
+      "status": "unproved"
+    },
+    {
+      "line": 80,
+      "node": 15,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 80,
+      "node": 16,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 81,
+      "node": 20,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        30,
+        33,
+        34,
+        39
+      ],
+      "callee": "__builtin___memset_chk",
+      "line": 82,
+      "node": 27,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 82,
+      "node": 31,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 82,
+      "node": 34,
+      "operation": "sizeof",
+      "status": "unproved"
+    },
+    {
+      "line": 82,
+      "node": 36,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 82,
+      "node": 37,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        42,
+        45
+      ],
+      "callee": "__builtin_object_size",
+      "line": 82,
+      "node": 39,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 82,
+      "node": 43,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 83,
+      "node": 46,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 83,
+      "node": 47,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 83,
+      "node": 48,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 83,
+      "node": 50,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 83,
+      "node": 51,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 83,
+      "node": 52,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 84,
+      "node": 54,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 84,
+      "node": 55,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 84,
+      "node": 56,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 84,
+      "node": 58,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 85,
+      "node": 60,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 85,
+      "node": 61,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 85,
+      "node": 62,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 85,
+      "node": 64,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 85,
+      "node": 65,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 85,
+      "node": 66,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 69,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 70,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 71,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 73,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 74,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 75,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 76,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 77,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 86,
+      "node": 79,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 87,
+      "node": 81,
+      "operation": "write",
+      "status": "unproved"
+    },
+    {
+      "line": 87,
+      "node": 82,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 87,
+      "node": 83,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 87,
+      "node": 85,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 88,
+      "node": 88,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "18": [
+        22,
+        27
+      ],
+      "2": [
+        3
+      ],
+      "22": [
+        -1
+      ],
+      "27": [
+        46
+      ],
+      "3": [
+        18
+      ],
+      "46": [
+        54
+      ],
+      "54": [
+        60
+      ],
+      "60": [
+        68
+      ],
+      "68": [
+        73,
+        81
+      ],
+      "73": [
+        81
+      ],
+      "81": [
+        87
+      ],
+      "87": [
+        -1
+      ]
+    },
+    "entry": 2,
+    "tree": {
+      "begin": 3722,
+      "children": [
+        {
+          "begin": 3760,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+          "end": 3777,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 79,
+          "name": "s",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "NgServerSession *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 1664,
+              "canonical": "NgServerSession",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+              "spelling": "NgServerSession"
+            },
+            "spelling": "NgServerSession *"
+          }
+        },
+        {
+          "begin": 3780,
+          "children": [
+            {
+              "begin": 3786,
+              "children": [
+                {
+                  "begin": 3786,
+                  "children": [
+                    {
+                      "begin": 3807,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3807,
+                          "callee": "kl_malloc",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 3807,
+                              "cast": "FunctionToPointerDecay",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 3807,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+                                  "end": 3807,
+                                  "id": 8,
+                                  "kind": "DeclRefExpr",
+                                  "line": 80,
+                                  "name": "kl_malloc",
+                                  "type": {
+                                    "canonical": "void *(KlAllocator *, unsigned long)",
+                                    "spelling": "void *(KlAllocator *, size_t)"
+                                  }
+                                }
+                              ],
+                              "end": 3807,
+                              "id": 7,
+                              "kind": "ImplicitCastExpr",
+                              "line": 80,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *(*)(KlAllocator *, unsigned long)",
+                                "pointee": {
+                                  "canonical": "void *(KlAllocator *, unsigned long)",
+                                  "spelling": "void *(KlAllocator *, size_t)"
+                                },
+                                "spelling": "void *(*)(KlAllocator *, size_t)"
+                              }
+                            },
+                            {
+                              "begin": 3817,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "arrow": true,
+                                  "begin": 3817,
+                                  "category": "lvalue",
+                                  "children": [
+                                    {
+                                      "begin": 3817,
+                                      "cast": "LValueToRValue",
+                                      "category": "prvalue",
+                                      "children": [
+                                        {
+                                          "begin": 3817,
+                                          "category": "lvalue",
+                                          "children": [],
+                                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+                                          "end": 3817,
+                                          "id": 12,
+                                          "kind": "DeclRefExpr",
+                                          "line": 80,
+                                          "name": "s",
+                                          "type": {
+                                            "alignBits": 64,
+                                            "bits": 64,
+                                            "canonical": "NgServerSession *",
+                                            "pointee": {
+                                              "alignBits": 64,
+                                              "bits": 1664,
+                                              "canonical": "NgServerSession",
+                                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                                              "spelling": "NgServerSession"
+                                            },
+                                            "spelling": "NgServerSession *"
+                                          }
+                                        }
+                                      ],
+                                      "end": 3817,
+                                      "id": 11,
+                                      "kind": "ImplicitCastExpr",
+                                      "line": 80,
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "NgServerSession *",
+                                        "pointee": {
+                                          "alignBits": 64,
+                                          "bits": 1664,
+                                          "canonical": "NgServerSession",
+                                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                                          "spelling": "NgServerSession"
+                                        },
+                                        "spelling": "NgServerSession *"
+                                      }
+                                    }
+                                  ],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1389",
+                                  "end": 3820,
+                                  "id": 10,
+                                  "kind": "MemberExpr",
+                                  "line": 80,
+                                  "name": "alloc",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlAllocator *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 256,
+                                      "canonical": "KlAllocator",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                      "spelling": "KlAllocator"
+                                    },
+                                    "spelling": "KlAllocator *"
+                                  }
+                                }
+                              ],
+                              "end": 3820,
+                              "id": 9,
+                              "kind": "ImplicitCastExpr",
+                              "line": 80,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlAllocator *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 256,
+                                  "canonical": "KlAllocator",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                                  "spelling": "KlAllocator"
+                                },
+                                "spelling": "KlAllocator *"
+                              }
+                            },
+                            {
+                              "begin": 3827,
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 3833,
+                                  "category": "lvalue",
+                                  "children": [
+                                    {
+                                      "begin": 3834,
+                                      "category": "lvalue",
+                                      "children": [
+                                        {
+                                          "begin": 3835,
+                                          "cast": "LValueToRValue",
+                                          "category": "prvalue",
+                                          "children": [
+                                            {
+                                              "begin": 3835,
+                                              "category": "lvalue",
+                                              "children": [],
+                                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                                              "end": 3835,
+                                              "id": 17,
+                                              "kind": "DeclRefExpr",
+                                              "line": 80,
+                                              "name": "st",
+                                              "type": {
+                                                "alignBits": 64,
+                                                "bits": 64,
+                                                "canonical": "struct NgServerStream *",
+                                                "pointee": {
+                                                  "alignBits": 64,
+                                                  "bits": 1280,
+                                                  "canonical": "struct NgServerStream",
+                                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                                  "spelling": "NgServerStream"
+                                                },
+                                                "spelling": "NgServerStream *"
+                                              }
+                                            }
+                                          ],
+                                          "end": 3835,
+                                          "id": 16,
+                                          "kind": "ImplicitCastExpr",
+                                          "line": 80,
+                                          "type": {
+                                            "alignBits": 64,
+                                            "bits": 64,
+                                            "canonical": "struct NgServerStream *",
+                                            "pointee": {
+                                              "alignBits": 64,
+                                              "bits": 1280,
+                                              "canonical": "struct NgServerStream",
+                                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                              "spelling": "NgServerStream"
+                                            },
+                                            "spelling": "NgServerStream *"
+                                          }
+                                        }
+                                      ],
+                                      "end": 3835,
+                                      "id": 15,
+                                      "kind": "UnaryOperator",
+                                      "line": 80,
+                                      "op": "*",
+                                      "postfix": false,
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 1280,
+                                        "canonical": "struct NgServerStream",
+                                        "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                        "spelling": "NgServerStream"
+                                      }
+                                    }
+                                  ],
+                                  "end": 3837,
+                                  "id": 14,
+                                  "kind": "ParenExpr",
+                                  "line": 80,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 1280,
+                                    "canonical": "struct NgServerStream",
+                                    "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                    "spelling": "NgServerStream"
+                                  }
+                                }
+                              ],
+                              "end": 3837,
+                              "id": 13,
+                              "kind": "UnaryExprOrTypeTraitExpr",
+                              "line": 80,
+                              "trait": "sizeof",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "unsigned long",
+                                "signed": false,
+                                "spelling": "__size_t"
+                              }
+                            }
+                          ],
+                          "end": 3838,
+                          "id": 6,
+                          "kind": "CallExpr",
+                          "line": 80,
+                          "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 3838,
+                      "id": 5,
+                      "kind": "ImplicitCastExpr",
+                      "line": 80,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                  "end": 3838,
+                  "id": 4,
+                  "kind": "VarDecl",
+                  "line": 80,
+                  "name": "st",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                }
+              ],
+              "end": 3839,
+              "id": 3,
+              "kind": "DeclStmt",
+              "line": 80
+            },
+            {
+              "begin": 3845,
+              "children": [
+                {
+                  "begin": 3849,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 3850,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3850,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                          "end": 3850,
+                          "id": 21,
+                          "kind": "DeclRefExpr",
+                          "line": 81,
+                          "name": "st",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "end": 3850,
+                      "id": 20,
+                      "kind": "ImplicitCastExpr",
+                      "line": 81,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 3850,
+                  "id": 19,
+                  "kind": "UnaryOperator",
+                  "line": 81,
+                  "op": "!",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 3854,
+                  "children": [
+                    {
+                      "begin": 3861,
+                      "cast": "NullToPointer",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3861,
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 3861,
+                              "cast": "NullToPointer",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 3861,
+                                  "category": "prvalue",
+                                  "children": [],
+                                  "end": 3861,
+                                  "id": 26,
+                                  "kind": "IntegerLiteral",
+                                  "line": 81,
+                                  "literal": "0",
+                                  "type": {
+                                    "alignBits": 32,
+                                    "bits": 32,
+                                    "canonical": "int",
+                                    "signed": true,
+                                    "spelling": "int"
+                                  }
+                                }
+                              ],
+                              "end": 3861,
+                              "id": 25,
+                              "kind": "CStyleCastExpr",
+                              "line": 81,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "void *",
+                                "pointee": {
+                                  "canonical": "void",
+                                  "spelling": "void"
+                                },
+                                "spelling": "void *"
+                              }
+                            }
+                          ],
+                          "end": 3861,
+                          "id": 24,
+                          "kind": "ParenExpr",
+                          "line": 81,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "void *",
+                            "pointee": {
+                              "canonical": "void",
+                              "spelling": "void"
+                            },
+                            "spelling": "void *"
+                          }
+                        }
+                      ],
+                      "end": 3861,
+                      "id": 23,
+                      "kind": "ImplicitCastExpr",
+                      "line": 81,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 3861,
+                  "id": 22,
+                  "kind": "ReturnStmt",
+                  "line": 81
+                }
+              ],
+              "end": 3861,
+              "id": 18,
+              "kind": "IfStmt",
+              "line": 81
+            },
+            {
+              "begin": 3871,
+              "callee": "__builtin___memset_chk",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 3871,
+                  "cast": "BuiltinFnToFnPtr",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 3871,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3871",
+                      "end": 3871,
+                      "id": 29,
+                      "kind": "DeclRefExpr",
+                      "line": 82,
+                      "name": "__builtin___memset_chk",
+                      "type": {
+                        "canonical": "<builtin fn type>",
+                        "spelling": "<builtin fn type>"
+                      }
+                    }
+                  ],
+                  "end": 3871,
+                  "id": 28,
+                  "kind": "ImplicitCastExpr",
+                  "line": 82,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *(*)(void *, int, unsigned long, unsigned long)",
+                    "pointee": {
+                      "canonical": "void *(void *, int, unsigned long, unsigned long)",
+                      "spelling": "void *(void *, int, __size_t, __size_t)"
+                    },
+                    "spelling": "void *(*)(void *, int, __size_t, __size_t)"
+                  }
+                },
+                {
+                  "begin": 3871,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 3871,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3871,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                          "end": 3871,
+                          "id": 32,
+                          "kind": "DeclRefExpr",
+                          "line": 82,
+                          "name": "st",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "end": 3871,
+                      "id": 31,
+                      "kind": "ImplicitCastExpr",
+                      "line": 82,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 3871,
+                  "id": 30,
+                  "kind": "ImplicitCastExpr",
+                  "line": 82,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 3871,
+                  "category": "prvalue",
+                  "children": [],
+                  "end": 3871,
+                  "id": 33,
+                  "kind": "IntegerLiteral",
+                  "line": 82,
+                  "literal": "0",
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 3871,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 3871,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 3871,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 3871,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 3871,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                                  "end": 3871,
+                                  "id": 38,
+                                  "kind": "DeclRefExpr",
+                                  "line": 82,
+                                  "name": "st",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "struct NgServerStream *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 1280,
+                                      "canonical": "struct NgServerStream",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                      "spelling": "NgServerStream"
+                                    },
+                                    "spelling": "NgServerStream *"
+                                  }
+                                }
+                              ],
+                              "end": 3871,
+                              "id": 37,
+                              "kind": "ImplicitCastExpr",
+                              "line": 82,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct NgServerStream *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1280,
+                                  "canonical": "struct NgServerStream",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                  "spelling": "NgServerStream"
+                                },
+                                "spelling": "NgServerStream *"
+                              }
+                            }
+                          ],
+                          "end": 3871,
+                          "id": 36,
+                          "kind": "UnaryOperator",
+                          "line": 82,
+                          "op": "*",
+                          "postfix": false,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 1280,
+                            "canonical": "struct NgServerStream",
+                            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                            "spelling": "NgServerStream"
+                          }
+                        }
+                      ],
+                      "end": 3871,
+                      "id": 35,
+                      "kind": "ParenExpr",
+                      "line": 82,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 1280,
+                        "canonical": "struct NgServerStream",
+                        "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                        "spelling": "NgServerStream"
+                      }
+                    }
+                  ],
+                  "end": 3871,
+                  "id": 34,
+                  "kind": "UnaryExprOrTypeTraitExpr",
+                  "line": 82,
+                  "trait": "sizeof",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "__size_t"
+                  }
+                },
+                {
+                  "begin": 3871,
+                  "callee": "__builtin_object_size",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 3871,
+                      "cast": "BuiltinFnToFnPtr",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3871,
+                          "category": "prvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+                          "end": 3871,
+                          "id": 41,
+                          "kind": "DeclRefExpr",
+                          "line": 82,
+                          "name": "__builtin_object_size",
+                          "type": {
+                            "canonical": "<builtin fn type>",
+                            "spelling": "<builtin fn type>"
+                          }
+                        }
+                      ],
+                      "end": 3871,
+                      "id": 40,
+                      "kind": "ImplicitCastExpr",
+                      "line": 82,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long (*)(const void *, int)",
+                        "pointee": {
+                          "canonical": "unsigned long (const void *, int)",
+                          "spelling": "__size_t (const void *, int)"
+                        },
+                        "spelling": "__size_t (*)(const void *, int)"
+                      }
+                    },
+                    {
+                      "begin": 3871,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3871,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 3871,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                              "end": 3871,
+                              "id": 44,
+                              "kind": "DeclRefExpr",
+                              "line": 82,
+                              "name": "st",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct NgServerStream *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1280,
+                                  "canonical": "struct NgServerStream",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                  "spelling": "NgServerStream"
+                                },
+                                "spelling": "NgServerStream *"
+                              }
+                            }
+                          ],
+                          "end": 3871,
+                          "id": 43,
+                          "kind": "ImplicitCastExpr",
+                          "line": 82,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "end": 3871,
+                      "id": 42,
+                      "kind": "ImplicitCastExpr",
+                      "line": 82,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "const void *",
+                        "pointee": {
+                          "canonical": "const void",
+                          "spelling": "const void"
+                        },
+                        "spelling": "const void *"
+                      }
+                    },
+                    {
+                      "begin": 3871,
+                      "category": "prvalue",
+                      "children": [],
+                      "end": 3871,
+                      "id": 45,
+                      "kind": "IntegerLiteral",
+                      "line": 82,
+                      "literal": "0",
+                      "type": {
+                        "alignBits": 32,
+                        "bits": 32,
+                        "canonical": "int",
+                        "signed": true,
+                        "spelling": "int"
+                      }
+                    }
+                  ],
+                  "end": 3871,
+                  "id": 39,
+                  "kind": "CallExpr",
+                  "line": 82,
+                  "target": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "__size_t"
+                  }
+                }
+              ],
+              "end": 3871,
+              "id": 27,
+              "kind": "CallExpr",
+              "line": 82,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3871",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "void *",
+                "pointee": {
+                  "canonical": "void",
+                  "spelling": "void"
+                },
+                "spelling": "void *"
+              }
+            },
+            {
+              "begin": 3903,
+              "category": "prvalue",
+              "children": [
+                {
+                  "arrow": true,
+                  "begin": 3903,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 3903,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3903,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                          "end": 3903,
+                          "id": 49,
+                          "kind": "DeclRefExpr",
+                          "line": 83,
+                          "name": "st",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "end": 3903,
+                      "id": 48,
+                      "kind": "ImplicitCastExpr",
+                      "line": 83,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2560",
+                  "end": 3907,
+                  "id": 47,
+                  "kind": "MemberExpr",
+                  "line": 83,
+                  "name": "alloc",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                },
+                {
+                  "begin": 3915,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 3915,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 3915,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 3915,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+                              "end": 3915,
+                              "id": 53,
+                              "kind": "DeclRefExpr",
+                              "line": 83,
+                              "name": "s",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "NgServerSession *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1664,
+                                  "canonical": "NgServerSession",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                                  "spelling": "NgServerSession"
+                                },
+                                "spelling": "NgServerSession *"
+                              }
+                            }
+                          ],
+                          "end": 3915,
+                          "id": 52,
+                          "kind": "ImplicitCastExpr",
+                          "line": 83,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "NgServerSession *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1664,
+                              "canonical": "NgServerSession",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                              "spelling": "NgServerSession"
+                            },
+                            "spelling": "NgServerSession *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1389",
+                      "end": 3918,
+                      "id": 51,
+                      "kind": "MemberExpr",
+                      "line": 83,
+                      "name": "alloc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "end": 3918,
+                  "id": 50,
+                  "kind": "ImplicitCastExpr",
+                  "line": 83,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                }
+              ],
+              "end": 3918,
+              "id": 46,
+              "kind": "BinaryOperator",
+              "line": 83,
+              "op": "=",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "KlAllocator *",
+                "pointee": {
+                  "alignBits": 64,
+                  "bits": 256,
+                  "canonical": "KlAllocator",
+                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                  "spelling": "KlAllocator"
+                },
+                "spelling": "KlAllocator *"
+              }
+            },
+            {
+              "begin": 3929,
+              "category": "prvalue",
+              "children": [
+                {
+                  "arrow": true,
+                  "begin": 3929,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 3929,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3929,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                          "end": 3929,
+                          "id": 57,
+                          "kind": "DeclRefExpr",
+                          "line": 84,
+                          "name": "st",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "end": 3929,
+                      "id": 56,
+                      "kind": "ImplicitCastExpr",
+                      "line": 84,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2502",
+                  "end": 3933,
+                  "id": 55,
+                  "kind": "MemberExpr",
+                  "line": 84,
+                  "name": "sess",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "NgServerSession *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1664,
+                      "canonical": "NgServerSession",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                      "spelling": "NgServerSession"
+                    },
+                    "spelling": "NgServerSession *"
+                  }
+                },
+                {
+                  "begin": 3940,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 3940,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+                      "end": 3940,
+                      "id": 59,
+                      "kind": "DeclRefExpr",
+                      "line": 84,
+                      "name": "s",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "NgServerSession *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1664,
+                          "canonical": "NgServerSession",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                          "spelling": "NgServerSession"
+                        },
+                        "spelling": "NgServerSession *"
+                      }
+                    }
+                  ],
+                  "end": 3940,
+                  "id": 58,
+                  "kind": "ImplicitCastExpr",
+                  "line": 84,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "NgServerSession *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1664,
+                      "canonical": "NgServerSession",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                      "spelling": "NgServerSession"
+                    },
+                    "spelling": "NgServerSession *"
+                  }
+                }
+              ],
+              "end": 3940,
+              "id": 54,
+              "kind": "BinaryOperator",
+              "line": 84,
+              "op": "=",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "NgServerSession *",
+                "pointee": {
+                  "alignBits": 64,
+                  "bits": 1664,
+                  "canonical": "NgServerSession",
+                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                  "spelling": "NgServerSession"
+                },
+                "spelling": "NgServerSession *"
+              }
+            },
+            {
+              "begin": 3947,
+              "category": "prvalue",
+              "children": [
+                {
+                  "arrow": true,
+                  "begin": 3947,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 3947,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 3947,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                          "end": 3947,
+                          "id": 63,
+                          "kind": "DeclRefExpr",
+                          "line": 85,
+                          "name": "st",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "end": 3947,
+                      "id": 62,
+                      "kind": "ImplicitCastExpr",
+                      "line": 85,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2423",
+                  "end": 3951,
+                  "id": 61,
+                  "kind": "MemberExpr",
+                  "line": 85,
+                  "name": "next",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                },
+                {
+                  "begin": 3958,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 3958,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 3958,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 3958,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+                              "end": 3958,
+                              "id": 67,
+                              "kind": "DeclRefExpr",
+                              "line": 85,
+                              "name": "s",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "NgServerSession *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1664,
+                                  "canonical": "NgServerSession",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                                  "spelling": "NgServerSession"
+                                },
+                                "spelling": "NgServerSession *"
+                              }
+                            }
+                          ],
+                          "end": 3958,
+                          "id": 66,
+                          "kind": "ImplicitCastExpr",
+                          "line": 85,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "NgServerSession *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1664,
+                              "canonical": "NgServerSession",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                              "spelling": "NgServerSession"
+                            },
+                            "spelling": "NgServerSession *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1670",
+                      "end": 3961,
+                      "id": 65,
+                      "kind": "MemberExpr",
+                      "line": 85,
+                      "name": "live",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 3961,
+                  "id": 64,
+                  "kind": "ImplicitCastExpr",
+                  "line": 85,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                }
+              ],
+              "end": 3961,
+              "id": 60,
+              "kind": "BinaryOperator",
+              "line": 85,
+              "op": "=",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "struct NgServerStream *",
+                "pointee": {
+                  "alignBits": 64,
+                  "bits": 1280,
+                  "canonical": "struct NgServerStream",
+                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                  "spelling": "NgServerStream"
+                },
+                "spelling": "NgServerStream *"
+              }
+            },
+            {
+              "begin": 3971,
+              "children": [
+                {
+                  "begin": 3975,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 3975,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 3975,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 3975,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+                              "end": 3975,
+                              "id": 72,
+                              "kind": "DeclRefExpr",
+                              "line": 86,
+                              "name": "s",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "NgServerSession *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1664,
+                                  "canonical": "NgServerSession",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                                  "spelling": "NgServerSession"
+                                },
+                                "spelling": "NgServerSession *"
+                              }
+                            }
+                          ],
+                          "end": 3975,
+                          "id": 71,
+                          "kind": "ImplicitCastExpr",
+                          "line": 86,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "NgServerSession *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1664,
+                              "canonical": "NgServerSession",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                              "spelling": "NgServerSession"
+                            },
+                            "spelling": "NgServerSession *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1670",
+                      "end": 3978,
+                      "id": 70,
+                      "kind": "MemberExpr",
+                      "line": 86,
+                      "name": "live",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 3978,
+                  "id": 69,
+                  "kind": "ImplicitCastExpr",
+                  "line": 86,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                },
+                {
+                  "begin": 3984,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 3984,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 3984,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "arrow": true,
+                              "begin": 3984,
+                              "category": "lvalue",
+                              "children": [
+                                {
+                                  "begin": 3984,
+                                  "cast": "LValueToRValue",
+                                  "category": "prvalue",
+                                  "children": [
+                                    {
+                                      "begin": 3984,
+                                      "category": "lvalue",
+                                      "children": [],
+                                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+                                      "end": 3984,
+                                      "id": 78,
+                                      "kind": "DeclRefExpr",
+                                      "line": 86,
+                                      "name": "s",
+                                      "type": {
+                                        "alignBits": 64,
+                                        "bits": 64,
+                                        "canonical": "NgServerSession *",
+                                        "pointee": {
+                                          "alignBits": 64,
+                                          "bits": 1664,
+                                          "canonical": "NgServerSession",
+                                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                                          "spelling": "NgServerSession"
+                                        },
+                                        "spelling": "NgServerSession *"
+                                      }
+                                    }
+                                  ],
+                                  "end": 3984,
+                                  "id": 77,
+                                  "kind": "ImplicitCastExpr",
+                                  "line": 86,
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "NgServerSession *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 1664,
+                                      "canonical": "NgServerSession",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                                      "spelling": "NgServerSession"
+                                    },
+                                    "spelling": "NgServerSession *"
+                                  }
+                                }
+                              ],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1670",
+                              "end": 3987,
+                              "id": 76,
+                              "kind": "MemberExpr",
+                              "line": 86,
+                              "name": "live",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct NgServerStream *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 1280,
+                                  "canonical": "struct NgServerStream",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                                  "spelling": "NgServerStream"
+                                },
+                                "spelling": "NgServerStream *"
+                              }
+                            }
+                          ],
+                          "end": 3987,
+                          "id": 75,
+                          "kind": "ImplicitCastExpr",
+                          "line": 86,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2416",
+                      "end": 3993,
+                      "id": 74,
+                      "kind": "MemberExpr",
+                      "line": 86,
+                      "name": "prev",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    },
+                    {
+                      "begin": 4000,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4000,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                          "end": 4000,
+                          "id": 80,
+                          "kind": "DeclRefExpr",
+                          "line": 86,
+                          "name": "st",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct NgServerStream *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1280,
+                              "canonical": "struct NgServerStream",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                              "spelling": "NgServerStream"
+                            },
+                            "spelling": "NgServerStream *"
+                          }
+                        }
+                      ],
+                      "end": 4000,
+                      "id": 79,
+                      "kind": "ImplicitCastExpr",
+                      "line": 86,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 4000,
+                  "id": 73,
+                  "kind": "BinaryOperator",
+                  "line": 86,
+                  "op": "=",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                }
+              ],
+              "end": 4000,
+              "id": 68,
+              "kind": "IfStmt",
+              "line": 86
+            },
+            {
+              "begin": 4008,
+              "category": "prvalue",
+              "children": [
+                {
+                  "arrow": true,
+                  "begin": 4008,
+                  "category": "lvalue",
+                  "children": [
+                    {
+                      "begin": 4008,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 4008,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3777",
+                          "end": 4008,
+                          "id": 84,
+                          "kind": "DeclRefExpr",
+                          "line": 87,
+                          "name": "s",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "NgServerSession *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 1664,
+                              "canonical": "NgServerSession",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                              "spelling": "NgServerSession"
+                            },
+                            "spelling": "NgServerSession *"
+                          }
+                        }
+                      ],
+                      "end": 4008,
+                      "id": 83,
+                      "kind": "ImplicitCastExpr",
+                      "line": 87,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "NgServerSession *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1664,
+                          "canonical": "NgServerSession",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1295",
+                          "spelling": "NgServerSession"
+                        },
+                        "spelling": "NgServerSession *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:1670",
+                  "end": 4011,
+                  "id": 82,
+                  "kind": "MemberExpr",
+                  "line": 87,
+                  "name": "live",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                },
+                {
+                  "begin": 4018,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 4018,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                      "end": 4018,
+                      "id": 86,
+                      "kind": "DeclRefExpr",
+                      "line": 87,
+                      "name": "st",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 4018,
+                  "id": 85,
+                  "kind": "ImplicitCastExpr",
+                  "line": 87,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                }
+              ],
+              "end": 4018,
+              "id": 81,
+              "kind": "BinaryOperator",
+              "line": 87,
+              "op": "=",
+              "type": {
+                "alignBits": 64,
+                "bits": 64,
+                "canonical": "struct NgServerStream *",
+                "pointee": {
+                  "alignBits": 64,
+                  "bits": 1280,
+                  "canonical": "struct NgServerStream",
+                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                  "spelling": "NgServerStream"
+                },
+                "spelling": "NgServerStream *"
+              }
+            },
+            {
+              "begin": 4026,
+              "children": [
+                {
+                  "begin": 4033,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 4033,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3802",
+                      "end": 4033,
+                      "id": 89,
+                      "kind": "DeclRefExpr",
+                      "line": 88,
+                      "name": "st",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct NgServerStream *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 1280,
+                          "canonical": "struct NgServerStream",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                          "spelling": "NgServerStream"
+                        },
+                        "spelling": "NgServerStream *"
+                      }
+                    }
+                  ],
+                  "end": 4033,
+                  "id": 88,
+                  "kind": "ImplicitCastExpr",
+                  "line": 88,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct NgServerStream *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 1280,
+                      "canonical": "struct NgServerStream",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+                      "spelling": "NgServerStream"
+                    },
+                    "spelling": "NgServerStream *"
+                  }
+                }
+              ],
+              "end": 4033,
+              "id": 87,
+              "kind": "ReturnStmt",
+              "line": 88
+            }
+          ],
+          "end": 4037,
+          "id": 2,
+          "kind": "CompoundStmt",
+          "line": 79
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3745",
+      "end": 4037,
+      "id": 0,
+      "internal": true,
+      "kind": "FunctionDecl",
+      "line": 79,
+      "name": "ng_sstream_new",
+      "result": {
+        "alignBits": 64,
+        "bits": 64,
+        "canonical": "struct NgServerStream *",
+        "pointee": {
+          "alignBits": 64,
+          "bits": 1280,
+          "canonical": "struct NgServerStream",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:2379",
+          "spelling": "NgServerStream"
+        },
+        "spelling": "NgServerStream *"
+      },
+      "type": {
+        "canonical": "struct NgServerStream *(NgServerSession *)",
+        "spelling": "NgServerStream *(NgServerSession *)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "install",
+    "claim": "Failure returns NULL with list unchanged. Otherwise install a zero-filled stream as head with matching allocator, session, old head as next and repaired back link. Return that same stream.",
+    "claim_sha256": "17feba86da83730782a1e10139c2bfc208fad416533ee4b1dc3e776ae592a48f",
+    "end": 89,
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "ng_sstream_new",
+    "id": 17,
+    "order": 26,
+    "sha256": "248688f9c81c30ec1b01c7565e330581b5530d0b819ee654b9aace0e42b60ac7",
+    "sites": [
+      [
+        80,
+        "malloc"
+      ]
+    ],
+    "start": 79
+  },
+  "schema": "crust2.function.1",
+  "unit": "http2_nghttp2_server.unit.json",
+  "unitDigest": "d58c5ffca1527c9a02f6d5e91fea1cd1a89f017233b9c42b97884e52448aab8c",
+  "verification": "not attempted"
+}

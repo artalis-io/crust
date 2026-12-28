@@ -1,0 +1,1279 @@
+{
+  "effects": [
+    {
+      "line": 1350,
+      "node": 5,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1352,
+      "node": 11,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1353,
+      "node": 14,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1353,
+      "node": 15,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 1353,
+      "node": 16,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        21
+      ],
+      "callee": "SSL_CTX_free",
+      "line": 1354,
+      "node": 18,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 1354,
+      "node": 21,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1354,
+      "node": 22,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 1354,
+      "node": 23,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1355,
+      "node": 26,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1355,
+      "node": 27,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 1355,
+      "node": 28,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        33
+      ],
+      "callee": "BIO_meth_free",
+      "line": 1356,
+      "node": 30,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 1356,
+      "node": 33,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1356,
+      "node": 34,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 1356,
+      "node": 35,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        40,
+        44,
+        47
+      ],
+      "callee": "kl_free",
+      "line": 1357,
+      "node": 37,
+      "operation": "release",
+      "roles": [
+        "instance",
+        "owner",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 1357,
+      "node": 40,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1357,
+      "node": 41,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 1357,
+      "node": 42,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1357,
+      "node": 45,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 1357,
+      "node": 47,
+      "operation": "sizeof",
+      "status": "unproved"
+    },
+    {
+      "line": 1357,
+      "node": 49,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 1357,
+      "node": 50,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "13": [
+        18,
+        25
+      ],
+      "18": [
+        25
+      ],
+      "2": [
+        3
+      ],
+      "25": [
+        30,
+        37
+      ],
+      "3": [
+        7,
+        8
+      ],
+      "30": [
+        37
+      ],
+      "37": [
+        -1
+      ],
+      "7": [
+        -1
+      ],
+      "8": [
+        13
+      ]
+    },
+    "entry": 2,
+    "tree": {
+      "begin": 52377,
+      "children": [
+        {
+          "begin": 52409,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52419",
+          "end": 52419,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 1348,
+          "name": "raw_ctx",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "struct KlTlsCtx *",
+            "pointee": {
+              "canonical": "struct KlTlsCtx",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+              "spelling": "KlTlsCtx"
+            },
+            "spelling": "KlTlsCtx *"
+          }
+        },
+        {
+          "begin": 52428,
+          "children": [
+            {
+              "begin": 52434,
+              "children": [
+                {
+                  "begin": 52438,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 52439,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 52439,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52419",
+                          "end": 52439,
+                          "id": 6,
+                          "kind": "DeclRefExpr",
+                          "line": 1350,
+                          "name": "raw_ctx",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct KlTlsCtx *",
+                            "pointee": {
+                              "canonical": "struct KlTlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                              "spelling": "KlTlsCtx"
+                            },
+                            "spelling": "KlTlsCtx *"
+                          }
+                        }
+                      ],
+                      "end": 52439,
+                      "id": 5,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1350,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct KlTlsCtx *",
+                        "pointee": {
+                          "canonical": "struct KlTlsCtx",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                          "spelling": "KlTlsCtx"
+                        },
+                        "spelling": "KlTlsCtx *"
+                      }
+                    }
+                  ],
+                  "end": 52439,
+                  "id": 4,
+                  "kind": "UnaryOperator",
+                  "line": 1350,
+                  "op": "!",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 32,
+                    "bits": 32,
+                    "canonical": "int",
+                    "signed": true,
+                    "spelling": "int"
+                  }
+                },
+                {
+                  "begin": 52456,
+                  "children": [],
+                  "end": 52456,
+                  "id": 7,
+                  "kind": "ReturnStmt",
+                  "line": 1351
+                }
+              ],
+              "end": 52456,
+              "id": 3,
+              "kind": "IfStmt",
+              "line": 1350
+            },
+            {
+              "begin": 52468,
+              "children": [
+                {
+                  "begin": 52468,
+                  "children": [
+                    {
+                      "begin": 52488,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 52504,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 52504,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52419",
+                              "end": 52504,
+                              "id": 12,
+                              "kind": "DeclRefExpr",
+                              "line": 1352,
+                              "name": "raw_ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct KlTlsCtx *",
+                                "pointee": {
+                                  "canonical": "struct KlTlsCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                                  "spelling": "KlTlsCtx"
+                                },
+                                "spelling": "KlTlsCtx *"
+                              }
+                            }
+                          ],
+                          "end": 52504,
+                          "id": 11,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1352,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct KlTlsCtx *",
+                            "pointee": {
+                              "canonical": "struct KlTlsCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:11581",
+                              "spelling": "KlTlsCtx"
+                            },
+                            "spelling": "KlTlsCtx *"
+                          }
+                        }
+                      ],
+                      "end": 52504,
+                      "id": 10,
+                      "kind": "CStyleCastExpr",
+                      "line": 1352,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlOpensslCtx *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 2432,
+                          "canonical": "KlOpensslCtx",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                          "spelling": "KlOpensslCtx"
+                        },
+                        "spelling": "KlOpensslCtx *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                  "end": 52504,
+                  "id": 9,
+                  "kind": "VarDecl",
+                  "line": 1352,
+                  "name": "ctx",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlOpensslCtx *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 2432,
+                      "canonical": "KlOpensslCtx",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                      "spelling": "KlOpensslCtx"
+                    },
+                    "spelling": "KlOpensslCtx *"
+                  }
+                }
+              ],
+              "end": 52511,
+              "id": 8,
+              "kind": "DeclStmt",
+              "line": 1352
+            },
+            {
+              "begin": 52517,
+              "children": [
+                {
+                  "begin": 52521,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 52521,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 52521,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 52521,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                              "end": 52521,
+                              "id": 17,
+                              "kind": "DeclRefExpr",
+                              "line": 1353,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlOpensslCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2432,
+                                  "canonical": "KlOpensslCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                  "spelling": "KlOpensslCtx"
+                                },
+                                "spelling": "KlOpensslCtx *"
+                              }
+                            }
+                          ],
+                          "end": 52521,
+                          "id": 16,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1353,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlOpensslCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 2432,
+                              "canonical": "KlOpensslCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                              "spelling": "KlOpensslCtx"
+                            },
+                            "spelling": "KlOpensslCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2503",
+                      "end": 52526,
+                      "id": 15,
+                      "kind": "MemberExpr",
+                      "line": 1353,
+                      "name": "ssl_ctx",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct ssl_ctx_st *",
+                        "pointee": {
+                          "canonical": "struct ssl_ctx_st",
+                          "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/types.h:5673",
+                          "spelling": "SSL_CTX"
+                        },
+                        "spelling": "SSL_CTX *"
+                      }
+                    }
+                  ],
+                  "end": 52526,
+                  "id": 14,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1353,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct ssl_ctx_st *",
+                    "pointee": {
+                      "canonical": "struct ssl_ctx_st",
+                      "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/types.h:5673",
+                      "spelling": "SSL_CTX"
+                    },
+                    "spelling": "SSL_CTX *"
+                  }
+                },
+                {
+                  "begin": 52543,
+                  "callee": "SSL_CTX_free",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 52543,
+                      "cast": "FunctionToPointerDecay",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 52543,
+                          "category": "prvalue",
+                          "children": [],
+                          "decl": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/ssl.h:67665",
+                          "end": 52543,
+                          "id": 20,
+                          "kind": "DeclRefExpr",
+                          "line": 1354,
+                          "name": "SSL_CTX_free",
+                          "type": {
+                            "canonical": "void (struct ssl_ctx_st *)",
+                            "spelling": "void (SSL_CTX *)"
+                          }
+                        }
+                      ],
+                      "end": 52543,
+                      "id": 19,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1354,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "void (*)(struct ssl_ctx_st *)",
+                        "pointee": {
+                          "canonical": "void (struct ssl_ctx_st *)",
+                          "spelling": "void (SSL_CTX *)"
+                        },
+                        "spelling": "void (*)(SSL_CTX *)"
+                      }
+                    },
+                    {
+                      "begin": 52556,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "arrow": true,
+                          "begin": 52556,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 52556,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 52556,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                                  "end": 52556,
+                                  "id": 24,
+                                  "kind": "DeclRefExpr",
+                                  "line": 1354,
+                                  "name": "ctx",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlOpensslCtx *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 2432,
+                                      "canonical": "KlOpensslCtx",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                      "spelling": "KlOpensslCtx"
+                                    },
+                                    "spelling": "KlOpensslCtx *"
+                                  }
+                                }
+                              ],
+                              "end": 52556,
+                              "id": 23,
+                              "kind": "ImplicitCastExpr",
+                              "line": 1354,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlOpensslCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2432,
+                                  "canonical": "KlOpensslCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                  "spelling": "KlOpensslCtx"
+                                },
+                                "spelling": "KlOpensslCtx *"
+                              }
+                            }
+                          ],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2503",
+                          "end": 52561,
+                          "id": 22,
+                          "kind": "MemberExpr",
+                          "line": 1354,
+                          "name": "ssl_ctx",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct ssl_ctx_st *",
+                            "pointee": {
+                              "canonical": "struct ssl_ctx_st",
+                              "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/types.h:5673",
+                              "spelling": "SSL_CTX"
+                            },
+                            "spelling": "SSL_CTX *"
+                          }
+                        }
+                      ],
+                      "end": 52561,
+                      "id": 21,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1354,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct ssl_ctx_st *",
+                        "pointee": {
+                          "canonical": "struct ssl_ctx_st",
+                          "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/types.h:5673",
+                          "spelling": "SSL_CTX"
+                        },
+                        "spelling": "SSL_CTX *"
+                      }
+                    }
+                  ],
+                  "end": 52568,
+                  "id": 18,
+                  "kind": "CallExpr",
+                  "line": 1354,
+                  "target": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/ssl.h:67665",
+                  "type": {
+                    "canonical": "void",
+                    "spelling": "void"
+                  }
+                }
+              ],
+              "end": 52568,
+              "id": 13,
+              "kind": "IfStmt",
+              "line": 1353
+            },
+            {
+              "begin": 52575,
+              "children": [
+                {
+                  "begin": 52579,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 52579,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 52579,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 52579,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                              "end": 52579,
+                              "id": 29,
+                              "kind": "DeclRefExpr",
+                              "line": 1355,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlOpensslCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2432,
+                                  "canonical": "KlOpensslCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                  "spelling": "KlOpensslCtx"
+                                },
+                                "spelling": "KlOpensslCtx *"
+                              }
+                            }
+                          ],
+                          "end": 52579,
+                          "id": 28,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1355,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlOpensslCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 2432,
+                              "canonical": "KlOpensslCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                              "spelling": "KlOpensslCtx"
+                            },
+                            "spelling": "KlOpensslCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2539",
+                      "end": 52584,
+                      "id": 27,
+                      "kind": "MemberExpr",
+                      "line": 1355,
+                      "name": "bio_method",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct bio_method_st *",
+                        "pointee": {
+                          "canonical": "struct bio_method_st",
+                          "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h:12013",
+                          "spelling": "BIO_METHOD"
+                        },
+                        "spelling": "BIO_METHOD *"
+                      }
+                    }
+                  ],
+                  "end": 52584,
+                  "id": 26,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1355,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct bio_method_st *",
+                    "pointee": {
+                      "canonical": "struct bio_method_st",
+                      "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h:12013",
+                      "spelling": "BIO_METHOD"
+                    },
+                    "spelling": "BIO_METHOD *"
+                  }
+                },
+                {
+                  "begin": 52604,
+                  "callee": "BIO_meth_free",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 52604,
+                      "cast": "FunctionToPointerDecay",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 52604,
+                          "category": "prvalue",
+                          "children": [],
+                          "decl": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h:38935",
+                          "end": 52604,
+                          "id": 32,
+                          "kind": "DeclRefExpr",
+                          "line": 1356,
+                          "name": "BIO_meth_free",
+                          "type": {
+                            "canonical": "void (struct bio_method_st *)",
+                            "spelling": "void (BIO_METHOD *)"
+                          }
+                        }
+                      ],
+                      "end": 52604,
+                      "id": 31,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1356,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "void (*)(struct bio_method_st *)",
+                        "pointee": {
+                          "canonical": "void (struct bio_method_st *)",
+                          "spelling": "void (BIO_METHOD *)"
+                        },
+                        "spelling": "void (*)(BIO_METHOD *)"
+                      }
+                    },
+                    {
+                      "begin": 52618,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "arrow": true,
+                          "begin": 52618,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 52618,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 52618,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                                  "end": 52618,
+                                  "id": 36,
+                                  "kind": "DeclRefExpr",
+                                  "line": 1356,
+                                  "name": "ctx",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlOpensslCtx *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 2432,
+                                      "canonical": "KlOpensslCtx",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                      "spelling": "KlOpensslCtx"
+                                    },
+                                    "spelling": "KlOpensslCtx *"
+                                  }
+                                }
+                              ],
+                              "end": 52618,
+                              "id": 35,
+                              "kind": "ImplicitCastExpr",
+                              "line": 1356,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlOpensslCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2432,
+                                  "canonical": "KlOpensslCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                  "spelling": "KlOpensslCtx"
+                                },
+                                "spelling": "KlOpensslCtx *"
+                              }
+                            }
+                          ],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2539",
+                          "end": 52623,
+                          "id": 34,
+                          "kind": "MemberExpr",
+                          "line": 1356,
+                          "name": "bio_method",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct bio_method_st *",
+                            "pointee": {
+                              "canonical": "struct bio_method_st",
+                              "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h:12013",
+                              "spelling": "BIO_METHOD"
+                            },
+                            "spelling": "BIO_METHOD *"
+                          }
+                        }
+                      ],
+                      "end": 52623,
+                      "id": 33,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1356,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "struct bio_method_st *",
+                        "pointee": {
+                          "canonical": "struct bio_method_st",
+                          "record": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h:12013",
+                          "spelling": "BIO_METHOD"
+                        },
+                        "spelling": "BIO_METHOD *"
+                      }
+                    }
+                  ],
+                  "end": 52633,
+                  "id": 30,
+                  "kind": "CallExpr",
+                  "line": 1356,
+                  "target": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h:38935",
+                  "type": {
+                    "canonical": "void",
+                    "spelling": "void"
+                  }
+                }
+              ],
+              "end": 52633,
+              "id": 25,
+              "kind": "IfStmt",
+              "line": 1355
+            },
+            {
+              "begin": 52676,
+              "callee": "kl_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 52676,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 52676,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                      "end": 52676,
+                      "id": 39,
+                      "kind": "DeclRefExpr",
+                      "line": 1357,
+                      "name": "kl_free",
+                      "type": {
+                        "canonical": "void (KlAllocator *, void *, unsigned long)",
+                        "spelling": "void (KlAllocator *, void *, size_t)"
+                      }
+                    }
+                  ],
+                  "end": 52676,
+                  "id": 38,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1357,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(KlAllocator *, void *, unsigned long)",
+                    "pointee": {
+                      "canonical": "void (KlAllocator *, void *, unsigned long)",
+                      "spelling": "void (KlAllocator *, void *, size_t)"
+                    },
+                    "spelling": "void (*)(KlAllocator *, void *, size_t)"
+                  }
+                },
+                {
+                  "begin": 52684,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 52684,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 52684,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 52684,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                              "end": 52684,
+                              "id": 43,
+                              "kind": "DeclRefExpr",
+                              "line": 1357,
+                              "name": "ctx",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlOpensslCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2432,
+                                  "canonical": "KlOpensslCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                  "spelling": "KlOpensslCtx"
+                                },
+                                "spelling": "KlOpensslCtx *"
+                              }
+                            }
+                          ],
+                          "end": 52684,
+                          "id": 42,
+                          "kind": "ImplicitCastExpr",
+                          "line": 1357,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlOpensslCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 2432,
+                              "canonical": "KlOpensslCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                              "spelling": "KlOpensslCtx"
+                            },
+                            "spelling": "KlOpensslCtx *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2625",
+                      "end": 52689,
+                      "id": 41,
+                      "kind": "MemberExpr",
+                      "line": 1357,
+                      "name": "alloc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "end": 52689,
+                  "id": 40,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1357,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                },
+                {
+                  "begin": 52696,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 52696,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 52696,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                          "end": 52696,
+                          "id": 46,
+                          "kind": "DeclRefExpr",
+                          "line": 1357,
+                          "name": "ctx",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlOpensslCtx *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 2432,
+                              "canonical": "KlOpensslCtx",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                              "spelling": "KlOpensslCtx"
+                            },
+                            "spelling": "KlOpensslCtx *"
+                          }
+                        }
+                      ],
+                      "end": 52696,
+                      "id": 45,
+                      "kind": "ImplicitCastExpr",
+                      "line": 1357,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlOpensslCtx *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 2432,
+                          "canonical": "KlOpensslCtx",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                          "spelling": "KlOpensslCtx"
+                        },
+                        "spelling": "KlOpensslCtx *"
+                      }
+                    }
+                  ],
+                  "end": 52696,
+                  "id": 44,
+                  "kind": "ImplicitCastExpr",
+                  "line": 1357,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 52701,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 52707,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 52708,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 52709,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 52709,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52482",
+                                  "end": 52709,
+                                  "id": 51,
+                                  "kind": "DeclRefExpr",
+                                  "line": 1357,
+                                  "name": "ctx",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlOpensslCtx *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 2432,
+                                      "canonical": "KlOpensslCtx",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                      "spelling": "KlOpensslCtx"
+                                    },
+                                    "spelling": "KlOpensslCtx *"
+                                  }
+                                }
+                              ],
+                              "end": 52709,
+                              "id": 50,
+                              "kind": "ImplicitCastExpr",
+                              "line": 1357,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlOpensslCtx *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2432,
+                                  "canonical": "KlOpensslCtx",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                                  "spelling": "KlOpensslCtx"
+                                },
+                                "spelling": "KlOpensslCtx *"
+                              }
+                            }
+                          ],
+                          "end": 52709,
+                          "id": 49,
+                          "kind": "UnaryOperator",
+                          "line": 1357,
+                          "op": "*",
+                          "postfix": false,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 2432,
+                            "canonical": "KlOpensslCtx",
+                            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                            "spelling": "KlOpensslCtx"
+                          }
+                        }
+                      ],
+                      "end": 52712,
+                      "id": 48,
+                      "kind": "ParenExpr",
+                      "line": 1357,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 2432,
+                        "canonical": "KlOpensslCtx",
+                        "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+                        "spelling": "KlOpensslCtx"
+                      }
+                    }
+                  ],
+                  "end": 52712,
+                  "id": 47,
+                  "kind": "UnaryExprOrTypeTraitExpr",
+                  "line": 1357,
+                  "trait": "sizeof",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "__size_t"
+                  }
+                }
+              ],
+              "end": 52713,
+              "id": 37,
+              "kind": "CallExpr",
+              "line": 1357,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            }
+          ],
+          "end": 52716,
+          "id": 2,
+          "kind": "CompoundStmt",
+          "line": 1349
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:52382",
+      "end": 52716,
+      "id": 0,
+      "internal": false,
+      "kind": "FunctionDecl",
+      "line": 1348,
+      "name": "kl_tls_openssl_ctx_destroy",
+      "result": {
+        "canonical": "void",
+        "spelling": "void"
+      },
+      "type": {
+        "canonical": "void (struct KlTlsCtx *)",
+        "spelling": "void (KlTlsCtx *)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "NULL is a no-op. Release present SSL context, then BIO method, then the wrapper with its recorded allocator.",
+    "claim_sha256": "7bc910c455ebcb8bece9397a86793ca3b36403b8beea7cea186f109abc90cea7",
+    "end": 1358,
+    "file": "integrations/tls/openssl/tls_openssl.c",
+    "function": "kl_tls_openssl_ctx_destroy",
+    "id": 43,
+    "order": 43,
+    "sha256": "f9ab07d278126e526d98541954f482c5922e8bc3ccbe3c680068f31e7d6f3ca0",
+    "sites": [
+      [
+        1357,
+        "free"
+      ]
+    ],
+    "start": 1348
+  },
+  "schema": "crust2.function.1",
+  "unit": "tls_openssl.unit.json",
+  "unitDigest": "5eeabbf9d6c2788442824ddfebcfe1a406b1b4eca65ed5c89600d8ef9c38601d",
+  "verification": "not attempted"
+}

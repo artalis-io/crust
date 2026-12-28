@@ -1,0 +1,1630 @@
+{
+  "effects": [
+    {
+      "line": 368,
+      "node": 6,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        11
+      ],
+      "callee": "mbedtls_ssl_free",
+      "line": 369,
+      "node": 8,
+      "operation": "unknown-call",
+      "status": "top"
+    },
+    {
+      "line": 369,
+      "node": 11,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 369,
+      "node": 12,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 369,
+      "node": 13,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        18,
+        22,
+        27
+      ],
+      "callee": "kl_free",
+      "line": 370,
+      "node": 15,
+      "operation": "release",
+      "roles": [
+        "instance",
+        "owner",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 18,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 19,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 20,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 23,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 24,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 25,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 27,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 28,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 370,
+      "node": 29,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        34,
+        38,
+        43
+      ],
+      "callee": "kl_free",
+      "line": 371,
+      "node": 31,
+      "operation": "release",
+      "roles": [
+        "instance",
+        "owner",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 34,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 35,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 36,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 39,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 40,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 41,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 43,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 44,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 371,
+      "node": 45,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        50,
+        54,
+        57
+      ],
+      "callee": "kl_free",
+      "line": 372,
+      "node": 47,
+      "operation": "release",
+      "roles": [
+        "instance",
+        "owner",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 372,
+      "node": 50,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 372,
+      "node": 51,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 372,
+      "node": 52,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 372,
+      "node": 55,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 372,
+      "node": 57,
+      "operation": "sizeof",
+      "status": "unproved"
+    },
+    {
+      "line": 372,
+      "node": 59,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 372,
+      "node": 60,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "15": [
+        31
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        8
+      ],
+      "31": [
+        47
+      ],
+      "47": [
+        -1
+      ],
+      "8": [
+        15
+      ]
+    },
+    "entry": 2,
+    "tree": {
+      "begin": 14738,
+      "children": [
+        {
+          "begin": 14762,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14769",
+          "end": 14769,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 366,
+          "name": "self",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "struct KlTls *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 896,
+              "canonical": "struct KlTls",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:2998",
+              "spelling": "KlTls"
+            },
+            "spelling": "KlTls *"
+          }
+        },
+        {
+          "begin": 14775,
+          "children": [
+            {
+              "begin": 14781,
+              "children": [
+                {
+                  "begin": 14781,
+                  "children": [
+                    {
+                      "begin": 14799,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 14815,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 14815,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14769",
+                              "end": 14815,
+                              "id": 7,
+                              "kind": "DeclRefExpr",
+                              "line": 368,
+                              "name": "self",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct KlTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 896,
+                                  "canonical": "struct KlTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:2998",
+                                  "spelling": "KlTls"
+                                },
+                                "spelling": "KlTls *"
+                              }
+                            }
+                          ],
+                          "end": 14815,
+                          "id": 6,
+                          "kind": "ImplicitCastExpr",
+                          "line": 368,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct KlTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 896,
+                              "canonical": "struct KlTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/tls.h:2998",
+                              "spelling": "KlTls"
+                            },
+                            "spelling": "KlTls *"
+                          }
+                        }
+                      ],
+                      "end": 14815,
+                      "id": 5,
+                      "kind": "CStyleCastExpr",
+                      "line": 368,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlMbedtlsTls *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 8512,
+                          "canonical": "KlMbedtlsTls",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                          "spelling": "KlMbedtlsTls"
+                        },
+                        "spelling": "KlMbedtlsTls *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                  "end": 14815,
+                  "id": 4,
+                  "kind": "VarDecl",
+                  "line": 368,
+                  "name": "t",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlMbedtlsTls *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 8512,
+                      "canonical": "KlMbedtlsTls",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                      "spelling": "KlMbedtlsTls"
+                    },
+                    "spelling": "KlMbedtlsTls *"
+                  }
+                }
+              ],
+              "end": 14819,
+              "id": 3,
+              "kind": "DeclStmt",
+              "line": 368
+            },
+            {
+              "begin": 14825,
+              "callee": "mbedtls_ssl_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 14825,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14825,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:260552",
+                      "end": 14825,
+                      "id": 10,
+                      "kind": "DeclRefExpr",
+                      "line": 369,
+                      "name": "mbedtls_ssl_free",
+                      "type": {
+                        "canonical": "void (struct mbedtls_ssl_context *)",
+                        "spelling": "void (mbedtls_ssl_context *)"
+                      }
+                    }
+                  ],
+                  "end": 14825,
+                  "id": 9,
+                  "kind": "ImplicitCastExpr",
+                  "line": 369,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(struct mbedtls_ssl_context *)",
+                    "pointee": {
+                      "canonical": "void (struct mbedtls_ssl_context *)",
+                      "spelling": "void (mbedtls_ssl_context *)"
+                    },
+                    "spelling": "void (*)(mbedtls_ssl_context *)"
+                  }
+                },
+                {
+                  "begin": 14842,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 14843,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 14843,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 14843,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                              "end": 14843,
+                              "id": 14,
+                              "kind": "DeclRefExpr",
+                              "line": 369,
+                              "name": "t",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "end": 14843,
+                          "id": 13,
+                          "kind": "ImplicitCastExpr",
+                          "line": 369,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 8512,
+                              "canonical": "KlMbedtlsTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                              "spelling": "KlMbedtlsTls"
+                            },
+                            "spelling": "KlMbedtlsTls *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3114",
+                      "end": 14846,
+                      "id": 12,
+                      "kind": "MemberExpr",
+                      "line": 369,
+                      "name": "ssl",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 6656,
+                        "canonical": "struct mbedtls_ssl_context",
+                        "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:79067",
+                        "spelling": "mbedtls_ssl_context"
+                      }
+                    }
+                  ],
+                  "end": 14846,
+                  "id": 11,
+                  "kind": "UnaryOperator",
+                  "line": 369,
+                  "op": "&",
+                  "postfix": false,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "struct mbedtls_ssl_context *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 6656,
+                      "canonical": "struct mbedtls_ssl_context",
+                      "record": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:79067",
+                      "spelling": "mbedtls_ssl_context"
+                    },
+                    "spelling": "mbedtls_ssl_context *"
+                  }
+                }
+              ],
+              "end": 14849,
+              "id": 8,
+              "kind": "CallExpr",
+              "line": 369,
+              "target": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:260552",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 14856,
+              "callee": "kl_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 14856,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14856,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                      "end": 14856,
+                      "id": 17,
+                      "kind": "DeclRefExpr",
+                      "line": 370,
+                      "name": "kl_free",
+                      "type": {
+                        "canonical": "void (KlAllocator *, void *, unsigned long)",
+                        "spelling": "void (KlAllocator *, void *, size_t)"
+                      }
+                    }
+                  ],
+                  "end": 14856,
+                  "id": 16,
+                  "kind": "ImplicitCastExpr",
+                  "line": 370,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(KlAllocator *, void *, unsigned long)",
+                    "pointee": {
+                      "canonical": "void (KlAllocator *, void *, unsigned long)",
+                      "spelling": "void (KlAllocator *, void *, size_t)"
+                    },
+                    "spelling": "void (*)(KlAllocator *, void *, size_t)"
+                  }
+                },
+                {
+                  "begin": 14864,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 14864,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 14864,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 14864,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                              "end": 14864,
+                              "id": 21,
+                              "kind": "DeclRefExpr",
+                              "line": 370,
+                              "name": "t",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "end": 14864,
+                          "id": 20,
+                          "kind": "ImplicitCastExpr",
+                          "line": 370,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 8512,
+                              "canonical": "KlMbedtlsTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                              "spelling": "KlMbedtlsTls"
+                            },
+                            "spelling": "KlMbedtlsTls *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3210",
+                      "end": 14867,
+                      "id": 19,
+                      "kind": "MemberExpr",
+                      "line": 370,
+                      "name": "alloc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "end": 14867,
+                  "id": 18,
+                  "kind": "ImplicitCastExpr",
+                  "line": 370,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                },
+                {
+                  "begin": 14874,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14874,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "arrow": true,
+                          "begin": 14874,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 14874,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 14874,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                                  "end": 14874,
+                                  "id": 26,
+                                  "kind": "DeclRefExpr",
+                                  "line": 370,
+                                  "name": "t",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlMbedtlsTls *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 8512,
+                                      "canonical": "KlMbedtlsTls",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                      "spelling": "KlMbedtlsTls"
+                                    },
+                                    "spelling": "KlMbedtlsTls *"
+                                  }
+                                }
+                              ],
+                              "end": 14874,
+                              "id": 25,
+                              "kind": "ImplicitCastExpr",
+                              "line": 370,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4209",
+                          "end": 14877,
+                          "id": 24,
+                          "kind": "MemberExpr",
+                          "line": 370,
+                          "name": "in_buf",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 14877,
+                      "id": 23,
+                      "kind": "ImplicitCastExpr",
+                      "line": 370,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 14877,
+                  "id": 22,
+                  "kind": "ImplicitCastExpr",
+                  "line": 370,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 14885,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 14885,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 14885,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 14885,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                              "end": 14885,
+                              "id": 30,
+                              "kind": "DeclRefExpr",
+                              "line": 370,
+                              "name": "t",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "end": 14885,
+                          "id": 29,
+                          "kind": "ImplicitCastExpr",
+                          "line": 370,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 8512,
+                              "canonical": "KlMbedtlsTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                              "spelling": "KlMbedtlsTls"
+                            },
+                            "spelling": "KlMbedtlsTls *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4226",
+                      "end": 14888,
+                      "id": 28,
+                      "kind": "MemberExpr",
+                      "line": 370,
+                      "name": "in_cap",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 14888,
+                  "id": 27,
+                  "kind": "ImplicitCastExpr",
+                  "line": 370,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                }
+              ],
+              "end": 14894,
+              "id": 15,
+              "kind": "CallExpr",
+              "line": 370,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 14901,
+              "callee": "kl_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 14901,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14901,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                      "end": 14901,
+                      "id": 33,
+                      "kind": "DeclRefExpr",
+                      "line": 371,
+                      "name": "kl_free",
+                      "type": {
+                        "canonical": "void (KlAllocator *, void *, unsigned long)",
+                        "spelling": "void (KlAllocator *, void *, size_t)"
+                      }
+                    }
+                  ],
+                  "end": 14901,
+                  "id": 32,
+                  "kind": "ImplicitCastExpr",
+                  "line": 371,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(KlAllocator *, void *, unsigned long)",
+                    "pointee": {
+                      "canonical": "void (KlAllocator *, void *, unsigned long)",
+                      "spelling": "void (KlAllocator *, void *, size_t)"
+                    },
+                    "spelling": "void (*)(KlAllocator *, void *, size_t)"
+                  }
+                },
+                {
+                  "begin": 14909,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 14909,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 14909,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 14909,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                              "end": 14909,
+                              "id": 37,
+                              "kind": "DeclRefExpr",
+                              "line": 371,
+                              "name": "t",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "end": 14909,
+                          "id": 36,
+                          "kind": "ImplicitCastExpr",
+                          "line": 371,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 8512,
+                              "canonical": "KlMbedtlsTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                              "spelling": "KlMbedtlsTls"
+                            },
+                            "spelling": "KlMbedtlsTls *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3210",
+                      "end": 14912,
+                      "id": 35,
+                      "kind": "MemberExpr",
+                      "line": 371,
+                      "name": "alloc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "end": 14912,
+                  "id": 34,
+                  "kind": "ImplicitCastExpr",
+                  "line": 371,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                },
+                {
+                  "begin": 14919,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14919,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "arrow": true,
+                          "begin": 14919,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 14919,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 14919,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                                  "end": 14919,
+                                  "id": 42,
+                                  "kind": "DeclRefExpr",
+                                  "line": 371,
+                                  "name": "t",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlMbedtlsTls *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 8512,
+                                      "canonical": "KlMbedtlsTls",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                      "spelling": "KlMbedtlsTls"
+                                    },
+                                    "spelling": "KlMbedtlsTls *"
+                                  }
+                                }
+                              ],
+                              "end": 14919,
+                              "id": 41,
+                              "kind": "ImplicitCastExpr",
+                              "line": 371,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4274",
+                          "end": 14922,
+                          "id": 40,
+                          "kind": "MemberExpr",
+                          "line": 371,
+                          "name": "out_buf",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "unsigned char *",
+                            "pointee": {
+                              "alignBits": 8,
+                              "bits": 8,
+                              "canonical": "unsigned char",
+                              "signed": false,
+                              "spelling": "unsigned char"
+                            },
+                            "spelling": "unsigned char *"
+                          }
+                        }
+                      ],
+                      "end": 14922,
+                      "id": 39,
+                      "kind": "ImplicitCastExpr",
+                      "line": 371,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned char *",
+                        "pointee": {
+                          "alignBits": 8,
+                          "bits": 8,
+                          "canonical": "unsigned char",
+                          "signed": false,
+                          "spelling": "unsigned char"
+                        },
+                        "spelling": "unsigned char *"
+                      }
+                    }
+                  ],
+                  "end": 14922,
+                  "id": 38,
+                  "kind": "ImplicitCastExpr",
+                  "line": 371,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 14931,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 14931,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 14931,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 14931,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                              "end": 14931,
+                              "id": 46,
+                              "kind": "DeclRefExpr",
+                              "line": 371,
+                              "name": "t",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "end": 14931,
+                          "id": 45,
+                          "kind": "ImplicitCastExpr",
+                          "line": 371,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 8512,
+                              "canonical": "KlMbedtlsTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                              "spelling": "KlMbedtlsTls"
+                            },
+                            "spelling": "KlMbedtlsTls *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:4291",
+                      "end": 14934,
+                      "id": 44,
+                      "kind": "MemberExpr",
+                      "line": 371,
+                      "name": "out_cap",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "unsigned long",
+                        "signed": false,
+                        "spelling": "size_t"
+                      }
+                    }
+                  ],
+                  "end": 14934,
+                  "id": 43,
+                  "kind": "ImplicitCastExpr",
+                  "line": 371,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "size_t"
+                  }
+                }
+              ],
+              "end": 14941,
+              "id": 31,
+              "kind": "CallExpr",
+              "line": 371,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            },
+            {
+              "begin": 14948,
+              "callee": "kl_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 14948,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14948,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                      "end": 14948,
+                      "id": 49,
+                      "kind": "DeclRefExpr",
+                      "line": 372,
+                      "name": "kl_free",
+                      "type": {
+                        "canonical": "void (KlAllocator *, void *, unsigned long)",
+                        "spelling": "void (KlAllocator *, void *, size_t)"
+                      }
+                    }
+                  ],
+                  "end": 14948,
+                  "id": 48,
+                  "kind": "ImplicitCastExpr",
+                  "line": 372,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(KlAllocator *, void *, unsigned long)",
+                    "pointee": {
+                      "canonical": "void (KlAllocator *, void *, unsigned long)",
+                      "spelling": "void (KlAllocator *, void *, size_t)"
+                    },
+                    "spelling": "void (*)(KlAllocator *, void *, size_t)"
+                  }
+                },
+                {
+                  "begin": 14956,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "arrow": true,
+                      "begin": 14956,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 14956,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 14956,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                              "end": 14956,
+                              "id": 53,
+                              "kind": "DeclRefExpr",
+                              "line": 372,
+                              "name": "t",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "end": 14956,
+                          "id": 52,
+                          "kind": "ImplicitCastExpr",
+                          "line": 372,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 8512,
+                              "canonical": "KlMbedtlsTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                              "spelling": "KlMbedtlsTls"
+                            },
+                            "spelling": "KlMbedtlsTls *"
+                          }
+                        }
+                      ],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3210",
+                      "end": 14959,
+                      "id": 51,
+                      "kind": "MemberExpr",
+                      "line": 372,
+                      "name": "alloc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "end": 14959,
+                  "id": 50,
+                  "kind": "ImplicitCastExpr",
+                  "line": 372,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                },
+                {
+                  "begin": 14966,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14966,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 14966,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                          "end": 14966,
+                          "id": 56,
+                          "kind": "DeclRefExpr",
+                          "line": 372,
+                          "name": "t",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMbedtlsTls *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 8512,
+                              "canonical": "KlMbedtlsTls",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                              "spelling": "KlMbedtlsTls"
+                            },
+                            "spelling": "KlMbedtlsTls *"
+                          }
+                        }
+                      ],
+                      "end": 14966,
+                      "id": 55,
+                      "kind": "ImplicitCastExpr",
+                      "line": 372,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlMbedtlsTls *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 8512,
+                          "canonical": "KlMbedtlsTls",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                          "spelling": "KlMbedtlsTls"
+                        },
+                        "spelling": "KlMbedtlsTls *"
+                      }
+                    }
+                  ],
+                  "end": 14966,
+                  "id": 54,
+                  "kind": "ImplicitCastExpr",
+                  "line": 372,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 14969,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 14975,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 14976,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 14977,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 14977,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14795",
+                                  "end": 14977,
+                                  "id": 61,
+                                  "kind": "DeclRefExpr",
+                                  "line": 372,
+                                  "name": "t",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlMbedtlsTls *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 8512,
+                                      "canonical": "KlMbedtlsTls",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                      "spelling": "KlMbedtlsTls"
+                                    },
+                                    "spelling": "KlMbedtlsTls *"
+                                  }
+                                }
+                              ],
+                              "end": 14977,
+                              "id": 60,
+                              "kind": "ImplicitCastExpr",
+                              "line": 372,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMbedtlsTls *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 8512,
+                                  "canonical": "KlMbedtlsTls",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                                  "spelling": "KlMbedtlsTls"
+                                },
+                                "spelling": "KlMbedtlsTls *"
+                              }
+                            }
+                          ],
+                          "end": 14977,
+                          "id": 59,
+                          "kind": "UnaryOperator",
+                          "line": 372,
+                          "op": "*",
+                          "postfix": false,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 8512,
+                            "canonical": "KlMbedtlsTls",
+                            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                            "spelling": "KlMbedtlsTls"
+                          }
+                        }
+                      ],
+                      "end": 14978,
+                      "id": 58,
+                      "kind": "ParenExpr",
+                      "line": 372,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 8512,
+                        "canonical": "KlMbedtlsTls",
+                        "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+                        "spelling": "KlMbedtlsTls"
+                      }
+                    }
+                  ],
+                  "end": 14978,
+                  "id": 57,
+                  "kind": "UnaryExprOrTypeTraitExpr",
+                  "line": 372,
+                  "trait": "sizeof",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "__size_t"
+                  }
+                }
+              ],
+              "end": 14979,
+              "id": 47,
+              "kind": "CallExpr",
+              "line": 372,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            }
+          ],
+          "end": 14982,
+          "id": 2,
+          "kind": "CompoundStmt",
+          "line": 367
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:14750",
+      "end": 14982,
+      "id": 0,
+      "internal": true,
+      "kind": "FunctionDecl",
+      "line": 366,
+      "name": "tls_destroy",
+      "result": {
+        "canonical": "void",
+        "spelling": "void"
+      },
+      "type": {
+        "canonical": "void (struct KlTls *)",
+        "spelling": "void (KlTls *)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D",
+      "L"
+    ],
+    "category": "destroy",
+    "claim": "Free embedded SSL state, both optional buffers at recorded capacities, then the live concrete TLS object with its allocator. Leave the borrowed context alive.",
+    "claim_sha256": "7d8366dee530748d38ebbe2ba264dc62fab1709500c1fc9408598897a9e13155",
+    "end": 373,
+    "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+    "function": "tls_destroy",
+    "id": 26,
+    "order": 17,
+    "sha256": "9b13da38bc2265e8a74b44348bfa83b98514f355fa7014c0e4dce0b474254544",
+    "sites": [
+      [
+        370,
+        "free"
+      ],
+      [
+        371,
+        "free"
+      ],
+      [
+        372,
+        "free"
+      ]
+    ],
+    "start": 366
+  },
+  "schema": "crust2.function.1",
+  "unit": "tls_mbedtls.unit.json",
+  "unitDigest": "c82a4bc7cff04447394ca40feb6e265c9ec31a741954d42657034776732e04c2",
+  "verification": "not attempted"
+}
