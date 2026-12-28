@@ -1,0 +1,152 @@
+{
+  "rows": [
+    {
+      "id": 1,
+      "verdict": "refused",
+      "property": "Return 0 with one owned exact-sized gzip buffer containing the ten header bytes, emitted compressed bytes and little-endian CRC32 and low 32 bits of input length. Trim by exact copy and release if smaller. Bound, allocation, initialization, compression or trim failure returns \u22121, releases scratch and leaves output cells unchanged. No compressor-state rollback.",
+      "digest": "cc8853fff5e32347f20b78d84712a1eacc38f949e4316b8071d51d8f09868cb2",
+      "keys": 1673,
+      "pathInstances": 0,
+      "paths": 0,
+      "controls": 10,
+      "resource_calls": [
+        46,
+        108,
+        159,
+        235,
+        247,
+        278
+      ],
+      "externalPathEntries": 0,
+      "python_ns": 25792,
+      "lean_ns": 273672583
+    },
+    {
+      "id": 2,
+      "verdict": "Track A",
+      "property": "Consume a live compressor session through its base, freeing the full concrete session once with its stored allocator. Do not consume the context.",
+      "digest": "d0dc04cd95b1f42bdd9457f4e48c2d14d580a5a7765bc80a8877b4e81bf152fa",
+      "keys": 155,
+      "pathInstances": 133,
+      "paths": 1,
+      "controls": 12,
+      "resource_calls": [
+        14
+      ],
+      "externalPathEntries": 11,
+      "python_ns": 379375,
+      "lean_ns": 10251542
+    },
+    {
+      "id": 3,
+      "verdict": "Track A",
+      "property": "Null allocator or failed acquisition returns NULL. Otherwise transfer one context with stored allocator and level clamped to [1,9].",
+      "digest": "ca82f9834bd872d8d92d898460b2ce989154212d9bbd941b3a775c607e15416b",
+      "keys": 384,
+      "pathInstances": 1555,
+      "paths": 7,
+      "controls": 12,
+      "resource_calls": [
+        32
+      ],
+      "externalPathEntries": 54,
+      "python_ns": 2098459,
+      "lean_ns": 74186208
+    },
+    {
+      "id": 4,
+      "verdict": "Track A",
+      "property": "NULL is a no-op. Otherwise release exactly the concrete compressor context through its recorded allocator.",
+      "digest": "c4eeb32e21b9c084c9e8d0c2b22bd4db5065b27fee32ddfb466beb42d890b6e4",
+      "keys": 164,
+      "pathInstances": 180,
+      "paths": 2,
+      "controls": 12,
+      "resource_calls": [
+        13
+      ],
+      "externalPathEntries": 11,
+      "python_ns": 363125,
+      "lean_ns": 41384459
+    },
+    {
+      "id": 5,
+      "verdict": "refused",
+      "property": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer the base of one zero-filled session with the six declared function bindings, copied context level and supplied allocator. Keep the context borrowed.",
+      "digest": "1147480abd8d7c6abcc4355caff19fb9721fb462745d056de83e3221091967c7",
+      "keys": 726,
+      "pathInstances": 0,
+      "paths": 0,
+      "controls": 10,
+      "resource_calls": [
+        25
+      ],
+      "externalPathEntries": 0,
+      "python_ns": 6375,
+      "lean_ns": 13605500
+    }
+  ],
+  "totals": {
+    "externalSiteEntries": 102,
+    "pathInstances": 1868,
+    "refused": 2342,
+    "unsupported": 57,
+    "covered": 637,
+    "unevaluated": 66
+  },
+  "categories": {
+    "adjusted-type": 12,
+    "alignment": 4,
+    "base": 6,
+    "bounds": 12,
+    "branch-coverage": 13,
+    "conversion": 98,
+    "current-owner": 6,
+    "declaration": 132,
+    "defined-operation": 30,
+    "designation": 35,
+    "destination": 15,
+    "domain": 5,
+    "evaluation-context": 552,
+    "exact-size": 6,
+    "exclusive": 15,
+    "exclusive-owner": 4,
+    "failure-frame": 4,
+    "footprint": 23,
+    "frame": 28,
+    "initialized": 98,
+    "initializer": 17,
+    "instance": 10,
+    "layout": 23,
+    "lifetime": 12,
+    "live": 121,
+    "local-lifetime": 17,
+    "no-loan": 6,
+    "noninterference": 98,
+    "nonvacuity": 5,
+    "null-arm": 6,
+    "origin": 552,
+    "ownership-balance": 13,
+    "parameter-binding": 5,
+    "permission": 98,
+    "postcondition": 13,
+    "promotion": 30,
+    "provenance": 83,
+    "read-type": 98,
+    "representable": 32,
+    "result": 13,
+    "result-type": 17,
+    "retirement": 6,
+    "sequencing": 38,
+    "size": 4,
+    "store": 15,
+    "success-fresh": 4,
+    "successors": 78,
+    "truth": 14,
+    "typed-operands": 552,
+    "unresolved-effect": 13,
+    "static-size": 5,
+    "unevaluated": 5,
+    "lazy-coverage": 1
+  }
+}

@@ -1,0 +1,6821 @@
+{
+  "conditions": [
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14207,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14219",
+        "end": 14784,
+        "literal": null,
+        "name": "kl_compress_miniz_create",
+        "postfix": null,
+        "result": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompress *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 384,
+            "canonical": "struct KlCompress",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+            "spelling": "KlCompress"
+          },
+          "spelling": "KlCompress *"
+        },
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "struct KlCompress *(struct KlCompressCtx *, KlAllocator *)",
+          "spelling": "KlCompress *(KlCompressCtx *, KlAllocator *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "domain",
+        "parameter-binding",
+        "nonvacuity"
+      ],
+      "id": 0,
+      "inputs": [
+        1,
+        2,
+        3
+      ],
+      "kind": "FunctionDecl",
+      "op": "",
+      "predicate": "pending",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        3,
+        -1
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14244,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14259",
+        "end": 14259,
+        "literal": null,
+        "name": "ctx",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompressCtx *",
+          "pointee": {
+            "canonical": "struct KlCompressCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:4422",
+            "spelling": "KlCompressCtx"
+          },
+          "spelling": "KlCompressCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "adjusted-type"
+      ],
+      "id": 1,
+      "inputs": [],
+      "kind": "ParmVarDecl",
+      "op": "",
+      "predicate": "binding",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        3,
+        0
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14264,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14277",
+        "end": 14277,
+        "literal": null,
+        "name": "alloc",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "adjusted-type"
+      ],
+      "id": 2,
+      "inputs": [],
+      "kind": "ParmVarDecl",
+      "op": "",
+      "predicate": "binding",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        3,
+        0
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        4
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14284,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14784,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "sequencing"
+      ],
+      "id": 3,
+      "inputs": [
+        4,
+        17,
+        22,
+        35,
+        44,
+        63,
+        70,
+        77,
+        84,
+        91,
+        98,
+        105,
+        113,
+        119
+      ],
+      "kind": "CompoundStmt",
+      "op": "",
+      "predicate": "sequence",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        3,
+        0
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        12,
+        17
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14290,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14317,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "truth",
+        "branch-coverage"
+      ],
+      "id": 4,
+      "inputs": [
+        5,
+        12
+      ],
+      "kind": "IfStmt",
+      "op": "",
+      "predicate": "scalar-branch",
+      "rule": "branchVC",
+      "status": "open",
+      "when": [
+        4,
+        3
+      ]
+    },
+    {
+      "domain": "i32",
+      "edges": [],
+      "effect": {
+        "line": 307,
+        "node": 5,
+        "operation": "lazy",
+        "rhsWhen": false,
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14294,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14303,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "truth",
+        "lazy-coverage"
+      ],
+      "id": 5,
+      "inputs": [
+        6,
+        9
+      ],
+      "kind": "BinaryOperator",
+      "op": "||",
+      "predicate": "short-circuit",
+      "rule": "expression",
+      "status": "open",
+      "when": [
+        4,
+        4
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14294,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14295,
+        "literal": null,
+        "name": null,
+        "postfix": false,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "promotion",
+        "defined-operation"
+      ],
+      "id": 6,
+      "inputs": [
+        7
+      ],
+      "kind": "UnaryOperator",
+      "op": "!",
+      "predicate": "logical-not",
+      "rule": "expression",
+      "status": "open",
+      "when": [
+        4,
+        5
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 307,
+        "node": 7,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14295,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14295,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompressCtx *",
+          "pointee": {
+            "canonical": "struct KlCompressCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:4422",
+            "spelling": "KlCompressCtx"
+          },
+          "spelling": "KlCompressCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 7,
+      "inputs": [
+        8
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        4,
+        6
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14295,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14259",
+        "end": 14295,
+        "literal": null,
+        "name": "ctx",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompressCtx *",
+          "pointee": {
+            "canonical": "struct KlCompressCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:4422",
+            "spelling": "KlCompressCtx"
+          },
+          "spelling": "KlCompressCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 8,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        4,
+        7
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14302,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14303,
+        "literal": null,
+        "name": null,
+        "postfix": false,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "promotion",
+        "defined-operation"
+      ],
+      "id": 9,
+      "inputs": [
+        10
+      ],
+      "kind": "UnaryOperator",
+      "op": "!",
+      "predicate": "logical-not",
+      "rule": "expression",
+      "status": "open",
+      "when": [
+        4,
+        5
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 307,
+        "node": 10,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14303,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14303,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 10,
+      "inputs": [
+        11
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        4,
+        9
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14303,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14277",
+        "end": 14303,
+        "literal": null,
+        "name": "alloc",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 11,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        4,
+        10
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        -1
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14310,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14317,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "result",
+        "ownership-balance",
+        "frame",
+        "postcondition"
+      ],
+      "id": 12,
+      "inputs": [
+        13
+      ],
+      "kind": "ReturnStmt",
+      "op": "",
+      "predicate": "return-value",
+      "rule": "exit",
+      "status": "open",
+      "when": [
+        12,
+        4
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14317,
+        "cast": "NullToPointer",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14317,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompress *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 384,
+            "canonical": "struct KlCompress",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+            "spelling": "KlCompress"
+          },
+          "spelling": "KlCompress *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 13,
+      "inputs": [
+        14
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        12,
+        12
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14317,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14317,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *",
+          "pointee": {
+            "canonical": "void",
+            "spelling": "void"
+          },
+          "spelling": "void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "sequencing"
+      ],
+      "id": 14,
+      "inputs": [
+        15
+      ],
+      "kind": "ParenExpr",
+      "op": "",
+      "predicate": "sequence",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        12,
+        13
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14317,
+        "cast": "NullToPointer",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14317,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *",
+          "pointee": {
+            "canonical": "void",
+            "spelling": "void"
+          },
+          "spelling": "void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 15,
+      "inputs": [
+        16
+      ],
+      "kind": "CStyleCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        12,
+        14
+      ]
+    },
+    {
+      "domain": "i32",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14317,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14317,
+        "literal": "0",
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "representable"
+      ],
+      "id": 16,
+      "inputs": [],
+      "kind": "IntegerLiteral",
+      "op": "",
+      "predicate": "literal",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        12,
+        15
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        22
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14327,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14375,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "sequencing"
+      ],
+      "id": 17,
+      "inputs": [
+        18
+      ],
+      "kind": "DeclStmt",
+      "op": "",
+      "predicate": "sequence",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        17,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14327,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14345",
+        "end": 14372,
+        "literal": null,
+        "name": "mctx",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const KlMinizCtx *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 128,
+            "canonical": "const KlMinizCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:381",
+            "spelling": "const KlMinizCtx"
+          },
+          "spelling": "const KlMinizCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "local-lifetime",
+        "initializer"
+      ],
+      "id": 18,
+      "inputs": [
+        19
+      ],
+      "kind": "VarDecl",
+      "op": "",
+      "predicate": "binding",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        17,
+        17
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14352,
+        "cast": "BitCast",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14372,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const KlMinizCtx *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 128,
+            "canonical": "const KlMinizCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:381",
+            "spelling": "const KlMinizCtx"
+          },
+          "spelling": "const KlMinizCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 19,
+      "inputs": [
+        20
+      ],
+      "kind": "CStyleCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        17,
+        18
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 308,
+        "node": 20,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14372,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14372,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompressCtx *",
+          "pointee": {
+            "canonical": "struct KlCompressCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:4422",
+            "spelling": "KlCompressCtx"
+          },
+          "spelling": "KlCompressCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 20,
+      "inputs": [
+        21
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        17,
+        19
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14372,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14259",
+        "end": 14372,
+        "literal": null,
+        "name": "ctx",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompressCtx *",
+          "pointee": {
+            "canonical": "struct KlCompressCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:4422",
+            "spelling": "KlCompressCtx"
+          },
+          "spelling": "KlCompressCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 21,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        17,
+        20
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        35
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14382,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14430,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "sequencing"
+      ],
+      "id": 22,
+      "inputs": [
+        23
+      ],
+      "kind": "DeclStmt",
+      "op": "",
+      "predicate": "sequence",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        22,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14382,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14429,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "local-lifetime",
+        "initializer"
+      ],
+      "id": 23,
+      "inputs": [
+        24
+      ],
+      "kind": "VarDecl",
+      "op": "",
+      "predicate": "binding",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        22,
+        22
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14402,
+        "cast": "BitCast",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14429,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 24,
+      "inputs": [
+        25
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        22,
+        23
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "arguments": [
+          28,
+          30
+        ],
+        "callee": "kl_malloc",
+        "line": 310,
+        "node": 25,
+        "operation": "acquire",
+        "roles": [
+          "instance",
+          "extent"
+        ],
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14402,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14429,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *",
+          "pointee": {
+            "canonical": "void",
+            "spelling": "void"
+          },
+          "spelling": "void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "instance",
+        "size",
+        "alignment",
+        "success-fresh",
+        "failure-frame",
+        "exclusive-owner"
+      ],
+      "id": 25,
+      "inputs": [
+        26,
+        28,
+        30
+      ],
+      "kind": "CallExpr",
+      "op": "",
+      "predicate": "acquire",
+      "rule": "forkVC",
+      "status": "open",
+      "when": [
+        22,
+        24
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14402,
+        "cast": "FunctionToPointerDecay",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14402,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *(*)(KlAllocator *, unsigned long)",
+          "pointee": {
+            "canonical": "void *(KlAllocator *, unsigned long)",
+            "spelling": "void *(KlAllocator *, size_t)"
+          },
+          "spelling": "void *(*)(KlAllocator *, size_t)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 26,
+      "inputs": [
+        27
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        22,
+        25
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14402,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+        "end": 14402,
+        "literal": null,
+        "name": "kl_malloc",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "void *(KlAllocator *, unsigned long)",
+          "spelling": "void *(KlAllocator *, size_t)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 27,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        22,
+        26
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 310,
+        "node": 28,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14412,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14412,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 28,
+      "inputs": [
+        29
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        22,
+        25
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14412,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14277",
+        "end": 14412,
+        "literal": null,
+        "name": "alloc",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 29,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        22,
+        28
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 310,
+        "node": 30,
+        "operation": "sizeof",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14419,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14428,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": "sizeof",
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "unsigned long",
+          "signed": false,
+          "spelling": "__size_t"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "static-size",
+        "unevaluated"
+      ],
+      "id": 30,
+      "inputs": [
+        31
+      ],
+      "kind": "UnaryExprOrTypeTraitExpr",
+      "op": "",
+      "predicate": "static-size",
+      "rule": "sizeof",
+      "status": "open",
+      "when": [
+        22,
+        25
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14425,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14428,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 2555520,
+          "canonical": "KlMinizSession",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+          "spelling": "KlMinizSession"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "sequencing"
+      ],
+      "id": 31,
+      "inputs": [
+        32
+      ],
+      "kind": "ParenExpr",
+      "op": "",
+      "predicate": "sequence",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        22,
+        30
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 310,
+        "node": 32,
+        "operation": "designate",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14426,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14427,
+        "literal": null,
+        "name": null,
+        "postfix": false,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 2555520,
+          "canonical": "KlMinizSession",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+          "spelling": "KlMinizSession"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "bounds",
+        "lifetime"
+      ],
+      "id": 32,
+      "inputs": [
+        33
+      ],
+      "kind": "UnaryOperator",
+      "op": "*",
+      "predicate": "dereference",
+      "rule": "expression",
+      "status": "open",
+      "when": [
+        22,
+        31
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 310,
+        "node": 33,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14427,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14427,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 33,
+      "inputs": [
+        34
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        22,
+        32
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14427,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14427,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 34,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        22,
+        33
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        39,
+        44
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14436,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14451,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "truth",
+        "branch-coverage"
+      ],
+      "id": 35,
+      "inputs": [
+        36,
+        39
+      ],
+      "kind": "IfStmt",
+      "op": "",
+      "predicate": "scalar-branch",
+      "rule": "branchVC",
+      "status": "open",
+      "when": [
+        35,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14440,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14441,
+        "literal": null,
+        "name": null,
+        "postfix": false,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "promotion",
+        "defined-operation"
+      ],
+      "id": 36,
+      "inputs": [
+        37
+      ],
+      "kind": "UnaryOperator",
+      "op": "!",
+      "predicate": "logical-not",
+      "rule": "expression",
+      "status": "open",
+      "when": [
+        35,
+        35
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 311,
+        "node": 37,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14441,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14441,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 37,
+      "inputs": [
+        38
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        35,
+        36
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14441,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14441,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 38,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        35,
+        37
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        -1
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14444,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14451,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "result",
+        "ownership-balance",
+        "frame",
+        "postcondition"
+      ],
+      "id": 39,
+      "inputs": [
+        40
+      ],
+      "kind": "ReturnStmt",
+      "op": "",
+      "predicate": "return-value",
+      "rule": "exit",
+      "status": "open",
+      "when": [
+        39,
+        35
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14451,
+        "cast": "NullToPointer",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14451,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompress *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 384,
+            "canonical": "struct KlCompress",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+            "spelling": "KlCompress"
+          },
+          "spelling": "KlCompress *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 40,
+      "inputs": [
+        41
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        39,
+        39
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14451,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14451,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *",
+          "pointee": {
+            "canonical": "void",
+            "spelling": "void"
+          },
+          "spelling": "void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "sequencing"
+      ],
+      "id": 41,
+      "inputs": [
+        42
+      ],
+      "kind": "ParenExpr",
+      "op": "",
+      "predicate": "sequence",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        39,
+        40
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14451,
+        "cast": "NullToPointer",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14451,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *",
+          "pointee": {
+            "canonical": "void",
+            "spelling": "void"
+          },
+          "spelling": "void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 42,
+      "inputs": [
+        43
+      ],
+      "kind": "CStyleCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        39,
+        41
+      ]
+    },
+    {
+      "domain": "i32",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14451,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14451,
+        "literal": "0",
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "representable"
+      ],
+      "id": 43,
+      "inputs": [],
+      "kind": "IntegerLiteral",
+      "op": "",
+      "predicate": "literal",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        39,
+        42
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        63
+      ],
+      "effect": {
+        "arguments": [
+          47,
+          50,
+          51,
+          56
+        ],
+        "callee": "__builtin___memset_chk",
+        "line": 312,
+        "node": 44,
+        "operation": "unknown-call",
+        "status": "top"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14461",
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *",
+          "pointee": {
+            "canonical": "void",
+            "spelling": "void"
+          },
+          "spelling": "void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "unresolved-effect"
+      ],
+      "id": 44,
+      "inputs": [
+        45,
+        47,
+        50,
+        51,
+        56
+      ],
+      "kind": "CallExpr",
+      "op": "",
+      "predicate": "blocked",
+      "rule": "blocked",
+      "status": "blocked",
+      "when": [
+        44,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": "BuiltinFnToFnPtr",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *(*)(void *, int, unsigned long, unsigned long)",
+          "pointee": {
+            "canonical": "void *(void *, int, unsigned long, unsigned long)",
+            "spelling": "void *(void *, int, __size_t, __size_t)"
+          },
+          "spelling": "void *(*)(void *, int, __size_t, __size_t)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 45,
+      "inputs": [
+        46
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        44,
+        44
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14461",
+        "end": 14461,
+        "literal": null,
+        "name": "__builtin___memset_chk",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "<builtin fn type>",
+          "spelling": "<builtin fn type>"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 46,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        45
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": "BitCast",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void *",
+          "pointee": {
+            "canonical": "void",
+            "spelling": "void"
+          },
+          "spelling": "void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 47,
+      "inputs": [
+        48
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        44,
+        44
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 312,
+        "node": 48,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 48,
+      "inputs": [
+        49
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        44,
+        47
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14461,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 49,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        48
+      ]
+    },
+    {
+      "domain": "i32",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": "0",
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "representable"
+      ],
+      "id": 50,
+      "inputs": [],
+      "kind": "IntegerLiteral",
+      "op": "",
+      "predicate": "literal",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        44
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 312,
+        "node": 51,
+        "operation": "sizeof",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": "sizeof",
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "unsigned long",
+          "signed": false,
+          "spelling": "__size_t"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "static-size",
+        "unevaluated"
+      ],
+      "id": 51,
+      "inputs": [
+        52
+      ],
+      "kind": "UnaryExprOrTypeTraitExpr",
+      "op": "",
+      "predicate": "static-size",
+      "rule": "sizeof",
+      "status": "open",
+      "when": [
+        44,
+        44
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 2555520,
+          "canonical": "KlMinizSession",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+          "spelling": "KlMinizSession"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "sequencing"
+      ],
+      "id": 52,
+      "inputs": [
+        53
+      ],
+      "kind": "ParenExpr",
+      "op": "",
+      "predicate": "sequence",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        51
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 312,
+        "node": 53,
+        "operation": "designate",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": false,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 2555520,
+          "canonical": "KlMinizSession",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+          "spelling": "KlMinizSession"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "bounds",
+        "lifetime"
+      ],
+      "id": 53,
+      "inputs": [
+        54
+      ],
+      "kind": "UnaryOperator",
+      "op": "*",
+      "predicate": "dereference",
+      "rule": "expression",
+      "status": "open",
+      "when": [
+        44,
+        52
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 312,
+        "node": 54,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 54,
+      "inputs": [
+        55
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        44,
+        53
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14461,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 55,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        54
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "arguments": [
+          59,
+          62
+        ],
+        "callee": "__builtin_object_size",
+        "line": 312,
+        "node": 56,
+        "operation": "unknown-call",
+        "status": "top"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:2943",
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "unsigned long",
+          "signed": false,
+          "spelling": "__size_t"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "unresolved-effect"
+      ],
+      "id": 56,
+      "inputs": [
+        57,
+        59,
+        62
+      ],
+      "kind": "CallExpr",
+      "op": "",
+      "predicate": "blocked",
+      "rule": "blocked",
+      "status": "blocked",
+      "when": [
+        44,
+        44
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": "BuiltinFnToFnPtr",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "unsigned long (*)(const void *, int)",
+          "pointee": {
+            "canonical": "unsigned long (const void *, int)",
+            "spelling": "__size_t (const void *, int)"
+          },
+          "spelling": "__size_t (*)(const void *, int)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 57,
+      "inputs": [
+        58
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        44,
+        56
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:2943",
+        "end": 14461,
+        "literal": null,
+        "name": "__builtin_object_size",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "<builtin fn type>",
+          "spelling": "<builtin fn type>"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 58,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        57
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": "BitCast",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const void *",
+          "pointee": {
+            "canonical": "const void",
+            "spelling": "const void"
+          },
+          "spelling": "const void *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 59,
+      "inputs": [
+        60
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        44,
+        56
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 312,
+        "node": 60,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 60,
+      "inputs": [
+        61
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        44,
+        59
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14461,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 61,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        60
+      ]
+    },
+    {
+      "domain": "i32",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14461,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14461,
+        "literal": "0",
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "representable"
+      ],
+      "id": 62,
+      "inputs": [],
+      "kind": "IntegerLiteral",
+      "op": "",
+      "predicate": "literal",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        44,
+        56
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        70
+      ],
+      "effect": {
+        "line": 314,
+        "node": 63,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14492,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14511,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "int (*)(struct KlCompress *, const char *, unsigned long, char **, unsigned long *, KlAllocator *)",
+          "pointee": {
+            "canonical": "int (struct KlCompress *, const char *, unsigned long, char **, unsigned long *, KlAllocator *)",
+            "spelling": "int (KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)"
+          },
+          "spelling": "int (*)(KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 63,
+      "inputs": [
+        64,
+        68
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        63,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 314,
+        "node": 64,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": false,
+        "begin": 14492,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:1433",
+        "end": 14500,
+        "literal": null,
+        "name": "compress",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "int (*)(struct KlCompress *, const char *, unsigned long, char **, unsigned long *, KlAllocator *)",
+          "pointee": {
+            "canonical": "int (struct KlCompress *, const char *, unsigned long, char **, unsigned long *, KlAllocator *)",
+            "spelling": "int (KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)"
+          },
+          "spelling": "int (*)(KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 64,
+      "inputs": [
+        65
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        63,
+        63
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 314,
+        "node": 65,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14492,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:721",
+        "end": 14495,
+        "literal": null,
+        "name": "base",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 384,
+          "canonical": "struct KlCompress",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+          "spelling": "KlCompress"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 65,
+      "inputs": [
+        66
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        63,
+        64
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 314,
+        "node": 66,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14492,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14492,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 66,
+      "inputs": [
+        67
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        63,
+        65
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14492,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14492,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 67,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        63,
+        66
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14511,
+        "cast": "FunctionToPointerDecay",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14511,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "int (*)(struct KlCompress *, const char *, unsigned long, char **, unsigned long *, KlAllocator *)",
+          "pointee": {
+            "canonical": "int (struct KlCompress *, const char *, unsigned long, char **, unsigned long *, KlAllocator *)",
+            "spelling": "int (KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)"
+          },
+          "spelling": "int (*)(KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 68,
+      "inputs": [
+        69
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        63,
+        63
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14511,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:2447",
+        "end": 14511,
+        "literal": null,
+        "name": "miniz_compress",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "int (struct KlCompress *, const char *, unsigned long, char **, unsigned long *, KlAllocator *)",
+          "spelling": "int (KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 69,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        63,
+        68
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        77
+      ],
+      "effect": {
+        "line": 315,
+        "node": 70,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14531,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14546,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "int (*)(struct KlCompress *, const char *, unsigned long, int, int (*)(void *, const char *, unsigned long), void *)",
+          "pointee": {
+            "canonical": "int (struct KlCompress *, const char *, unsigned long, int, int (*)(void *, const char *, unsigned long), void *)",
+            "spelling": "int (KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *)"
+          },
+          "spelling": "int (*)(KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 70,
+      "inputs": [
+        71,
+        75
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        70,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 315,
+        "node": 71,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": false,
+        "begin": 14531,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:2217",
+        "end": 14539,
+        "literal": null,
+        "name": "feed",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "int (*)(struct KlCompress *, const char *, unsigned long, int, int (*)(void *, const char *, unsigned long), void *)",
+          "pointee": {
+            "canonical": "int (struct KlCompress *, const char *, unsigned long, int, int (*)(void *, const char *, unsigned long), void *)",
+            "spelling": "int (KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *)"
+          },
+          "spelling": "int (*)(KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 71,
+      "inputs": [
+        72
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        70,
+        70
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 315,
+        "node": 72,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14531,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:721",
+        "end": 14534,
+        "literal": null,
+        "name": "base",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 384,
+          "canonical": "struct KlCompress",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+          "spelling": "KlCompress"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 72,
+      "inputs": [
+        73
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        70,
+        71
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 315,
+        "node": 73,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14531,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14531,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 73,
+      "inputs": [
+        74
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        70,
+        72
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14531,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14531,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 74,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        70,
+        73
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14546,
+        "cast": "FunctionToPointerDecay",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14546,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "int (*)(struct KlCompress *, const char *, unsigned long, int, int (*)(void *, const char *, unsigned long), void *)",
+          "pointee": {
+            "canonical": "int (struct KlCompress *, const char *, unsigned long, int, int (*)(void *, const char *, unsigned long), void *)",
+            "spelling": "int (KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *)"
+          },
+          "spelling": "int (*)(KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 75,
+      "inputs": [
+        76
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        70,
+        70
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14546,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:4725",
+        "end": 14546,
+        "literal": null,
+        "name": "miniz_feed",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "int (struct KlCompress *, const char *, unsigned long, int, int (*)(void *, const char *, unsigned long), void *)",
+          "spelling": "int (KlCompress *, const char *, size_t, int, int (*)(void *, const char *, size_t), void *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 76,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        70,
+        75
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        84
+      ],
+      "effect": {
+        "line": 316,
+        "node": 77,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14562,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14581,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const char *(*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "const char *(struct KlCompress *)",
+            "spelling": "const char *(KlCompress *)"
+          },
+          "spelling": "const char *(*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 77,
+      "inputs": [
+        78,
+        82
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        77,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 316,
+        "node": 78,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": false,
+        "begin": 14562,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:2532",
+        "end": 14570,
+        "literal": null,
+        "name": "encoding",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const char *(*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "const char *(struct KlCompress *)",
+            "spelling": "const char *(KlCompress *)"
+          },
+          "spelling": "const char *(*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 78,
+      "inputs": [
+        79
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        77,
+        77
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 316,
+        "node": 79,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14562,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:721",
+        "end": 14565,
+        "literal": null,
+        "name": "base",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 384,
+          "canonical": "struct KlCompress",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+          "spelling": "KlCompress"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 79,
+      "inputs": [
+        80
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        77,
+        78
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 316,
+        "node": 80,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14562,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14562,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 80,
+      "inputs": [
+        81
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        77,
+        79
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14562,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14562,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 81,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        77,
+        80
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14581,
+        "cast": "FunctionToPointerDecay",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14581,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const char *(*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "const char *(struct KlCompress *)",
+            "spelling": "const char *(KlCompress *)"
+          },
+          "spelling": "const char *(*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 82,
+      "inputs": [
+        83
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        77,
+        77
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14581,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:12667",
+        "end": 14581,
+        "literal": null,
+        "name": "miniz_encoding",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "const char *(struct KlCompress *)",
+          "spelling": "const char *(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 83,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        77,
+        82
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        91
+      ],
+      "effect": {
+        "line": 317,
+        "node": 84,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14601,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14617,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void (*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "void (struct KlCompress *)",
+            "spelling": "void (KlCompress *)"
+          },
+          "spelling": "void (*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 84,
+      "inputs": [
+        85,
+        89
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        84,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 317,
+        "node": 85,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": false,
+        "begin": 14601,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:2638",
+        "end": 14609,
+        "literal": null,
+        "name": "reset",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void (*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "void (struct KlCompress *)",
+            "spelling": "void (KlCompress *)"
+          },
+          "spelling": "void (*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 85,
+      "inputs": [
+        86
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        84,
+        84
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 317,
+        "node": 86,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14601,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:721",
+        "end": 14604,
+        "literal": null,
+        "name": "base",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 384,
+          "canonical": "struct KlCompress",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+          "spelling": "KlCompress"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 86,
+      "inputs": [
+        87
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        84,
+        85
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 317,
+        "node": 87,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14601,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14601,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 87,
+      "inputs": [
+        88
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        84,
+        86
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14601,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14601,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 88,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        84,
+        87
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14617,
+        "cast": "FunctionToPointerDecay",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14617,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void (*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "void (struct KlCompress *)",
+            "spelling": "void (KlCompress *)"
+          },
+          "spelling": "void (*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 89,
+      "inputs": [
+        90
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        84,
+        84
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14617,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:12928",
+        "end": 14617,
+        "literal": null,
+        "name": "miniz_reset",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "void (struct KlCompress *)",
+          "spelling": "void (KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 90,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        84,
+        89
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        98
+      ],
+      "effect": {
+        "line": 318,
+        "node": 91,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14634,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14652,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void (*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "void (struct KlCompress *)",
+            "spelling": "void (KlCompress *)"
+          },
+          "spelling": "void (*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 91,
+      "inputs": [
+        92,
+        96
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        91,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 318,
+        "node": 92,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": false,
+        "begin": 14634,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:2714",
+        "end": 14642,
+        "literal": null,
+        "name": "destroy",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void (*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "void (struct KlCompress *)",
+            "spelling": "void (KlCompress *)"
+          },
+          "spelling": "void (*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 92,
+      "inputs": [
+        93
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        91,
+        91
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 318,
+        "node": 93,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14634,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:721",
+        "end": 14637,
+        "literal": null,
+        "name": "base",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 384,
+          "canonical": "struct KlCompress",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+          "spelling": "KlCompress"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 93,
+      "inputs": [
+        94
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        91,
+        92
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 318,
+        "node": 94,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14634,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14634,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 94,
+      "inputs": [
+        95
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        91,
+        93
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14634,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14634,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 95,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        91,
+        94
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14652,
+        "cast": "FunctionToPointerDecay",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14652,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "void (*)(struct KlCompress *)",
+          "pointee": {
+            "canonical": "void (struct KlCompress *)",
+            "spelling": "void (KlCompress *)"
+          },
+          "spelling": "void (*)(KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 96,
+      "inputs": [
+        97
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        91,
+        91
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14652,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13273",
+        "end": 14652,
+        "literal": null,
+        "name": "miniz_destroy",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "void (struct KlCompress *)",
+          "spelling": "void (KlCompress *)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 97,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        91,
+        96
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        105
+      ],
+      "effect": {
+        "line": 319,
+        "node": 98,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14671,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14693,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "unsigned long (*)(struct KlCompress *, unsigned long, int)",
+          "pointee": {
+            "canonical": "unsigned long (struct KlCompress *, unsigned long, int)",
+            "spelling": "size_t (KlCompress *, size_t, int)"
+          },
+          "spelling": "size_t (*)(KlCompress *, size_t, int)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 98,
+      "inputs": [
+        99,
+        103
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        98,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 319,
+        "node": 99,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": false,
+        "begin": 14671,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:4079",
+        "end": 14679,
+        "literal": null,
+        "name": "flush_bound",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "unsigned long (*)(struct KlCompress *, unsigned long, int)",
+          "pointee": {
+            "canonical": "unsigned long (struct KlCompress *, unsigned long, int)",
+            "spelling": "size_t (KlCompress *, size_t, int)"
+          },
+          "spelling": "size_t (*)(KlCompress *, size_t, int)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 99,
+      "inputs": [
+        100
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        98,
+        98
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 319,
+        "node": 100,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14671,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:721",
+        "end": 14674,
+        "literal": null,
+        "name": "base",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 384,
+          "canonical": "struct KlCompress",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+          "spelling": "KlCompress"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 100,
+      "inputs": [
+        101
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        98,
+        99
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 319,
+        "node": 101,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14671,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14671,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 101,
+      "inputs": [
+        102
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        98,
+        100
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14671,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14671,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 102,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        98,
+        101
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14693,
+        "cast": "FunctionToPointerDecay",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14693,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "unsigned long (*)(struct KlCompress *, unsigned long, int)",
+          "pointee": {
+            "canonical": "unsigned long (struct KlCompress *, unsigned long, int)",
+            "spelling": "size_t (KlCompress *, size_t, int)"
+          },
+          "spelling": "size_t (*)(KlCompress *, size_t, int)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "conversion",
+        "provenance"
+      ],
+      "id": 103,
+      "inputs": [
+        104
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "pointer-conversion",
+      "rule": "conversion",
+      "status": "open",
+      "when": [
+        98,
+        98
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14693,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:11983",
+        "end": 14693,
+        "literal": null,
+        "name": "miniz_flush_bound",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "canonical": "unsigned long (struct KlCompress *, unsigned long, int)",
+          "spelling": "size_t (KlCompress *, size_t, int)"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 104,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        98,
+        103
+      ]
+    },
+    {
+      "domain": "i32",
+      "edges": [
+        113
+      ],
+      "effect": {
+        "line": 320,
+        "node": 105,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14716,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14733,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 105,
+      "inputs": [
+        106,
+        109
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        105,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 320,
+        "node": 106,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14716,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:781",
+        "end": 14719,
+        "literal": null,
+        "name": "level",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 106,
+      "inputs": [
+        107
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        105,
+        105
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 320,
+        "node": 107,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14716,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14716,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 107,
+      "inputs": [
+        108
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        105,
+        106
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14716,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14716,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 108,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        105,
+        107
+      ]
+    },
+    {
+      "domain": "integer",
+      "edges": [],
+      "effect": {
+        "line": 320,
+        "node": 109,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14727,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14733,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "int",
+          "signed": true,
+          "spelling": "int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 109,
+      "inputs": [
+        110
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        105,
+        105
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 320,
+        "node": 110,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14727,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:407",
+        "end": 14733,
+        "literal": null,
+        "name": "level",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 32,
+          "bits": 32,
+          "canonical": "const int",
+          "signed": true,
+          "spelling": "const int"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 110,
+      "inputs": [
+        111
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        105,
+        109
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 320,
+        "node": 111,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14727,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14727,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const KlMinizCtx *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 128,
+            "canonical": "const KlMinizCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:381",
+            "spelling": "const KlMinizCtx"
+          },
+          "spelling": "const KlMinizCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 111,
+      "inputs": [
+        112
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        105,
+        110
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14727,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14345",
+        "end": 14727,
+        "literal": null,
+        "name": "mctx",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "const KlMinizCtx *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 128,
+            "canonical": "const KlMinizCtx",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:381",
+            "spelling": "const KlMinizCtx"
+          },
+          "spelling": "const KlMinizCtx *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 112,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        105,
+        111
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        119
+      ],
+      "effect": {
+        "line": 321,
+        "node": 113,
+        "operation": "write",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14744,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14755,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "destination",
+        "exclusive",
+        "conversion",
+        "store",
+        "frame"
+      ],
+      "id": 113,
+      "inputs": [
+        114,
+        117
+      ],
+      "kind": "BinaryOperator",
+      "op": "=",
+      "predicate": "write-cell",
+      "rule": "assign",
+      "status": "open",
+      "when": [
+        113,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 321,
+        "node": 114,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14744,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:809",
+        "end": 14747,
+        "literal": null,
+        "name": "alloc",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 114,
+      "inputs": [
+        115
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        113,
+        113
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 321,
+        "node": 115,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14744,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14744,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 115,
+      "inputs": [
+        116
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        113,
+        114
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14744,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14744,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 116,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        113,
+        115
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 321,
+        "node": 117,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14755,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14755,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 117,
+      "inputs": [
+        118
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        113,
+        113
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14755,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14277",
+        "end": 14755,
+        "literal": null,
+        "name": "alloc",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlAllocator *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 256,
+            "canonical": "KlAllocator",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+            "spelling": "KlAllocator"
+          },
+          "spelling": "KlAllocator *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 118,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        113,
+        117
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [
+        -1
+      ],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14767,
+        "cast": null,
+        "category": null,
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14778,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": null
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "successors",
+        "result",
+        "ownership-balance",
+        "frame",
+        "postcondition"
+      ],
+      "id": 119,
+      "inputs": [
+        120
+      ],
+      "kind": "ReturnStmt",
+      "op": "",
+      "predicate": "return-value",
+      "rule": "exit",
+      "status": "open",
+      "when": [
+        119,
+        3
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 323,
+        "node": 120,
+        "operation": "designate",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14774,
+        "cast": null,
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14778,
+        "literal": null,
+        "name": null,
+        "postfix": false,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "struct KlCompress *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 384,
+            "canonical": "struct KlCompress",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+            "spelling": "KlCompress"
+          },
+          "spelling": "KlCompress *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "bounds",
+        "lifetime"
+      ],
+      "id": 120,
+      "inputs": [
+        121
+      ],
+      "kind": "UnaryOperator",
+      "op": "&",
+      "predicate": "pending",
+      "rule": "expression",
+      "status": "open",
+      "when": [
+        119,
+        119
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 323,
+        "node": 121,
+        "operation": "project",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": true,
+        "begin": 14775,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:721",
+        "end": 14778,
+        "literal": null,
+        "name": "base",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 384,
+          "canonical": "struct KlCompress",
+          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+          "spelling": "KlCompress"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "designation",
+        "live",
+        "layout",
+        "footprint"
+      ],
+      "id": 121,
+      "inputs": [
+        122
+      ],
+      "kind": "MemberExpr",
+      "op": "",
+      "predicate": "project-member",
+      "rule": "project",
+      "status": "open",
+      "when": [
+        119,
+        120
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": {
+        "line": 323,
+        "node": 122,
+        "operation": "read",
+        "status": "unproved"
+      },
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14775,
+        "cast": "LValueToRValue",
+        "category": "prvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": null,
+        "end": 14775,
+        "literal": null,
+        "name": null,
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "live",
+        "permission",
+        "initialized",
+        "read-type",
+        "noninterference"
+      ],
+      "id": 122,
+      "inputs": [
+        123
+      ],
+      "kind": "ImplicitCastExpr",
+      "op": "",
+      "predicate": "read-cell",
+      "rule": "read",
+      "status": "open",
+      "when": [
+        119,
+        121
+      ]
+    },
+    {
+      "domain": "other",
+      "edges": [],
+      "effect": null,
+      "facts": {
+        "argumentType": null,
+        "arrow": null,
+        "begin": 14775,
+        "cast": null,
+        "category": "lvalue",
+        "computeLeft": null,
+        "computeResult": null,
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:14398",
+        "end": 14775,
+        "literal": null,
+        "name": "s",
+        "postfix": null,
+        "result": null,
+        "target": null,
+        "trait": null,
+        "type": {
+          "alignBits": 64,
+          "bits": 64,
+          "canonical": "KlMinizSession *",
+          "pointee": {
+            "alignBits": 64,
+            "bits": 2555520,
+            "canonical": "KlMinizSession",
+            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+            "spelling": "KlMinizSession"
+          },
+          "spelling": "KlMinizSession *"
+        }
+      },
+      "goals": [
+        "origin",
+        "typed-operands",
+        "evaluation-context",
+        "declaration"
+      ],
+      "id": 123,
+      "inputs": [],
+      "kind": "DeclRefExpr",
+      "op": "",
+      "predicate": "reference",
+      "rule": "structural",
+      "status": "open",
+      "when": [
+        119,
+        122
+      ]
+    }
+  ],
+  "discharged": [],
+  "entry": 3,
+  "registered": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer the base of one zero-filled session with the six declared function bindings, copied context level and supplied allocator. Keep the context borrowed.",
+    "claim_sha256": "1147480abd8d7c6abcc4355caff19fb9721fb462745d056de83e3221091967c7",
+    "end": 324,
+    "file": "integrations/codec/miniz/compress_miniz.c",
+    "function": "kl_compress_miniz_create",
+    "id": 5,
+    "order": 7,
+    "sha256": "35beb7f2ebad8790cd191c03743520400b0d4d64f616f587205cae6c55c85a17",
+    "sites": [
+      [
+        310,
+        "malloc"
+      ]
+    ],
+    "start": 306
+  },
+  "schema": "crust2.vc.1",
+  "unitDigest": "1d736aefe125b270a4efc3ff22b34d3389053d05637ba22232605334215d6d97"
+}

@@ -1,0 +1,1862 @@
+{
+  "code": [],
+  "contract": null,
+  "corruptions": [
+    "source",
+    "type",
+    "delete",
+    "goal",
+    "false discharge",
+    "role",
+    "layout",
+    "claimed verified",
+    "coordinated type + VC + discharge",
+    "coordinated edge + VC + discharge"
+  ],
+  "cost": {
+    "categories": {
+      "adjusted-type": 2,
+      "alignment": 1,
+      "bounds": 3,
+      "branch-coverage": 2,
+      "conversion": 25,
+      "declaration": 29,
+      "defined-operation": 3,
+      "designation": 19,
+      "destination": 8,
+      "domain": 1,
+      "evaluation-context": 124,
+      "exclusive": 8,
+      "exclusive-owner": 1,
+      "failure-frame": 1,
+      "footprint": 16,
+      "frame": 11,
+      "initialized": 21,
+      "initializer": 2,
+      "instance": 1,
+      "layout": 16,
+      "lazy-coverage": 1,
+      "lifetime": 3,
+      "live": 37,
+      "local-lifetime": 2,
+      "noninterference": 21,
+      "nonvacuity": 1,
+      "origin": 124,
+      "ownership-balance": 3,
+      "parameter-binding": 1,
+      "permission": 21,
+      "postcondition": 3,
+      "promotion": 3,
+      "provenance": 17,
+      "read-type": 21,
+      "representable": 4,
+      "result": 3,
+      "sequencing": 7,
+      "size": 1,
+      "static-size": 2,
+      "store": 8,
+      "success-fresh": 1,
+      "successors": 17,
+      "truth": 3,
+      "typed-operands": 124,
+      "unevaluated": 2,
+      "unresolved-effect": 2
+    },
+    "counts": {
+      "externalSiteEntries": 9,
+      "pathInstances": 0,
+      "refused": 717,
+      "unsupported": 9
+    },
+    "entries": 726,
+    "keys": 726,
+    "ledger": [
+      {
+        "external": false,
+        "id": 0,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "domain",
+          "parameter-binding",
+          "nonvacuity"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 1,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "adjusted-type"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 2,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "adjusted-type"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 3,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 4,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "truth",
+          "branch-coverage"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 5,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "truth",
+          "lazy-coverage"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 6,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "promotion",
+          "defined-operation"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 7,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 8,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 9,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "promotion",
+          "defined-operation"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 10,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 11,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 12,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "result",
+          "ownership-balance",
+          "frame",
+          "postcondition"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 13,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 14,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 15,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 16,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 17,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 18,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "local-lifetime",
+          "initializer"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 19,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 20,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 21,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 22,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 23,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "local-lifetime",
+          "initializer"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 24,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": true,
+        "id": 25,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "instance",
+          "size",
+          "alignment",
+          "success-fresh",
+          "failure-frame",
+          "exclusive-owner"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 26,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 27,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 28,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 29,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 30,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "static-size",
+          "unevaluated"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 31,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 32,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "bounds",
+          "lifetime"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 33,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 34,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 35,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "truth",
+          "branch-coverage"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 36,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "promotion",
+          "defined-operation"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 37,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 38,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 39,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "result",
+          "ownership-balance",
+          "frame",
+          "postcondition"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 40,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 41,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 42,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 43,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 44,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "unresolved-effect"
+        ],
+        "status": "unsupported",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 45,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 46,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 47,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 48,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 49,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 50,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 51,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "static-size",
+          "unevaluated"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 52,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 53,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "bounds",
+          "lifetime"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 54,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 55,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 56,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "unresolved-effect"
+        ],
+        "status": "unsupported",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 57,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 58,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 59,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 60,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 61,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 62,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 63,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 64,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 65,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 66,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 67,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 68,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 69,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 70,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 71,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 72,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 73,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 74,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 75,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 76,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 77,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 78,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 79,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 80,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 81,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 82,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 83,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 84,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 85,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 86,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 87,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 88,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 89,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 90,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 91,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 92,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 93,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 94,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 95,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 96,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 97,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 98,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 99,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 100,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 101,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 102,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 103,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 104,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 105,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 106,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 107,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 108,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 109,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 110,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 111,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 112,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 113,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 114,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 115,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 116,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 117,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 118,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 119,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "result",
+          "ownership-balance",
+          "frame",
+          "postcondition"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 120,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "bounds",
+          "lifetime"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 121,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 122,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "refused",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 123,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "refused",
+        "visits": 0
+      }
+    ]
+  },
+  "lean": {
+    "accepted": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "ns": 50512500,
+    "result": {
+      "blocked": [
+        44,
+        56
+      ]
+    }
+  },
+  "python": {
+    "accepted": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "ns": 8958,
+    "result": {
+      "blocked": [
+        44,
+        56
+      ]
+    }
+  },
+  "source": {
+    "B": [
+      "D",
+      "I"
+    ],
+    "category": "create",
+    "claim": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer the base of one zero-filled session with the six declared function bindings, copied context level and supplied allocator. Keep the context borrowed.",
+    "claim_sha256": "1147480abd8d7c6abcc4355caff19fb9721fb462745d056de83e3221091967c7",
+    "end": 324,
+    "file": "integrations/codec/miniz/compress_miniz.c",
+    "function": "kl_compress_miniz_create",
+    "id": 5,
+    "order": 7,
+    "sha256": "35beb7f2ebad8790cd191c03743520400b0d4d64f616f587205cae6c55c85a17",
+    "sites": [
+      [
+        310,
+        "malloc"
+      ]
+    ],
+    "start": 306
+  },
+  "static": [],
+  "vc_sha256": "33900d38c264e26363975886957276c05126d5e2c9c1c3cc8f758fd08e337e84"
+}

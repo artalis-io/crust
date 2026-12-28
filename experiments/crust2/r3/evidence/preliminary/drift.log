@@ -1,0 +1,25 @@
+{'count': 57, 'axioms': ['Quot.sound', 'propext']} {'pins_and_lean': 22.761360083008185, 'source': 19.159746791992802, 'python_and_mutations': 3.5358715420006774, 'lean_replay': 2.3479856249759905, 'total': 48.2204917499912}
+5 paired 108 negative pairs
+full R2 and source 49.48815262498101
+rebuild dependencies 18.825067084049806
+Flow 5.051566040958278
+Cases 3.139364042028319
+Paths 7.427520375000313
+Coverage 0.9650230419938453
+Packets 11.877548707998358
+Controls 2.9979027080116794
+Reference 2.6053704589721747
+audit 12.170686416036915
+1 Counter({'refused': 1625, 'externalSiteEntries': 62, 'unsupported': 48, 'pathInstances': 0}) 43000 186942250 10
+2 Counter({'covered': 133, 'pathInstances': 133, 'unevaluated': 22, 'externalSiteEntries': 11}) 380584 10786208 12
+3 Counter({'pathInstances': 1555, 'covered': 362, 'unevaluated': 22, 'externalSiteEntries': 9}) 545917 88412459 12
+4 Counter({'pathInstances': 180, 'covered': 142, 'unevaluated': 22, 'externalSiteEntries': 11}) 363958 3687291 12
+5 Counter({'refused': 717, 'externalSiteEntries': 9, 'unsupported': 9, 'pathInstances': 0}) 8958 50512500 10
+Traceback (most recent call last):
+  File "/Users/mark/artalis.io/src/crust/experiments/crust2/r3/audit.py", line 62, in <module>
+    run(work,out)
+    ~~~^^^^^^^^^^
+  File "/Users/mark/artalis.io/src/crust/experiments/crust2/r3/project.py", line 6, in require
+    if not ok: raise ValueError(reason)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: drift

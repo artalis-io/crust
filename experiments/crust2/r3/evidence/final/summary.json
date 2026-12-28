@@ -1,0 +1,80 @@
+{
+  "axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "inputs": {
+    "Cases.lean": "dc53f8989910767b93695088319bff14c6cde589f5ee06d3bd83a19f98abeb8f",
+    "Controls.lean": "ae7a7daad0a974e4b671a5b5fb1f892433a2f6f8ace882ac30323ac55a6dacb5",
+    "Coverage.lean": "92841004ac13e81723e272bb004dd21ad9c0b8b330b4ed9e0e681216301744be",
+    "Flow.lean": "eb11d5b4679c5e34b454f43ed7fbbcb073bcd42eff4ca04a1ca304119cf6844b",
+    "Handoff.lean": "bcac61317964519846feeba99cf70a8cbeb504bc7e937a2950fcdf284bb23e5e",
+    "Packets.lean": "9a6049357882ba648122018492e22e2f1adae3f5a94c5ca05b9cec1cca4acbd9",
+    "Paths.lean": "80341e8d0abb7c933b321fb0e656dd6c2c88f55b15ffbb23481a1a4f166a3c9a",
+    "Reference.lean": "75aea12a40e07b64bc03f3536e4f08162d0c192be1244b6038b87e9562c17965",
+    "attacks.py": "f3fb992dfd64df854eecfd463912d55cf34866457043403ac755b396d0ac81d6",
+    "audit.py": "9f74ce07e2d6d0dbe1c2be22054e2df6212ae8ee72c5dc2750572123dc6b80e2",
+    "certify.py": "aa9e946e14f538b224bf4c101de811e992bdd2fba4ff8535867ef70138b612d5",
+    "contracts.py": "35dc32678ef13dced538b993336a6897ebe1e0ba2d68a323bc86d18239976e72",
+    "drive.py": "04868373d4cfe0f41ea2bf1fb6c7b4d382c5371667c63a8e82733599496208c1",
+    "execute.py": "95d9e5d1164ddaab893303c662d75ef7d7dcd8984cf899d433e92050964a38b9",
+    "project.py": "c505171997dd0e76c7656801f2f4f64c9245049f375436751fa9a31a7af7fb20",
+    "test.sh": "b7b2e976e053166bac18edf29af65840e71a068fd0bdd02626017dc5743af0a8"
+  },
+  "model": {
+    "Ownership": {
+      "olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+      "source": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+    },
+    "ResourceCFG": {
+      "olean": "b4bcd3de461b291ac51cb5936eb68df19c93b87aae02f31225bd1df33da23c23",
+      "source": "8677ad48c553852f8babdca98148b001a21bc9ffa383b61448e0953d719b1b9b"
+    }
+  },
+  "previous": {
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "count": 57
+  },
+  "seconds": {
+    "Cases": 3.640535083017312,
+    "Controls": 2.011387000035029,
+    "Coverage": 1.589078208024148,
+    "Flow": 7.342325082980096,
+    "Handoff": 1.928253499965649,
+    "Packets": 9.85035024996614,
+    "Paths": 8.199536542000715,
+    "Reference": 2.1937676669913344,
+    "audit": 11.780284917040262,
+    "full R2 and source": 46.921483167039696,
+    "paired execution and pins": 5.041888375009876,
+    "rebuild dependencies": 18.12398941698484,
+    "wall": 118.63620633404935
+  },
+  "semantic_refusals": {
+    "different allocator symbol": "provider identity or descriptor",
+    "duplicate acquisition": "occupied owner",
+    "empty domain": "empty or invalid scalar domain",
+    "incompatible guard": "not uniform",
+    "incorrect null arm skip": "return imbalance",
+    "inverted comparison": "postcondition",
+    "lost ownership": "return imbalance",
+    "missing destruction": "return imbalance",
+    "missing failure": "postcondition",
+    "missing null return": "invalid footprint",
+    "missing success": "postcondition",
+    "overflowing domain": "empty or invalid scalar domain",
+    "overlapping write": "field overlap",
+    "stale lifetime": "invalid footprint",
+    "unaligned storage": "invalid footprint",
+    "unbound descriptor": "provider identity or descriptor",
+    "undersized object": "invalid footprint",
+    "uninitialized descriptor": "missing or ambiguous field",
+    "unjustified join": "postcondition",
+    "unsupported effect": "unknown effect",
+    "wrong session extent": "incorrect live root or release size"
+  },
+  "statements": 65
+}

@@ -1,0 +1,241 @@
+Crust2.Link.exactRecord {a b : Crust2.Link.Site} {gs : List String} (ok : Crust2.Link.recorded a b gs = true) :
+  a = b ∧ gs = Crust2.Link.generate a
+'Crust2.Link.exactRecord' does not depend on any axioms
+Crust2.Link.unknownBlocks (x : Crust2.Link.Site) (call : x.kind = "CallExpr") (unknown : x.effect ≠ "acquire")
+  (other : x.effect ≠ "release") : "unresolved-effect" ∈ Crust2.Link.generate x
+'Crust2.Link.unknownBlocks' depends on axioms: [propext]
+Crust2.Link.checkedResult {op : CRust.ResourceCFG.CInt.Op} {x y z v : Int}
+  (h : Crust2.Link.guardedAssign op x y z = some v) :
+  CRust.ResourceCFG.CInt.lower Crust2.Link.i32 ≤ v ∧ v ≤ CRust.ResourceCFG.CInt.upper Crust2.Link.i32
+'Crust2.Link.checkedResult' depends on axioms: [propext, Quot.sound]
+Crust2.Link.choices (n : Nat) (pos : 0 < n) :
+  CRust.ResourceCFG.successors (Crust2.Link.pool n) Crust2.Link.empty Crust2.Link.acquire =
+    some [{ pc := 1, store := Crust2.Link.owned }, { pc := 2, store := Crust2.Link.failed }]
+'Crust2.Link.choices' depends on axioms: [propext, Quot.sound]
+Crust2.Link.fresh (n j : Nat) :
+  (Crust2.Link.allocated n j).live 0 =
+      some
+        { identity := CRust.ResourceCFG.AllocationName.created j, object := none,
+          evidence := some { allocator := 2, extent := n, alignment := some 8 } } ∧
+    (Crust2.Link.allocated n j).next = j + 1
+'Crust2.Link.fresh' does not depend on any axioms
+Crust2.Link.failure (n j : Nat) :
+  (Crust2.Link.vacantHistory j).afterEdge (Crust2.Link.pool n) 1 Crust2.Link.acquire = Crust2.Link.vacantHistory j
+'Crust2.Link.failure' does not depend on any axioms
+Crust2.Link.frameFresh (h : CRust.ResourceCFG.AllocationHistory) (slot other : Nat)
+  (ev : CRust.ResourceCFG.AllocationEvidence) (diff : other ≠ slot) : (h.fresh slot (some ev)).live other = h.live other
+'Crust2.Link.frameFresh' does not depend on any axioms
+Crust2.Link.needsOwner {s : CRust.ResourceCFG.Store} {h : CRust.ResourceCFG.AllocationHistory} {v : Crust2.Link.View}
+  (ok : Crust2.Link.current s h v = true) : Option.any CRust.ResourceCFG.owner s[v.slot]? = true
+'Crust2.Link.needsOwner' depends on axioms: [propext]
+Crust2.Link.releaseExact {x : Crust2.Link.Site} {p : CRust.ResourceCFG.Program} {s : CRust.ResourceCFG.Store}
+  {h : CRust.ResourceCFG.AllocationHistory} {v : Crust2.Link.View} {d n : Nat}
+  {out : CRust.ResourceCFG.Store × CRust.ResourceCFG.AllocationHistory}
+  (ok : Crust2.Link.release x p s h v d n = some out) :
+  ∃ i live allocation,
+    CRust.ResourceCFG.designated p s d = some i ∧
+      h.live v.slot = some live ∧
+        live.evidence = some allocation ∧ allocation.allocator = i ∧ allocation.extent = n ∧ v.offset = 0
+'Crust2.Link.releaseExact' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.acquired :
+  Crust2.Link.Tests.outcome 0 =
+    some (1, some (CRust.ResourceCFG.Binding.bytes (some 2) 3 0), some (CRust.ResourceCFG.AllocationName.created 0), 1)
+'Crust2.Link.Tests.acquired' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.missed : Crust2.Link.Tests.outcome 1 = some (2, some CRust.ResourceCFG.Binding.null, none, 0)
+'Crust2.Link.Tests.missed' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.zeroRequest : (Crust2.Link.fork Crust2.Link.Tests.allocation 0 0 0).isNone = true
+'Crust2.Link.Tests.zeroRequest' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.opaqueOwner :
+  Crust2.Link.current Crust2.Link.owned (Crust2.Link.allocated 16 0) (Crust2.Link.Tests.addr 0) = true ∧
+    ((Crust2.Link.allocated 16 0).live 0).bind CRust.ResourceCFG.LiveAllocation.fields = none
+'Crust2.Link.Tests.opaqueOwner' does not depend on any axioms
+Crust2.Link.Tests.nonNullInsufficient :
+  Crust2.Link.current Crust2.Link.empty (Crust2.Link.allocated 16 0) (Crust2.Link.Tests.addr 0) = false
+'Crust2.Link.Tests.nonNullInsufficient' does not depend on any axioms
+Crust2.Link.Tests.dropped :
+  Crust2.Link.Tests.obs (Crust2.Link.Tests.dropAt (Crust2.Link.Tests.addr 0) 16) 0 =
+    some (some CRust.ResourceCFG.Binding.empty, none, 1)
+'Crust2.Link.Tests.dropped' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.wrongSize : (Crust2.Link.Tests.dropAt (Crust2.Link.Tests.addr 0) 15).isNone = true
+'Crust2.Link.Tests.wrongSize' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.interior :
+  (Crust2.Link.Tests.dropAt
+        (let __src := Crust2.Link.Tests.addr 0;
+        { slot := __src.slot, lifetime := __src.lifetime, address := __src.address, offset := 1 })
+        16).isNone =
+    true
+'Crust2.Link.Tests.interior' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.wrongAllocator :
+  (Crust2.Link.release Crust2.Link.Tests.free (Crust2.Link.pool 16) Crust2.Link.owned (Crust2.Link.allocated 16 0)
+        (Crust2.Link.Tests.addr 0) 1 16).isNone =
+    true
+'Crust2.Link.Tests.wrongAllocator' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.transfer_once :
+  Crust2.Link.Tests.obs Crust2.Link.Tests.moved 0 = some (some CRust.ResourceCFG.Binding.empty, none, 1) ∧
+    Crust2.Link.Tests.obs Crust2.Link.Tests.moved 1 =
+      some (some (CRust.ResourceCFG.Binding.bytes (some 2) 3 0), some (CRust.ResourceCFG.AllocationName.created 0), 1)
+'Crust2.Link.Tests.transfer_once' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.blocksLoan :
+  (Crust2.Link.release Crust2.Link.Tests.free (Crust2.Link.pool 16)
+        (List.set Crust2.Link.owned 4 (CRust.ResourceCFG.Binding.loan CRust.Mode.shared 0)) (Crust2.Link.allocated 16 0)
+        (Crust2.Link.Tests.addr 0) 2 16).isNone =
+    true
+'Crust2.Link.Tests.blocksLoan' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.addressReuse :
+  (Crust2.Link.Tests.addr 0).address = (Crust2.Link.Tests.addr 1).address ∧
+    Crust2.Link.Tests.reacquire = some (false, true)
+'Crust2.Link.Tests.addressReuse' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.selection_exact (x : Int) (fits : CRust.ResourceCFG.CInt.fits Crust2.Link.i32 x = true) :
+  Crust2.Link.Tests.selection x = some (if x < 1 then 1 else if 9 < x then 9 else x)
+'Crust2.Link.Tests.selection_exact' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.signedBounds :
+  Crust2.Link.signed CRust.ResourceCFG.CInt.Op.add (-2) 1 = some (-1) ∧
+    Crust2.Link.signed CRust.ResourceCFG.CInt.Op.add 2147483647 1 = none ∧
+      CRust.ResourceCFG.CInt.convert Crust2.Link.i32 2147483648 = none ∧
+        CRust.ResourceCFG.CInt.convert Crust2.Link.i32 (-2147483649) = none
+'Crust2.Link.Tests.signedBounds' does not depend on any axioms
+Crust2.Link.Tests.compareVC :
+  "promotion" ∈ Crust2.Link.generate Crust2.Link.Tests.lower ∧
+    "promotion" ∈ Crust2.Link.generate Crust2.Link.Tests.upper
+'Crust2.Link.Tests.compareVC' depends on axioms: [propext]
+Crust2.Link.Tests.denied : "unresolved-effect" ∈ Crust2.Link.generate Crust2.Link.Tests.foreign
+'Crust2.Link.Tests.denied' depends on axioms: [propext]
+Crust2.Link.Tests.wrongEdge :
+  Crust2.Link.recorded Crust2.Link.Tests.branch
+      (let __src := Crust2.Link.Tests.branch;
+      { node := __src.node, kind := __src.kind, op := __src.op, effect := __src.effect, inputs := __src.inputs,
+        edges := [21, 18], domain := __src.domain, decl := __src.decl, literal := __src.literal })
+      (Crust2.Link.generate Crust2.Link.Tests.branch) =
+    false
+'Crust2.Link.Tests.wrongEdge' does not depend on any axioms
+Crust2.Link.Tests.wrongAction :
+  Crust2.Link.recorded Crust2.Link.Tests.allocation
+      (let __src := Crust2.Link.Tests.allocation;
+      { node := __src.node, kind := __src.kind, op := __src.op, effect := "release", inputs := __src.inputs,
+        edges := __src.edges, domain := __src.domain, decl := __src.decl, literal := __src.literal })
+      (Crust2.Link.generate Crust2.Link.Tests.allocation) =
+    false
+'Crust2.Link.Tests.wrongAction' does not depend on any axioms
+Crust2.Link.Tests.lostFrame :
+  Crust2.Link.recorded Crust2.Link.Tests.allocation Crust2.Link.Tests.allocation
+      ((Crust2.Link.generate Crust2.Link.Tests.allocation).erase "failure-frame") =
+    false
+'Crust2.Link.Tests.lostFrame' does not depend on any axioms
+Crust2.Link.Tests.missingLeaf :
+  Crust2.Link.prerequisites (Crust2.Link.Provider.verified "receipt") ["live", "permission"] ["live"] = false ∧
+    Crust2.Link.prerequisites (Crust2.Link.Provider.external "contract") ["live"] [] = false ∧
+      Crust2.Link.prerequisites Crust2.Link.Provider.unresolved ["live"] ["live"] = false
+'Crust2.Link.Tests.missingLeaf' does not depend on any axioms
+Crust2.Link.ownerBase {w : Crust2.Link.World} {v : Crust2.Link.View} {r : Crust2.Link.Region}
+  (h : Crust2.Link.owns w v r) :
+  v.offset = 0 ∧ v.address = r.base ∧ Option.any CRust.ResourceCFG.owner w.store[v.slot]? = true
+'Crust2.Link.ownerBase' depends on axioms: [propext, Quot.sound]
+Crust2.Link.releaseVC_exact {x : Crust2.Link.Site} {p : CRust.ResourceCFG.Program} {w w' : Crust2.Link.World}
+  {v : Crust2.Link.View} {r : Crust2.Link.Region} {d n : Nat} {frameSlots : List CRust.Slot}
+  (ok : Crust2.Link.releaseVC x p w w' v r d n frameSlots) :
+  CRust.ResourceCFG.designated p w.store d = some r.allocator ∧
+    n = r.extent ∧ v.address = r.base ∧ w'.history.live v.slot = none
+'Crust2.Link.releaseVC_exact' depends on axioms: [propext, Quot.sound]
+Crust2.Link.bothOutcomes (x : Crust2.Link.Site) (n j : Nat) (k : x.kind = "CallExpr") (a : x.effect = "acquire")
+  (pos : 0 < n) (bounded : n < 2 ^ 64) : Crust2.Link.forkVC x n j
+'Crust2.Link.bothOutcomes' depends on axioms: [propext, Quot.sound]
+Crust2.Link.branchCovered {xs : List Crust2.Link.Site} {x : Crust2.Link.Site} {z dest : Int} (mem : x ∈ xs)
+  (ok : Crust2.Link.branchVC x z dest) : Crust2.Link.sourceStep xs x.node dest
+'Crust2.Link.branchCovered' depends on axioms: [propext]
+Crust2.Link.unknownInvalidates {w : Crust2.Link.World} {i : CRust.Slot} (live : w.history.live i ≠ none) :
+  ¬Crust2.Link.allPreserve w i fun x => True
+'Crust2.Link.unknownInvalidates' does not depend on any axioms
+Crust2.Link.readInitialized {w : Crust2.Link.World} {v : Crust2.Link.View} {r : Crust2.Link.Region}
+  {a : Crust2.Link.Access} (ok : Crust2.Link.accessVC w v r a false) :
+  ∃ c, a.before a.place = some c ∧ c.value = some a.output
+'Crust2.Link.readInitialized' does not depend on any axioms
+Crust2.Link.writeExclusive {w : Crust2.Link.World} {v : Crust2.Link.View} {r : Crust2.Link.Region}
+  {a : Crust2.Link.Access} (ok : Crust2.Link.accessVC w v r a true) :
+  (∃ c, a.before a.place = some c ∧ c.mode = CRust.Mode.exclusive) ∧
+    ∀ (p : Crust2.Link.Place), p ≠ a.place → a.after p = a.before p
+'Crust2.Link.writeExclusive' does not depend on any axioms
+Crust2.Link.pointerKeepsLifetime {w : Crust2.Link.World} {a : Crust2.Link.Access} {r : Crust2.Link.Region}
+  {src dst : Crust2.Link.View} (ok : Crust2.Link.pointerVC w a r) (i : a.input = Crust2.Link.Datum.address src)
+  (o : a.output = Crust2.Link.Datum.address dst) : src.lifetime = dst.lifetime
+'Crust2.Link.pointerKeepsLifetime' does not depend on any axioms
+Crust2.Link.sizeSkipsOperand {x : Crust2.Link.Site} {e : Crust2.Link.Evaluation} (ok : Crust2.Link.staticSize x e) :
+  ∃ arg, x.inputs = [arg] ∧ e.evaluated arg = false
+'Crust2.Link.sizeSkipsOperand' does not depend on any axioms
+Crust2.Link.literalFits {x : Crust2.Link.Site} {e : Crust2.Link.Evaluation} (ok : Crust2.Link.literal x e) :
+  ∃ z,
+    CRust.ResourceCFG.CInt.lower e.resultType ≤ z ∧
+      z ≤ CRust.ResourceCFG.CInt.upper e.resultType ∧
+        e.value x.node = some (Crust2.Link.Datum.scalar { ty := e.resultType, z := z })
+'Crust2.Link.literalFits' depends on axioms: [propext]
+Crust2.Link.blockedCannotPass {x : Crust2.Link.Site} (blocked : Crust2.Link.select x = Crust2.Link.Rule.blocked)
+  {reaches : Crust2.Link.Visit → Prop} (possible : ∃ v, reaches v) : ¬Crust2.Link.obligation x reaches
+'Crust2.Link.blockedCannotPass' depends on axioms: [propext, Quot.sound]
+Crust2.Link.acquisitionDistinct {x : Crust2.Link.Site} {v : Crust2.Link.Visit} {slot : CRust.Slot}
+  {a : CRust.ResourceCFG.LiveAllocation} (which : Crust2.Link.select x = Crust2.Link.Rule.acquire)
+  (ok : Crust2.Link.localCondition x v) (old : v.pre.history.live slot = some a) : a.identity ≠ v.allocation.generation
+'Crust2.Link.acquisitionDistinct' depends on axioms: [propext, Quot.sound]
+Crust2.Link.allocationPreservesUniqueness (h : CRust.ResourceCFG.AllocationHistory) (slot : Nat)
+  (ev : CRust.ResourceCFG.AllocationEvidence) (ok : h.Valid) : (h.fresh slot (some ev)).Valid
+'Crust2.Link.allocationPreservesUniqueness' depends on axioms: [propext, Quot.sound]
+Crust2.Link.movedPreservesUniqueness (h : CRust.ResourceCFG.AllocationHistory) (src dst : Nat) (ok : h.Valid) :
+  (h.move src dst).Valid
+'Crust2.Link.movedPreservesUniqueness' depends on axioms: [propext, Quot.sound]
+Crust2.Link.releaseMustRetire {x : Crust2.Link.Site} {v : Crust2.Link.Visit}
+  (which : Crust2.Link.select x = Crust2.Link.Rule.release) (ok : Crust2.Link.localCondition x v) :
+  v.post.history.live v.view.slot = none
+'Crust2.Link.releaseMustRetire' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.acquiredOwner :
+  Crust2.Link.owns Crust2.Link.Tests.before (Crust2.Link.Tests.addr 0) Crust2.Link.Tests.region
+'Crust2.Link.Tests.acquiredOwner' depends on axioms: [propext]
+Crust2.Link.Tests.validRelease :
+  Crust2.Link.releaseVC Crust2.Link.Tests.free (Crust2.Link.pool 16) Crust2.Link.Tests.before Crust2.Link.Tests.after
+    (Crust2.Link.Tests.addr 0) Crust2.Link.Tests.region 2 16 [1]
+'Crust2.Link.Tests.validRelease' depends on axioms: [propext, Quot.sound]
+Crust2.Link.Tests.staleView :
+  ¬Crust2.Link.owns Crust2.Link.Tests.after (Crust2.Link.Tests.addr 0) Crust2.Link.Tests.region
+'Crust2.Link.Tests.staleView' does not depend on any axioms
+Crust2.Link.Tests.invalidFrame : ¬Crust2.Link.isolated Crust2.Link.Tests.before Crust2.Link.Tests.after 0
+'Crust2.Link.Tests.invalidFrame' does not depend on any axioms
+Crust2.Link.Tests.branchSample :
+  Crust2.Link.branchVC Crust2.Link.Tests.branch 1 18 ∧ Crust2.Link.branchVC Crust2.Link.Tests.branch 0 21
+'Crust2.Link.Tests.branchSample' does not depend on any axioms
+Crust2.Link.Tests.promotedSample :
+  Crust2.Link.compareVC Crust2.Link.Tests.lower { ty := Crust2.Link.i32, z := -3 } { ty := Crust2.Link.i32, z := 1 }
+    { ty := Crust2.Link.i32, z := 1 }
+'Crust2.Link.Tests.promotedSample' does not depend on any axioms
+Crust2.Link.Tests.badPromotion :
+  ¬Crust2.Link.compareVC Crust2.Link.Tests.lower { ty := Crust2.Link.u64, z := 0 } { ty := Crust2.Link.i32, z := 1 }
+      { ty := Crust2.Link.i32, z := 1 }
+'Crust2.Link.Tests.badPromotion' does not depend on any axioms
+Crust2.Link.Tests.sharedRead :
+  Crust2.Link.accessVC Crust2.Link.Tests.before (Crust2.Link.Tests.addr 0) Crust2.Link.Tests.region
+    Crust2.Link.Tests.readExample false
+'Crust2.Link.Tests.sharedRead' depends on axioms: [propext]
+Crust2.Link.Tests.denyWrite :
+  ¬Crust2.Link.accessVC Crust2.Link.Tests.before (Crust2.Link.Tests.addr 0) Crust2.Link.Tests.region
+      Crust2.Link.Tests.readExample true
+'Crust2.Link.Tests.denyWrite' does not depend on any axioms
+Crust2.Link.Tests.noInitializedValue :
+  ¬Crust2.Link.accessVC Crust2.Link.Tests.before (Crust2.Link.Tests.addr 0) Crust2.Link.Tests.region
+      (let __src := Crust2.Link.Tests.readExample;
+      { place := __src.place, before := Crust2.Link.Tests.cells CRust.Mode.shared none, after := __src.after,
+        activation := __src.activation, extent := __src.extent, fieldType := __src.fieldType,
+        alignBytes := __src.alignBytes, input := __src.input, output := __src.output })
+      false
+'Crust2.Link.Tests.noInitializedValue' does not depend on any axioms
+Crust2.Link.Tests.wrongDesignation :
+  ¬Crust2.Link.pointerVC Crust2.Link.Tests.before
+      (let __src := Crust2.Link.Tests.readExample;
+      { place := __src.place, before := __src.before, after := __src.after, activation := __src.activation,
+        extent := __src.extent, fieldType := __src.fieldType, alignBytes := __src.alignBytes,
+        input := Crust2.Link.Datum.address (Crust2.Link.Tests.addr 0),
+        output := Crust2.Link.Datum.address (Crust2.Link.Tests.addr 1) })
+      Crust2.Link.Tests.region
+'Crust2.Link.Tests.wrongDesignation' does not depend on any axioms
+Crust2.Link.Tests.unknownSelected : Crust2.Link.select Crust2.Link.Tests.foreign = Crust2.Link.Rule.blocked
+'Crust2.Link.Tests.unknownSelected' does not depend on any axioms
+Crust2.Link.Tests.wrongSlot :
+  (Crust2.Link.transfer (Crust2.Link.pool 16) Crust2.Link.owned (Crust2.Link.allocated 16 0) (Crust2.Link.Tests.addr 0)
+        0).isNone =
+    true
+'Crust2.Link.Tests.wrongSlot' depends on axioms: [propext, Quot.sound]

@@ -1,0 +1,2157 @@
+{
+  "code": [
+    [
+      0,
+      "nop"
+    ],
+    [
+      1,
+      "nop"
+    ],
+    [
+      2,
+      "nop"
+    ],
+    [
+      3,
+      "nop"
+    ],
+    [
+      7,
+      "ref",
+      2
+    ],
+    [
+      6,
+      "read"
+    ],
+    [
+      5,
+      "invert"
+    ],
+    [
+      4,
+      "test",
+      5
+    ],
+    [
+      12,
+      "num",
+      0
+    ],
+    [
+      11,
+      "nullCast"
+    ],
+    [
+      10,
+      "nop"
+    ],
+    [
+      9,
+      "nullCast"
+    ],
+    [
+      8,
+      "exit",
+      true
+    ],
+    [
+      16,
+      "ref",
+      1
+    ],
+    [
+      15,
+      "read"
+    ],
+    [
+      17,
+      "num",
+      1
+    ],
+    [
+      14,
+      "cmp",
+      true
+    ],
+    [
+      13,
+      "test",
+      3
+    ],
+    [
+      19,
+      "ref",
+      1
+    ],
+    [
+      20,
+      "num",
+      1
+    ],
+    [
+      18,
+      "put"
+    ],
+    [
+      24,
+      "ref",
+      1
+    ],
+    [
+      23,
+      "read"
+    ],
+    [
+      25,
+      "num",
+      9
+    ],
+    [
+      22,
+      "cmp",
+      false
+    ],
+    [
+      21,
+      "test",
+      3
+    ],
+    [
+      27,
+      "ref",
+      1
+    ],
+    [
+      28,
+      "num",
+      9
+    ],
+    [
+      26,
+      "put"
+    ],
+    [
+      34,
+      "provider",
+      7802
+    ],
+    [
+      33,
+      "nop"
+    ],
+    [
+      36,
+      "ref",
+      2
+    ],
+    [
+      35,
+      "read"
+    ],
+    [
+      37,
+      "bytes",
+      16
+    ],
+    [
+      32,
+      "obtainBytes",
+      7802
+    ],
+    [
+      31,
+      "nop"
+    ],
+    [
+      30,
+      "bind",
+      30
+    ],
+    [
+      29,
+      "nop"
+    ],
+    [
+      45,
+      "ref",
+      30
+    ],
+    [
+      44,
+      "read"
+    ],
+    [
+      43,
+      "invert"
+    ],
+    [
+      42,
+      "test",
+      5
+    ],
+    [
+      50,
+      "num",
+      0
+    ],
+    [
+      49,
+      "nullCast"
+    ],
+    [
+      48,
+      "nop"
+    ],
+    [
+      47,
+      "nullCast"
+    ],
+    [
+      46,
+      "exit",
+      true
+    ],
+    [
+      54,
+      "ref",
+      30
+    ],
+    [
+      53,
+      "read"
+    ],
+    [
+      52,
+      "project",
+      0,
+      4
+    ],
+    [
+      56,
+      "ref",
+      1
+    ],
+    [
+      55,
+      "read"
+    ],
+    [
+      51,
+      "put"
+    ],
+    [
+      60,
+      "ref",
+      30
+    ],
+    [
+      59,
+      "read"
+    ],
+    [
+      58,
+      "project",
+      8,
+      8
+    ],
+    [
+      62,
+      "ref",
+      2
+    ],
+    [
+      61,
+      "read"
+    ],
+    [
+      57,
+      "put"
+    ],
+    [
+      66,
+      "ref",
+      30
+    ],
+    [
+      65,
+      "read"
+    ],
+    [
+      64,
+      "nop"
+    ],
+    [
+      63,
+      "exit",
+      true
+    ]
+  ],
+  "contract": {
+    "cases": [
+      [
+        [
+          -2147483648,
+          2147483647
+        ],
+        [
+          "input",
+          "nil"
+        ],
+        [],
+        [
+          [
+            [],
+            "nil",
+            0,
+            []
+          ]
+        ]
+      ],
+      [
+        [
+          -2147483648,
+          0
+        ],
+        [
+          "input",
+          "instanceRef"
+        ],
+        [],
+        [
+          [
+            [
+              1
+            ],
+            "root",
+            16,
+            [
+              [
+                8,
+                8,
+                "instanceRef"
+              ],
+              [
+                0,
+                4,
+                1
+              ]
+            ]
+          ],
+          [
+            [
+              0
+            ],
+            "nil",
+            0,
+            []
+          ]
+        ]
+      ],
+      [
+        [
+          1,
+          9
+        ],
+        [
+          "input",
+          "instanceRef"
+        ],
+        [],
+        [
+          [
+            [
+              1
+            ],
+            "root",
+            16,
+            [
+              [
+                8,
+                8,
+                "instanceRef"
+              ],
+              [
+                0,
+                4,
+                "input"
+              ]
+            ]
+          ],
+          [
+            [
+              0
+            ],
+            "nil",
+            0,
+            []
+          ]
+        ]
+      ],
+      [
+        [
+          10,
+          2147483647
+        ],
+        [
+          "input",
+          "instanceRef"
+        ],
+        [],
+        [
+          [
+            [
+              1
+            ],
+            "root",
+            16,
+            [
+              [
+                8,
+                8,
+                "instanceRef"
+              ],
+              [
+                0,
+                4,
+                9
+              ]
+            ]
+          ],
+          [
+            [
+              0
+            ],
+            "nil",
+            0,
+            []
+          ]
+        ]
+      ]
+    ],
+    "extent": 16,
+    "record": 381
+  },
+  "corruptions": [
+    "source",
+    "type",
+    "delete",
+    "goal",
+    "false discharge",
+    "role",
+    "layout",
+    "lost exit",
+    "wrong result",
+    "lost visit",
+    "coordinated type + VC + discharge",
+    "coordinated edge + VC + discharge"
+  ],
+  "cost": {
+    "categories": {
+      "adjusted-type": 2,
+      "alignment": 1,
+      "bounds": 1,
+      "branch-coverage": 4,
+      "conversion": 11,
+      "declaration": 14,
+      "defined-operation": 4,
+      "designation": 3,
+      "destination": 4,
+      "domain": 1,
+      "evaluation-context": 67,
+      "exclusive": 4,
+      "exclusive-owner": 1,
+      "failure-frame": 1,
+      "footprint": 2,
+      "frame": 7,
+      "initialized": 11,
+      "initializer": 1,
+      "instance": 1,
+      "layout": 2,
+      "lifetime": 1,
+      "live": 13,
+      "local-lifetime": 1,
+      "noninterference": 11,
+      "nonvacuity": 1,
+      "origin": 67,
+      "ownership-balance": 3,
+      "parameter-binding": 1,
+      "permission": 11,
+      "postcondition": 3,
+      "promotion": 4,
+      "provenance": 7,
+      "read-type": 11,
+      "representable": 6,
+      "result": 3,
+      "result-type": 2,
+      "sequencing": 5,
+      "size": 1,
+      "static-size": 1,
+      "store": 4,
+      "success-fresh": 1,
+      "successors": 13,
+      "truth": 4,
+      "typed-operands": 67,
+      "unevaluated": 1
+    },
+    "counts": {
+      "covered": 362,
+      "externalSiteEntries": 9,
+      "pathInstances": 1555,
+      "unevaluated": 22
+    },
+    "entries": 384,
+    "keys": 384,
+    "ledger": [
+      {
+        "external": false,
+        "id": 0,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "domain",
+          "parameter-binding",
+          "nonvacuity"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 1,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "adjusted-type"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 2,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "adjusted-type"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 3,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 4,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "truth",
+          "branch-coverage"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 5,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "promotion",
+          "defined-operation"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 6,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 7,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 7
+      },
+      {
+        "external": false,
+        "id": 8,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "result",
+          "ownership-balance",
+          "frame",
+          "postcondition"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 9,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 10,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 11,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 12,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 13,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "truth",
+          "branch-coverage"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 14,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "promotion",
+          "defined-operation",
+          "result-type"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 15,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 16,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 17,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 18,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "covered",
+        "visits": 2
+      },
+      {
+        "external": false,
+        "id": 19,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 2
+      },
+      {
+        "external": false,
+        "id": 20,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "covered",
+        "visits": 2
+      },
+      {
+        "external": false,
+        "id": 21,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "truth",
+          "branch-coverage"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 22,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "promotion",
+          "defined-operation",
+          "result-type"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 23,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 24,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 25,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 26,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "covered",
+        "visits": 2
+      },
+      {
+        "external": false,
+        "id": 27,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 2
+      },
+      {
+        "external": false,
+        "id": 28,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "covered",
+        "visits": 2
+      },
+      {
+        "external": false,
+        "id": 29,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 30,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "local-lifetime",
+          "initializer"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 31,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": true,
+        "id": 32,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "instance",
+          "size",
+          "alignment",
+          "success-fresh",
+          "failure-frame",
+          "exclusive-owner"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 33,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 34,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 35,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 36,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 37,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "static-size",
+          "unevaluated"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 38,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 39,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "bounds",
+          "lifetime"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 40,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 41,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 42,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "truth",
+          "branch-coverage"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 43,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "promotion",
+          "defined-operation"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 44,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 45,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 6
+      },
+      {
+        "external": false,
+        "id": 46,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "result",
+          "ownership-balance",
+          "frame",
+          "postcondition"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 47,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 48,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 49,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 50,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "representable"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 51,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 52,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 53,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 54,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 55,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 56,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 57,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "destination",
+          "exclusive",
+          "conversion",
+          "store",
+          "frame"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 58,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 59,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 60,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 61,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 62,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 63,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "result",
+          "ownership-balance",
+          "frame",
+          "postcondition"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 64,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 65,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 3
+      },
+      {
+        "external": false,
+        "id": 66,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 3
+      }
+    ]
+  },
+  "lean": {
+    "accepted": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "ns": 88412459,
+    "result": {
+      "paths": [
+        [
+          0,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          []
+        ],
+        [
+          1,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            19,
+            20,
+            18,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            54,
+            53,
+            52,
+            56,
+            55,
+            51,
+            60,
+            59,
+            58,
+            62,
+            61,
+            57,
+            66,
+            65,
+            64,
+            63
+          ],
+          [
+            1
+          ]
+        ],
+        [
+          1,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            19,
+            20,
+            18,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            50,
+            49,
+            48,
+            47,
+            46
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          2,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            54,
+            53,
+            52,
+            56,
+            55,
+            51,
+            60,
+            59,
+            58,
+            62,
+            61,
+            57,
+            66,
+            65,
+            64,
+            63
+          ],
+          [
+            1
+          ]
+        ],
+        [
+          2,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            50,
+            49,
+            48,
+            47,
+            46
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          3,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            27,
+            28,
+            26,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            54,
+            53,
+            52,
+            56,
+            55,
+            51,
+            60,
+            59,
+            58,
+            62,
+            61,
+            57,
+            66,
+            65,
+            64,
+            63
+          ],
+          [
+            1
+          ]
+        ],
+        [
+          3,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            27,
+            28,
+            26,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            50,
+            49,
+            48,
+            47,
+            46
+          ],
+          [
+            0
+          ]
+        ]
+      ]
+    }
+  },
+  "python": {
+    "accepted": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "ns": 545917,
+    "result": {
+      "paths": [
+        [
+          0,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            12,
+            11,
+            10,
+            9,
+            8
+          ],
+          []
+        ],
+        [
+          1,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            19,
+            20,
+            18,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            54,
+            53,
+            52,
+            56,
+            55,
+            51,
+            60,
+            59,
+            58,
+            62,
+            61,
+            57,
+            66,
+            65,
+            64,
+            63
+          ],
+          [
+            1
+          ]
+        ],
+        [
+          1,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            19,
+            20,
+            18,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            50,
+            49,
+            48,
+            47,
+            46
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          2,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            54,
+            53,
+            52,
+            56,
+            55,
+            51,
+            60,
+            59,
+            58,
+            62,
+            61,
+            57,
+            66,
+            65,
+            64,
+            63
+          ],
+          [
+            1
+          ]
+        ],
+        [
+          2,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            50,
+            49,
+            48,
+            47,
+            46
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          3,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            27,
+            28,
+            26,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            54,
+            53,
+            52,
+            56,
+            55,
+            51,
+            60,
+            59,
+            58,
+            62,
+            61,
+            57,
+            66,
+            65,
+            64,
+            63
+          ],
+          [
+            1
+          ]
+        ],
+        [
+          3,
+          [
+            0,
+            1,
+            2,
+            3,
+            7,
+            6,
+            5,
+            4,
+            16,
+            15,
+            17,
+            14,
+            13,
+            24,
+            23,
+            25,
+            22,
+            21,
+            27,
+            28,
+            26,
+            34,
+            33,
+            36,
+            35,
+            37,
+            32,
+            31,
+            30,
+            29,
+            45,
+            44,
+            43,
+            42,
+            50,
+            49,
+            48,
+            47,
+            46
+          ],
+          [
+            0
+          ]
+        ]
+      ]
+    }
+  },
+  "source": {
+    "B": [
+      "D"
+    ],
+    "category": "create",
+    "claim": "Null allocator or failed acquisition returns NULL. Otherwise transfer one context with stored allocator and level clamped to [1,9].",
+    "claim_sha256": "ca82f9834bd872d8d92d898460b2ce989154212d9bbd941b3a775c607e15416b",
+    "end": 297,
+    "file": "integrations/codec/miniz/compress_miniz.c",
+    "function": "kl_compress_miniz_ctx_create",
+    "id": 3,
+    "order": 1,
+    "sha256": "1e1d500f57ab88f7234ffb81a3a8b1aad843fab52ce9778e20bbf74ec04e4c71",
+    "sites": [
+      [
+        292,
+        "malloc"
+      ]
+    ],
+    "start": 288
+  },
+  "static": [
+    38,
+    39,
+    40,
+    41
+  ],
+  "vc_sha256": "fae890982b6709461495f1e4aa7c7dc573e1ddf5098343075d993e3d07c9dbc1"
+}
