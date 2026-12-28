@@ -1,0 +1,102 @@
+{
+  "role": "reserved structural holdout, no adoption",
+  "registration": "0e68c0d3e23f5e3b1d1f352b504e00c00c7504cf7fa2e2b68802088dff417d63",
+  "original": {
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "ng_sstream_new",
+    "start": 79,
+    "end": 89,
+    "sha256": "248688f9c81c30ec1b01c7565e330581b5530d0b819ee654b9aace0e42b60ac7",
+    "sites": [
+      [
+        80,
+        "malloc"
+      ]
+    ],
+    "id": 17,
+    "category": "install",
+    "B": [
+      "D",
+      "L"
+    ],
+    "claim": "Failure returns NULL with list unchanged. Otherwise install a zero-filled stream as head with matching allocator, session, old head as next and repaired back link. Return that same stream.",
+    "claim_sha256": "17feba86da83730782a1e10139c2bfc208fad416533ee4b1dc3e776ae592a48f",
+    "order": 26,
+    "archivedPacket": "1b8f8da1fcc3b847f86bc13faf21eb62f94b1904d805dc3f8c6133a1932b7a15",
+    "declarations": [
+      {
+        "name": "kl_malloc",
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+        "type": {
+          "canonical": "void *(KlAllocator *, unsigned long)",
+          "spelling": "void *(KlAllocator *, size_t)"
+        }
+      },
+      {
+        "name": "__builtin___memset_chk",
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3871",
+        "type": {
+          "canonical": "<builtin fn type>",
+          "spelling": "<builtin fn type>"
+        }
+      },
+      {
+        "name": "__builtin_object_size",
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+        "type": {
+          "canonical": "<builtin fn type>",
+          "spelling": "<builtin fn type>"
+        }
+      }
+    ]
+  },
+  "control": {
+    "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+    "function": "ng_dup",
+    "start": 70,
+    "end": 76,
+    "sha256": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+    "sites": [
+      [
+        71,
+        "malloc"
+      ]
+    ],
+    "id": 16,
+    "category": "copy",
+    "B": [
+      "D",
+      "I"
+    ],
+    "claim": "For len below SIZE_MAX, return NULL on failure or a fresh len+1 allocation holding exactly src[0,len) and a trailing zero, including zero-length and embedded-zero input.",
+    "claim_sha256": "d9b589be78c4729d4637a7395e4a0872c6f119032416c66f911ed09dc7061817",
+    "order": 4,
+    "archivedPacket": "04d7274485ed677a5927816db45e6d1f188d7fdc9a79944b7ced096cf8eafb78",
+    "declarations": [
+      {
+        "name": "kl_malloc",
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+        "type": {
+          "canonical": "void *(KlAllocator *, unsigned long)",
+          "spelling": "void *(KlAllocator *, size_t)"
+        }
+      },
+      {
+        "name": "__builtin___memcpy_chk",
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+        "type": {
+          "canonical": "<builtin fn type>",
+          "spelling": "<builtin fn type>"
+        }
+      },
+      {
+        "name": "__builtin_object_size",
+        "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+        "type": {
+          "canonical": "<builtin fn type>",
+          "spelling": "<builtin fn type>"
+        }
+      }
+    ]
+  }
+}

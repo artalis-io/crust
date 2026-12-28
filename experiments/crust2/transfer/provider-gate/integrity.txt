@@ -1,0 +1,5 @@
+6 original claim identities, 5 bodies, 4 unit header inventories, inspection input digests and local links checked
+{'triple.stdout.gz': 5, 'ast.stdout.gz': 5, 'prepp.stdout.gz': 5, 'layouts.stdout.gz': 5, 'plugin.stdout.gz': 5, 'postpp.stdout.gz': 5, 'predeps.stdout.gz': 5, 'postdeps.stdout.gz': 5, 'lean.stdout.gz': 37} 37 paired receipts checked 128 sites checked 0.48949458298739046 seconds
+349 successful hash checks including 348 frozen identities and one Keel bundle
+/Users/mark/.local/share/crust/archives/79e1918f40f0a44d25f536360d70ed49ceb1fdb8 348 435218142 1c6ee37c312b0512fe66a501ab759f9cbdc518655f5d82dc6297ca7b206b185f
+/Users/mark/.local/share/crust/archives/79e1918f40f0a44d25f536360d70ed49ceb1fdb8/keel.bundle: OK

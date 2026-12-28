@@ -1,0 +1,683 @@
+{
+  "registration": "0e68c0d3e23f5e3b1d1f352b504e00c00c7504cf7fa2e2b68802088dff417d63",
+  "keel": "ee63966dcffc2f9392d22fb4d2d8f1f1cf8a3278",
+  "units": {
+    "integrations/http2/nghttp2/http2_nghttp2_client.c": {
+      "unit": "experiments/crust2/transfer/results/open/http2_nghttp2_client/http2_nghttp2_client.unit.json",
+      "sha256": "6ccd08dc45452749a5b321aafbcafd3a5610e2af3bcb9af7cfc591f867196d19",
+      "argv": [
+        "/opt/homebrew/Cellar/llvm/22.1.8/bin/clang",
+        "--no-default-config",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Werror",
+        "-fstack-protector-strong",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/include",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2",
+        "-I",
+        "/opt/homebrew/Cellar/libnghttp2/1.71.0/include",
+        "-D",
+        "_DEFAULT_SOURCE",
+        "-D",
+        "KL_ALLOC_ALIGNMENT=8",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c",
+        "-fsyntax-only"
+      ],
+      "sourceSha256": "b64aa52d24e6caf30338de2683241a94629a0a7f44d7b7cead1073bfdaa88124",
+      "target": "arm64-apple-darwin25.6.0",
+      "pp": "e20d1bf84345ac4a082e5d2d8a4c69b18b67e05c9359ccc1eb125061a8d115b5",
+      "headers": 166,
+      "headerDifferences": [],
+      "selected": {
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_string.h": "18ce21b76c6876087aae9053dcdb81182adbdb0405afc82f36d8edc000c06b3a",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_common.h": "b1d2144ca87b151923029abde3e69b2430f2b39304837e2183b9019fc50a6e96",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_string.h": "66ece2d83b7528b0eb85a1f82c8aab0465cbd074397ea1aa6155706a0244cc67",
+        "/opt/homebrew/Cellar/libnghttp2/1.71.0/include/nghttp2/nghttp2.h": "5793bb37d7e191a75a168e02a6db21ab05e32a875c151db4d1a56bb7443e71c7",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8/keel/alloc_config.h": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+        "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c"
+      }
+    },
+    "integrations/http2/nghttp2/http2_nghttp2_server.c": {
+      "unit": "experiments/crust2/transfer/results/sealed/http2_nghttp2_server/http2_nghttp2_server.unit.json",
+      "sha256": "d58c5ffca1527c9a02f6d5e91fea1cd1a89f017233b9c42b97884e52448aab8c",
+      "argv": [
+        "/opt/homebrew/Cellar/llvm/22.1.8/bin/clang",
+        "--no-default-config",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Werror",
+        "-fstack-protector-strong",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/include",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2",
+        "-I",
+        "/opt/homebrew/Cellar/libnghttp2/1.71.0/include",
+        "-D",
+        "_DEFAULT_SOURCE",
+        "-D",
+        "KL_ALLOC_ALIGNMENT=8",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c",
+        "-fsyntax-only"
+      ],
+      "sourceSha256": "babb53d8eca8c2074c9de4bb646380aa98290114e310ce1e818b1c6dfbcc07e7",
+      "target": "arm64-apple-darwin25.6.0",
+      "pp": "245fac4ef60243646ef7e3dda128405f7d7f68046e0b922c4ce19f4ead9877ca",
+      "headers": 174,
+      "headerDifferences": [],
+      "selected": {
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_string.h": "18ce21b76c6876087aae9053dcdb81182adbdb0405afc82f36d8edc000c06b3a",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_common.h": "b1d2144ca87b151923029abde3e69b2430f2b39304837e2183b9019fc50a6e96",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_string.h": "66ece2d83b7528b0eb85a1f82c8aab0465cbd074397ea1aa6155706a0244cc67",
+        "/opt/homebrew/Cellar/libnghttp2/1.71.0/include/nghttp2/nghttp2.h": "5793bb37d7e191a75a168e02a6db21ab05e32a875c151db4d1a56bb7443e71c7",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8/keel/alloc_config.h": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+        "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c"
+      }
+    },
+    "integrations/tls/mbedtls/tls_mbedtls.c": {
+      "unit": "experiments/crust2/transfer/results/open/tls_mbedtls/tls_mbedtls.unit.json",
+      "sha256": "c82a4bc7cff04447394ca40feb6e265c9ec31a741954d42657034776732e04c2",
+      "argv": [
+        "/opt/homebrew/Cellar/llvm/22.1.8/bin/clang",
+        "--no-default-config",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Werror",
+        "-fstack-protector-strong",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/include",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/src",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls",
+        "-I",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/include",
+        "-I",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/library",
+        "-D",
+        "KL_ALLOC_ALIGNMENT=8",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c",
+        "-fsyntax-only"
+      ],
+      "sourceSha256": "d4fb563789f4ef3b816b400c862fa29c20cf6bc22fb83e2bdef7aaa70a11fec2",
+      "target": "arm64-apple-darwin25.6.0",
+      "pp": "fded5c3ce6cc92c10e652b121552443d69ec09fa3592695f8a73deea0327ab72",
+      "headers": 258,
+      "headerDifferences": [],
+      "selected": {
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_string.h": "18ce21b76c6876087aae9053dcdb81182adbdb0405afc82f36d8edc000c06b3a",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_common.h": "b1d2144ca87b151923029abde3e69b2430f2b39304837e2183b9019fc50a6e96",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_string.h": "66ece2d83b7528b0eb85a1f82c8aab0465cbd074397ea1aa6155706a0244cc67",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/mbedtls_config.h": "74b54ed9cb364b8eb1a0d41cedae68ddfab1b744ead323e9158ba225a63bc944",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h": "a4c407252fa8dc01c2c204ff3d59b319a0de8c2fdcca1c081d636fad04ade631",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8/keel/alloc_config.h": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+        "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c"
+      }
+    },
+    "integrations/tls/openssl/tls_openssl.c": {
+      "unit": "experiments/crust2/transfer/results/open/tls_openssl/tls_openssl.unit.json",
+      "sha256": "5eeabbf9d6c2788442824ddfebcfe1a406b1b4eca65ed5c89600d8ef9c38601d",
+      "argv": [
+        "/opt/homebrew/Cellar/llvm/22.1.8/bin/clang",
+        "--no-default-config",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wshadow",
+        "-Wformat=2",
+        "-Werror",
+        "-fstack-protector-strong",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/include",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/src",
+        "-I",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl",
+        "-I",
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/include",
+        "-D",
+        "KL_ALLOC_ALIGNMENT=8",
+        "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c",
+        "-fsyntax-only"
+      ],
+      "sourceSha256": "a233f1b23ce01885c8f8d537399baf2cd72828a82a296844d0d646b3e839ac8c",
+      "target": "arm64-apple-darwin25.6.0",
+      "pp": "3a7bb06bf3f4d84bc2d0f1ff516e3ae491e0da1d92bb9938ff40e6991b85fcc3",
+      "headers": 270,
+      "headerDifferences": [],
+      "selected": {
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/_string.h": "18ce21b76c6876087aae9053dcdb81182adbdb0405afc82f36d8edc000c06b3a",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_common.h": "b1d2144ca87b151923029abde3e69b2430f2b39304837e2183b9019fc50a6e96",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX26.2.sdk/usr/include/secure/_string.h": "66ece2d83b7528b0eb85a1f82c8aab0465cbd074397ea1aa6155706a0244cc67",
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h": "d927b58ab0993cee60b6520f29b9d632b35fc2601e71836c8e70b7456b6291d9",
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/configuration.h": "05ff5071efb3fb2bcedc8eae5559eb77832acc2563313d04866f798dc94141ae",
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/ssl.h": "5828d7e9a1c4aa6f9f424e86cc5ed26ed4f04e9efefb40692d61fcf7c29965fa",
+        "/private/tmp/growth.2PZi2k/replay-keel/build/alloc_config/8/keel/alloc_config.h": "1dfa4738e8b92fb99d56981794e1c7c0e945a9796226732a7d296308828c8a04",
+        "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c"
+      }
+    }
+  },
+  "sources": {
+    "/private/tmp/growth.2PZi2k/replay-keel/src/allocator.c": "dffd3741ca82eae4d81cdd11c63b18f74832f3653429717cae47bf156321d40a",
+    "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h": "dfeb9c7d3f42ac1dc827ae02712b6a911a62ce45e1fb4dde79513c027582d34c",
+    "/opt/homebrew/Cellar/llvm/22.1.8/bin/clang": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3.tar.gz": "243a86649cf6f23eeb6a2ff2456e09e5d77dd9018a54d3d96b0c6bdd6ba6c7f1",
+    "/private/tmp/crust2-infra/providers/mbedtls-3.6.2.tar.bz2": "8b54fb9bcf4d5a7078028e0520acddefb7900b3e66fec7f7175bb5b7d85ccdca",
+    "/private/tmp/crust2-infra/providers/ea598f5dd23f1d64d8952e20fcf95d9f3a21d654.patch": "05bb323a3495d68961fa8cf7a989edfb0fa6e6dcc7ccdcc4e55a4e3f946d2762",
+    "/private/tmp/crust2-infra/providers/2e2438b494e7f661be5212e4732f7fab86bf6303.patch": "543a5998951fe540444642123398ffaa6306938be573f95c0bc915f1e6af7a36",
+    "/private/tmp/crust2-infra/providers/9061e9381306a053908177aca8509c262015cdf3.patch": "9f68feae9abfaabe65f79d2877f3dde7aa0428c669ed6af45dc193544268438e",
+    "/private/tmp/crust2-infra/providers/cffb97915813aeeef58ee9a0d33c05d3d45e1fe6.patch": "fc34b4bf106c44a89ded746e35d587d73e8485393a93b52110ba95b06717dd69",
+    "/private/tmp/crust2-infra/providers/mbedtls-3.6.2/library/ssl_tls.c": "32bd6c6b487dd4a67998ced23a03e641eba7d4e54f5ba4887c4cf199d8716df6",
+    "/private/tmp/crust2-infra/providers/mbedtls-3.6.2/library/debug.c": "932d956700aadc742da066798eeed9f820d5f5f5feb83e3cb9e631e4153a6669",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3/crypto/ex_data.c": "85eb44724897e9d77149cd344946c5b064863b0345cd8daffe01b4b7bf343487",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3/ssl/ssl_lib.c": "bbd87e2e8ee57c901ff7ca8c0aa5445c9988d2f9a90e4576ed34a0616ea1ac5e",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3/ssl/ssl_sess.c": "e0b76efb617edf3bd883a29d997cb4d5f78687e4c3094a5d8e5c849d3265a85d",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3/crypto/bio/bio_lib.c": "7c78b85f8115c2ee35724b9e2f86a1de925f0013e8dbf633cdf5ecf768964249",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3/crypto/bio/bio_meth.c": "ee305c0ecd9104369a0754dc3646912c29c97d2dbe18389807d2c5de3dac03cd",
+    "/private/tmp/crust2-infra/providers/mbedtls-3.6.2/include/mbedtls/ssl.h": "a4c407252fa8dc01c2c204ff3d59b319a0de8c2fdcca1c081d636fad04ade631",
+    "/private/tmp/crust2-infra/providers/mbedtls-3.6.2/include/mbedtls/mbedtls_config.h": "bbf20b2fb4f002da77743de7b364065a4366a9091a879c497360c3ce226bfbdd",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3/include/openssl/ssl.h.in": "0613deefb514c75fa81c1268afc16b2e34daf10bf2537628be99d0c6a185ddc6",
+    "/private/tmp/crust2-infra/providers/openssl-3.6.3/include/openssl/bio.h.in": "7d28dd7608780bba13ce5b1dfc6a745adb6b825e1098bf621468a5369285ccc3"
+  },
+  "packages": {
+    "mbedtls/3.6.2": {
+      "files": {
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/.brew/mbedtls.rb": "d7ff567a73977e0732366616a6b001cf8f95fb469b59a84b020e136a52989133",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/INSTALL_RECEIPT.json": "04db13e5c46aacd640638e1fd0202527c8041d25949e5923aea78cb4cf405bba",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/lib/libmbedcrypto.3.6.2.dylib": "ca480a6521862671b27254d39ad72befc93c30d6026c3e97aeec10dbaa35d75e",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/lib/libmbedtls.3.6.2.dylib": "59148d428d8537ef1cef901df6c553ad9b5575a7d7cc9eab987fb7727e74f6ab",
+        "/opt/homebrew/Cellar/mbedtls/3.6.2/lib/libmbedx509.3.6.2.dylib": "e58636afe1f616ba77d53cb1e87d6f3ee162e7d9206880ed1dae2e0674c88d28"
+      },
+      "formulaSources": [
+        "  url \"https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.bz2\""
+      ]
+    },
+    "openssl@3/3.6.3": {
+      "files": {
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/.brew/openssl@3.rb": "204067e3af016bba4246c64454f8a1a8d56916dd2f6d021b7bf5dcd13166374b",
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/INSTALL_RECEIPT.json": "287e9c6cb05092db8460066586bf4c81eedc2abf15e07f6007a31dd451169412",
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/lib/libssl.3.dylib": "4c3c554adc8ace6ec2245b4962b181451d245edfab92c3a09fc7b3be094e7438",
+        "/opt/homebrew/Cellar/openssl@3/3.6.3/lib/libcrypto.3.dylib": "34bc039f5c725691e757ef42d26f1709830b18046c3ad6d93985153c83d0bbbc"
+      },
+      "formulaSources": [
+        "  url \"https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz\"",
+        "    url \"https://github.com/openssl/openssl/commit/9061e9381306a053908177aca8509c262015cdf3.patch?full_index=1\"",
+        "    url \"https://github.com/openssl/openssl/commit/2e2438b494e7f661be5212e4732f7fab86bf6303.patch?full_index=1\"",
+        "    url \"https://github.com/openssl/openssl/commit/ea598f5dd23f1d64d8952e20fcf95d9f3a21d654.patch?full_index=1\"",
+        "    url \"https://github.com/openssl/openssl/commit/cffb97915813aeeef58ee9a0d33c05d3d45e1fe6.patch?full_index=1\""
+      ]
+    }
+  },
+  "scopes": [
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_client.c",
+      "function": "ng_dup",
+      "start": 54,
+      "end": 60,
+      "sha256": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+      "sites": [
+        [
+          55,
+          "malloc"
+        ]
+      ],
+      "id": 9,
+      "category": "copy",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "For len below SIZE_MAX, return NULL on failure or a fresh len+1 allocation holding exactly src[0,len) and a trailing zero, including zero-length and embedded-zero input.",
+      "claim_sha256": "d9b589be78c4729d4637a7395e4a0872c6f119032416c66f911ed09dc7061817",
+      "order": 25,
+      "archivedPacket": "1b91d803c27033c55e323b8a515f05fca393095167dedf83c2b33e31f6548a33",
+      "declarations": [
+        {
+          "name": "kl_malloc",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+          "type": {
+            "canonical": "void *(KlAllocator *, unsigned long)",
+            "spelling": "void *(KlAllocator *, size_t)"
+          }
+        },
+        {
+          "name": "__builtin___memcpy_chk",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2590",
+          "type": {
+            "canonical": "<builtin fn type>",
+            "spelling": "<builtin fn type>"
+          }
+        },
+        {
+          "name": "__builtin_object_size",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_client.c:2590",
+          "type": {
+            "canonical": "<builtin fn type>",
+            "spelling": "<builtin fn type>"
+          }
+        }
+      ]
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_dup",
+      "start": 70,
+      "end": 76,
+      "sha256": "96e6c03e39d31a5fe10ec4e4dce1ea5de397e87699a27bcd72998bd57248d77e",
+      "sites": [
+        [
+          71,
+          "malloc"
+        ]
+      ],
+      "id": 16,
+      "category": "copy",
+      "B": [
+        "D",
+        "I"
+      ],
+      "claim": "For len below SIZE_MAX, return NULL on failure or a fresh len+1 allocation holding exactly src[0,len) and a trailing zero, including zero-length and embedded-zero input.",
+      "claim_sha256": "d9b589be78c4729d4637a7395e4a0872c6f119032416c66f911ed09dc7061817",
+      "order": 4,
+      "archivedPacket": "04d7274485ed677a5927816db45e6d1f188d7fdc9a79944b7ced096cf8eafb78",
+      "declarations": [
+        {
+          "name": "kl_malloc",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+          "type": {
+            "canonical": "void *(KlAllocator *, unsigned long)",
+            "spelling": "void *(KlAllocator *, size_t)"
+          }
+        },
+        {
+          "name": "__builtin___memcpy_chk",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+          "type": {
+            "canonical": "<builtin fn type>",
+            "spelling": "<builtin fn type>"
+          }
+        },
+        {
+          "name": "__builtin_object_size",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+          "type": {
+            "canonical": "<builtin fn type>",
+            "spelling": "<builtin fn type>"
+          }
+        }
+      ]
+    },
+    {
+      "file": "integrations/http2/nghttp2/http2_nghttp2_server.c",
+      "function": "ng_sstream_new",
+      "start": 79,
+      "end": 89,
+      "sha256": "248688f9c81c30ec1b01c7565e330581b5530d0b819ee654b9aace0e42b60ac7",
+      "sites": [
+        [
+          80,
+          "malloc"
+        ]
+      ],
+      "id": 17,
+      "category": "install",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "Failure returns NULL with list unchanged. Otherwise install a zero-filled stream as head with matching allocator, session, old head as next and repaired back link. Return that same stream.",
+      "claim_sha256": "17feba86da83730782a1e10139c2bfc208fad416533ee4b1dc3e776ae592a48f",
+      "order": 26,
+      "archivedPacket": "1b8f8da1fcc3b847f86bc13faf21eb62f94b1904d805dc3f8c6133a1932b7a15",
+      "declarations": [
+        {
+          "name": "kl_malloc",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:7802",
+          "type": {
+            "canonical": "void *(KlAllocator *, unsigned long)",
+            "spelling": "void *(KlAllocator *, size_t)"
+          }
+        },
+        {
+          "name": "__builtin___memset_chk",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3871",
+          "type": {
+            "canonical": "<builtin fn type>",
+            "spelling": "<builtin fn type>"
+          }
+        },
+        {
+          "name": "__builtin_object_size",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/http2/nghttp2/http2_nghttp2_server.c:3593",
+          "type": {
+            "canonical": "<builtin fn type>",
+            "spelling": "<builtin fn type>"
+          }
+        }
+      ]
+    },
+    {
+      "file": "integrations/tls/mbedtls/tls_mbedtls.c",
+      "function": "tls_destroy",
+      "start": 366,
+      "end": 373,
+      "sha256": "9b13da38bc2265e8a74b44348bfa83b98514f355fa7014c0e4dce0b474254544",
+      "sites": [
+        [
+          370,
+          "free"
+        ],
+        [
+          371,
+          "free"
+        ],
+        [
+          372,
+          "free"
+        ]
+      ],
+      "id": 26,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "Free embedded SSL state, both optional buffers at recorded capacities, then the live concrete TLS object with its allocator. Leave the borrowed context alive.",
+      "claim_sha256": "7d8366dee530748d38ebbe2ba264dc62fab1709500c1fc9408598897a9e13155",
+      "order": 17,
+      "archivedPacket": "2b72bbc7609a561b69eab43ae9a984df74f94aa74ffba0ad9d9b0eaa5e387b80",
+      "declarations": [
+        {
+          "name": "mbedtls_ssl_free",
+          "decl": "/opt/homebrew/Cellar/mbedtls/3.6.2/include/mbedtls/ssl.h:260552",
+          "type": {
+            "canonical": "void (struct mbedtls_ssl_context *)",
+            "spelling": "void (mbedtls_ssl_context *)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        }
+      ],
+      "diagnosticLayout": {
+        "key": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/mbedtls/tls_mbedtls.c:3018",
+        "bytes": 1064,
+        "align": 8,
+        "fields": {
+          "base": [
+            0,
+            112
+          ],
+          "ssl": [
+            112,
+            832
+          ],
+          "alloc": [
+            952,
+            8
+          ],
+          "in_buf": [
+            1008,
+            8
+          ],
+          "in_cap": [
+            1016,
+            8
+          ],
+          "out_buf": [
+            1040,
+            8
+          ],
+          "out_cap": [
+            1048,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "tls_destroy",
+      "start": 478,
+      "end": 487,
+      "sha256": "abf834ffd5e9318f29fa64998bfe32dd1ba545b51f4cb807579f12d6b4a54d63",
+      "sites": [
+        [
+          483,
+          "free"
+        ],
+        [
+          484,
+          "free"
+        ],
+        [
+          485,
+          "free"
+        ],
+        [
+          486,
+          "free"
+        ]
+      ],
+      "id": 35,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "Release any SSL object, optional input, output and DER buffers at recorded capacities, then the live concrete wrapper. Keep the context borrowed.",
+      "claim_sha256": "b8457bfad225b6feb616a62aafc20dc8c4c6e7bf21aecf20a18d86a767393eb8",
+      "order": 42,
+      "archivedPacket": "6909847ef29a88a92253fb40b0af85ef3d7688c217e2a893db3bf6864bcf3d70",
+      "declarations": [
+        {
+          "name": "SSL_free",
+          "decl": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/ssl.h:83125",
+          "type": {
+            "canonical": "void (struct ssl_st *)",
+            "spelling": "void (SSL *)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        }
+      ],
+      "diagnosticLayout": {
+        "key": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:3511",
+        "bytes": 512,
+        "align": 8,
+        "fields": {
+          "base": [
+            0,
+            112
+          ],
+          "ssl": [
+            112,
+            8
+          ],
+          "alloc": [
+            128,
+            8
+          ],
+          "in_buf": [
+            176,
+            8
+          ],
+          "in_cap": [
+            184,
+            8
+          ],
+          "out_buf": [
+            208,
+            8
+          ],
+          "out_cap": [
+            216,
+            8
+          ],
+          "der_buf": [
+            232,
+            8
+          ],
+          "der_cap": [
+            240,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "file": "integrations/tls/openssl/tls_openssl.c",
+      "function": "kl_tls_openssl_ctx_destroy",
+      "start": 1348,
+      "end": 1358,
+      "sha256": "f9ab07d278126e526d98541954f482c5922e8bc3ccbe3c680068f31e7d6f3ca0",
+      "sites": [
+        [
+          1357,
+          "free"
+        ]
+      ],
+      "id": 43,
+      "category": "destroy",
+      "B": [
+        "D",
+        "L"
+      ],
+      "claim": "NULL is a no-op. Release present SSL context, then BIO method, then the wrapper with its recorded allocator.",
+      "claim_sha256": "7bc910c455ebcb8bece9397a86793ca3b36403b8beea7cea186f109abc90cea7",
+      "order": 43,
+      "archivedPacket": "ce35a23bca4a976ce759c75d25ed074f181ca7dd2149402a3f2b1a8a3447cf3c",
+      "declarations": [
+        {
+          "name": "SSL_CTX_free",
+          "decl": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/ssl.h:67665",
+          "type": {
+            "canonical": "void (struct ssl_ctx_st *)",
+            "spelling": "void (SSL_CTX *)"
+          }
+        },
+        {
+          "name": "BIO_meth_free",
+          "decl": "/opt/homebrew/Cellar/openssl@3/3.6.3/include/openssl/bio.h:38935",
+          "type": {
+            "canonical": "void (struct bio_method_st *)",
+            "spelling": "void (BIO_METHOD *)"
+          }
+        },
+        {
+          "name": "kl_free",
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+          "type": {
+            "canonical": "void (KlAllocator *, void *, unsigned long)",
+            "spelling": "void (KlAllocator *, void *, size_t)"
+          }
+        }
+      ],
+      "diagnosticLayout": {
+        "key": "/private/tmp/growth.2PZi2k/replay-keel/integrations/tls/openssl/tls_openssl.c:2467",
+        "bytes": 304,
+        "align": 8,
+        "fields": {
+          "ssl_ctx": [
+            0,
+            8
+          ],
+          "bio_method": [
+            8,
+            8
+          ],
+          "alloc": [
+            16,
+            8
+          ]
+        }
+      }
+    }
+  ]
+}
