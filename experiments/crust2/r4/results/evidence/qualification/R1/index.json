@@ -1,0 +1,90 @@
+[
+  {
+    "blocks": 39,
+    "edges": 45,
+    "file": "01.json",
+    "function": "miniz_compress",
+    "id": 1,
+    "nodes": 306,
+    "signature": "int (KlCompress *, const char *, size_t, char **, size_t *, KlAllocator *)",
+    "sites": 6,
+    "top": 11
+  },
+  {
+    "blocks": 4,
+    "edges": 4,
+    "file": "02.json",
+    "function": "miniz_destroy",
+    "id": 2,
+    "nodes": 27,
+    "signature": "void (KlCompress *)",
+    "sites": 1,
+    "top": 0
+  },
+  {
+    "blocks": 13,
+    "edges": 17,
+    "file": "03.json",
+    "function": "kl_compress_miniz_ctx_create",
+    "id": 3,
+    "nodes": 67,
+    "signature": "KlCompressCtx *(int, KlAllocator *)",
+    "sites": 1,
+    "top": 0
+  },
+  {
+    "blocks": 5,
+    "edges": 6,
+    "file": "04.json",
+    "function": "kl_compress_miniz_ctx_destroy",
+    "id": 4,
+    "nodes": 28,
+    "signature": "void (KlCompressCtx *)",
+    "sites": 1,
+    "top": 0
+  },
+  {
+    "blocks": 17,
+    "edges": 19,
+    "file": "05.json",
+    "function": "kl_compress_miniz_create",
+    "id": 5,
+    "nodes": 124,
+    "signature": "KlCompress *(KlCompressCtx *, KlAllocator *)",
+    "sites": 1,
+    "top": 2
+  },
+  {
+    "blocks": 103,
+    "edges": 127,
+    "file": "06.json",
+    "function": "miniz_decompress_fn",
+    "id": 6,
+    "nodes": 639,
+    "signature": "int (KlDecompress *, const char *, size_t, char **, size_t *, KlAllocator *)",
+    "sites": 14,
+    "top": 11
+  },
+  {
+    "blocks": 4,
+    "edges": 4,
+    "file": "07.json",
+    "function": "miniz_decomp_destroy",
+    "id": 7,
+    "nodes": 27,
+    "signature": "void (KlDecompress *)",
+    "sites": 1,
+    "top": 0
+  },
+  {
+    "blocks": 16,
+    "edges": 18,
+    "file": "08.json",
+    "function": "kl_decompress_miniz_create",
+    "id": 8,
+    "nodes": 114,
+    "signature": "KlDecompress *(KlCompressCtx *, KlAllocator *)",
+    "sites": 1,
+    "top": 2
+  }
+]

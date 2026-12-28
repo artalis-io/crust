@@ -1,0 +1,24 @@
+{
+  "wall_seconds": {
+    "build": 6.9922002089442685,
+    "lean": 1.1718144590267912,
+    "ingest": 2.2009141660528257,
+    "controls": 1.813594750012271,
+    "reingest": 2.025759750045836
+  },
+  "matched": [
+    "01.json",
+    "02.json",
+    "03.json",
+    "04.json",
+    "05.json",
+    "06.json",
+    "07.json",
+    "08.json",
+    "compress_miniz.unit.json",
+    "decompress_miniz.unit.json",
+    "index.json",
+    "sites.csv"
+  ],
+  "ingestion": "8 definitions, 26 allocator occurrences. No verification.\n"
+}

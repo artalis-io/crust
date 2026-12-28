@@ -1,0 +1,111 @@
+{
+  "parent": "79e1918f40f0a44d25f536360d70ed49ceb1fdb8",
+  "seconds": {
+    "start-tracked": 0.047962291981093585,
+    "start-pins": 3.9794850000180304,
+    "R1": 14.298952584038489,
+    "R3": 48.34699220897164,
+    "R4-ingest": 2.240421334048733,
+    "R4-python": 0.5102414999855682,
+    "R4-reference": 4.381239040987566,
+    "R4-check": 0.08787454199045897,
+    "end-tracked": 0.026743291993625462,
+    "end-pins": 3.715888625010848
+  },
+  "wall": 77.65874279197305,
+  "matched": [
+    "01.json",
+    "02.json",
+    "03.json",
+    "04.json",
+    "05.json",
+    "06.json",
+    "07.json",
+    "08.json",
+    "compress_miniz.unit.json",
+    "decompress_miniz.unit.json",
+    "index.json",
+    "sites.csv"
+  ],
+  "R1": 107,
+  "R2": 108,
+  "R3": 56,
+  "R3semantic": 21,
+  "R4": {
+    "counts": {
+      "covered": 133,
+      "externalSiteEntries": 11,
+      "pathInstances": 133,
+      "unevaluated": 22
+    },
+    "lean_ns": 34855375,
+    "python_adversarial": {
+      "absentRelease": "return imbalance",
+      "falseOutcome": "postcondition",
+      "noDescriptor": "missing or ambiguous field",
+      "wrongInstance": "provider identity or descriptor",
+      "wrongLayout": "missing or ambiguous field",
+      "wrongProvider": "provider identity or descriptor",
+      "wrongSize": "incorrect live root or release size"
+    },
+    "r2": 20,
+    "r3": 12,
+    "result": {
+      "paths": [
+        [
+          0,
+          [
+            0,
+            1,
+            2,
+            7,
+            6,
+            5,
+            4,
+            3,
+            13,
+            12,
+            11,
+            10,
+            9,
+            8,
+            16,
+            15,
+            18,
+            17,
+            21,
+            20,
+            19,
+            22,
+            14,
+            0
+          ],
+          [
+            2
+          ]
+        ]
+      ]
+    },
+    "seconds": {
+      "generate": 0.00018437497783452272,
+      "lower": 0.0002982909791171551,
+      "verify": 3.258395008742809e-05
+    },
+    "statements": [
+      "check7_0",
+      "inventory7",
+      "accepted7_0",
+      "entry7",
+      "output7",
+      "isolation7",
+      "noDescriptor7",
+      "wrongInstance7",
+      "wrongSize7",
+      "stale7",
+      "absentRelease7",
+      "falseOutcome7",
+      "wrongLayout7",
+      "wrongProvider7"
+    ]
+  }
+}

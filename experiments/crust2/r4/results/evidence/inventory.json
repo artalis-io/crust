@@ -1,0 +1,482 @@
+{
+  "rows": [
+    {
+      "registration": {
+        "B": [
+          "D",
+          "I",
+          "O"
+        ],
+        "category": "copy",
+        "claim": "Return 0 with one owned exact-sized gzip buffer containing the ten header bytes, emitted compressed bytes and little-endian CRC32 and low 32 bits of input length. Trim by exact copy and release if smaller. Bound, allocation, initialization, compression or trim failure returns \u22121, releases scratch and leaves output cells unchanged. No compressor-state rollback.",
+        "claim_sha256": "cc8853fff5e32347f20b78d84712a1eacc38f949e4316b8071d51d8f09868cb2",
+        "end": 113,
+        "file": "integrations/codec/miniz/compress_miniz.c",
+        "function": "miniz_compress",
+        "id": 1,
+        "order": 24,
+        "sha256": "e641e14fbaaa98d23cab472a15b249a66f0b825bfe734ba7ae2a1c2083ed82b2",
+        "sites": [
+          [
+            65,
+            "malloc"
+          ],
+          [
+            74,
+            "free"
+          ],
+          [
+            85,
+            "free"
+          ],
+          [
+            100,
+            "malloc"
+          ],
+          [
+            102,
+            "free"
+          ],
+          [
+            106,
+            "free"
+          ]
+        ],
+        "start": 57
+      },
+      "sites": [
+        {
+          "line": 65,
+          "operation": "kl_malloc",
+          "node": 46,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 74,
+          "operation": "kl_free",
+          "node": 108,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 85,
+          "operation": "kl_free",
+          "node": 159,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 100,
+          "operation": "kl_malloc",
+          "node": 235,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 102,
+          "operation": "kl_free",
+          "node": 247,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 106,
+          "operation": "kl_free",
+          "node": 278,
+          "verified_under_original_premises": false
+        }
+      ],
+      "status": "refused",
+      "receipt": "../../r3/evidence/final/01.json"
+    },
+    {
+      "registration": {
+        "B": [
+          "D"
+        ],
+        "category": "destroy",
+        "claim": "Consume a live compressor session through its base, freeing the full concrete session once with its stored allocator. Do not consume the context.",
+        "claim_sha256": "d0dc04cd95b1f42bdd9457f4e48c2d14d580a5a7765bc80a8877b4e81bf152fa",
+        "end": 284,
+        "file": "integrations/codec/miniz/compress_miniz.c",
+        "function": "miniz_destroy",
+        "id": 2,
+        "order": 13,
+        "sha256": "247f78ddb04d3dd38903c064a24d157e6b68a6f7307d01ca65d110ede7b875ad",
+        "sites": [
+          [
+            283,
+            "free"
+          ]
+        ],
+        "start": 280
+      },
+      "sites": [
+        {
+          "line": 283,
+          "operation": "kl_free",
+          "node": 14,
+          "verified_under_original_premises": true
+        }
+      ],
+      "status": "Track A",
+      "receipt": "../../r3/evidence/final/02.json"
+    },
+    {
+      "registration": {
+        "B": [
+          "D"
+        ],
+        "category": "create",
+        "claim": "Null allocator or failed acquisition returns NULL. Otherwise transfer one context with stored allocator and level clamped to [1,9].",
+        "claim_sha256": "ca82f9834bd872d8d92d898460b2ce989154212d9bbd941b3a775c607e15416b",
+        "end": 297,
+        "file": "integrations/codec/miniz/compress_miniz.c",
+        "function": "kl_compress_miniz_ctx_create",
+        "id": 3,
+        "order": 1,
+        "sha256": "1e1d500f57ab88f7234ffb81a3a8b1aad843fab52ce9778e20bbf74ec04e4c71",
+        "sites": [
+          [
+            292,
+            "malloc"
+          ]
+        ],
+        "start": 288
+      },
+      "sites": [
+        {
+          "line": 292,
+          "operation": "kl_malloc",
+          "node": 32,
+          "verified_under_original_premises": true
+        }
+      ],
+      "status": "Track A",
+      "receipt": "../../r3/evidence/final/03.json"
+    },
+    {
+      "registration": {
+        "B": [
+          "D"
+        ],
+        "category": "destroy",
+        "claim": "NULL is a no-op. Otherwise release exactly the concrete compressor context through its recorded allocator.",
+        "claim_sha256": "c4eeb32e21b9c084c9e8d0c2b22bd4db5065b27fee32ddfb466beb42d890b6e4",
+        "end": 303,
+        "file": "integrations/codec/miniz/compress_miniz.c",
+        "function": "kl_compress_miniz_ctx_destroy",
+        "id": 4,
+        "order": 19,
+        "sha256": "e356fb63370c34f96ca7ab8462268e5559c54bed0500047af8ca6ef6755ea926",
+        "sites": [
+          [
+            302,
+            "free"
+          ]
+        ],
+        "start": 299
+      },
+      "sites": [
+        {
+          "line": 302,
+          "operation": "kl_free",
+          "node": 13,
+          "verified_under_original_premises": true
+        }
+      ],
+      "status": "Track A",
+      "receipt": "../../r3/evidence/final/04.json"
+    },
+    {
+      "registration": {
+        "B": [
+          "D",
+          "I"
+        ],
+        "category": "create",
+        "claim": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer the base of one zero-filled session with the six declared function bindings, copied context level and supplied allocator. Keep the context borrowed.",
+        "claim_sha256": "1147480abd8d7c6abcc4355caff19fb9721fb462745d056de83e3221091967c7",
+        "end": 324,
+        "file": "integrations/codec/miniz/compress_miniz.c",
+        "function": "kl_compress_miniz_create",
+        "id": 5,
+        "order": 7,
+        "sha256": "35beb7f2ebad8790cd191c03743520400b0d4d64f616f587205cae6c55c85a17",
+        "sites": [
+          [
+            310,
+            "malloc"
+          ]
+        ],
+        "start": 306
+      },
+      "sites": [
+        {
+          "line": 310,
+          "operation": "kl_malloc",
+          "node": 25,
+          "verified_under_original_premises": false
+        }
+      ],
+      "status": "refused",
+      "receipt": "../../r3/evidence/final/05.json"
+    },
+    {
+      "registration": {
+        "B": [
+          "D",
+          "I",
+          "O"
+        ],
+        "category": "resize",
+        "claim": "Reject short or invalid framing, over-limit ISIZE, decode errors, exhausted input on incomplete status, exhausted growth, allocation, CRC or size mismatch with \u22121, unchanged outputs and all buffers released. On growth preserve exactly the produced prefix by copy before retiring storage. On 0 transfer the decoded bytes with exact size and matching trailer checks, or NULL and length zero. No no-wrap claim for the initial size estimate.",
+        "claim_sha256": "b53b39a2dd82e7671df13a16f73b420f961ff886e8a3fc532af839be5049d3e0",
+        "end": 261,
+        "file": "integrations/codec/miniz/decompress_miniz.c",
+        "function": "miniz_decompress_fn",
+        "id": 6,
+        "order": 8,
+        "sha256": "3c3b2bfab7d8b4d5c77fc66feff76ac961f9a90ab05bd1fb03893342555d6dd6",
+        "sites": [
+          [
+            158,
+            "malloc"
+          ],
+          [
+            192,
+            "free"
+          ],
+          [
+            196,
+            "free"
+          ],
+          [
+            202,
+            "malloc"
+          ],
+          [
+            204,
+            "free"
+          ],
+          [
+            208,
+            "free"
+          ],
+          [
+            215,
+            "free"
+          ],
+          [
+            221,
+            "free"
+          ],
+          [
+            231,
+            "free"
+          ],
+          [
+            237,
+            "free"
+          ],
+          [
+            245,
+            "free"
+          ],
+          [
+            248,
+            "malloc"
+          ],
+          [
+            250,
+            "free"
+          ],
+          [
+            254,
+            "free"
+          ]
+        ],
+        "start": 112
+      },
+      "sites": [
+        {
+          "line": 158,
+          "operation": "kl_malloc",
+          "node": 174,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 192,
+          "operation": "kl_free",
+          "node": 303,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 196,
+          "operation": "kl_free",
+          "node": 325,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 202,
+          "operation": "kl_malloc",
+          "node": 372,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 204,
+          "operation": "kl_free",
+          "node": 384,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 208,
+          "operation": "kl_free",
+          "node": 415,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 215,
+          "operation": "kl_free",
+          "node": 441,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 221,
+          "operation": "kl_free",
+          "node": 467,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 231,
+          "operation": "kl_free",
+          "node": 501,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 237,
+          "operation": "kl_free",
+          "node": 522,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 245,
+          "operation": "kl_free",
+          "node": 542,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 248,
+          "operation": "kl_malloc",
+          "node": 568,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 250,
+          "operation": "kl_free",
+          "node": 580,
+          "verified_under_original_premises": false
+        },
+        {
+          "line": 254,
+          "operation": "kl_free",
+          "node": 611,
+          "verified_under_original_premises": false
+        }
+      ],
+      "status": "unattempted",
+      "receipt": null
+    },
+    {
+      "registration": {
+        "B": [
+          "D"
+        ],
+        "category": "destroy",
+        "claim": "Consume the live decompressor session through its base and release its full concrete allocation with the stored allocator.",
+        "claim_sha256": "6c53544437abef1d99dc84ee0c8406e9a78255e14741b226188c3333e9a26510",
+        "end": 539,
+        "file": "integrations/codec/miniz/decompress_miniz.c",
+        "function": "miniz_decomp_destroy",
+        "id": 7,
+        "order": 14,
+        "sha256": "c7eaf058c3578bfe0fa4ef7259e280eeec7cf0aa95262056de786373cbc06c72",
+        "sites": [
+          [
+            538,
+            "free"
+          ]
+        ],
+        "start": 535
+      },
+      "sites": [
+        {
+          "line": 538,
+          "operation": "kl_free",
+          "node": 14,
+          "verified_under_original_premises": true
+        }
+      ],
+      "status": "Track A",
+      "receipt": "evidence/python.json"
+    },
+    {
+      "registration": {
+        "B": [
+          "D"
+        ],
+        "category": "create",
+        "claim": "Null context or allocator, or failed allocation, returns NULL. Otherwise transfer one zero-filled decompression session through its base with the six declared callbacks and allocator installed. No context ownership.",
+        "claim_sha256": "502454404ffab16c17278ea68326e7dbe2c03dbfce48e1a040f4779d0764f387",
+        "end": 561,
+        "file": "integrations/codec/miniz/decompress_miniz.c",
+        "function": "kl_decompress_miniz_create",
+        "id": 8,
+        "order": 2,
+        "sha256": "5a14ca10fca3a9ba59341ed282977043334baa98ba5869dfc402dedfa5b1b678",
+        "sites": [
+          [
+            548,
+            "malloc"
+          ]
+        ],
+        "start": 543
+      },
+      "sites": [
+        {
+          "line": 548,
+          "operation": "kl_malloc",
+          "node": 23,
+          "verified_under_original_premises": false
+        }
+      ],
+      "status": "unattempted",
+      "receipt": null
+    }
+  ],
+  "instructionCount": 24,
+  "differencesFromDevelopmentRelease": [
+    [
+      [
+        11,
+        "project",
+        56,
+        8
+      ],
+      [
+        11,
+        "project",
+        48,
+        8
+      ]
+    ],
+    [
+      [
+        22,
+        "bytes",
+        319440
+      ],
+      [
+        22,
+        "bytes",
+        41304
+      ]
+    ]
+  ]
+}

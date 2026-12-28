@@ -1,0 +1,289 @@
+Crust2.Flow.uniform_exact (b : Crust2.Flow.Band) (lt : Bool) (y z a : Int) (inside : b.has z)
+  (ok : Crust2.Flow.uniform b lt y = some a) : a = if lt = true then if z < y then 1 else 0 else if y < z then 1 else 0
+'Crust2.Flow.uniform_exact' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.step_checked {i : Crust2.Flow.Inst} {s : Crust2.Flow.State} {ts : List Crust2.Flow.State}
+  (ok : Crust2.Flow.step i s = some ts) :
+  Crust2.Flow.compute i s = some ts ∧ ∀ (t : Crust2.Flow.State), t ∈ ts → t.band = s.band
+'Crust2.Flow.step_checked' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.sufficient {q : Crust2.Flow.State → Bool} {p : List Crust2.Flow.Inst} {s u : Crust2.Flow.State}
+  (ok : Crust2.Flow.vc q p s = true) (path : Crust2.Flow.Runs p s u) : q u = true
+'Crust2.Flow.sufficient' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.productive {q : Crust2.Flow.State → Bool} {p : List Crust2.Flow.Inst} {s : Crust2.Flow.State}
+  (ok : Crust2.Flow.vc q p s = true) : ∃ t, Crust2.Flow.Runs p s t
+'Crust2.Flow.productive' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.join {q : Crust2.Flow.State → Bool} {i : Crust2.Flow.Inst} {p : List Crust2.Flow.Inst}
+  {s : Crust2.Flow.State} {next : List Crust2.Flow.State} (h : Crust2.Flow.step i s = some next)
+  (ok : Crust2.Flow.vc q (i :: p) s = true) :
+  next ≠ [] ∧ ∀ (t : Crust2.Flow.State), t ∈ next → Crust2.Flow.vc q p t = true
+'Crust2.Flow.join' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.frameAndPost {α : Type} {q : Crust2.Flow.State → Bool} {p : List Crust2.Flow.Inst} {s u : Crust2.Flow.State}
+  {f g : α} (ok : Crust2.Flow.vc q p s = true) (path : Crust2.Flow.Framed p s f u g) : f = g ∧ q u = true
+'Crust2.Flow.frameAndPost' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.allReturns {p : List Crust2.Flow.Inst} {s : Crust2.Flow.State} {outs : List Crust2.Flow.Outcome}
+  (ok : Crust2.Flow.accepts p s outs = true) :
+  (∃ z, s.band.has z) ∧
+    (∃ t, Crust2.Flow.Runs p s t) ∧
+      ∀ (t : Crust2.Flow.State),
+        Crust2.Flow.Runs p s t → Crust2.Flow.balanced t = true ∧ ∃ a, a ∈ outs ∧ Crust2.Flow.matchesOut a t = true
+'Crust2.Flow.allReturns' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.unknownRefused (q : Crust2.Flow.State → Bool) (p : List Crust2.Flow.Inst) (i : Nat) (s : Crust2.Flow.State)
+  (active : s.ret.isSome = false) (here : s.skip = 0) :
+  Crust2.Flow.vc q ({ id := i, op := Crust2.Flow.Op.unknown } :: p) s = false
+'Crust2.Flow.unknownRefused' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.check2_0 : Crust2.Flow.accepts Crust2.Flow.p2 Crust2.Flow.s2_0 Crust2.Flow.q2_0 = true
+'Crust2.Flow.check2_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.check3_0 : Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_0 Crust2.Flow.q3_0 = true
+'Crust2.Flow.check3_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.check3_1 : Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_1 Crust2.Flow.q3_1 = true
+'Crust2.Flow.check3_1' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.check3_2 : Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_2 Crust2.Flow.q3_2 = true
+'Crust2.Flow.check3_2' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.check3_3 : Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_3 Crust2.Flow.q3_3 = true
+'Crust2.Flow.check3_3' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.check4_0 : Crust2.Flow.accepts Crust2.Flow.p4 Crust2.Flow.s4_0 Crust2.Flow.q4_0 = true
+'Crust2.Flow.check4_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.check4_1 : Crust2.Flow.accepts Crust2.Flow.p4 Crust2.Flow.s4_1 Crust2.Flow.q4_1 = true
+'Crust2.Flow.check4_1' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.comparison_correct (i : Crust2.Flow.Inst) (s : Crust2.Flow.State) (z : Int) (ts : List Crust2.Flow.State)
+  (inside : s.band.has z) (active : s.ret.isSome = false) (here : s.skip = 0) (ok : Crust2.Flow.step i s = some ts) :
+  Crust2.Flow.branchMeaning i s z ts
+'Crust2.Flow.comparison_correct' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.band_constant {i : Crust2.Flow.Inst} {s : Crust2.Flow.State} {ts : List Crust2.Flow.State}
+  {t : Crust2.Flow.State} (ok : Crust2.Flow.step i s = some ts) (mem : t ∈ ts) : t.band = s.band
+'Crust2.Flow.band_constant' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.continuation {q : Crust2.Flow.State → Bool} {p : List Crust2.Flow.Inst} {s : Crust2.Flow.State}
+  {r : List Crust2.Flow.Inst} {u : Crust2.Flow.State} (ok : Crust2.Flow.vc q p s = true)
+  (path : Crust2.Flow.Prefix p s r u) : u.band = s.band ∧ Crust2.Flow.vc q r u = true
+'Crust2.Flow.continuation' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.everyVisit {q : Crust2.Flow.State → Bool} {p : List Crust2.Flow.Inst} {s : Crust2.Flow.State}
+  {i : Crust2.Flow.Inst} {r : List Crust2.Flow.Inst} {u : Crust2.Flow.State} {z : Int}
+  (ok : Crust2.Flow.vc q p s = true) (inside : s.band.has z) (path : Crust2.Flow.Prefix p s (i :: r) u)
+  (active : u.ret.isSome = false) (here : u.skip = 0) :
+  ∃ ts,
+    Crust2.Flow.step i u = some ts ∧
+      ts ≠ [] ∧ Crust2.Flow.branchMeaning i u z ts ∧ ∀ (t : Crust2.Flow.State), t ∈ ts → Crust2.Flow.vc q r t = true
+'Crust2.Flow.everyVisit' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.coversInput (present : Bool) (z : Int) (lo : -2147483648 ≤ z) (hi : z ≤ 2147483647) :
+  (Crust2.Flow.inputCase present z).band.has z ∧
+    ∃ t, Crust2.Flow.Runs Crust2.Flow.p3 (Crust2.Flow.inputCase present z) t
+'Crust2.Flow.coversInput' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.creation (present : Bool) (z : Int) (t : Crust2.Flow.State)
+  (path : Crust2.Flow.Runs Crust2.Flow.p3 (Crust2.Flow.inputCase present z) t) : Crust2.Flow.creationPost present z t
+'Crust2.Flow.creation' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.consume (t : Crust2.Flow.State) (path : Crust2.Flow.Runs Crust2.Flow.p2 Crust2.Flow.s2_0 t) :
+  Crust2.Flow.retiredPost [2] t
+'Crust2.Flow.consume' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.nullableConsume (present : Bool) (t : Crust2.Flow.State)
+  (path : Crust2.Flow.Runs Crust2.Flow.p4 (if present = true then Crust2.Flow.s4_1 else Crust2.Flow.s4_0) t) :
+  Crust2.Flow.retiredPost (if present = true then [2] else []) t
+'Crust2.Flow.nullableConsume' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.reachable {q : Crust2.Flow.State → Bool} {p : List Crust2.Flow.Inst} {s : Crust2.Flow.State}
+  (ok : Crust2.Flow.possible q p s = true) : ∃ t, Crust2.Flow.Runs p s t ∧ q t = true
+'Crust2.Flow.reachable' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.allocationBoth (s : Crust2.Flow.State) :
+  s ∈ [Crust2.Flow.s3_1, Crust2.Flow.s3_2, Crust2.Flow.s3_3] →
+    (∃ t, Crust2.Flow.Runs Crust2.Flow.p3 s t ∧ (t.events == [1]) = true) ∧
+      ∃ t, Crust2.Flow.Runs Crust2.Flow.p3 s t ∧ (t.events == [0]) = true
+'Crust2.Flow.allocationBoth' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.missingFailure : Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_2 (List.take 1 Crust2.Flow.q3_2) = false
+'Crust2.Flow.missingFailure' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.missingSuccess : Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_2 (List.drop 1 Crust2.Flow.q3_2) = false
+'Crust2.Flow.missingSuccess' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.missingDestruction :
+  Crust2.Flow.accepts (List.filter (fun x => x.id != 14) Crust2.Flow.p2) Crust2.Flow.s2_0 Crust2.Flow.q2_0 = false
+'Crust2.Flow.missingDestruction' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.omittedReturn :
+  Crust2.Flow.accepts (List.filter (fun x => x.id != 7) Crust2.Flow.p4) Crust2.Flow.s4_0 Crust2.Flow.q4_0 = false
+'Crust2.Flow.omittedReturn' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.badTest :
+  Crust2.Flow.accepts
+      (List.map (fun i => if (i.id == 14) = true then { id := 14, op := Crust2.Flow.Op.cmp false } else i)
+        Crust2.Flow.p3)
+      Crust2.Flow.s3_1 Crust2.Flow.q3_1 =
+    false
+'Crust2.Flow.badTest' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.badJoin : Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_1 Crust2.Flow.q3_3 = false
+'Crust2.Flow.badJoin' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.lost :
+  Crust2.Flow.balanced
+      (let __src := Crust2.Flow.s2_0;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen, fields := __src.fields,
+        events := __src.events, stack := __src.stack, ret := some Crust2.Flow.V.void, skip := __src.skip,
+        trace := __src.trace }) =
+    false
+'Crust2.Flow.lost' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.stale :
+  Crust2.Flow.balanced
+      (let __src := Crust2.Flow.s2_0;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := 1, fields := __src.fields,
+        events := __src.events, stack := __src.stack, ret := some (Crust2.Flow.V.root 0), skip := __src.skip,
+        trace := __src.trace }) =
+    false
+'Crust2.Flow.stale' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.doubleDrop :
+  Crust2.Flow.accepts (Crust2.Flow.p2.dropLast ++ Crust2.Flow.p2) Crust2.Flow.s2_0 Crust2.Flow.q2_0 = false
+'Crust2.Flow.doubleDrop' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.duplicateOwner :
+  Crust2.Flow.step { id := 1, op := Crust2.Flow.Op.obtainBytes 1 }
+      (let __src := Crust2.Flow.s2_0;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen, fields := __src.fields,
+        events := __src.events, stack := [Crust2.Flow.V.bytes 16, Crust2.Flow.V.instanceRef, Crust2.Flow.V.provider 1],
+        ret := __src.ret, skip := __src.skip, trace := __src.trace }) =
+    none
+'Crust2.Flow.duplicateOwner' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.wrongProvider :
+  Crust2.Flow.accepts
+      (List.map (fun i => if (i.id == 14) = true then { id := 14, op := Crust2.Flow.Op.dropBytes 0 } else i)
+        Crust2.Flow.p2)
+      Crust2.Flow.s2_0 Crust2.Flow.q2_0 =
+    false
+'Crust2.Flow.wrongProvider' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.contrary :
+  Crust2.Flow.accepts Crust2.Flow.p3
+      (let __src := Crust2.Flow.s3_0;
+      { band := { lo := 3, hi := 2 }, locals := __src.locals, extent := __src.extent, gen := __src.gen,
+        fields := __src.fields, events := __src.events, stack := __src.stack, ret := __src.ret, skip := __src.skip,
+        trace := __src.trace })
+      Crust2.Flow.q3_0 =
+    false
+'Crust2.Flow.contrary' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.packetSound {rows : List Crust2.Flow.Row} {p : List Crust2.Flow.Inst} {excluded : List Nat}
+  {s : Crust2.Flow.State} {outs : List Crust2.Flow.Outcome} (ok : Crust2.Flow.discharge rows p excluded s outs = true) :
+  (∀ (r : Crust2.Flow.Row),
+      r ∈ rows → r.labels = Crust2.Link.generate r.site ∧ Crust2.Link.select r.site ≠ Crust2.Link.Rule.blocked) ∧
+    (∀ (i : Crust2.Flow.Inst), i ∈ p → ∃ r, r ∈ rows ∧ r.site.node = i.id ∧ Crust2.Flow.compatible r.site i.op = true) ∧
+      (∃ z, s.band.has z) ∧
+        (∃ t, Crust2.Flow.Runs p s t) ∧
+          ∀ (t : Crust2.Flow.State),
+            Crust2.Flow.Runs p s t → Crust2.Flow.balanced t = true ∧ ∃ a, a ∈ outs ∧ Crust2.Flow.matchesOut a t = true
+'Crust2.Flow.packetSound' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.attached {rows : List Crust2.Flow.Row} {p : List Crust2.Flow.Inst} {excluded : List Nat}
+  {s : Crust2.Flow.State} {outs : List Crust2.Flow.Outcome} (cover : Crust2.Flow.exactRows rows p excluded = true)
+  (check : Crust2.Flow.accepts p s outs = true) : Crust2.Flow.discharge rows p excluded s outs = true
+'Crust2.Flow.attached' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.inventory2 : Crust2.Flow.exactRows Crust2.Flow.rows2 Crust2.Flow.p2 [23, 24, 25, 26] = true
+'Crust2.Flow.inventory2' does not depend on any axioms
+Crust2.Flow.accepted2_0 :
+  Crust2.Flow.discharge Crust2.Flow.rows2 Crust2.Flow.p2 [23, 24, 25, 26] Crust2.Flow.s2_0 Crust2.Flow.q2_0 = true
+'Crust2.Flow.accepted2_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.inventory3 : Crust2.Flow.exactRows Crust2.Flow.rows3 Crust2.Flow.p3 [38, 39, 40, 41] = true
+'Crust2.Flow.inventory3' does not depend on any axioms
+Crust2.Flow.accepted3_0 :
+  Crust2.Flow.discharge Crust2.Flow.rows3 Crust2.Flow.p3 [38, 39, 40, 41] Crust2.Flow.s3_0 Crust2.Flow.q3_0 = true
+'Crust2.Flow.accepted3_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.accepted3_1 :
+  Crust2.Flow.discharge Crust2.Flow.rows3 Crust2.Flow.p3 [38, 39, 40, 41] Crust2.Flow.s3_1 Crust2.Flow.q3_1 = true
+'Crust2.Flow.accepted3_1' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.accepted3_2 :
+  Crust2.Flow.discharge Crust2.Flow.rows3 Crust2.Flow.p3 [38, 39, 40, 41] Crust2.Flow.s3_2 Crust2.Flow.q3_2 = true
+'Crust2.Flow.accepted3_2' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.accepted3_3 :
+  Crust2.Flow.discharge Crust2.Flow.rows3 Crust2.Flow.p3 [38, 39, 40, 41] Crust2.Flow.s3_3 Crust2.Flow.q3_3 = true
+'Crust2.Flow.accepted3_3' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.inventory4 : Crust2.Flow.exactRows Crust2.Flow.rows4 Crust2.Flow.p4 [24, 25, 26, 27] = true
+'Crust2.Flow.inventory4' does not depend on any axioms
+Crust2.Flow.accepted4_0 :
+  Crust2.Flow.discharge Crust2.Flow.rows4 Crust2.Flow.p4 [24, 25, 26, 27] Crust2.Flow.s4_0 Crust2.Flow.q4_0 = true
+'Crust2.Flow.accepted4_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.accepted4_1 :
+  Crust2.Flow.discharge Crust2.Flow.rows4 Crust2.Flow.p4 [24, 25, 26, 27] Crust2.Flow.s4_1 Crust2.Flow.q4_1 = true
+'Crust2.Flow.accepted4_1' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.absentGoals :
+  Crust2.Flow.exactRows (List.map (fun r => { site := r.site, labels := [] }) Crust2.Flow.rows2) Crust2.Flow.p2
+      [23, 24, 25, 26] =
+    false
+'Crust2.Flow.absentGoals' does not depend on any axioms
+Crust2.Flow.uncoveredRead :
+  Crust2.Flow.exactRows Crust2.Flow.rows2 (List.filter (fun x => x.id != 10) Crust2.Flow.p2) [23, 24, 25, 26] = false
+'Crust2.Flow.uncoveredRead' does not depend on any axioms
+Crust2.Flow.incorrectSize :
+  Crust2.Flow.accepts
+      (List.map
+        (fun i => if (i.id == 23) = true then { id := 23, op := Crust2.Flow.Op.val (Crust2.Flow.V.bytes 8) } else i)
+        Crust2.Flow.p4)
+      Crust2.Flow.s4_1 Crust2.Flow.q4_1 =
+    false
+'Crust2.Flow.incorrectSize' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.uninitialized :
+  Crust2.Flow.accepts Crust2.Flow.p4
+      (let __src := Crust2.Flow.s4_1;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen, fields := [],
+        events := __src.events, stack := __src.stack, ret := __src.ret, skip := __src.skip, trace := __src.trace })
+      Crust2.Flow.q4_1 =
+    false
+'Crust2.Flow.uninitialized' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.missingInstance :
+  Crust2.Flow.accepts Crust2.Flow.p4
+      (let __src := Crust2.Flow.s4_1;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen,
+        fields := [(8, 8, Crust2.Flow.V.nil)], events := __src.events, stack := __src.stack, ret := __src.ret,
+        skip := __src.skip, trace := __src.trace })
+      Crust2.Flow.q4_1 =
+    false
+'Crust2.Flow.missingInstance' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.missingWrite :
+  Crust2.Flow.accepts (List.filter (fun x => x.id != 57) Crust2.Flow.p3) Crust2.Flow.s3_1 Crust2.Flow.q3_1 = false
+'Crust2.Flow.missingWrite' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.falseReturn :
+  Crust2.Flow.accepts Crust2.Flow.p3 Crust2.Flow.s3_0
+      [{ events := [], result := Crust2.Flow.V.root 0, extent := 16, fields := [] }] =
+    false
+'Crust2.Flow.falseReturn' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.noUnjustifiedSplit :
+  Crust2.Flow.accepts Crust2.Flow.p3
+      (let __src := Crust2.Flow.s3_2;
+      { band := { lo := 0, hi := 9 }, locals := __src.locals, extent := __src.extent, gen := __src.gen,
+        fields := __src.fields, events := __src.events, stack := __src.stack, ret := __src.ret, skip := __src.skip,
+        trace := __src.trace })
+      Crust2.Flow.q3_2 =
+    false
+'Crust2.Flow.noUnjustifiedSplit' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.mixedGuard : Crust2.Flow.uniform { lo := 0, hi := 9 } true 1 = none
+'Crust2.Flow.mixedGuard' does not depend on any axioms
+Crust2.Flow.secondRelease :
+  Crust2.Flow.step { id := 13, op := Crust2.Flow.Op.dropBytes 9591 }
+      (let __src := Crust2.Flow.freed;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen, fields := __src.fields,
+        events := __src.events,
+        stack := [Crust2.Flow.V.bytes 16, Crust2.Flow.V.root 0, Crust2.Flow.V.instanceRef, Crust2.Flow.V.provider 9591],
+        ret := __src.ret, skip := __src.skip, trace := __src.trace }) =
+    none
+'Crust2.Flow.secondRelease' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.replacement :
+  let a :=
+    let __src := Crust2.Flow.freed;
+    { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen, fields := __src.fields,
+      events := __src.events, stack := [Crust2.Flow.V.bytes 16, Crust2.Flow.V.instanceRef, Crust2.Flow.V.provider 7802],
+      ret := __src.ret, skip := __src.skip, trace := __src.trace };
+  let choice := Crust2.Flow.step { id := 32, op := Crust2.Flow.Op.obtainBytes 7802 } a;
+  Option.any (fun next => next.any fun t => Crust2.Flow.live t 1 && !Crust2.Flow.live t 0 && t.fields.isEmpty) choice =
+    true
+'Crust2.Flow.replacement' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.wrongFrame {p : List Crust2.Flow.Inst} {s t : Crust2.Flow.State} {q : Crust2.Flow.State → Bool}
+  (ok : Crust2.Flow.vc q p s = true) : ¬Crust2.Flow.Framed p s 0 t 1
+'Crust2.Flow.wrongFrame' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.installedFork (n g id : Nat) (positive : 0 < n) (bounded : n < 2 ^ 64) :
+  Crust2.Link.forkVC (Crust2.Flow.api id "acquire") n g
+'Crust2.Flow.installedFork' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.capturedRelease {id n g : Nat} (ok : Crust2.Flow.dropOK id n g = true) :
+  ∃ store history,
+    Crust2.Link.release (Crust2.Flow.api id "release") (Crust2.Link.pool n) Crust2.Link.owned
+          (Crust2.Link.allocated n g)
+          { slot := 0, lifetime := CRust.ResourceCFG.AllocationName.created g, address := 0, offset := 0 } 2 n =
+        some (store, history) ∧
+      history.live 0 = none ∧
+        ((Crust2.Link.allocated n g).live 0).bind CRust.ResourceCFG.LiveAllocation.evidence =
+          some { allocator := 2, extent := n, alignment := some 8 }
+'Crust2.Flow.capturedRelease' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.handoff (z : Int) (t : Crust2.Flow.State)
+  (path : Crust2.Flow.Runs Crust2.Flow.p3 (Crust2.Flow.inputCase true z) t)
+  (success : t.ret = some (Crust2.Flow.V.root 0)) :
+  t.extent = 16 ∧
+    Crust2.Flow.exportOK t.extent 0 = true ∧
+      Crust2.Flow.accepts Crust2.Flow.p4 (Crust2.Flow.imported t.fields) Crust2.Flow.q4_1 = true
+'Crust2.Flow.handoff' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.consumeExport (z : Int) (t u : Crust2.Flow.State)
+  (path : Crust2.Flow.Runs Crust2.Flow.p3 (Crust2.Flow.inputCase true z) t)
+  (success : t.ret = some (Crust2.Flow.V.root 0))
+  (destroy : Crust2.Flow.Runs Crust2.Flow.p4 (Crust2.Flow.imported t.fields) u) : Crust2.Flow.retiredPost [2] u
+'Crust2.Flow.consumeExport' depends on axioms: [propext, Quot.sound]

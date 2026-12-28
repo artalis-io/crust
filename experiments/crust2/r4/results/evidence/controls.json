@@ -1,0 +1,90 @@
+{
+  "accepted": [
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "agreement": [
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "claims": [
+    "source",
+    "type",
+    "delete",
+    "goal",
+    "false discharge",
+    "role",
+    "layout",
+    "lost exit",
+    "wrong result",
+    "lost visit",
+    "coordinated type + VC + discharge",
+    "coordinated edge + VC + discharge"
+  ],
+  "contract": "000b483320ffb5b1741c3a9fe168ee56b2be526d8bf9ac7070e2ea62f75571ea",
+  "model": {
+    "Ownership": {
+      "olean": "5ae01f80aef21f1c138aff2becb5a2820b31977ccaff989103a70456e9ca4370",
+      "source": "2044aa21e6992214da54c576c86d42b83d6fff7908a06b55ecea7ae2369073dc"
+    },
+    "ResourceCFG": {
+      "olean": "b4bcd3de461b291ac51cb5936eb68df19c93b87aae02f31225bd1df33da23c23",
+      "source": "8677ad48c553852f8babdca98148b001a21bc9ffa383b61448e0953d719b1b9b"
+    }
+  },
+  "provider": "5b724d48ce37d8b3ca51dd7fd2a939e010745f504a57e56cd18b43d19b7c0a93",
+  "seconds": 0.39497304195538163,
+  "vc": [
+    "source",
+    "configuration",
+    "property",
+    "omit node",
+    "drop edge",
+    "width",
+    "false discharge",
+    "false local proof",
+    "remove obligation",
+    "wrong parent",
+    "allocator identity",
+    "resource effect",
+    "lifetime alias",
+    "wrong argument order",
+    "erase resource predicate",
+    "changed conversion",
+    "coordinated identity",
+    "coordinated flow",
+    "coordinated call",
+    "coordinated type"
+  ],
+  "vc_sha256": "248b42fa4f94c64b86332d148da1b01708fedc82a78a6d7e71fc96b772a81c74"
+}

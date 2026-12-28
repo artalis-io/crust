@@ -1,0 +1,9 @@
+{
+  "binding": "existing external sized release",
+  "declaration": "include/keel/allocator.h:9591",
+  "callee": "kl_free",
+  "arguments": [17,19,22],
+  "roles": ["instance","owner","extent"],
+  "operation": "release",
+  "discharged": false
+}

@@ -1,0 +1,598 @@
+{
+  "code": [
+    [
+      0,
+      "nop"
+    ],
+    [
+      1,
+      "nop"
+    ],
+    [
+      2,
+      "nop"
+    ],
+    [
+      7,
+      "ref",
+      1
+    ],
+    [
+      6,
+      "read"
+    ],
+    [
+      5,
+      "nop"
+    ],
+    [
+      4,
+      "bind",
+      4
+    ],
+    [
+      3,
+      "nop"
+    ],
+    [
+      13,
+      "ref",
+      4
+    ],
+    [
+      12,
+      "read"
+    ],
+    [
+      11,
+      "project",
+      48,
+      8
+    ],
+    [
+      10,
+      "read"
+    ],
+    [
+      9,
+      "bind",
+      9
+    ],
+    [
+      8,
+      "nop"
+    ],
+    [
+      16,
+      "provider",
+      9591
+    ],
+    [
+      15,
+      "nop"
+    ],
+    [
+      18,
+      "ref",
+      9
+    ],
+    [
+      17,
+      "read"
+    ],
+    [
+      21,
+      "ref",
+      4
+    ],
+    [
+      20,
+      "read"
+    ],
+    [
+      19,
+      "nop"
+    ],
+    [
+      22,
+      "bytes",
+      41304
+    ],
+    [
+      14,
+      "dropBytes",
+      9591
+    ],
+    [
+      0,
+      "exit",
+      false
+    ]
+  ],
+  "cost": {
+    "categories": {
+      "adjusted-type": 1,
+      "base": 1,
+      "bounds": 1,
+      "conversion": 3,
+      "current-owner": 1,
+      "declaration": 6,
+      "designation": 2,
+      "domain": 1,
+      "evaluation-context": 27,
+      "exact-size": 1,
+      "footprint": 1,
+      "initialized": 6,
+      "initializer": 2,
+      "instance": 1,
+      "layout": 1,
+      "lifetime": 1,
+      "live": 7,
+      "local-lifetime": 2,
+      "no-loan": 1,
+      "noninterference": 6,
+      "nonvacuity": 1,
+      "null-arm": 1,
+      "origin": 27,
+      "parameter-binding": 1,
+      "permission": 6,
+      "provenance": 3,
+      "read-type": 6,
+      "retirement": 1,
+      "sequencing": 4,
+      "static-size": 1,
+      "successors": 4,
+      "typed-operands": 27,
+      "unevaluated": 1
+    },
+    "counts": {
+      "covered": 133,
+      "externalSiteEntries": 11,
+      "pathInstances": 133,
+      "unevaluated": 22
+    },
+    "entries": 155,
+    "keys": 155,
+    "ledger": [
+      {
+        "external": false,
+        "id": 0,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "domain",
+          "parameter-binding",
+          "nonvacuity"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 1,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "adjusted-type"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 2,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 3,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 4,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "local-lifetime",
+          "initializer"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 5,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 6,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 7,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 8,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "sequencing"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 9,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "local-lifetime",
+          "initializer"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 10,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 11,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "live",
+          "layout",
+          "footprint"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 12,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 13,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": true,
+        "id": 14,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "successors",
+          "instance",
+          "base",
+          "current-owner",
+          "exact-size",
+          "no-loan",
+          "retirement",
+          "null-arm"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 15,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 16,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 17,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 18,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 19,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "conversion",
+          "provenance"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 20,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 21,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 22,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "static-size",
+          "unevaluated"
+        ],
+        "status": "covered",
+        "visits": 1
+      },
+      {
+        "external": false,
+        "id": 23,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "sequencing"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 24,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "designation",
+          "bounds",
+          "lifetime"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 25,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "live",
+          "permission",
+          "initialized",
+          "read-type",
+          "noninterference"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      },
+      {
+        "external": false,
+        "id": 26,
+        "labels": [
+          "origin",
+          "typed-operands",
+          "evaluation-context",
+          "declaration"
+        ],
+        "status": "unevaluated",
+        "visits": 0
+      }
+    ]
+  },
+  "registration": {
+    "B": [
+      "D"
+    ],
+    "category": "destroy",
+    "claim": "Consume the live decompressor session through its base and release its full concrete allocation with the stored allocator.",
+    "claim_sha256": "6c53544437abef1d99dc84ee0c8406e9a78255e14741b226188c3333e9a26510",
+    "end": 539,
+    "file": "integrations/codec/miniz/decompress_miniz.c",
+    "function": "miniz_decomp_destroy",
+    "id": 7,
+    "order": 14,
+    "sha256": "c7eaf058c3578bfe0fa4ef7259e280eeec7cf0aa95262056de786373cbc06c72",
+    "sites": [
+      [
+        538,
+        "free"
+      ]
+    ],
+    "start": 535
+  },
+  "result": {
+    "paths": [
+      [
+        0,
+        [
+          0,
+          1,
+          2,
+          7,
+          6,
+          5,
+          4,
+          3,
+          13,
+          12,
+          11,
+          10,
+          9,
+          8,
+          16,
+          15,
+          18,
+          17,
+          21,
+          20,
+          19,
+          22,
+          14,
+          0
+        ],
+        [
+          2
+        ]
+      ]
+    ]
+  },
+  "seconds": {
+    "generate": 0.00020524999126791954,
+    "lower": 0.000346458051353693,
+    "verify": 3.654195461422205e-05
+  },
+  "unevaluated": [
+    23,
+    24,
+    25,
+    26
+  ]
+}

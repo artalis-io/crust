@@ -1,0 +1,677 @@
+{
+  "effects": [
+    {
+      "line": 281,
+      "node": 6,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 282,
+      "node": 10,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 282,
+      "node": 11,
+      "operation": "project",
+      "status": "unproved"
+    },
+    {
+      "line": 282,
+      "node": 12,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "arguments": [
+        17,
+        19,
+        22
+      ],
+      "callee": "kl_free",
+      "line": 283,
+      "node": 14,
+      "operation": "release",
+      "roles": [
+        "instance",
+        "owner",
+        "extent"
+      ],
+      "status": "unproved"
+    },
+    {
+      "line": 283,
+      "node": 17,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 283,
+      "node": 20,
+      "operation": "read",
+      "status": "unproved"
+    },
+    {
+      "line": 283,
+      "node": 22,
+      "operation": "sizeof",
+      "status": "unproved"
+    },
+    {
+      "line": 283,
+      "node": 24,
+      "operation": "designate",
+      "status": "unproved"
+    },
+    {
+      "line": 283,
+      "node": 25,
+      "operation": "read",
+      "status": "unproved"
+    }
+  ],
+  "graph": {
+    "edges": {
+      "14": [
+        -1
+      ],
+      "2": [
+        3
+      ],
+      "3": [
+        8
+      ],
+      "8": [
+        14
+      ]
+    },
+    "entry": 2,
+    "tree": {
+      "begin": 13261,
+      "children": [
+        {
+          "begin": 13287,
+          "children": [],
+          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13299",
+          "end": 13299,
+          "id": 1,
+          "kind": "ParmVarDecl",
+          "line": 280,
+          "name": "self",
+          "type": {
+            "alignBits": 64,
+            "bits": 64,
+            "canonical": "struct KlCompress *",
+            "pointee": {
+              "alignBits": 64,
+              "bits": 384,
+              "canonical": "struct KlCompress",
+              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+              "spelling": "KlCompress"
+            },
+            "spelling": "KlCompress *"
+          }
+        },
+        {
+          "begin": 13305,
+          "children": [
+            {
+              "begin": 13311,
+              "children": [
+                {
+                  "begin": 13311,
+                  "children": [
+                    {
+                      "begin": 13331,
+                      "cast": "BitCast",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 13349,
+                          "cast": "LValueToRValue",
+                          "category": "prvalue",
+                          "children": [
+                            {
+                              "begin": 13349,
+                              "category": "lvalue",
+                              "children": [],
+                              "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13299",
+                              "end": 13349,
+                              "id": 7,
+                              "kind": "DeclRefExpr",
+                              "line": 281,
+                              "name": "self",
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "struct KlCompress *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 384,
+                                  "canonical": "struct KlCompress",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+                                  "spelling": "KlCompress"
+                                },
+                                "spelling": "KlCompress *"
+                              }
+                            }
+                          ],
+                          "end": 13349,
+                          "id": 6,
+                          "kind": "ImplicitCastExpr",
+                          "line": 281,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "struct KlCompress *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 384,
+                              "canonical": "struct KlCompress",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/compress.h:896",
+                              "spelling": "KlCompress"
+                            },
+                            "spelling": "KlCompress *"
+                          }
+                        }
+                      ],
+                      "end": 13349,
+                      "id": 5,
+                      "kind": "CStyleCastExpr",
+                      "line": 281,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlMinizSession *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 2555520,
+                          "canonical": "KlMinizSession",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                          "spelling": "KlMinizSession"
+                        },
+                        "spelling": "KlMinizSession *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13327",
+                  "end": 13349,
+                  "id": 4,
+                  "kind": "VarDecl",
+                  "line": 281,
+                  "name": "s",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlMinizSession *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 2555520,
+                      "canonical": "KlMinizSession",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                      "spelling": "KlMinizSession"
+                    },
+                    "spelling": "KlMinizSession *"
+                  }
+                }
+              ],
+              "end": 13353,
+              "id": 3,
+              "kind": "DeclStmt",
+              "line": 281
+            },
+            {
+              "begin": 13359,
+              "children": [
+                {
+                  "begin": 13359,
+                  "children": [
+                    {
+                      "begin": 13380,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "arrow": true,
+                          "begin": 13380,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 13380,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 13380,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13327",
+                                  "end": 13380,
+                                  "id": 13,
+                                  "kind": "DeclRefExpr",
+                                  "line": 282,
+                                  "name": "s",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlMinizSession *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 2555520,
+                                      "canonical": "KlMinizSession",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                                      "spelling": "KlMinizSession"
+                                    },
+                                    "spelling": "KlMinizSession *"
+                                  }
+                                }
+                              ],
+                              "end": 13380,
+                              "id": 12,
+                              "kind": "ImplicitCastExpr",
+                              "line": 282,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMinizSession *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2555520,
+                                  "canonical": "KlMinizSession",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                                  "spelling": "KlMinizSession"
+                                },
+                                "spelling": "KlMinizSession *"
+                              }
+                            }
+                          ],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:809",
+                          "end": 13383,
+                          "id": 11,
+                          "kind": "MemberExpr",
+                          "line": 282,
+                          "name": "alloc",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlAllocator *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 256,
+                              "canonical": "KlAllocator",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                              "spelling": "KlAllocator"
+                            },
+                            "spelling": "KlAllocator *"
+                          }
+                        }
+                      ],
+                      "end": 13383,
+                      "id": 10,
+                      "kind": "ImplicitCastExpr",
+                      "line": 282,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13372",
+                  "end": 13383,
+                  "id": 9,
+                  "kind": "VarDecl",
+                  "line": 282,
+                  "name": "alloc",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                }
+              ],
+              "end": 13388,
+              "id": 8,
+              "kind": "DeclStmt",
+              "line": 282
+            },
+            {
+              "begin": 13394,
+              "callee": "kl_free",
+              "category": "prvalue",
+              "children": [
+                {
+                  "begin": 13394,
+                  "cast": "FunctionToPointerDecay",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 13394,
+                      "category": "prvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+                      "end": 13394,
+                      "id": 16,
+                      "kind": "DeclRefExpr",
+                      "line": 283,
+                      "name": "kl_free",
+                      "type": {
+                        "canonical": "void (KlAllocator *, void *, unsigned long)",
+                        "spelling": "void (KlAllocator *, void *, size_t)"
+                      }
+                    }
+                  ],
+                  "end": 13394,
+                  "id": 15,
+                  "kind": "ImplicitCastExpr",
+                  "line": 283,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void (*)(KlAllocator *, void *, unsigned long)",
+                    "pointee": {
+                      "canonical": "void (KlAllocator *, void *, unsigned long)",
+                      "spelling": "void (KlAllocator *, void *, size_t)"
+                    },
+                    "spelling": "void (*)(KlAllocator *, void *, size_t)"
+                  }
+                },
+                {
+                  "begin": 13402,
+                  "cast": "LValueToRValue",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 13402,
+                      "category": "lvalue",
+                      "children": [],
+                      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13372",
+                      "end": 13402,
+                      "id": 18,
+                      "kind": "DeclRefExpr",
+                      "line": 283,
+                      "name": "alloc",
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlAllocator *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 256,
+                          "canonical": "KlAllocator",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                          "spelling": "KlAllocator"
+                        },
+                        "spelling": "KlAllocator *"
+                      }
+                    }
+                  ],
+                  "end": 13402,
+                  "id": 17,
+                  "kind": "ImplicitCastExpr",
+                  "line": 283,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "KlAllocator *",
+                    "pointee": {
+                      "alignBits": 64,
+                      "bits": 256,
+                      "canonical": "KlAllocator",
+                      "record": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:6994",
+                      "spelling": "KlAllocator"
+                    },
+                    "spelling": "KlAllocator *"
+                  }
+                },
+                {
+                  "begin": 13409,
+                  "cast": "BitCast",
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 13409,
+                      "cast": "LValueToRValue",
+                      "category": "prvalue",
+                      "children": [
+                        {
+                          "begin": 13409,
+                          "category": "lvalue",
+                          "children": [],
+                          "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13327",
+                          "end": 13409,
+                          "id": 21,
+                          "kind": "DeclRefExpr",
+                          "line": 283,
+                          "name": "s",
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 64,
+                            "canonical": "KlMinizSession *",
+                            "pointee": {
+                              "alignBits": 64,
+                              "bits": 2555520,
+                              "canonical": "KlMinizSession",
+                              "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                              "spelling": "KlMinizSession"
+                            },
+                            "spelling": "KlMinizSession *"
+                          }
+                        }
+                      ],
+                      "end": 13409,
+                      "id": 20,
+                      "kind": "ImplicitCastExpr",
+                      "line": 283,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 64,
+                        "canonical": "KlMinizSession *",
+                        "pointee": {
+                          "alignBits": 64,
+                          "bits": 2555520,
+                          "canonical": "KlMinizSession",
+                          "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                          "spelling": "KlMinizSession"
+                        },
+                        "spelling": "KlMinizSession *"
+                      }
+                    }
+                  ],
+                  "end": 13409,
+                  "id": 19,
+                  "kind": "ImplicitCastExpr",
+                  "line": 283,
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "void *",
+                    "pointee": {
+                      "canonical": "void",
+                      "spelling": "void"
+                    },
+                    "spelling": "void *"
+                  }
+                },
+                {
+                  "begin": 13412,
+                  "category": "prvalue",
+                  "children": [
+                    {
+                      "begin": 13418,
+                      "category": "lvalue",
+                      "children": [
+                        {
+                          "begin": 13419,
+                          "category": "lvalue",
+                          "children": [
+                            {
+                              "begin": 13420,
+                              "cast": "LValueToRValue",
+                              "category": "prvalue",
+                              "children": [
+                                {
+                                  "begin": 13420,
+                                  "category": "lvalue",
+                                  "children": [],
+                                  "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13327",
+                                  "end": 13420,
+                                  "id": 26,
+                                  "kind": "DeclRefExpr",
+                                  "line": 283,
+                                  "name": "s",
+                                  "type": {
+                                    "alignBits": 64,
+                                    "bits": 64,
+                                    "canonical": "KlMinizSession *",
+                                    "pointee": {
+                                      "alignBits": 64,
+                                      "bits": 2555520,
+                                      "canonical": "KlMinizSession",
+                                      "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                                      "spelling": "KlMinizSession"
+                                    },
+                                    "spelling": "KlMinizSession *"
+                                  }
+                                }
+                              ],
+                              "end": 13420,
+                              "id": 25,
+                              "kind": "ImplicitCastExpr",
+                              "line": 283,
+                              "type": {
+                                "alignBits": 64,
+                                "bits": 64,
+                                "canonical": "KlMinizSession *",
+                                "pointee": {
+                                  "alignBits": 64,
+                                  "bits": 2555520,
+                                  "canonical": "KlMinizSession",
+                                  "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                                  "spelling": "KlMinizSession"
+                                },
+                                "spelling": "KlMinizSession *"
+                              }
+                            }
+                          ],
+                          "end": 13420,
+                          "id": 24,
+                          "kind": "UnaryOperator",
+                          "line": 283,
+                          "op": "*",
+                          "postfix": false,
+                          "type": {
+                            "alignBits": 64,
+                            "bits": 2555520,
+                            "canonical": "KlMinizSession",
+                            "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                            "spelling": "KlMinizSession"
+                          }
+                        }
+                      ],
+                      "end": 13421,
+                      "id": 23,
+                      "kind": "ParenExpr",
+                      "line": 283,
+                      "type": {
+                        "alignBits": 64,
+                        "bits": 2555520,
+                        "canonical": "KlMinizSession",
+                        "record": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:691",
+                        "spelling": "KlMinizSession"
+                      }
+                    }
+                  ],
+                  "end": 13421,
+                  "id": 22,
+                  "kind": "UnaryExprOrTypeTraitExpr",
+                  "line": 283,
+                  "trait": "sizeof",
+                  "type": {
+                    "alignBits": 64,
+                    "bits": 64,
+                    "canonical": "unsigned long",
+                    "signed": false,
+                    "spelling": "__size_t"
+                  }
+                }
+              ],
+              "end": 13422,
+              "id": 14,
+              "kind": "CallExpr",
+              "line": 283,
+              "target": "/private/tmp/growth.2PZi2k/replay-keel/include/keel/allocator.h:9591",
+              "type": {
+                "canonical": "void",
+                "spelling": "void"
+              }
+            }
+          ],
+          "end": 13425,
+          "id": 2,
+          "kind": "CompoundStmt",
+          "line": 280
+        }
+      ],
+      "decl": "/private/tmp/growth.2PZi2k/replay-keel/integrations/codec/miniz/compress_miniz.c:13273",
+      "end": 13425,
+      "id": 0,
+      "internal": true,
+      "kind": "FunctionDecl",
+      "line": 280,
+      "name": "miniz_destroy",
+      "result": {
+        "canonical": "void",
+        "spelling": "void"
+      },
+      "type": {
+        "canonical": "void (struct KlCompress *)",
+        "spelling": "void (KlCompress *)"
+      },
+      "variadic": false
+    }
+  },
+  "registered": {
+    "B": [
+      "D"
+    ],
+    "category": "destroy",
+    "claim": "Consume a live compressor session through its base, freeing the full concrete session once with its stored allocator. Do not consume the context.",
+    "claim_sha256": "d0dc04cd95b1f42bdd9457f4e48c2d14d580a5a7765bc80a8877b4e81bf152fa",
+    "end": 284,
+    "file": "integrations/codec/miniz/compress_miniz.c",
+    "function": "miniz_destroy",
+    "id": 2,
+    "order": 13,
+    "sha256": "247f78ddb04d3dd38903c064a24d157e6b68a6f7307d01ca65d110ede7b875ad",
+    "sites": [
+      [
+        283,
+        "free"
+      ]
+    ],
+    "start": 280
+  },
+  "schema": "crust2.function.1",
+  "unit": "compress_miniz.unit.json",
+  "unitDigest": "1d736aefe125b270a4efc3ff22b34d3389053d05637ba22232605334215d6d97",
+  "verification": "not attempted"
+}

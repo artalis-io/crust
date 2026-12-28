@@ -1,0 +1,72 @@
+Crust2.Flow.check7_0 : Crust2.Flow.accepts Crust2.Flow.p7 Crust2.Flow.s7_0 Crust2.Flow.q7_0 = true
+'Crust2.Flow.check7_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.inventory7 : Crust2.Flow.exactRows Crust2.Flow.rows7 Crust2.Flow.p7 [23, 24, 25, 26] = true
+'Crust2.Flow.inventory7' does not depend on any axioms
+Crust2.Flow.accepted7_0 :
+  Crust2.Flow.discharge Crust2.Flow.rows7 Crust2.Flow.p7 [23, 24, 25, 26] Crust2.Flow.s7_0 Crust2.Flow.q7_0 = true
+'Crust2.Flow.accepted7_0' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.entry7 : ∃ t, Crust2.Flow.Runs Crust2.Flow.p7 Crust2.Flow.s7_0 t
+'Crust2.Flow.entry7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.output7 (t : Crust2.Flow.State) (run : Crust2.Flow.Runs Crust2.Flow.p7 Crust2.Flow.s7_0 t) :
+  Crust2.Flow.balanced t = true ∧ t.events = [2] ∧ t.ret = some Crust2.Flow.V.void ∧ t.extent = 0 ∧ t.fields = []
+'Crust2.Flow.output7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.isolation7 {α : Type} (before after : α) (t : Crust2.Flow.State)
+  (run : Crust2.Flow.Framed Crust2.Flow.p7 Crust2.Flow.s7_0 before t after) : before = after
+'Crust2.Flow.isolation7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.noDescriptor7 :
+  Crust2.Flow.accepts Crust2.Flow.p7
+      (let __src := Crust2.Flow.s7_0;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen, fields := [],
+        events := __src.events, stack := __src.stack, ret := __src.ret, skip := __src.skip, trace := __src.trace })
+      Crust2.Flow.q7_0 =
+    false
+'Crust2.Flow.noDescriptor7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.wrongInstance7 :
+  Crust2.Flow.accepts Crust2.Flow.p7
+      (let __src := Crust2.Flow.s7_0;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen,
+        fields := [(48, 8, Crust2.Flow.V.nil)], events := __src.events, stack := __src.stack, ret := __src.ret,
+        skip := __src.skip, trace := __src.trace })
+      Crust2.Flow.q7_0 =
+    false
+'Crust2.Flow.wrongInstance7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.wrongSize7 :
+  Crust2.Flow.accepts Crust2.Flow.p7
+      (let __src := Crust2.Flow.s7_0;
+      { band := __src.band, locals := __src.locals, extent := 41303, gen := __src.gen, fields := __src.fields,
+        events := __src.events, stack := __src.stack, ret := __src.ret, skip := __src.skip, trace := __src.trace })
+      Crust2.Flow.q7_0 =
+    false
+'Crust2.Flow.wrongSize7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.stale7 :
+  Crust2.Flow.accepts Crust2.Flow.p7
+      (let __src := Crust2.Flow.s7_0;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := 1, fields := __src.fields,
+        events := __src.events, stack := __src.stack, ret := __src.ret, skip := __src.skip, trace := __src.trace })
+      Crust2.Flow.q7_0 =
+    false
+'Crust2.Flow.stale7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.absentRelease7 :
+  Crust2.Flow.accepts (List.filter (fun x => x.id != 14) Crust2.Flow.p7) Crust2.Flow.s7_0 Crust2.Flow.q7_0 = false
+'Crust2.Flow.absentRelease7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.falseOutcome7 :
+  Crust2.Flow.accepts Crust2.Flow.p7 Crust2.Flow.s7_0
+      [{ events := [], result := Crust2.Flow.V.void, extent := 0, fields := [] }] =
+    false
+'Crust2.Flow.falseOutcome7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.wrongLayout7 :
+  Crust2.Flow.accepts Crust2.Flow.p7
+      (let __src := Crust2.Flow.s7_0;
+      { band := __src.band, locals := __src.locals, extent := __src.extent, gen := __src.gen,
+        fields := [(56, 8, Crust2.Flow.V.instanceRef)], events := __src.events, stack := __src.stack, ret := __src.ret,
+        skip := __src.skip, trace := __src.trace })
+      Crust2.Flow.q7_0 =
+    false
+'Crust2.Flow.wrongLayout7' depends on axioms: [propext, Quot.sound]
+Crust2.Flow.wrongProvider7 :
+  Crust2.Flow.accepts
+      (List.map (fun i => if (i.id == 14) = true then { id := 14, op := Crust2.Flow.Op.dropBytes 0 } else i)
+        Crust2.Flow.p7)
+      Crust2.Flow.s7_0 Crust2.Flow.q7_0 =
+    false
+'Crust2.Flow.wrongProvider7' depends on axioms: [propext, Quot.sound]

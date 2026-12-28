@@ -1,0 +1,77 @@
+{
+  "counts": {
+    "covered": 133,
+    "externalSiteEntries": 11,
+    "pathInstances": 133,
+    "unevaluated": 22
+  },
+  "lean_ns": 34855375,
+  "python_adversarial": {
+    "absentRelease": "return imbalance",
+    "falseOutcome": "postcondition",
+    "noDescriptor": "missing or ambiguous field",
+    "wrongInstance": "provider identity or descriptor",
+    "wrongLayout": "missing or ambiguous field",
+    "wrongProvider": "provider identity or descriptor",
+    "wrongSize": "incorrect live root or release size"
+  },
+  "r2": 20,
+  "r3": 12,
+  "result": {
+    "paths": [
+      [
+        0,
+        [
+          0,
+          1,
+          2,
+          7,
+          6,
+          5,
+          4,
+          3,
+          13,
+          12,
+          11,
+          10,
+          9,
+          8,
+          16,
+          15,
+          18,
+          17,
+          21,
+          20,
+          19,
+          22,
+          14,
+          0
+        ],
+        [
+          2
+        ]
+      ]
+    ]
+  },
+  "seconds": {
+    "generate": 0.00018437497783452272,
+    "lower": 0.0002982909791171551,
+    "verify": 3.258395008742809e-05
+  },
+  "statements": [
+    "check7_0",
+    "inventory7",
+    "accepted7_0",
+    "entry7",
+    "output7",
+    "isolation7",
+    "noDescriptor7",
+    "wrongInstance7",
+    "wrongSize7",
+    "stale7",
+    "absentRelease7",
+    "falseOutcome7",
+    "wrongLayout7",
+    "wrongProvider7"
+  ]
+}
